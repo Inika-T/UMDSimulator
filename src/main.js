@@ -1,0 +1,360 @@
+// UMD Simulator: boot, world build, title flyover, input, frame loop, quality, debug handles.
+import * as THREE from 'three';
+import { loadData, makeHeight, decodeRing } from './data.js';
+import { U, applyTimeOfDay } from './gfx.js';
+import { makeSky } from './sky.js';
+import { buildTerrain } from './terrain.js';
+import { buildBuildings, pip } from './buildings.js';
+import { buildTrees } from './trees.js';
+import { makeCollision, loadBuildingSolids } from './collision.js';
+import { buildLandmarks, SKIP_IDS } from './landmarks.js';
+import { buildProps } from './props.js';
+import { makePlayer, DEFAULT_LOOK } from './player.js';
+import { makeGame } from './game.js';
+import { makeEvents } from './events.js';
+import { makeUI } from './ui.js';
+
+const $ = (s) => document.querySelector(s);
+const loadBar = $('#loadbar b'), loadMsg = $('#loadmsg');
+const setLoad = (f, msg) => { loadBar.style.width = (f * 100).toFixed(1) + '%'; if (msg) loadMsg.textContent = msg; };
+// yield so the loading bar can paint; background tabs never fire rAF, so a timer backs it up
+const frame = () => new Promise((r) => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); });
+function fail(err) {
+  console.error(err);
+  const e = $('#loaderr'); e.style.display = 'block';
+  e.textContent = (err && err.message) || String(err);
+  loadMsg.textContent = 'Something went wrong while building the campus.';
+}
+window.addEventListener('error', (e) => { if (!booted) fail(e.error || e.message); });
+window.addEventListener('unhandledrejection', (e) => { if (!booted) fail(e.reason); });
+let booted = false;
+const slowTimer = setTimeout(() => { if (!booted) loadMsg.textContent += ' Still building: big campus, give it a few more seconds.'; }, 12000);
+
+// ------------------------------------------------------------------ settings
+const SETTINGS_KEY = 'umdsim.settings';
+const settings = Object.assign({ quality: 'auto', timeMode: 'cycle', sens: 1, invert: false, fov: 55 }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
+const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+const look = Object.assign({}, DEFAULT_LOOK, JSON.parse(localStorage.getItem('umdsim.look') || '{}'));
+
+const PRESETS = {
+  low: { dpr: 1, shadow: 1024, trees: 160, scale: 0.8 },
+  medium: { dpr: 1.5, shadow: 2048, trees: 220, scale: 1 },
+  high: { dpr: 2, shadow: 4096, trees: 280, scale: 1 },
+};
+
+async function boot() {
+  const canvas = $('#view');
+  const gl2 = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
+  if (!gl2) throw new Error('This browser does not support WebGL 2, which UMD Simulator needs. Try a recent Chrome, Edge, Firefox or Safari.');
+  const renderer = new THREE.WebGLRenderer({ canvas, context: gl2, antialias: true });
+  renderer.setClearColor(0x1a1512);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = true;
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail(new Error('The graphics context was lost. Reload the page to continue (your progress is saved).')); });
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(settings.fov, innerWidth / innerHeight, 0.3, 9000);
+
+  setLoad(0.02, 'Downloading map data…');
+  const { world, terrain } = await loadData('data/', (f) => setLoad(0.02 + f * 0.6));
+  const height = makeHeight(terrain);
+
+  setLoad(0.64, 'Painting the ground…'); await frame();
+  const T = buildTerrain(world, terrain, height, scene);
+  scene.add(makeSky());
+
+  setLoad(0.72, 'Raising buildings…'); await frame();
+  const skip = new Set(SKIP_IDS);
+  const B = buildBuildings(world, scene, skip);
+  const col = makeCollision(height);
+  loadBuildingSolids(col, B.collide);
+  const buildingsById = new Map(world.buildings.map((b) => [b.id, b]));
+
+  setLoad(0.8, 'Planting trees for October…'); await frame();
+  const trees = buildTrees(world, height, scene);
+  for (let i = 0; i < trees.count; i++) { const x = trees.trunks.xs[i], z = trees.trunks.zs[i]; if (Math.abs(x) < 1500 && Math.abs(z) < 1500) col.addCircle(x, z, 0.4); }
+
+  setLoad(0.86, 'Placing Testudos…'); await frame();
+  const lm = buildLandmarks({ world, height, col, scene, buildingsById });
+  const props = buildProps({ world, height, col, scene });
+
+  setLoad(0.92, 'Waking up students…'); await frame();
+  const ui = makeUI();
+  const player = makePlayer(scene, col, height);
+  player.ch.applyLook(look);
+  const events = makeEvents({ lm, scene });
+  const game = makeGame({ world, lm, col, scene, height, ui, player, props });
+  ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
+
+  // sun with a shadow box that follows the player
+  const sun = new THREE.DirectionalLight(0xffffff, 1);
+  sun.castShadow = true;
+  const sc = sun.shadow.camera; sc.left = -95; sc.right = 95; sc.top = 95; sc.bottom = -95; sc.near = 1; sc.far = 900;
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.5;
+  scene.add(sun, sun.target);
+
+  // ------------------------------------------------------------------ place names (for banners)
+  const IMPORTANT = new Set(Object.values(world.landmarks).map((l) => l.n).filter(Boolean));
+  for (const t of lm.testudos) IMPORTANT.add('Testudo · ' + t.name);
+  const namedPlaces = world.places.map((p) => ({ n: p.n, r: decodeRing(p.p) }));
+  function placeAt(x, z) {
+    for (const t of lm.testudos) if (Math.hypot(x - t.x, z - t.z) < 6) return { n: 'Testudo · ' + t.name, k: 'Statue' };
+    if (lm.circle && Math.hypot(x - lm.circle.x, z - lm.circle.z) < 7) return { n: 'The Circle of Failure', k: 'Do not step in the middle' };
+    for (const it of lm.interact) if (Math.hypot(x - it.x, z - it.z) < it.r + 4) return { n: it.name, k: it.bar ? 'Route 1' : it.greek ? 'Fraternity Row' : 'Campus' };
+    const s = col.solidAt(x, z); if (s && s.name) return { n: s.name, k: 'Building' };
+    let best = null;
+    for (const p of namedPlaces) if (pip(x, z, p.r)) { if (!best || p.r.length < best.r.length) best = p; }
+    return best ? { n: best.n, k: 'Campus' } : null;
+  }
+
+  // ------------------------------------------------------------------ quality
+  let quality = settings.quality === 'auto' ? 'high' : settings.quality, renderScale = 1;
+  function applyQuality() {
+    const p = PRESETS[quality];
+    const maxPx = quality === 'high' ? 3.7e6 : quality === 'medium' ? 2.3e6 : 1.0e6;
+    let dpr = Math.min(devicePixelRatio, p.dpr) * renderScale * p.scale;
+    const px = innerWidth * innerHeight * dpr * dpr; if (px > maxPx) dpr *= Math.sqrt(maxPx / px);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    if (sun.shadow.mapSize.x !== p.shadow) { sun.shadow.mapSize.set(p.shadow, p.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    trees.NEAR.r = p.trees;
+    player.cam.fov = settings.fov;
+  }
+  addEventListener('resize', applyQuality);
+  applyQuality();
+
+  // ------------------------------------------------------------------ state + input
+  const keys = {};
+  const input = { f: false, b: false, l: false, r: false, run: false, jump: false, down: false };
+  let mode = 'title', hour = 9.0, mapOpen = false, questsHidden = false;
+  const spawn = () => { player.teleport(42, -6, -Math.PI / 2); player.cam.yaw = -Math.PI / 2; player.cam.pitch = 0.18; };
+  spawn();
+  if (game.S.started && game.S.pos) player.teleport(game.S.pos[0], game.S.pos[1], game.S.pos[2]);
+
+  const running = () => mode === 'play' && !ui.modalOpen() && !mapOpen;
+  addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    keys[e.code] = true;
+    if (mode !== 'play') return;
+    if (e.code === 'Escape') { if (mapOpen) toggleMap(); return; }
+    if (ui.modalOpen()) return;
+    if (e.code === 'KeyM') { toggleMap(); return; }
+    if (mapOpen) return;
+    if (e.code === 'KeyE') { if (game.ridingScooter) { game.parkScooter(); setMode('walk'); ui.toast('Scooter parked'); } else game.interact(false); }
+    if (e.code === 'KeyO') game.interact(true);
+    if (e.code === 'KeyQ') { questsHidden = !questsHidden; $('#quests').classList.toggle('hidden', questsHidden); }
+    if (/^Digit[1-5]$/.test(e.code)) {
+      const m = ui.modeKeys[+e.code.slice(5) - 1];
+      if (m === 'scooter') {
+        if (game.ridingScooter) return;
+        const p = player.st.pos;
+        const near = props.scooters.filter((s) => !s.taken).map((s) => ({ s, d: Math.hypot(s.x - p.x, s.z - p.z) })).sort((a, b) => a.d - b.d)[0];
+        if (!near || near.d > 25) { ui.toast('No e-scooter nearby', 'Look for the red scooters parked along paths. They show as red dots on the minimap.'); return; }
+        player.teleport(near.s.x, near.s.z, near.s.ry);
+        game.interact(false); // grabs it (nearest interact is the scooter we're standing on)
+        if (!game.ridingScooter) { props.setScooter(near.s); setMode('scooter'); }
+        return;
+      }
+      if (game.ridingScooter) game.parkScooter();
+      setMode(m);
+    }
+    if (e.code === 'Space') e.preventDefault();
+  });
+  addEventListener('keyup', (e) => { keys[e.code] = false; });
+  function setMode(m) { player.setMode(m); ui.setMode(m); }
+  function toggleMap() {
+    mapOpen = !mapOpen; $('#bigmap').hidden = !mapOpen;
+    if (mapOpen) { document.exitPointerLock?.(); ui.drawBigMap(player.st.pos.x, player.st.pos.z, game.questTargets()); }
+    else canvas.requestPointerLock?.();
+  }
+
+  // mouse look: pointer lock, with drag-to-look as a fallback
+  let dragging = false;
+  canvas.addEventListener('mousedown', (e) => {
+    if (mode !== 'play' || ui.modalOpen()) return;
+    if (document.pointerLockElement !== canvas) { canvas.requestPointerLock?.()?.catch?.(() => {}); dragging = true; }
+  });
+  addEventListener('mouseup', () => { dragging = false; });
+  addEventListener('mousemove', (e) => {
+    if (mode !== 'play' || ui.modalOpen() || mapOpen) return;
+    if (document.pointerLockElement !== canvas && !dragging) return;
+    const s = 0.0024 * settings.sens;
+    player.cam.yaw -= e.movementX * s;
+    player.cam.pitch = Math.max(-0.45, Math.min(1.25, player.cam.pitch + e.movementY * s * (settings.invert ? -1 : 1)));
+  });
+  addEventListener('wheel', (e) => { if (mode === 'play') player.cam.fov = Math.max(40, Math.min(80, player.cam.fov + Math.sign(e.deltaY) * 2)); }, { passive: true });
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement !== canvas && mode === 'play' && !ui.modalOpen() && !mapOpen && !game.S.finished) pauseMenu();
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) game.save(); });
+
+  function pauseMenu() {
+    const b = ui.openModal(`<h2>Paused</h2><p>${game.semName(game.S.sem)} · run time is paused.</p>
+      <div class="actions" style="flex-direction:column;align-items:stretch">
+        <button class="primary" data-a="resume">Resume</button><button data-a="map">Campus map</button><button data-a="settings">Settings</button>
+        <button data-a="controls">Controls</button><button data-a="leaderboard">Leaderboard</button><button data-a="restart">Restart run</button><button data-a="title">Quit to title</button></div>`, () => {});
+    b.addEventListener('click', (e) => {
+      const a = e.target.dataset.a; if (!a) return;
+      if (a === 'resume') { ui.closeModal(); canvas.requestPointerLock?.(); }
+      if (a === 'map') { ui.closeModal(); toggleMap(); }
+      if (a === 'settings') ui.settings(settings, onSettings, pauseMenu);
+      if (a === 'controls') ui.controls(pauseMenu);
+      if (a === 'leaderboard') ui.leaderboard(null, pauseMenu);
+      if (a === 'restart') { ui.closeModal(); game.reset(); spawn(); setMode('walk'); canvas.requestPointerLock?.(); }
+      if (a === 'title') { ui.closeModal(); toTitle(); }
+    });
+  }
+  function onSettings() { saveSettings(); quality = settings.quality === 'auto' ? quality : settings.quality; renderScale = 1; applyQuality(); }
+  ui.onNewRun = () => { game.reset(); spawn(); setMode('walk'); toTitle(); };
+
+  // ------------------------------------------------------------------ title screen
+  const title = $('#title'), menu = $('#menu');
+  const tour = ['mckeldin', 'stamp', 'secu', 'iribe', 'y', 'xfinity', 'clarice', 'south'].map((k) => world.landmarks[k]).filter(Boolean)
+    .map((l) => ({ x: l.x / 10, z: l.z / 10 }));
+  tour.unshift({ x: 0, z: 0 });
+  let tourT = 0;
+  function toTitle() {
+    mode = 'title'; document.exitPointerLock?.();
+    $('#hud').hidden = true; title.classList.remove('out', 'loading'); menu.hidden = false;
+    menu.querySelector('[data-act=play]').textContent = game.S.started ? 'Continue' : 'Play';
+  }
+  function startPlay() {
+    mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; ui.setMode(player.st.mode);
+    canvas.requestPointerLock?.()?.catch?.(() => {});
+    if (!game.S.started) ui.toast('Welcome to UMD', 'Click the game to look around. WASD to move, E to interact, M for the map.');
+  }
+  menu.addEventListener('click', (e) => {
+    const a = e.target.dataset.act; if (!a) return;
+    if (a === 'play') startPlay();
+    if (a === 'customize') { mode = 'customize'; title.classList.add('out'); ui.customize(look, () => { player.ch.applyLook(look); localStorage.setItem('umdsim.look', JSON.stringify(look)); }, toTitle); }
+    if (a === 'leaderboard') ui.leaderboard(null, () => {});
+    if (a === 'settings') ui.settings(settings, onSettings, () => {});
+    if (a === 'controls') ui.controls(() => {});
+  });
+
+  // ------------------------------------------------------------------ frame loop
+  const clock = new THREE.Clock();
+  let hudT = 0, placeT = 0, lastPlace = null, autoT = 0, autoFrames = 0, autoMs = 0, simTime = 0;
+  const camYawFor = () => player.cam.yaw;
+
+  function step(dt) {
+    simTime += dt;
+    U.uTime.value = simTime;
+    const run = running();
+    if (run && settings.timeMode === 'cycle') hour = (hour + dt / 75) % 24; // one game hour per 75 s
+    if (settings.timeMode === 'hold') hour = 9.0;
+    applyTimeOfDay(hour);
+
+    if (mode === 'play') {
+      input.f = !!(keys.KeyW || keys.ArrowUp); input.b = !!(keys.KeyS || keys.ArrowDown);
+      input.l = !!(keys.KeyA || keys.ArrowLeft); input.r = !!(keys.KeyD || keys.ArrowRight);
+      input.run = !!(keys.ShiftLeft || keys.ShiftRight); input.jump = !!keys.Space; input.down = !!(keys.KeyC || keys.ControlLeft);
+      if (run) {
+        player.update(dt, input, camYawFor());
+        game.update(dt, true);
+        game.S.pos = [player.st.pos.x, player.st.pos.z, player.st.facing];
+      }
+      player.updateCamera(camera, dt);
+    } else if (mode === 'title') {
+      // flyover: circle each landmark in turn
+      tourT += dt;
+      const seg = 11, i = Math.floor(tourT / seg) % tour.length, f = (tourT % seg) / seg;
+      const t = tour[i], a = f * 1.3 + i * 2.1, R = 120, y = height(t.x, t.z);
+      camera.position.set(t.x + Math.cos(a) * R, y + 55 - f * 12, t.z + Math.sin(a) * R);
+      camera.lookAt(t.x, y + 12, t.z);
+      camera.fov = 50; camera.updateProjectionMatrix();
+    } else if (mode === 'customize') {
+      // turn the camera to face the student
+      const p = player.st.pos, fwd = player.st.facing;
+      camera.position.set(p.x + Math.sin(fwd) * 3.2, p.y + 1.5, p.z + Math.cos(fwd) * 3.2);
+      camera.lookAt(p.x + Math.cos(fwd) * 0.6, p.y + 1.15, p.z - Math.sin(fwd) * 0.6);
+      camera.fov = 45; camera.updateProjectionMatrix();
+    }
+
+    // game days: crowds whenever a game quest is active
+    const S = game.S;
+    events.setOn('secu', S.quests.some((q) => q.kind === 'game' && q.at === 'secu' && !q.done));
+    events.setOn('ludwig', S.quests.some((q) => q.kind === 'game' && q.at === 'ludwig' && !q.done));
+    events.update(dt);
+    if (lm.fountain) lm.fountain.jets.children.forEach((j, k) => { j.scale.y = 0.85 + 0.25 * Math.sin(simTime * 3 + k); });
+
+    const focus = mode === 'play' || mode === 'customize' ? player.st.pos : camera.position;
+    trees.update(focus.x, focus.z);
+    props.update(focus.x, focus.z);
+    // shadow box follows the focus, snapped to texels to avoid shimmer
+    const texel = (sc.right - sc.left) / sun.shadow.mapSize.x;
+    const fx = Math.round(focus.x / texel) * texel, fz = Math.round(focus.z / texel) * texel;
+    const fy = height(focus.x, focus.z);
+    sun.target.position.set(fx, fy, fz);
+    sun.position.set(fx + U.uSunDir.value.x * 400, fy + U.uSunDir.value.y * 400, fz + U.uSunDir.value.z * 400);
+    sun.target.updateMatrixWorld();
+    U.uCamPos.value.copy(camera.position);
+
+    if (mode === 'play') {
+      hudT += dt;
+      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? (game.ridingScooter ? { label: 'Park the e-scooter' } : game.hint(player.st.pos.x, player.st.pos.z)) : null); }
+      ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, game.questTargets());
+      placeT += dt;
+      if (placeT > 0.25) {
+        placeT = 0;
+        const pl = placeAt(player.st.pos.x, player.st.pos.z);
+        const n = pl ? pl.n : null;
+        if (n !== lastPlace) { lastPlace = n; if (pl && (IMPORTANT.has(n) || /Testudo|Circle|Mall|Fraternity|Field|Stadium/.test(n))) ui.banner(pl.k, n); }
+      }
+    }
+    renderer.render(scene, camera);
+  }
+
+  function loop() {
+    requestAnimationFrame(loop);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const t0 = performance.now();
+    step(dt);
+    // Auto quality: steer render scale from frame times, then step the preset
+    if (settings.quality === 'auto' && mode === 'play') {
+      autoMs += performance.now() - t0 + dt * 1000 * 0; autoFrames++; autoT += dt;
+      if (autoT > 2) {
+        const fps = autoFrames / autoT;
+        if (fps < 45 && renderScale > 0.6) { renderScale -= 0.1; applyQuality(); }
+        else if (fps < 45 && quality !== 'low') { quality = quality === 'high' ? 'medium' : 'low'; renderScale = 1; applyQuality(); }
+        else if (fps > 58 && renderScale < 1) { renderScale = Math.min(1, renderScale + 0.05); applyQuality(); }
+        autoT = 0; autoFrames = 0; autoMs = 0;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
+  window.sim = {
+    THREE, scene, camera, renderer, world, height, col, lm, props, game, player, trees, events, ui,
+    teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
+    goto: (key) => { const l = world.landmarks[key] || lm.testudos.find((t) => t.name.toLowerCase().includes(key)); if (l) { const x = l.x > 1000 || l.x < -1000 ? l.x / 10 : l.x; const z = l.z > 1000 || l.z < -1000 ? l.z / 10 : l.z; player.teleport(x + 12, z + 12); } return l; },
+    hour: (h) => { hour = h; },
+    look: (yaw, pitch) => { player.cam.yaw = yaw; if (pitch !== undefined) player.cam.pitch = pitch; },
+    play: () => startPlay(),
+    step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt); },
+    snap: (w, h) => { if (w) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); } step(1 / 60); const url = canvas.toDataURL('image/jpeg', 0.85); if (w) applyQuality(); return url; },
+    bench: (n = 120) => {
+      const gl = renderer.getContext(), px = new Uint8Array(4);
+      renderer.render(scene, camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const t0 = performance.now();
+      for (let i = 0; i < n; i++) renderer.render(scene, camera);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const ms = (performance.now() - t0) / n;
+      return { ms: +ms.toFixed(2), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, glError: gl.getError(), quality, dpr: renderer.getPixelRatio() };
+    },
+    setQuality: (q) => { settings.quality = q; quality = q === 'auto' ? 'high' : q; renderScale = 1; applyQuality(); },
+    stats: () => ({ buildings: world.buildings.length, buildingTris: B.tris, trees: trees.count, lamps: props.lamps, scooters: props.scooters.length }),
+  };
+
+  setLoad(0.97, 'First frame…');
+  step(1 / 60);
+  setLoad(1, 'Ready.');
+  booted = true; clearTimeout(slowTimer);
+  $('#load').hidden = true;
+  toTitle();
+  loop();
+}
+
+boot().catch(fail);

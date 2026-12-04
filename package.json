@@ -1,0 +1,17 @@
+{
+  "name": "umd-simulator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "An unofficial, walkable 3D University of Maryland campus in the browser.",
+  "scripts": {
+    "bake": "node tools/bake.mjs",
+    "serve": "node tools/serve.mjs",
+    "build": "node tools/build.mjs",
+    "check": "node tools/check.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2",
+    "three": "0.170.0"
+  }
+}

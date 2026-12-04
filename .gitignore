@@ -1,0 +1,6 @@
+node_modules/
+tools/cache/
+dist/
+campus-simulator/
+.claude/settings.local.json
+*.log

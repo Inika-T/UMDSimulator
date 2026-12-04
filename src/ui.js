@@ -1,0 +1,220 @@
+// HUD, minimap, banners, menus, settings, character editor, graduation and the leaderboard.
+import { LOOKS, MODES } from './player.js';
+import { fmt, SEMESTER_SECONDS, ON_TIME } from './game.js';
+import { decodeRing } from './data.js';
+import { loadBoard, addScore, submitRemote } from './leaderboard.js';
+
+const $ = (s) => document.querySelector(s);
+
+export function makeUI() {
+  const ui = {};
+  const toasts = $('#toasts');
+  ui.toast = (title, text = '', kind = '') => {
+    const d = document.createElement('div');
+    d.className = 'toast panel ' + kind;
+    d.innerHTML = `<b></b><span></span>`;
+    d.querySelector('b').textContent = title; d.querySelector('span').textContent = text;
+    toasts.prepend(d);
+    while (toasts.children.length > 4) toasts.lastChild.remove();
+    setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 450); }, kind === 'bad' ? 7000 : 4800);
+  };
+  ui.flash = (kind) => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = kind; };
+  ui.splash = () => ui.flash('splash');
+  ui.setCircleWarning = (k) => { $('#circlefx').style.opacity = String(Math.max(0, Math.min(1, k)) * 0.9); };
+  ui.setAttend = (q, f) => {
+    const a = $('#attend');
+    if (!q) { a.hidden = true; return; }
+    a.hidden = false; a.querySelector('span').textContent = `${q.title}: stay for the game`; a.querySelector('i').style.width = (f * 100).toFixed(0) + '%';
+  };
+  let bannerT = 0;
+  ui.banner = (small, big) => { const b = $('#banner'); b.querySelector('small').textContent = small; b.querySelector('b').textContent = big; b.classList.add('show'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), 3200); };
+
+  // modes bar
+  const modeKeys = ['walk', 'scooter', 'bike', 'skate', 'jetpack'];
+  $('#modes').innerHTML = modeKeys.map((m, i) => `<div data-m="${m}"><span class="key">${i + 1}</span>${MODES[m].label}</div>`).join('');
+  ui.setMode = (m) => { for (const d of document.querySelectorAll('#modes div')) d.classList.toggle('on', d.dataset.m === m); $('#fuel').hidden = m !== 'jetpack'; };
+  ui.modeKeys = modeKeys;
+
+  // HUD refresh (a few times per second)
+  ui.hud = (game, player, hour) => {
+    const S = game.S;
+    $('#semname').textContent = game.semName(S.sem);
+    $('#week').textContent = `Week ${Math.min(14, 1 + Math.floor((S.semTime / SEMESTER_SECONDS) * 14))} of 14`;
+    $('#sembar').style.width = ((S.semTime / SEMESTER_SECONDS) * 100).toFixed(1) + '%';
+    $('#runtime').textContent = fmt(S.runTime);
+    const late = S.required - ON_TIME;
+    const o = $('#outlook');
+    o.textContent = late > 0 ? `Graduating ${late} semester${late > 1 ? 's' : ''} late` : `Semester ${S.sem + 1} of ${ON_TIME}: on time`;
+    o.classList.toggle('late', late > 0);
+    $('#blessrow').hidden = !S.blessing; $('#bless').textContent = '✦'.repeat(S.blessing);
+    const list = $('#questlist');
+    const html = S.quests.map((q) => `<li class="${q.done ? 'done' : ''} ${q.curse ? 'curse' : ''}">${esc(q.title)}${q.kind === 'ride' && !q.done ? `<small>${Math.floor(S.rideDist[q.mode] || 0)} / ${q.dist} m</small>` : ''}${q.kind === 'statues' && !q.done ? `<small>${S.statues.length} / ${q.n} found</small>` : ''}</li>`).join('');
+    if (list.innerHTML !== html) list.innerHTML = html;
+    const h = Math.floor(hour), mm = Math.floor((hour - h) * 60);
+    $('#clock').textContent = `${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} · Oct`;
+    $('#fuel i').style.width = (player.st.fuel * 100).toFixed(0) + '%';
+  };
+  ui.prompt = (o) => {
+    const p = $('#prompt');
+    if (!o) { p.hidden = true; return; }
+    p.hidden = false;
+    const html = `<span><span class="key">E</span>${esc(o.label)}</span>${o.alt ? `<span><span class="key">O</span>${esc(o.alt)}</span>` : ''}`;
+    if (p.innerHTML !== html) p.innerHTML = html;
+  };
+
+  // ------------------------------------------------------------------ minimap
+  ui.initMap = (world, coreCanvas, coreBox, lm, props) => {
+    const S = 1024;
+    const base = document.createElement('canvas'); base.width = base.height = S;
+    const c = base.getContext('2d');
+    c.drawImage(coreCanvas, 0, 0, S, S);
+    const sx = S / (coreBox.x1 - coreBox.x0), sz = S / (coreBox.z1 - coreBox.z0);
+    c.fillStyle = 'rgba(122, 58, 42, .92)'; c.strokeStyle = 'rgba(60, 26, 18, .9)'; c.lineWidth = 1;
+    for (const b of world.buildings) {
+      if (b.far) continue;
+      const r = decodeRing(b.p); c.beginPath();
+      r.forEach(([x, z], i) => { const px = (x - coreBox.x0) * sx, py = (z - coreBox.z0) * sz; i ? c.lineTo(px, py) : c.moveTo(px, py); });
+      c.closePath(); c.fill(); c.stroke();
+    }
+    ui.map = { base, sx, sz, coreBox, lm, props, mini: $('#minimap').getContext('2d') };
+  };
+  ui.drawMinimap = (px, pz, yaw, facing, targets) => {
+    const M = ui.map; if (!M) return;
+    const ctx = M.mini, W = 220, scale = 1.6; // px per base-pixel
+    ctx.save();
+    ctx.clearRect(0, 0, W, W);
+    ctx.beginPath(); ctx.arc(W / 2, W / 2, W / 2, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = '#7f9a4c'; ctx.fillRect(0, 0, W, W);
+    ctx.translate(W / 2, W / 2);
+    ctx.rotate(Math.PI + yaw); // camera forward is up
+    ctx.scale(scale, scale);
+    const bx = (px - M.coreBox.x0) * M.sx, bz = (pz - M.coreBox.z0) * M.sz;
+    ctx.drawImage(M.base, -bx, -bz);
+    // scooters, Testudos, quest targets
+    const dot = (x, z, r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc((x - M.coreBox.x0) * M.sx - bx, (z - M.coreBox.z0) * M.sz - bz, r, 0, Math.PI * 2); ctx.fill(); };
+    for (const s of M.props.scooters) if (!s.taken && Math.abs(s.x - px) < 150 && Math.abs(s.z - pz) < 150) dot(s.x, s.z, 1.3, '#e21833');
+    for (const t of M.lm.testudos) { dot(t.x, t.z, 3.2, '#111'); dot(t.x, t.z, 2.2, '#ffd200'); }
+    ctx.restore();
+    // quest markers clamped to the rim
+    ctx.save();
+    for (const t of targets) {
+      if (t.x === undefined) continue;
+      let dx = (t.x - px) * M.sx * scale, dz = (t.z - pz) * M.sz * scale;
+      const a = Math.PI + yaw, ca = Math.cos(a), sa = Math.sin(a);
+      let rx = dx * ca - dz * sa, ry = dx * sa + dz * ca;
+      const d = Math.hypot(rx, ry), lim = W / 2 - 12;
+      if (d > lim) { rx *= lim / d; ry *= lim / d; }
+      star(ctx, W / 2 + rx, W / 2 + ry, t.q.curse ? '#e21833' : '#ffd200');
+    }
+    // player arrow
+    ctx.translate(W / 2, W / 2); ctx.rotate(facing - yaw);
+    ctx.fillStyle = '#fbf7ef'; ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, 7); ctx.lineTo(0, 3); ctx.lineTo(-7, 7); ctx.closePath(); ctx.stroke(); ctx.fill();
+    ctx.restore();
+  };
+  ui.drawBigMap = (px, pz, targets) => {
+    const M = ui.map; const cv = $('#bigmap canvas');
+    const S = Math.min(innerWidth * 0.92, innerHeight * 0.84);
+    cv.width = cv.height = Math.floor(S);
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(M.base, 0, 0, cv.width, cv.height);
+    const k = cv.width / M.base.width;
+    const P = (x, z) => [(x - M.coreBox.x0) * M.sx * k, (z - M.coreBox.z0) * M.sz * k];
+    ctx.font = '600 12px "Segoe UI", system-ui, sans-serif'; ctx.textAlign = 'center';
+    for (const t of M.lm.testudos) { const [x, y] = P(t.x, t.z); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd200'; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); }
+    for (const it of M.lm.interact) { if (it.greek) continue; const [x, y] = P(it.x, it.z); ctx.fillStyle = 'rgba(28,22,19,.75)'; const w = ctx.measureText(it.name).width + 10; ctx.fillRect(x - w / 2, y - 18, w, 16); ctx.fillStyle = '#fbf7ef'; ctx.fillText(it.name, x, y - 6); }
+    for (const t of targets) if (t.x !== undefined) { const [x, y] = P(t.x, t.z); star(ctx, x, y, t.q.curse ? '#e21833' : '#ffd200', 9); }
+    const [x, y] = P(px, pz); ctx.fillStyle = '#e21833'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.stroke(); ctx.fill();
+    ctx.fillStyle = 'rgba(28,22,19,.7)'; ctx.fillRect(8, cv.height - 24, 196, 18); ctx.fillStyle = '#fbf7ef'; ctx.textAlign = 'left'; ctx.fillText('© OpenStreetMap contributors', 14, cv.height - 11);
+  };
+
+  // ------------------------------------------------------------------ modals
+  const modal = $('#modal'), body = modal.querySelector('.body');
+  let onClose = null;
+  ui.openModal = (html, close) => { body.innerHTML = html; modal.hidden = false; onClose = close; return body; };
+  ui.closeModal = () => { modal.hidden = true; const c = onClose; onClose = null; c && c(); };
+  modal.querySelector('.close').onclick = () => ui.closeModal();
+  modal.addEventListener('mousedown', (e) => { if (e.target === modal) ui.closeModal(); });
+  ui.modalOpen = () => !modal.hidden;
+
+  ui.controls = (close) => ui.openModal(`<h2>Controls</h2><div class="keys">
+    <span>W A S D</span><span>Move (camera-relative)</span>
+    <span>Mouse</span><span>Look (click the game to capture the mouse)</span>
+    <span>Shift</span><span>Sprint / go faster</span>
+    <span>Space</span><span>Jump · ollie · jetpack thrust</span>
+    <span>C</span><span>Jetpack: descend</span>
+    <span>E</span><span>Interact · rub Testudo's nose · grab or park an e-scooter</span>
+    <span>O</span><span>Leave an offering at a Testudo</span>
+    <span>1 – 5</span><span>Walk, e-scooter, bike, skateboard, jetpack</span>
+    <span>Q</span><span>Show or hide quests</span>
+    <span>M</span><span>Campus map</span>
+    <span>Esc</span><span>Pause</span></div>
+    <p>Finish every quest before the semester runs out. Eight semesters means graduating on time. Stay away from the middle of the Circle of Failure by South Campus Dining Hall.</p>`, close);
+
+  ui.settings = (settings, apply, close) => {
+    const seg = (name, opts, cur) => `<div class="seg" data-k="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const b = ui.openModal(`<h2>Settings</h2><div class="opts">
+      <label>Quality</label>${seg('quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], settings.quality)}
+      <label>Time of day</label>${seg('timeMode', [['cycle', 'Runs'], ['hold', 'Hold morning']], settings.timeMode)}
+      <label>Mouse speed</label><input type="range" min="0.3" max="2.5" step="0.1" value="${settings.sens}" data-k="sens">
+      <label>Invert look</label>${seg('invert', [['0', 'Off'], ['1', 'On']], settings.invert ? '1' : '0')}
+      <label>Field of view</label><input type="range" min="45" max="80" step="1" value="${settings.fov}" data-k="fov">
+    </div>`, close);
+    b.querySelectorAll('.seg').forEach((s) => s.addEventListener('click', (e) => {
+      const v = e.target.dataset.v; if (v === undefined) return;
+      s.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === e.target));
+      settings[s.dataset.k] = s.dataset.k === 'invert' ? v === '1' : v; apply();
+    }));
+    b.querySelectorAll('input[type=range]').forEach((r) => r.addEventListener('input', () => { settings[r.dataset.k] = +r.value; apply(); }));
+  };
+
+  ui.customize = (look, applyLook, close) => {
+    const sw = (k) => `<div class="swatches" data-k="${k}">${LOOKS[k].map((c, i) => `<button data-i="${i}" style="background:${c}" class="${look[k] === i ? 'on' : ''}" aria-label="${k} ${i + 1}"></button>`).join('')}</div>`;
+    const b = ui.openModal(`<h2>Your student</h2><div class="opts">
+      <label>Skin</label>${sw('skin')}<label>Hair</label>${sw('hair')}
+      <label>Hair style</label><div class="seg" data-k="hairStyle">${LOOKS.hairStyle.map((h, i) => `<button data-i="${i}" class="${look.hairStyle === i ? 'on' : ''}">${h}</button>`).join('')}</div>
+      <label>Top</label>${sw('top')}<label>Bottoms</label>${sw('bottom')}
+    </div><div class="actions"><button class="primary" data-done>Done</button></div>`, close);
+    b.addEventListener('click', (e) => {
+      if (e.target.dataset.done !== undefined) return ui.closeModal();
+      const i = e.target.dataset.i, wrap = e.target.closest('[data-k]'); if (i === undefined || !wrap) return;
+      look[wrap.dataset.k] = +i;
+      wrap.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === e.target));
+      applyLook();
+    });
+  };
+
+  ui.leaderboard = (highlight, close) => {
+    const rows = loadBoard();
+    ui.openModal(`<h2>Leaderboard</h2><p>Fastest real-time graduations on this computer. Run time counts from your first step to graduation (pauses while the game is paused).</p>
+      ${rows.length ? `<table><tr><th>#</th><th>Name</th><th>Time</th><th>Semesters</th><th>Date</th></tr>${rows.slice(0, 15).map((r, i) => `<tr class="${highlight && r.id === highlight ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.name || 'Anonymous Terp')}</td><td>${fmt(r.time)}</td><td>${r.semesters}${r.onTime ? '' : ' (late)'}</td><td>${r.date}</td></tr>`).join('')}</table>` : '<p>No graduates yet. Be the first.</p>'}`, close);
+  };
+
+  ui.graduation = (entry, S) => {
+    document.exitPointerLock?.();
+    const late = entry.semesters - ON_TIME;
+    const b = ui.openModal(`<h2>${late > 0 ? 'You graduated!' : 'You graduated on time!'}</h2>
+      <div class="big">${fmt(entry.time)}</div>
+      <p>${entry.semesters} semesters${late > 0 ? ` (${late} late${S.cursed ? `, ${S.cursed} from the Circle of Failure` : ''})` : ''}. Testudos found: ${S.statues.length}/7. Offerings left: ${S.offerings.length}.</p>
+      <label style="opacity:.7;font-size:14px">Name for the leaderboard</label>
+      <input type="text" maxlength="24" placeholder="Anonymous Terp" value="${esc(localStorage.getItem('umdsim.name') || '')}">
+      <div class="actions"><button class="primary" data-save>Save to leaderboard</button><button data-again>New run</button></div>`, () => ui.onNewRun?.());
+    b.querySelector('[data-save]').onclick = () => {
+      const name = b.querySelector('input').value.trim().slice(0, 24);
+      localStorage.setItem('umdsim.name', name);
+      const saved = addScore({ ...entry, name });
+      submitRemote(saved);
+      ui.leaderboard(saved.id, () => ui.onNewRun?.());
+    };
+    b.querySelector('[data-again]').onclick = () => ui.closeModal();
+  };
+
+  return ui;
+}
+
+function star(ctx, x, y, col, r = 6) {
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = col; ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 1.5; ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+}
+export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

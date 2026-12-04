@@ -1,1 +1,66 @@
-# UMDSimulator
+# UMD Simulator
+
+An unofficial, walkable 3D University of Maryland, College Park, in the browser. The campus is 1:1, built from OpenStreetMap buildings and real elevation data, set on a warm mid-fall morning.
+
+Walk or ride the campus, rub Testudo's nose, find all seven Testudo statues, jump in the McKeldin fountain, and catch a football and a soccer game. Each semester you get 3 to 4 quests that change with your year. Graduate on time, in 8 semesters. Stay away from the middle of the Circle of Failure.
+
+## Run it
+
+Requires Node 18+ and a desktop browser with WebGL 2.
+
+```sh
+npm install
+npm run serve      # http://localhost:5173/
+```
+
+The baked map data is checked in under `data/`, so you don't need to bake before playing.
+
+| Script | What it does |
+| --- | --- |
+| `npm run serve` | Dev server (no build step; ES modules + import map) |
+| `npm run bake` | Re-download OSM + terrain and rebuild `data/` (cached in `tools/cache/`) |
+| `npm run build` | Bundle + minify into `dist/` with hashed file names, ready for any static host |
+| `npm run check` | Headless boot check of `dist/` (needs `npm i -D playwright && npx playwright install chromium`) |
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| WASD | Move |
+| Mouse | Look (click the game to capture the mouse, Esc to release) |
+| Shift | Sprint / boost |
+| Space | Jump / jetpack thrust |
+| C | Descend (jetpack) |
+| E | Interact: rub Testudo's nose, enter buildings, grab or park a scooter |
+| O | Leave an offering at Testudo |
+| Q | Quest list |
+| M | Campus map |
+| 1 to 5 | Walk, e-scooter (grabs a parked one within 25 m), bike, skateboard, jetpack |
+
+## Game rules
+
+- A semester lasts 12 minutes of play. Finish all its quests in time to pass it; run out of time and you repeat it, which pushes graduation back a semester. Graduating on time means 8 semesters.
+- Quests are dealt by year (freshman to senior): visiting landmarks, riding distances, finding statues, flying over McKeldin, the fountain, game days.
+- **Circle of Failure** (south of South Campus Dining): come within 14 m and you get an extra quest and obstacles. Step on the middle and you need one more semester to graduate, plus a curse quest. Testudo's blessing (rub the nose or leave an offering) absorbs one hit.
+- **Leaderboard:** the clock starts at your first step and stops at graduation. Each run's time, semester count and on-time status are saved in this browser. To collect scores online, set `LEADERBOARD_URL` in `src/leaderboard.js` to an endpoint that accepts `POST {name, time, semesters, onTime, date}` (time in seconds). Showing a shared board back in the game still needs to be built.
+
+## Project layout
+
+```
+index.html        page + HUD markup
+src/              game (three.js, plain ES modules)
+data/             baked map: world.json.gz, terrain.bin.gz, manifest.json
+tools/            bake, dev server, build, check
+vendor/           three.js r170 (MIT)
+DESIGN.md         look, palette, bounds, rules
+```
+
+## Credits
+
+- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License (ODbL). The files in `data/` are a derived database and are also under the ODbL.
+- Elevation: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS (Mapzen), from USGS 3DEP.
+- [three.js](https://threejs.org/) (MIT).
+
+This is a fan project. It is not affiliated with, endorsed by or sponsored by the University of Maryland. Building names and locations are taken from OpenStreetMap.
+
+Code: MIT, see [LICENSE](LICENSE).
