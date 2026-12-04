@@ -9,28 +9,65 @@ const AREA_COL = {
 };
 const WAY_COL = { r: '#5a5e62', s: '#676b6e', m: '#c7bcaa', f: '#cfc6b6', t: '#bdb4a4', l: '#7d746a', w: '#4e7f8a' };
 
-function paintGround(world, box, size, far) {
+// Lawn colour patches in world metres, so every canvas that covers a spot paints the same patch there.
+function makePatches(box, n, seed) {
+  let s = seed;
+  const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const x = box.x0 + r() * (box.x1 - box.x0), z = box.z0 + r() * (box.z1 - box.z0), rad = 18 * (0.6 + r() * 2.2);
+    const c = r() < 0.5 ? 'rgba(163,154,90,' : r() < 0.5 ? 'rgba(96,128,58,' : 'rgba(140,150,70,';
+    out.push({ x, z, rad, c, a: 0.18 + r() * 0.2 });
+  }
+  return out;
+}
+
+// bounding box of a packed decimetre ring, cached on the array
+const BB = new WeakMap();
+function bbox(p) {
+  let b = BB.get(p);
+  if (!b) {
+    b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let k = 0; k < p.length; k += 2) { const x = p[k] / 10, z = p[k + 1] / 10; if (x < b[0]) b[0] = x; if (z < b[1]) b[1] = z; if (x > b[2]) b[2] = x; if (z > b[3]) b[3] = z; }
+    BB.set(p, b);
+  }
+  return b;
+}
+
+function paintGround(world, box, size, far, patches) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = size;
+  paintInto(cv, world, box, far, patches);
+  return cv;
+}
+
+// Paints the ground for `box` (metres) into the whole of `cv`. The lawn underneath comes from `patches`, or is
+// copied from `lawn` ({cv, box}), a pre-painted patch layer, which is much cheaper for small tiles.
+function paintInto(cv, world, box, far, patches, lawn) {
+  const size = cv.width;
   const ctx = cv.getContext('2d');
   const sx = size / (box.x1 - box.x0), sz = size / (box.z1 - box.z0);
   const X = (x) => (x - box.x0) * sx, Z = (z) => (z - box.z0) * sz;
+  const m = 6; // metres of slack for line widths
+  const hits = (p, pad = m) => { const b = bbox(p); return b[2] > box.x0 - pad && b[0] < box.x1 + pad && b[3] > box.z0 - pad && b[1] < box.z1 + pad; };
   // base lawn with macro patches
   ctx.fillStyle = PAL.lawn; ctx.fillRect(0, 0, size, size);
-  let s = 99;
-  const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const patchR = 18 * sx;
-  for (let i = 0; i < (far ? 900 : 5000); i++) {
-    const x = r() * size, y = r() * size, rad = patchR * (0.6 + r() * 2.2);
+  if (lawn) {
+    const L = lawn.box, k = lawn.cv.width / (L.x1 - L.x0);
+    ctx.drawImage(lawn.cv, (box.x0 - L.x0) * k, (box.z0 - L.z0) * k, (box.x1 - box.x0) * k, (box.z1 - box.z0) * k, 0, 0, size, size);
+  }
+  for (const q of lawn ? [] : patches) {
+    if (q.x + q.rad < box.x0 || q.x - q.rad > box.x1 || q.z + q.rad < box.z0 || q.z - q.rad > box.z1) continue;
+    const x = X(q.x), y = Z(q.z), rad = q.rad * sx;
     const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-    const c = r() < 0.5 ? 'rgba(163,154,90,' : r() < 0.5 ? 'rgba(96,128,58,' : 'rgba(140,150,70,';
-    g.addColorStop(0, c + (0.18 + r() * 0.2) + ')'); g.addColorStop(1, c + '0)');
+    g.addColorStop(0, q.c + q.a + ')'); g.addColorStop(1, q.c + '0)');
     ctx.fillStyle = g; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
   }
   const path = (p) => { ctx.beginPath(); for (let k = 0; k < p.length; k += 2) { const x = X(p[k] / 10), y = Z(p[k + 1] / 10); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } };
   const poly = (a) => { path(a.p); ctx.closePath(); for (const h of a.hl || []) { const pts = h; ctx.moveTo(X(pts[0] / 10), Z(pts[1] / 10)); for (let k = 2; k < pts.length; k += 2) ctx.lineTo(X(pts[k] / 10), Z(pts[k + 1] / 10)); ctx.closePath(); } };
   for (const a of world.areas) {
     if (!far && a.far) continue;
+    if (!hits(a.p)) continue;
     ctx.fillStyle = AREA_COL[a.t] || PAL.lawn;
     poly(a); ctx.fill('evenodd');
     if (a.t === 'parking') { ctx.strokeStyle = 'rgba(120,124,128,1)'; ctx.lineWidth = Math.max(1, 1.2 * sx); poly(a); ctx.stroke(); }
@@ -39,9 +76,9 @@ function paintGround(world, box, size, far) {
   // building aprons: a little paving hugging every footprint so walls meet the ground cleanly
   ctx.fillStyle = '#bfb5a4';
   ctx.strokeStyle = '#bfb5a4'; ctx.lineWidth = 2.2 * sx; ctx.lineJoin = 'round';
-  for (const b of world.buildings) { if (b.far && !far) continue; if (!far && b.t === 'house') continue; path(b.p); ctx.closePath(); ctx.stroke(); }
+  for (const b of world.buildings) { if (b.far && !far) continue; if (!far && b.t === 'house') continue; if (!hits(b.p)) continue; path(b.p); ctx.closePath(); ctx.stroke(); }
   // roads, widest first so footpaths draw over road shoulders
-  const ways = world.ways.filter((w) => far || !w.far).sort((a, b) => b.w - a.w);
+  const ways = world.ways.filter((w) => (far || !w.far) && hits(w.p, m + w.w / 20)).sort((a, b) => b.w - a.w);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const w of ways) {
     if (w.c === 'r' || w.c === 's') { // curbs
@@ -59,7 +96,76 @@ function paintGround(world, box, size, far) {
     for (const w of ways) if (w.c === 'r' && w.w >= 80) { path(w.p); ctx.stroke(); }
     ctx.setLineDash([]);
   }
-  return cv;
+}
+
+// Sharp ground around the camera, about 0.16 m a texel (the core map is 0.6 m). A wrap-around 2048 px texture holds
+// an 8 x 8 window of 40 m tiles; world position picks the texel (uv = position / 320 m, repeating), so moving on
+// only repaints the tiles that come into the window, nearest first, one per frame (about 2.5 ms each).
+const NEAR = { TILE_M: 40, TILE_PX: 256, N: 8, FADE_M: 24 };
+
+// The part of an n x n tile window (tiles wx.. , wz..) that is safe to show, with no unpainted tile inside: trim
+// the edge with the largest share of unpainted tiles; once every edge is whole, trim toward any hole left inside.
+// Returns [i0, j0, i1, j1] (inclusive tile indices) or null.
+export function paintedRect(has, wx, wz, n) {
+  let i0 = wx, i1 = wx + n - 1, j0 = wz, j1 = wz + n - 1;
+  const rowGap = (j) => { let m = 0; for (let i = i0; i <= i1; i++) if (!has(i, j)) m++; return m / (i1 - i0 + 1); };
+  const colGap = (i) => { let m = 0; for (let j = j0; j <= j1; j++) if (!has(i, j)) m++; return m / (j1 - j0 + 1); };
+  const trim = (k) => { if (k === 0) j0++; else if (k === 1) j1--; else if (k === 2) i0++; else i1--; };
+  while (i0 <= i1 && j0 <= j1) {
+    const g = [rowGap(j0), rowGap(j1), colGap(i0), colGap(i1)], worst = Math.max(...g);
+    if (worst > 0) { trim(g.indexOf(worst)); continue; }
+    let hole = null;
+    for (let j = j0 + 1; j < j1 && !hole; j++) for (let i = i0 + 1; i < i1; i++) if (!has(i, j)) { hole = [i, j]; break; }
+    if (!hole) return [i0, j0, i1, j1];
+    const d = [hole[1] - j0, j1 - hole[1], hole[0] - i0, i1 - hole[0]];
+    trim(d.indexOf(Math.min(...d)));
+  }
+  return null;
+}
+function makeNear(world, patches, coreBox) {
+  const { TILE_M, TILE_PX, N } = NEAR, SPAN = TILE_M * N;
+  // the lawn patches alone, 1024 px over the core (patches are 11 m across or more, so 2.5 m a pixel holds them)
+  const lawn = { cv: document.createElement('canvas'), box: coreBox };
+  lawn.cv.width = lawn.cv.height = 1024;
+  lawn.cv.getContext('2d', { willReadFrequently: true });
+  paintInto(lawn.cv, { areas: [], buildings: [], ways: [] }, coreBox, false, patches);
+  const big = document.createElement('canvas'); big.width = big.height = TILE_PX * N;
+  const tex = new THREE.CanvasTexture(big);
+  tex.flipY = false; tex.anisotropy = 8; tex.colorSpace = THREE.NoColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+  const tile = document.createElement('canvas'); tile.width = tile.height = TILE_PX;
+  tile.getContext('2d', { willReadFrequently: true }); // CPU raster: uploading a GPU canvas stalls for its flush
+  const tileTex = new THREE.CanvasTexture(tile); // only a source for copyTextureToTexture, never bound
+  const uni = { uNear: { value: tex }, uNearBox: { value: new THREE.Vector4(0, 0, 0, 0) }, uNearOn: { value: 0 }, uNearSpan: { value: SPAN } };
+  const slots = new Array(N * N).fill(null); // which world tile each slot holds, as "ix,iz"
+  const slotOf = (ix, iz) => ((iz % N + N) % N) * N + ((ix % N + N) % N);
+  const dst = new THREE.Vector2();
+  let primed = false;
+
+  function paintTile(renderer, ix, iz) {
+    const box = { x0: ix * TILE_M, z0: iz * TILE_M, x1: (ix + 1) * TILE_M, z1: (iz + 1) * TILE_M };
+    paintInto(tile, world, box, false, patches, lawn);
+    const s = slotOf(ix, iz);
+    renderer.copyTextureToTexture(tileTex, tex, null, dst.set((s % N) * TILE_PX, Math.floor(s / N) * TILE_PX));
+    slots[s] = ix + ',' + iz;
+  }
+
+  function update(x, z, renderer) {
+    if (!primed) { primed = true; renderer.initTexture(tex); }
+    const wx = Math.round(x / TILE_M) - N / 2, wz = Math.round(z / TILE_M) - N / 2; // window: tiles wx .. wx+N-1
+    const has = (ix, iz) => slots[slotOf(ix, iz)] === ix + ',' + iz;
+    let next = null, best = Infinity;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      if (has(wx + i, wz + j)) continue;
+      const d = ((wx + i + 0.5) * TILE_M - x) ** 2 + ((wz + j + 0.5) * TILE_M - z) ** 2;
+      if (d < best) { best = d; next = [wx + i, wz + j]; }
+    }
+    if (next) paintTile(renderer, next[0], next[1]);
+    const r = paintedRect(has, wx, wz, N);
+    uni.uNearOn.value = r ? 1 : 0;
+    if (r) uni.uNearBox.value.set(r[0] * TILE_M, r[1] * TILE_M, (r[2] + 1) * TILE_M, (r[3] + 1) * TILE_M);
+  }
+  return { uni, update };
 }
 
 export function buildTerrain(world, terrain, height, scene) {
@@ -67,29 +173,72 @@ export function buildTerrain(world, terrain, height, scene) {
   const coreBox = { x0: core.x0, z0: core.z0, x1: core.x0 + (core.nx - 1) * core.step, z1: core.z0 + (core.nz - 1) * core.step };
   const outerBox = { x0: outer.x0, z0: outer.z0, x1: outer.x0 + (outer.nx - 1) * outer.step, z1: outer.z0 + (outer.nz - 1) * outer.step };
 
-  const coreCanvas = paintGround(world, coreBox, 4096, false);
-  const outerCanvas = paintGround(world, outerBox, 2048, true);
+  const patches = makePatches(coreBox, 5000, 99);
+  const coreCanvas = paintGround(world, coreBox, 4096, false, patches);
+  const outerCanvas = paintGround(world, outerBox, 2048, true, makePatches(outerBox, 900, 77));
   const tex = (cv) => {
     const t = new THREE.CanvasTexture(cv);
     t.flipY = false; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     return t;
   };
   const coreTex = tex(coreCanvas), outerTex = tex(outerCanvas);
+  const near = makeNear(world, patches, coreBox);
 
-  const groundMat = (map, box) => litMaterial({
+  // Surfaces are told apart by their painted colour (sRGB): lawn is green, asphalt dark grey, concrete pale and
+  // unsaturated, brick paving terracotta. Each gets world-space detail that fades out once it is under a pixel.
+  const groundMat = (map, box, nearUni) => litMaterial({
     uniforms: { uMap: { value: map }, uBox: { value: new THREE.Vector4(box.x0, box.z0, box.x1 - box.x0, box.z1 - box.z0) } },
+    sharedUniforms: nearUni || {},
+    defines: nearUni ? { NEAR: 1 } : {},
     fPars: /* glsl */ `uniform sampler2D uMap; uniform vec4 uBox;
-      vec3 srgb2lin(vec3 c) { return pow(c, vec3(2.2)); }`,
+      #ifdef NEAR
+      uniform sampler2D uNear; uniform vec4 uNearBox; uniform float uNearOn, uNearSpan;
+      #endif
+      vec3 srgb2lin(vec3 c) { return pow(c, vec3(2.2)); }
+      float detail(float fw, float period) { return 1.0 - smoothstep(0.35, 0.9, fw / period); }
+      // 45-degree herringbone of 100 x 200 mm pavers: cell parity mod 4 pairs cells into horizontal or vertical bricks
+      vec3 herring(vec3 base, vec2 wp) {
+        vec2 q = vec2(wp.x + wp.y, wp.y - wp.x) * (0.70710678 / 0.1);
+        vec2 c = floor(q), f = fract(q);
+        float k = mod(c.x - c.y, 4.0);
+        vec2 lo, o;
+        if (k < 1.5) { float r = step(0.5, k); lo = vec2(f.x + r, f.y); o = c - vec2(r, 0.0); }
+        else { float u = step(k, 2.5); lo = vec2(f.y + u, f.x); o = c - vec2(0.0, u); }
+        float e = min(min(lo.x, 2.0 - lo.x), min(lo.y, 1.0 - lo.y));
+        float h = noiseT(o * 1.37 + 0.5);
+        vec3 brick = base * (0.8 + 0.4 * h);
+        return mix(brick, vec3(0.3, 0.27, 0.23), 1.0 - smoothstep(0.04, 0.09, e));
+      }`,
     fPre: /* glsl */ `
-      vec2 guv = (vWorld.xz - uBox.xy) / uBox.zw;
-      vec3 g = srgb2lin(texture2D(uMap, guv).rgb);
+      vec2 wp = vWorld.xz;
+      float fw = length(fwidth(wp));
+      vec2 guv = (wp - uBox.xy) / uBox.zw;
+      vec3 cs = texture2D(uMap, guv).rgb;
+      #ifdef NEAR
+      vec2 ne = min(wp - uNearBox.xy, uNearBox.zw - wp); // metres inside the painted rectangle
+      vec3 csN = texture2D(uNear, wp / uNearSpan).rgb;   // repeating: the wrap-around tile window
+      cs = mix(cs, csN, uNearOn * smoothstep(0.0, ${NEAR.FADE_M.toFixed(1)}, min(ne.x, ne.y)));
+      #endif
+      vec3 g = srgb2lin(cs);
+      float mxc = max(cs.r, max(cs.g, cs.b)), sat = (mxc - min(cs.r, min(cs.g, cs.b))) / max(mxc, 1e-3), lum = dot(cs, vec3(0.3, 0.55, 0.15));
       // is this pixel lawn? (green dominant) -> painterly variation at mid and fine scale
       float green = smoothstep(0.0, 0.06, g.g - max(g.r, g.b) * 0.92);
-      float mid = fbm2(vWorld.xz * 0.35);
-      float fine = noiseT(vWorld.xz * 3.1);
+      float mid = fbm2(wp * 0.35);
+      float fine = noiseT(wp * 3.1);
       vec3 lawnVar = g * (0.86 + 0.28 * mid) * (0.93 + 0.14 * fine);
-      lawnVar = mix(lawnVar, lawnVar * vec3(1.12, 1.02, 0.78), smoothstep(0.55, 0.8, fbm2(vWorld.xz * 0.06 + 9.0)) * 0.6); // dry fall patches
+      lawnVar = mix(lawnVar, lawnVar * vec3(1.12, 1.02, 0.78), smoothstep(0.55, 0.8, fbm2(wp * 0.06 + 9.0)) * 0.6); // dry fall patches
+      float blades = noiseT(wp * 9.0) * 0.5 + noiseT(wp * 23.0 + 5.0) * 0.5;
+      lawnVar *= mix(1.0, 0.8 + 0.4 * blades, detail(fw, 0.12));
       vec3 paveVar = g * (0.95 + 0.08 * fine);
+      float notLawn = 1.0 - green;
+      float asphalt = (1.0 - smoothstep(0.09, 0.13, sat)) * (1.0 - smoothstep(0.46, 0.56, lum)) * notLawn;
+      float concrete = (1.0 - smoothstep(0.17, 0.24, sat)) * smoothstep(0.56, 0.64, lum) * notLawn;
+      float gr = cs.g / max(cs.r, 1e-3);
+      float brickW = smoothstep(0.58, 0.63, gr) * (1.0 - smoothstep(0.74, 0.8, gr)) * smoothstep(0.34, 0.4, sat) * (1.0 - smoothstep(0.52, 0.58, sat)) * notLawn;
+      float grain = noiseT(wp * 31.0) * 0.6 + noiseT(wp * 73.0 + 3.0) * 0.4;
+      paveVar = mix(paveVar, paveVar * (0.9 + 0.2 * fbm2(wp * 0.8)) * mix(1.0, 0.84 + 0.32 * grain, detail(fw, 0.05)), asphalt);
+      paveVar = mix(paveVar, paveVar * (0.95 + 0.1 * fbm2(wp * 0.5)) * mix(1.0, 0.93 + 0.14 * noiseT(wp * 41.0), detail(fw, 0.04)), concrete);
+      paveVar = mix(paveVar, mix(paveVar, herring(paveVar, wp), detail(fw, 0.1)), brickW);
       vec3 gcol = mix(paveVar, lawnVar, green);`,
     albedo: 'gcol',
   });
@@ -121,8 +270,10 @@ export function buildTerrain(world, terrain, height, scene) {
     m.receiveShadow = true;
     return m;
   }
-  const coreMesh = gridMesh(core, coreBox, groundMat(coreTex, coreBox), null, 0);
+  const coreMesh = gridMesh(core, coreBox, groundMat(coreTex, coreBox, near.uni), null, 0);
   coreMesh.name = 'ground-core';
+  // the ground never casts shadows, so this only runs for the view camera
+  coreMesh.onBeforeRender = (r, s, cam) => near.update(cam.position.x, cam.position.z, r);
   const outerMesh = gridMesh(outer, outerBox, groundMat(outerTex, outerBox), coreBox, 0.6);
   outerMesh.name = 'ground-outer';
   scene.add(coreMesh, outerMesh);
