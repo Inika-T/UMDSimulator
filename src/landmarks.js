@@ -1,0 +1,431 @@
+// Hand-built landmark detail on top of the extruded map: Testudos, the Mall fountain, McKeldin's portico, cupolas,
+// SECU Stadium's bowl, Ludwig Field's bleachers, the Circle of Failure, signs for buildings, bars and Greek houses.
+import * as THREE from 'three';
+import { Kit, mat, signMaterial } from './kit.js';
+import { decodeRing } from './data.js';
+import { pip } from './buildings.js';
+import { litMaterial, lin, PAL } from './gfx.js';
+
+export const SKIP_IDS = new Set([980371045]); // SECU Stadium stands mapped as one solid block: replaced by the bowl
+
+const BRONZE = '#8a6a40', PATINA = '#6f9a80', GRANITE = '#a19c95', NOSE = '#f0c860';
+
+function centroid(r) { let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } return [x / r.length, z / r.length]; }
+// the footprint edge whose outward normal faces (tx,tz) best, weighted by length
+export function facingEdge(r, tx, tz) {
+  let best = null;
+  const [cx, cz] = centroid(r);
+  for (let i = 0; i < r.length; i++) {
+    const a = r[i], c = r[(i + 1) % r.length];
+    const dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz); if (L < 3) continue;
+    let nx = dz / L, nz = -dx / L;
+    const mx = (a[0] + c[0]) / 2, mz = (a[1] + c[1]) / 2;
+    if (pip(mx + nx * 0.1, mz + nz * 0.1, r)) { nx = -nx; nz = -nz; }
+    const tdx = tx - mx, tdz = tz - mz, tl = Math.hypot(tdx, tdz) || 1;
+    const score = (nx * tdx + nz * tdz) / tl * Math.min(L, 40) - Math.hypot(mx - tx, mz - tz) * 0.02;
+    if (!best || score > best.score) best = { score, mx, mz, nx, nz, L, ax: a[0], az: a[1], cx, cz };
+  }
+  return best;
+}
+
+function testudoKit(k) {
+  // granite plinth
+  k.box(1.5, 0.9, 2.1, GRANITE, 0, 0.45, 0);
+  k.box(1.7, 0.12, 2.3, '#7a7672', 0, 0.06, 0);
+  // shell with scute ridges
+  k.sphere(0.72, BRONZE, 0, 1.0, 0, 1, 0.5, 1.28, 14, 10);
+  k.sphere(0.5, PATINA, 0, 1.18, -0.05, 1, 0.42, 1.25, 10, 8);
+  // scutes: a ring of raised plates around a centre row
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; k.sphere(0.22, i % 2 ? BRONZE : '#9c7a4a', Math.cos(a) * 0.48, 1.1, Math.sin(a) * 0.6, 1, 0.35, 1.1, 8, 5); }
+  for (const z of [-0.35, 0, 0.35]) k.sphere(0.2, '#a5824f', 0, 1.33, z, 1, 0.3, 1, 8, 5);
+  k.cyl(0.74, 0.76, 0.1, 16, '#4a3b26', 0, 0.95, 0, 0, 0, 0);
+  // head and shiny nose (rubbed for luck)
+  k.sphere(0.2, BRONZE, 0, 1.08, 0.98, 0.9, 0.8, 1.3, 10, 8);
+  k.sphere(0.075, NOSE, 0, 1.1, 1.22, 1, 0.9, 1, 8, 6);
+  // legs
+  for (const [x, z] of [[-0.55, 0.55], [0.55, 0.55], [-0.55, -0.6], [0.55, -0.6]]) k.sphere(0.17, BRONZE, x, 0.95, z, 1.3, 0.6, 1);
+  k.cone(0.1, 0.3, 6, BRONZE, 0, 0.95, -0.95, 0, -Math.PI / 2);
+  return k;
+}
+
+function cupola(k, x, y, z, s = 1) {
+  k.box(3.2 * s, 0.5 * s, 3.2 * s, PAL.trim, x, y + 0.25 * s, z);
+  k.cyl(1.25 * s, 1.35 * s, 2.6 * s, 8, PAL.trim, x, y + 1.8 * s, z);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; k.box(0.5 * s, 1.5 * s, 0.08 * s, '#3c4650', x + Math.cos(a) * 1.28 * s, y + 1.9 * s, z + Math.sin(a) * 1.28 * s, -a + Math.PI / 2); }
+  k.cyl(1.45 * s, 1.45 * s, 0.25 * s, 8, PAL.trim, x, y + 3.2 * s, z);
+  k.add(new THREE.SphereGeometry(1.25 * s, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#5f7f74', mat(x, y + 3.3 * s, z));
+  k.cyl(0.05 * s, 0.12 * s, 2.2 * s, 6, '#c9a64a', x, y + 5.4 * s, z);
+}
+
+function portico(k, e, base, cols, colH, width) {
+  // columns in front of the facade along the edge, with entablature and pediment
+  const tx = -e.nz, tz = e.nx; // tangent
+  const depth = 4.2, ry = Math.atan2(e.nx, e.nz);
+  const cx = e.mx + e.nx * depth * 0.5, cz = e.mz + e.nz * depth * 0.5;
+  k.box(width + 3, 0.6, depth + 3, '#d8d0c2', cx, base + 0.3, cz, ry);           // podium
+  for (let s = 0; s < 4; s++) k.box(width + 3, 0.18, 0.5, '#cfc6b6', cx + e.nx * (depth / 2 + 1.5 + s * 0.45), base + 0.6 - s * 0.16, cz + e.nz * (depth / 2 + 1.5 + s * 0.45), ry); // steps
+  for (let i = 0; i < cols; i++) {
+    const o = (i / (cols - 1) - 0.5) * width;
+    const x = e.mx + tx * o + e.nx * (depth - 0.8), z = e.mz + tz * o + e.nz * (depth - 0.8);
+    k.cyl(0.38, 0.45, colH, 12, PAL.trim, x, base + 0.6 + colH / 2, z);
+    k.box(1.0, 0.25, 1.0, PAL.trim, x, base + 0.72, z, ry);
+    k.box(1.0, 0.3, 1.0, PAL.trim, x, base + 0.6 + colH, z, ry);
+  }
+  const top = base + 0.6 + colH + 0.15;
+  k.box(width + 1.6, 1.3, depth + 0.6, PAL.trim, cx, top + 0.65, cz, ry); // entablature
+  const ped = new THREE.BufferGeometry();
+  const w2 = (width + 1.6) / 2, ph = 3.2;
+  const P = [-w2, 0, depth / 2 + 0.3, w2, 0, depth / 2 + 0.3, 0, ph, depth / 2 + 0.3, -w2, 0, -depth / 2, 0, ph, -depth / 2, w2, 0, -depth / 2];
+  ped.setAttribute('position', new THREE.Float32BufferAttribute([...P.slice(0, 9), ...P.slice(9, 12), ...P.slice(12, 15), ...P.slice(15, 18)], 3));
+  ped.setIndex([0, 1, 2, 5, 3, 4, 0, 2, 4, 0, 4, 3, 1, 5, 4, 1, 4, 2]);
+  ped.computeVertexNormals();
+  k.add(ped.toNonIndexed(), PAL.trim, mat(cx, top + 1.3, cz, ry));
+}
+
+const GREEK = { alpha: 'Α', beta: 'Β', gamma: 'Γ', delta: 'Δ', epsilon: 'Ε', zeta: 'Ζ', eta: 'Η', theta: 'Θ', iota: 'Ι', kappa: 'Κ', lambda: 'Λ', mu: 'Μ', nu: 'Ν', xi: 'Ξ', omicron: 'Ο', pi: 'Π', rho: 'Ρ', sigma: 'Σ', tau: 'Τ', upsilon: 'Υ', phi: 'Φ', chi: 'Χ', psi: 'Ψ', omega: 'Ω' };
+export function greekLetters(name) {
+  const words = name.toLowerCase().replace(/(fraternity|sorority) house/, '').trim().split(/\s+/);
+  const letters = words.map((w) => GREEK[w]).filter(Boolean);
+  return letters.length >= 2 ? letters.join('') : null;
+}
+
+function wallSign(scene, text, e, y, w, opts) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * (opts?.h || 160) / (opts?.w || 1024)), signMaterial(text, opts));
+  m.position.set(e.mx + e.nx * 0.12, y, e.mz + e.nz * 0.12);
+  m.rotation.y = Math.atan2(e.nx, e.nz);
+  m.name = 'sign ' + text;
+  scene.add(m);
+  return m;
+}
+function monumentSign(k, scene, text, x, z, y, ry) {
+  k.box(4.6, 1.1, 0.7, PAL.brick, x, y + 0.55, z, ry);
+  k.box(4.9, 0.12, 0.85, PAL.trim, x, y + 1.15, z, ry);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.66), signMaterial(text, { bg: '#f4efe4', fg: '#2a2a2a', font: '600 70px Georgia, serif' }));
+  m.position.set(x + Math.sin(ry) * 0.36, y + 0.58, z + Math.cos(ry) * 0.36); m.rotation.y = ry;
+  scene.add(m);
+}
+
+// stepped bowl/bleacher surface shared by geometry and collision
+function makeStands({ cx, cz, ax, az, halfL, halfW, outerR, base, heightAt, rows: rowsFn, seatColor, k, rise = 0.45 }) {
+  // ax,az = unit long axis. Polar around (cx,cz). inner = rect (halfL x halfW), outer = outerR(theta)
+  const N = 128;
+  const innerR = (th) => {
+    const dx = Math.cos(th), dz = Math.sin(th);
+    const u = Math.abs(dx * ax + dz * az), v = Math.abs(-dx * az + dz * ax);
+    return Math.min(u > 1e-4 ? halfL / u : 1e9, v > 1e-4 ? halfW / v : 1e9);
+  };
+  const prof = [];
+  for (let i = 0; i <= N; i++) {
+    const th = (i / N) * Math.PI * 2;
+    const ri = innerR(th), ro = Math.max(ri + 6, outerR(th));
+    const H = heightAt(th);
+    const rows = Math.max(1, Math.floor(H / rise));
+    prof.push({ th, ri, ro, rows });
+  }
+  if (k) {
+    const pos = [], colA = [];
+    const seat = seatColor.map(lin), concrete = lin('#b9b2a6'), aisle = lin('#9d968b');
+    // quad a-b-c-d with an explicit wanted normal direction (wx, wy, wz): flip the winding when needed
+    const pushQ = (a, b, c, d, col, w) => {
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const q = nx * w[0] + ny * w[1] + nz * w[2] >= 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c];
+      for (const p of q) { pos.push(...p); colA.push(col.r, col.g, col.b); }
+    };
+    for (let i = 0; i < N; i++) {
+      const A = prof[i], B = prof[i + 1];
+      const rows = Math.min(A.rows, B.rows);
+      const isAisle = i % 8 === 0;
+      const sect = Math.floor(i / 8) % seat.length;
+      for (let r = 0; r < rows; r++) {
+        const t0 = r / rows, t1 = (r + 1) / rows;
+        const pa0 = A.ri + (A.ro - A.ri) * t0, pa1 = A.ri + (A.ro - A.ri) * t1, pb0 = B.ri + (B.ro - B.ri) * t0, pb1 = B.ri + (B.ro - B.ri) * t1;
+        const y0 = base + r * rise, y1 = base + (r + 1) * rise;
+        const P = (th, rr, y) => [cx + Math.cos(th) * rr, y, cz + Math.sin(th) * rr];
+        const col = isAisle ? aisle : (r % 2 ? seat[sect] : seat[sect].clone().multiplyScalar(0.85));
+        const inward = [-Math.cos(A.th), 0, -Math.sin(A.th)];
+        // riser (faces the field) then tread
+        pushQ(P(A.th, pa0, y0), P(A.th, pa0, y1), P(B.th, pb0, y1), P(B.th, pb0, y0), isAisle ? concrete : col.clone().multiplyScalar(0.72), inward);
+        pushQ(P(A.th, pa0, y1), P(A.th, pa1, y1), P(B.th, pb1, y1), P(B.th, pb0, y1), col, [0, 1, 0]);
+      }
+      // back wall down to the ground outside
+      const yt = base + rows * rise;
+      const P = (th, rr, y) => [cx + Math.cos(th) * rr, y, cz + Math.sin(th) * rr];
+      const outward = [Math.cos(A.th), 0, Math.sin(A.th)], inw = [-outward[0], 0, -outward[2]];
+      pushQ(P(A.th, A.ro, yt), P(A.th, A.ro, base - 6), P(B.th, B.ro, base - 6), P(B.th, B.ro, yt), lin('#a39c90'), outward);
+      pushQ(P(A.th, A.ro, yt + 1.1), P(A.th, A.ro, yt), P(B.th, B.ro, yt), P(B.th, B.ro, yt + 1.1), lin('#c8c1b4'), outward);
+      pushQ(P(A.th, A.ro - 0.3, yt), P(A.th, A.ro - 0.3, yt + 1.1), P(B.th, B.ro - 0.3, yt + 1.1), P(B.th, B.ro - 0.3, yt), lin('#c8c1b4'), inw);
+      pushQ(P(A.th, A.ro - 0.3, yt + 1.1), P(A.th, A.ro, yt + 1.1), P(B.th, B.ro, yt + 1.1), P(B.th, B.ro - 0.3, yt + 1.1), lin('#d2cbbe'), [0, 1, 0]);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(colA, 3));
+    g.computeVertexNormals();
+    k.parts.push(g);
+  }
+  // surface query: y of the stand under (x,z), or null
+  function at(x, z) {
+    const dx = x - cx, dz = z - cz, r = Math.hypot(dx, dz);
+    let th = Math.atan2(dz, dx); if (th < 0) th += Math.PI * 2;
+    const f = (th / (Math.PI * 2)) * N, i = Math.floor(f) % N, A = prof[i];
+    if (r < A.ri || r > A.ro + 0.3) return null;
+    const t = (r - A.ri) / (A.ro - A.ri);
+    const row = Math.min(A.rows - 1, Math.floor(t * A.rows));
+    return base + (row + 1) * rise;
+  }
+  function seats(n, rand) {
+    const out = [];
+    for (let s = 0; s < n * 3 && out.length < n; s++) {
+      const i = Math.floor(rand() * N), A = prof[i];
+      if (i % 8 === 0) continue;
+      const row = Math.floor(rand() * A.rows * 0.85);
+      const th = A.th + rand() * (Math.PI * 2 / N);
+      const rr = A.ri + (A.ro - A.ri) * ((row + 0.55) / A.rows);
+      out.push([cx + Math.cos(th) * rr, base + (row + 1) * rise, cz + Math.sin(th) * rr, th]);
+    }
+    return out;
+  }
+  return { at, seats, prof, maxR: Math.max(...prof.map((p) => p.ro)) };
+}
+export function buildLandmarks({ world, height, col, scene, buildingsById }) {
+  const k = new Kit();
+  const out = { testudos: [], interact: [], stands: {} };
+  const L = world.landmarks;
+  const ring = (id) => { const b = buildingsById.get(id); return b ? decodeRing(b.p) : null; };
+  const topOf = (id) => { const b = buildingsById.get(id); return b ? b.b / 100 + b.h / 10 : 0; };
+  const baseOf = (id) => { const b = buildingsById.get(id); return b ? b.b / 100 : 0; };
+
+  // ---- Testudos
+  const tMesh = testudoKit(new Kit()).mesh('testudo');
+  for (const t of world.testudos) {
+    const x = t.x / 10, z = t.z / 10, y = height(x, z);
+    const ry = Math.atan2(-x, -z); // face the Mall
+    const m = new THREE.Mesh(tMesh.geometry, tMesh.material);
+    m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; m.name = t.n;
+    scene.add(m);
+    col.addCircle(x, z, 1.1, y + 0.9);
+    const off = new THREE.Group(); off.position.set(x, y, z); off.rotation.y = ry; scene.add(off);
+    const name = t.n.replace(/^Testudo \((.*)\)$/, '$1');
+    const nose = new THREE.Vector3(Math.sin(ry) * 1.22, 1.1, Math.cos(ry) * 1.22).add(new THREE.Vector3(x, y, z));
+    out.testudos.push({ name, x, z, y, ry, offerings: off, nose });
+  }
+
+  // ---- McKeldin Mall fountain: long pool with a granite curb and a row of jets
+  const fountainArea = world.areas.find((a) => /McKeldin Mall fountain/i.test(a.n || ''));
+  if (fountainArea) {
+    const r = decodeRing(fountainArea.p);
+    const [cx, cz] = centroid(r);
+    let lx = 0, lz = 0, len = 0;
+    for (let i = 0; i < r.length; i++) { const a = r[i], c = r[(i + 1) % r.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > len) { len = l; lx = (c[0] - a[0]) / l; lz = (c[1] - a[1]) / l; } }
+    const ry = Math.atan2(lx, lz);
+    const wid = 4.2, y = Math.min(...r.map(([x, z]) => height(x, z)));
+    // granite curb as a frame around the pool, plus a pale pool floor
+    for (const sd of [-1, 1]) {
+      k.box(0.6, 0.45, len + 1.2, '#cfc9be', cx + Math.cos(ry) * sd * (wid / 2 + 0.3), y + 0.22, cz - Math.sin(ry) * sd * (wid / 2 + 0.3), ry);
+      k.box(wid, 0.45, 0.6, '#cfc9be', cx + lx * sd * (len / 2 + 0.3), y + 0.22, cz + lz * sd * (len / 2 + 0.3), ry);
+    }
+    k.box(wid, 0.1, len, '#7fa3a8', cx, y + 0.05, cz, ry);
+    const water = new THREE.Mesh(new THREE.BoxGeometry(wid, 0.1, len), waterMaterial());
+    water.position.set(cx, y + 0.38, cz); water.rotation.y = ry; water.name = 'fountain-water'; scene.add(water);
+    const jetMat = new THREE.MeshBasicMaterial({ color: 0xe8f3f5, transparent: true, opacity: 0.38, depthWrite: false });
+    const jets = new THREE.Group(); jets.name = 'jets';
+    for (let s = -len / 2 + 3; s <= len / 2 - 3; s += 4.5) {
+      const j = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.28, 1.4, 10, 1, true), jetMat);
+      j.position.set(cx + lx * s, y + 1.05, cz + lz * s); jets.add(j);
+    }
+    scene.add(jets);
+    out.fountain = { cx, cz, lx, lz, len, wid, y, waterY: y + 0.38, jets };
+    // the curb is a low step (you can hop in)
+    col.addSurface({ bb: [cx - len, cz - len, cx + len, cz + len], at: (x, z) => {
+      const dx = x - cx, dz = z - cz, u = dx * lx + dz * lz, v = -dx * lz + dz * lx;
+      if (Math.abs(u) > len / 2 + 0.6 || Math.abs(v) > wid / 2 + 0.6) return null;
+      if (Math.abs(u) > len / 2 || Math.abs(v) > wid / 2) return y + 0.45;
+      return y + 0.05;
+    } });
+  }
+
+  // ---- McKeldin Library: portico facing the Mall
+  {
+    const r = ring(L.mckeldin?.id);
+    if (r) {
+      const e = facingEdge(r, 0, 0);
+      portico(k, e, baseOf(L.mckeldin.id), 6, 12.5, 16);
+      const tx = -e.nz, tz = e.nx;
+      for (const o of [-1, -0.6, -0.2, 0.2, 0.6, 1]) col.addCircle(e.mx + tx * o * 7.5 + e.nx * 3.4, e.mz + tz * o * 7.5 + e.nz * 3.4, 0.45);
+      wallSign(scene, 'THEODORE R. McKELDIN LIBRARY', { mx: e.mx + e.nx * 4.4, mz: e.mz + e.nz * 4.4, nx: e.nx, nz: e.nz }, baseOf(L.mckeldin.id) + 14.0, 11, { bg: '#efe6d6', fg: '#3a3a3a', font: '500 66px Georgia, serif' });
+      out.mckeldinDoor = { x: e.mx + e.nx * 6, z: e.mz + e.nz * 6 };
+    }
+  }
+  // ---- cupolas on Georgian landmarks
+  for (const [key, s] of [['south', 1.1], ['vanmunching', 1.2], ['stamp', 0.9]]) {
+    const id = L[key]?.id; const r = ring(id); if (!r) continue;
+    const [cx, cz] = centroid(r);
+    cupola(k, cx, topOf(id) - 0.4, cz, s);
+  }
+
+  // ---- monument signs for the named landmarks (facing the nearest street or the Mall)
+  const roads = world.ways.filter((w) => !w.far && (w.c === 'r' || w.c === 's' || w.c === 'm'));
+  const nearestRoad = (x, z) => {
+    let best = [x, z + 30], bd = Infinity;
+    for (const w of roads) for (let i = 0; i + 3 < w.p.length; i += 2) {
+      const ax = w.p[i] / 10, az = w.p[i + 1] / 10, bx = w.p[i + 2] / 10, bz = w.p[i + 3] / 10;
+      const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz; let t = l ? ((x - ax) * dx + (z - az) * dz) / l : 0; t = Math.max(0, Math.min(1, t));
+      const px = ax + t * dx, pz = az + t * dz, d = (px - x) ** 2 + (pz - z) ** 2;
+      if (d < bd) { bd = d; best = [px, pz]; }
+    }
+    return best;
+  };
+  const SIGNS = { stamp: 'Adele H. Stamp Student Union', y: 'Yahentamitsi Dining Hall', iribe: 'Iribe Center', clark: 'A. James Clark Hall', vanmunching: 'Van Munching Hall', south: 'South Campus Dining Hall', clarice: 'The Clarice', xfinity: 'Xfinity Center', y251: '251 North' };
+  for (const [key, text] of Object.entries(SIGNS)) {
+    const id = L[key]?.id; const r = ring(id); if (!r) continue;
+    const [cx, cz] = centroid(r);
+    const [tx, tz] = key === 'stamp' || key === 'south' ? [0, 0] : nearestRoad(cx, cz);
+    const e = facingEdge(r, tx, tz);
+    const sx = e.mx + e.nx * 7, sz = e.mz + e.nz * 7;
+    if (col.solidAt(sx, sz)) continue;
+    monumentSign(k, scene, text, sx, sz, height(sx, sz), Math.atan2(e.nx, e.nz));
+    col.addCircle(sx, sz, 1.2, height(sx, sz) + 1.2);
+    out.interact.push({ key, name: text, x: e.mx + e.nx * 3, z: e.mz + e.nz * 3, r: 9 });
+  }
+
+  // ---- bars on Route 1: storefront signs that glow at night
+  const BAR_SIGNS = { cornerstone: ['CORNERSTONE', '#1c1c1c', '#ffd27a'], turf: ["TERRAPIN'S TURF", '#7d1b1b', '#ffe9b0'], looneys: ["LOONEY'S PUB", '#14361f', '#f6e7b0'] };
+  for (const [key, [text, bg, fg]] of Object.entries(BAR_SIGNS)) {
+    const id = L[key]?.id; const r = ring(id); if (!r) continue;
+    const [cx, cz] = centroid(r);
+    const e = facingEdge(r, cx + 200, cz); // Route 1 is east of the bars
+    wallSign(scene, text, e, baseOf(id) + 3.9, Math.min(9, e.L * 0.8), { bg, fg, font: '700 84px Georgia, serif', glow: true });
+    // awning
+    const ry = Math.atan2(e.nx, e.nz);
+    k.box(Math.min(e.L * 0.8, 10), 0.12, 1.6, bg, e.mx + e.nx * 0.9, baseOf(id) + 3.2, e.mz + e.nz * 0.9, ry, -0.25);
+    out.interact.push({ key, name: text.replace(/(^\w|\s\w)/g, (m) => m), x: e.mx + e.nx * 2.5, z: e.mz + e.nz * 2.5, r: 7, bar: true });
+  }
+
+  // ---- Greek houses: letters over the door, facing their street
+  for (const b of world.buildings) {
+    if (!/(Fraternity|Sorority) House/.test(b.n || '')) continue;
+    const letters = greekLetters(b.n); if (!letters) continue;
+    const r = decodeRing(b.p);
+    const [cx, cz] = centroid(r);
+    const [tx, tz] = nearestRoad(cx, cz);
+    const e = facingEdge(r, tx, tz);
+    const y = b.b / 100 + Math.min(b.h / 10 - 2.5, 6.2);
+    wallSign(scene, letters, e, y, 2.8, { bg: '#f7f3ea', fg: /Sorority/.test(b.n) ? '#8a2a4a' : '#1f3c6e', font: '700 110px "Times New Roman", serif', w: 512, h: 200 });
+    // columns at the door: Greek houses love a portico
+    const tx2 = -e.nz, tz2 = e.nx;
+    for (const o of [-1.6, 1.6]) k.cyl(0.18, 0.2, 4.6, 10, PAL.trim, e.mx + tx2 * o + e.nx * 1.6, b.b / 100 + 2.3, e.mz + tz2 * o + e.nz * 1.6);
+    k.box(4.4, 0.35, 2.2, PAL.trim, e.mx + e.nx * 1.0, b.b / 100 + 4.7, e.mz + e.nz * 1.0, Math.atan2(e.nx, e.nz));
+    out.interact.push({ key: 'greek', name: b.n.replace(' House', ''), x: e.mx + e.nx * 3, z: e.mz + e.nz * 3, r: 6, greek: true });
+  }
+
+  // ---- Circle of Failure: a brick roundel by South Campus Dining Hall
+  {
+    const x = L.circle.x / 10, z = L.circle.z / 10, y = height(x, z);
+    k.cyl(5.2, 5.2, 0.12, 40, '#9a6a55', x, y + 0.04, z);
+    k.cyl(4.2, 4.2, 0.14, 40, '#b07a62', x, y + 0.05, z);
+    k.cyl(3.0, 3.0, 0.16, 32, '#8f5a48', x, y + 0.06, z);
+    k.cyl(1.6, 1.6, 0.18, 24, '#c4b8a6', x, y + 0.07, z);
+    k.cyl(0.7, 0.7, 0.2, 20, '#3a2f2a', x, y + 0.08, z);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; k.box(0.18, 0.17, 1.2, '#efe6d6', x + Math.cos(a) * 2.3, y + 0.07, z + Math.sin(a) * 2.3, -a + Math.PI / 2); }
+    out.circle = { x, z, y, r: 5.2 };
+  }
+
+  // ---- SECU Stadium bowl
+  {
+    const sec = world.stadiums.find((s) => /SECU/.test(s.n));
+    const field = world.areas.find((a) => a.n === 'Capital One Field');
+    if (sec && field) {
+      const fr = decodeRing(field.p), [fx, fz] = centroid(fr);
+      let lx = 1, lz = 0, len = 0;
+      for (let i = 0; i < fr.length; i++) { const a = fr[i], c = fr[(i + 1) % fr.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > len) { len = l; lx = (c[0] - a[0]) / l; lz = (c[1] - a[1]) / l; } }
+      let wid = 0; for (const [x, z] of fr) wid = Math.max(wid, Math.abs(-(x - fx) * lz + (z - fz) * lx) * 2);
+      const outline = decodeRing(sec.p);
+      const outerR = (th) => { // ray from field centre to the outline
+        const dx = Math.cos(th), dz = Math.sin(th); let best = 140;
+        for (let i = 0; i < outline.length; i++) {
+          const a = outline[i], c = outline[(i + 1) % outline.length];
+          const ex = c[0] - a[0], ez = c[1] - a[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-6) continue;
+          const t = ((a[0] - fx) * ez - (a[1] - fz) * ex) / den, u = ((a[0] - fx) * dz - (a[1] - fz) * dx) / den;
+          if (t > 0 && u >= 0 && u <= 1) best = Math.min(best, t);
+        }
+        return best - 5;
+      };
+      const base = height(fx, fz);
+      const heightAt = (th) => {
+        const along = Math.abs(Math.cos(th) * lx + Math.sin(th) * lz); // 1 at the end zones
+        const northEnd = (Math.cos(th) * lx + Math.sin(th) * lz) * (lz < 0 ? 1 : -1) > 0.7; // open end toward the team house
+        if (northEnd) return 2.0;
+        return 6 + 20 * Math.pow(1 - along, 0.8);
+      };
+      const st = makeStands({ cx: fx, cz: fz, ax: lx, az: lz, halfL: len / 2 + 9, halfW: wid / 2 + 7, outerR, base, heightAt, seatColor: ['#b8202e', '#b8202e', '#e8e4da', '#b8202e', '#d9b02a'], k });
+      col.addSurface({ bb: [fx - 160, fz - 160, fx + 160, fz + 160], at: (x, z) => {
+        const y = st.at(x, z); if (y != null) return y;
+        const dx = x - fx, dz = z - fz, u = dx * lx + dz * lz, v = -dx * lz + dz * lx;
+        return Math.abs(u) < len / 2 + 9 && Math.abs(v) < wid / 2 + 7 ? base : null;
+      } });
+      // field paint: yard lines, end zones, the M at midfield
+      const fieldK = new Kit();
+      const fry = Math.atan2(lx, lz);
+      fieldK.box(wid + 10, 0.06, len + 14, '#4f8a3a', fx, base + 0.03, fz, fry);
+      for (let yd = -50; yd <= 50; yd += 5) fieldK.box(wid, 0.07, 0.2, '#f2f2ec', fx + lx * yd * 0.9144, base + 0.04, fz + lz * yd * 0.9144, fry);
+      for (const s of [-1, 1]) fieldK.box(wid, 0.07, 9.1, '#b8202e', fx + lx * s * 54.85, base + 0.04, fz + lz * s * 54.85, fry);
+      fieldK.cyl(6, 6, 0.08, 24, '#ffd200', fx, base + 0.045, fz);
+      fieldK.cyl(5, 5, 0.09, 24, '#b8202e', fx, base + 0.05, fz);
+      for (const s of [-1, 1]) { // goalposts
+        const gx = fx + lx * s * 60, gz = fz + lz * s * 60;
+        fieldK.cyl(0.12, 0.12, 3, 8, '#ffd200', gx, base + 1.5, gz);
+        fieldK.box(5.6, 0.18, 0.18, '#ffd200', gx, base + 3, gz, fry);
+        for (const o of [-2.8, 2.8]) fieldK.cyl(0.08, 0.08, 6, 8, '#ffd200', gx - lz * o, base + 6, gz + lx * o);
+      }
+      const fm = fieldK.mesh('secu-field', false); fm.receiveShadow = true; scene.add(fm);
+      // scoreboard at the south end
+      const sbx = fx - lx * (len / 2 + 30) * (lz < 0 ? 1 : -1), sbz = fz - lz * (len / 2 + 30) * (lz < 0 ? 1 : -1);
+      out.stands.secu = { st, cx: fx, cz: fz, lx, lz, len, wid, base, scoreboard: { x: sbx, z: sbz, ry: Math.atan2(fx - sbx, fz - sbz) } };
+    }
+  }
+  // ---- Ludwig Field bleachers
+  {
+    const pitch = world.areas.filter((a) => a.t === 'pitch').map((a) => ({ a, r: decodeRing(a.p) })).find(({ r }) => { const [x, z] = centroid(r); return Math.hypot(x - world.landmarks.ludwig.x / 10, z - world.landmarks.ludwig.z / 10) < 60; });
+    if (pitch) {
+      const fr = pitch.r, [fx, fz] = centroid(fr);
+      let lx = 1, lz = 0, len = 0;
+      for (let i = 0; i < fr.length; i++) { const a = fr[i], c = fr[(i + 1) % fr.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > len) { len = l; lx = (c[0] - a[0]) / l; lz = (c[1] - a[1]) / l; } }
+      let wid = 0; for (const [x, z] of fr) wid = Math.max(wid, Math.abs(-(x - fx) * lz + (z - fz) * lx) * 2);
+      const base = height(fx, fz);
+      const halfL = len / 2 + 14, halfW = wid / 2 + 13;
+      const outerR = (th) => {
+        const dx = Math.cos(th), dz = Math.sin(th), u = Math.abs(dx * lx + dz * lz), v = Math.abs(-dx * lz + dz * lx);
+        return Math.min(u > 1e-4 ? halfL / u : 1e9, v > 1e-4 ? halfW / v : 1e9) + 9;
+      };
+      const heightAt = (th) => { const along = Math.abs(Math.cos(th) * lx + Math.sin(th) * lz); return along > 0.45 ? 0.2 : 4.5; };
+      const st = makeStands({ cx: fx, cz: fz, ax: lx, az: lz, halfL, halfW, outerR, base, heightAt, seatColor: ['#9aa1a6', '#b8202e'], k });
+      col.addSurface({ bb: [fx - 120, fz - 120, fx + 120, fz + 120], at: (x, z) => st.at(x, z) });
+      const fk = new Kit();
+      const fry = Math.atan2(lx, lz);
+      fk.box(0.15, 0.06, len, '#f2f2ec', fx, base + 0.04, fz, fry);
+      for (const s of [-1, 1]) { const gx = fx + lx * s * (len / 2 - 0.5), gz = fz + lz * s * (len / 2 - 0.5); fk.box(7.3, 0.12, 0.12, '#f2f2ec', gx, base + 2.44, gz, fry); for (const o of [-3.65, 3.65]) fk.cyl(0.06, 0.06, 2.44, 6, '#f2f2ec', gx - lz * o, base + 1.22, gz + lx * o); }
+      fk.cyl(9.15, 9.15, 0.05, 32, '#f2f2ec', fx, base + 0.03, fz); fk.cyl(9.0, 9.0, 0.06, 32, '#5e9a45', fx, base + 0.035, fz);
+      scene.add(fk.mesh('ludwig-lines', false));
+      out.stands.ludwig = { st, cx: fx, cz: fz, lx, lz, len, wid, base };
+    }
+  }
+
+  const m = k.mesh('landmarks'); if (m) scene.add(m);
+  return out;
+}
+
+let _water = null;
+export function waterMaterial() {
+  if (_water) return _water;
+  _water = litMaterial({
+    fPre: /* glsl */ `
+      vec3 v = normalize(uCamPos - vWorld);
+      float rip = fbm2(vWorld.xz * 2.0 + uTime * 0.6) - 0.5;
+      float fres = pow(1.0 - max(dot(v, vec3(0.0, 1.0, 0.0)), 0.0), 3.0);
+      vec3 deep = vec3(0.07, 0.17, 0.2);
+      vec3 sky = horizonColor(reflect(-v, vec3(0.0, 1.0, 0.0))) * 0.9;
+      vec3 wcol = mix(deep, sky, clamp(fres + rip * 0.25 + 0.25, 0.0, 1.0));`,
+    albedo: 'wcol', unlit: true,
+  });
+  return _water;
+}

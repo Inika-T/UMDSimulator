@@ -1,0 +1,126 @@
+// Cheap 2D collision: building walls as segments on a grid, tree trunks and props as circles, roofs as floors.
+import { pip } from './buildings.js';
+
+const CELL = 16;
+
+export function makeCollision(height) {
+  const segs = new Map();   // cell -> [{ax,az,bx,bz,b}]
+  const solids = [];         // {ring, holes, base, top, name, id}
+  const circles = new Map(); // cell -> [{x,z,r,top}]
+  const surfaces = [];       // {bb:[x0,z0,x1,z1], at(x,z) -> y | null}: stands, fountain, field
+  function addSurface(s) { surfaces.push(s); }
+  function surfaceAt(x, z) {
+    let best = null;
+    for (const s of surfaces) {
+      if (x < s.bb[0] || x > s.bb[2] || z < s.bb[1] || z > s.bb[3]) continue;
+      const y = s.at(x, z); if (y != null && (best == null || y > best)) best = y;
+    }
+    return best;
+  }
+  const key = (gx, gz) => gx * 100003 + gz;
+
+  function addSolid(s) {
+    const bi = solids.length; solids.push(s);
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const r of [s.ring, ...(s.holes || [])]) {
+      for (let i = 0; i < r.length; i++) {
+        const a = r[i], c = r[(i + 1) % r.length];
+        const seg = { ax: a[0], az: a[1], bx: c[0], bz: c[1], b: bi };
+        for (let gx = Math.floor(Math.min(a[0], c[0]) / CELL - 0.1); gx <= Math.floor(Math.max(a[0], c[0]) / CELL + 0.1); gx++)
+          for (let gz = Math.floor(Math.min(a[1], c[1]) / CELL - 0.1); gz <= Math.floor(Math.max(a[1], c[1]) / CELL + 0.1); gz++) {
+            const k = key(gx, gz); if (!segs.has(k)) segs.set(k, []); segs.get(k).push(seg);
+          }
+        x0 = Math.min(x0, a[0]); x1 = Math.max(x1, a[0]); z0 = Math.min(z0, a[1]); z1 = Math.max(z1, a[1]);
+      }
+    }
+    s.bb = [x0, z0, x1, z1];
+    // also index the solid itself for point queries (roofs)
+    for (let gx = Math.floor(x0 / CELL); gx <= Math.floor(x1 / CELL); gx++)
+      for (let gz = Math.floor(z0 / CELL); gz <= Math.floor(z1 / CELL); gz++) {
+        const k = key(gx, gz) + 0.5; if (!segs.has(k)) segs.set(k, []); segs.get(k).push({ solid: bi });
+      }
+  }
+  function addCircle(x, z, r, top = 1e9, bottom = -1e9) {
+    const c = { x, z, r, top, bottom };
+    for (let gx = Math.floor((x - r) / CELL); gx <= Math.floor((x + r) / CELL); gx++)
+      for (let gz = Math.floor((z - r) / CELL); gz <= Math.floor((z + r) / CELL); gz++) {
+        const k = key(gx, gz); if (!circles.has(k)) circles.set(k, []); circles.get(k).push(c);
+      }
+    return c;
+  }
+
+  function solidAt(x, z) {
+    const list = segs.get(key(Math.floor(x / CELL), Math.floor(z / CELL)) + 0.5);
+    if (!list) return null;
+    for (const { solid } of list) {
+      const s = solids[solid];
+      if (x < s.bb[0] || x > s.bb[2] || z < s.bb[1] || z > s.bb[3]) continue;
+      if (pip(x, z, s.ring) && !(s.holes || []).some((h) => pip(x, z, h))) return s;
+    }
+    return null;
+  }
+
+  // floor under (x,z) for something at height y: terrain, or a roof/deck we are above
+  function groundAt(x, z, y = 1e9) {
+    let g = height(x, z);
+    const sf = surfaceAt(x, z);
+    if (sf != null && y >= sf - 0.75) g = Math.max(g, sf);
+    const s = solidAt(x, z);
+    if (s && y >= s.top - 0.7) g = Math.max(g, s.top);
+    const cl = circles.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
+    if (cl) for (const c of cl) if (!c.off && c.top < 1e8 && y >= c.top - 0.5 && (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) g = Math.max(g, c.top);
+    return g;
+  }
+
+  // push a vertical capsule (x,z radius r, feet y, height h) out of walls and circles. Mutates pos.
+  function resolve(pos, r, h = 1.75) {
+    for (let iter = 0; iter < 3; iter++) {
+      let moved = false;
+      const gx0 = Math.floor((pos.x - r) / CELL), gx1 = Math.floor((pos.x + r) / CELL);
+      const gz0 = Math.floor((pos.z - r) / CELL), gz1 = Math.floor((pos.z + r) / CELL);
+      for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
+        const list = segs.get(key(gx, gz));
+        if (list) for (const sg of list) {
+          const s = solids[sg.b];
+          if (pos.y >= s.top - 0.4 || pos.y + h <= s.bottomY) continue;
+          const dx = sg.bx - sg.ax, dz = sg.bz - sg.az, l = dx * dx + dz * dz;
+          let t = l ? ((pos.x - sg.ax) * dx + (pos.z - sg.az) * dz) / l : 0;
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const cx = sg.ax + t * dx, cz = sg.az + t * dz;
+          let ox = pos.x - cx, oz = pos.z - cz;
+          const d2 = ox * ox + oz * oz;
+          if (d2 < r * r) {
+            const d = Math.sqrt(d2) || 1e-4;
+            if (d2 < 1e-8) { ox = -dz; oz = dx; }
+            const push = (r - d) / d;
+            pos.x += ox * push; pos.z += oz * push; moved = true;
+          }
+        }
+        const cl = circles.get(key(gx, gz));
+        if (cl) for (const c of cl) {
+          if (c.off || pos.y >= c.top - 0.4 || pos.y + h <= c.bottom) continue;
+          const ox = pos.x - c.x, oz = pos.z - c.z, rr = r + c.r, d2 = ox * ox + oz * oz;
+          if (d2 < rr * rr && d2 > 1e-8) { const d = Math.sqrt(d2), push = (rr - d) / d; pos.x += ox * push; pos.z += oz * push; moved = true; }
+        }
+      }
+      if (!moved) break;
+    }
+  }
+
+  // is the segment from a to b (3D) blocked by a building? (camera pull-in)
+  function blocked(ax, ay, az, bx, by, bz, steps = 10) {
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t;
+      if (y < height(x, z) + 0.3) return t;
+      const s = solidAt(x, z);
+      if (s && y < s.top + 0.2 && y > s.bottomY) return t;
+    }
+    return 1;
+  }
+
+  return { addSolid, addCircle, addSurface, surfaceAt, solidAt, groundAt, resolve, blocked, solids };
+}
+
+export function loadBuildingSolids(col, list) {
+  for (const s of list) { s.bottomY = s.base - 3; col.addSolid(s); }
+}
