@@ -1,10 +1,11 @@
-// Hand-built landmark detail on top of the extruded map: Testudos, the Mall fountain, McKeldin's portico, cupolas,
+// Hand-built landmark detail on top of the extruded map: Testudos, the Mall fountain, McKeldin (see mckeldin.js), cupolas,
 // SECU Stadium's bowl, Ludwig Field's bleachers, the Circle of Failure, signs for buildings, bars and Greek houses.
 import * as THREE from 'three';
 import { Kit, mat, signMaterial } from './kit.js';
 import { decodeRing } from './data.js';
 import { pip } from './buildings.js';
 import { litMaterial, lin, PAL } from './gfx.js';
+import { buildMcKeldin } from './mckeldin.js';
 
 export const SKIP_IDS = new Set([980371045]); // SECU Stadium stands mapped as one solid block: replaced by the bowl
 
@@ -55,31 +56,6 @@ function cupola(k, x, y, z, s = 1) {
   k.cyl(1.45 * s, 1.45 * s, 0.25 * s, 8, PAL.trim, x, y + 3.2 * s, z);
   k.add(new THREE.SphereGeometry(1.25 * s, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#5f7f74', mat(x, y + 3.3 * s, z));
   k.cyl(0.05 * s, 0.12 * s, 2.2 * s, 6, '#c9a64a', x, y + 5.4 * s, z);
-}
-
-function portico(k, e, base, cols, colH, width) {
-  // columns in front of the facade along the edge, with entablature and pediment
-  const tx = -e.nz, tz = e.nx; // tangent
-  const depth = 4.2, ry = Math.atan2(e.nx, e.nz);
-  const cx = e.mx + e.nx * depth * 0.5, cz = e.mz + e.nz * depth * 0.5;
-  k.box(width + 3, 0.6, depth + 3, '#d8d0c2', cx, base + 0.3, cz, ry);           // podium
-  for (let s = 0; s < 4; s++) k.box(width + 3, 0.18, 0.5, '#cfc6b6', cx + e.nx * (depth / 2 + 1.5 + s * 0.45), base + 0.6 - s * 0.16, cz + e.nz * (depth / 2 + 1.5 + s * 0.45), ry); // steps
-  for (let i = 0; i < cols; i++) {
-    const o = (i / (cols - 1) - 0.5) * width;
-    const x = e.mx + tx * o + e.nx * (depth - 0.8), z = e.mz + tz * o + e.nz * (depth - 0.8);
-    k.cyl(0.38, 0.45, colH, 12, PAL.trim, x, base + 0.6 + colH / 2, z);
-    k.box(1.0, 0.25, 1.0, PAL.trim, x, base + 0.72, z, ry);
-    k.box(1.0, 0.3, 1.0, PAL.trim, x, base + 0.6 + colH, z, ry);
-  }
-  const top = base + 0.6 + colH + 0.15;
-  k.box(width + 1.6, 1.3, depth + 0.6, PAL.trim, cx, top + 0.65, cz, ry); // entablature
-  const ped = new THREE.BufferGeometry();
-  const w2 = (width + 1.6) / 2, ph = 3.2;
-  const P = [-w2, 0, depth / 2 + 0.3, w2, 0, depth / 2 + 0.3, 0, ph, depth / 2 + 0.3, -w2, 0, -depth / 2, 0, ph, -depth / 2, w2, 0, -depth / 2];
-  ped.setAttribute('position', new THREE.Float32BufferAttribute([...P.slice(0, 9), ...P.slice(9, 12), ...P.slice(12, 15), ...P.slice(15, 18)], 3));
-  ped.setIndex([0, 1, 2, 5, 3, 4, 0, 2, 4, 0, 4, 3, 1, 5, 4, 1, 4, 2]);
-  ped.computeVertexNormals();
-  k.add(ped.toNonIndexed(), PAL.trim, mat(cx, top + 1.3, cz, ry));
 }
 
 const GREEK = { alpha: 'Α', beta: 'Β', gamma: 'Γ', delta: 'Δ', epsilon: 'Ε', zeta: 'Ζ', eta: 'Η', theta: 'Θ', iota: 'Ι', kappa: 'Κ', lambda: 'Λ', mu: 'Μ', nu: 'Ν', xi: 'Ξ', omicron: 'Ο', pi: 'Π', rho: 'Ρ', sigma: 'Σ', tau: 'Τ', upsilon: 'Υ', phi: 'Φ', chi: 'Χ', psi: 'Ψ', omega: 'Ω' };
@@ -244,18 +220,9 @@ export function buildLandmarks({ world, height, col, scene, buildingsById }) {
     } });
   }
 
-  // ---- McKeldin Library: portico facing the Mall
-  {
-    const r = ring(L.mckeldin?.id);
-    if (r) {
-      const e = facingEdge(r, 0, 0);
-      portico(k, e, baseOf(L.mckeldin.id), 6, 12.5, 16);
-      const tx = -e.nz, tz = e.nx;
-      for (const o of [-1, -0.6, -0.2, 0.2, 0.6, 1]) col.addCircle(e.mx + tx * o * 7.5 + e.nx * 3.4, e.mz + tz * o * 7.5 + e.nz * 3.4, 0.45);
-      wallSign(scene, 'THEODORE R. McKELDIN LIBRARY', { mx: e.mx + e.nx * 4.4, mz: e.mz + e.nz * 4.4, nx: e.nx, nz: e.nz }, baseOf(L.mckeldin.id) + 14.0, 11, { bg: '#efe6d6', fg: '#3a3a3a', font: '500 66px Georgia, serif' });
-      out.mckeldinDoor = { x: e.mx + e.nx * 6, z: e.mz + e.nz * 6 };
-    }
-  }
+  // ---- McKeldin Library: facade, portico, terrace and the walkable first floor
+  out.mck = buildMcKeldin({ scene, col, height, testudo: out.testudos.find((t) => t.name === 'McKeldin') });
+  if (out.mck) out.mckeldinDoor = out.mck.door;
   // ---- cupolas on Georgian landmarks
   for (const [key, s] of [['south', 1.1], ['vanmunching', 1.2], ['stamp', 0.9]]) {
     const id = L[key]?.id; const r = ring(id); if (!r) continue;
