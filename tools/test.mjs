@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { paintedRect } from '../src/terrain.js';
 import { hourAngle } from '../src/sundial.js';
 import { rubPose } from '../src/noserub.js';
+import * as THREE from 'three';
+import { makeNPCs, footGraph, busyness } from '../src/npcs.js';
+import { makeTraffic, oneWay } from '../src/traffic.js';
 
 const set = (tiles) => { const s = new Set(tiles.map(([i, j]) => i + ',' + j)); return (i, j) => s.has(i + ',' + j); };
 const all = (wx, wz, n) => { const t = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) t.push([wx + i, wz + j]); return t; };
@@ -35,5 +38,69 @@ for (let h = 7; h < 12; h++) assert.ok(Math.abs(hourAngle(h) + hourAngle(24 - h)
   assert.equal(m.move, 1); assert.ok(m.reach > 0.99, 'arm out while rubbing');
   assert.equal(e.reach, 0); assert.ok(e.done && !m.done);
   for (let t = 0; t <= 1.7; t += 0.01) { const p = rubPose(t); assert.ok(Math.abs(p.wiggle) <= p.reach + 1e-9, 'only wiggles while reaching'); }
+}
+// footways: shared nodes join ways; NPC numbers stay under the pool and follow the density setting
+{
+  const ways = [];
+  for (let i = -10; i <= 10; i++) {
+    ways.push({ c: 'f', w: 25, p: [i * 200, -2000, i * 200, 0, i * 200, 2000] }); // N-S paths every 20 m
+    ways.push({ c: 'f', w: 25, p: [-2000, i * 200, 0, i * 200, 2000, i * 200] }); // E-W
+  }
+  const G = footGraph(ways);
+  assert.ok(G.adj.every((a) => a.length >= 1), 'every node is connected');
+  assert.ok(G.adj[G.nx.findIndex((x, i) => x === 0 && G.nz[i] === 0)].length === 4, 'crossing paths share a node');
+  assert.ok(busyness(-241, -234) > 0.99 && busyness(0, 0) > 0.99 && busyness(900, 900) < 0.01, 'busy at Stamp and the mall, quiet far away');
+  const col = { solidAt: () => null, groundAt: () => 0 };
+  const npcs = makeNPCs({ world: { ways }, height: () => 0, col, scene: new THREE.Scene() });
+  for (let i = 0; i < 300; i++) npcs.update(1 / 30, 0, 0);
+  const normal = npcs.count;
+  assert.ok(normal > 50 && normal <= 360, `normal crowd within the pool (${normal})`);
+  npcs.setDensity('low'); for (let i = 0; i < 300; i++) npcs.update(1 / 30, 0, 0);
+  assert.ok(npcs.count <= normal, 'fewer at low density');
+  npcs.setDensity('off'); npcs.update(1 / 30, 0, 0);
+  assert.equal(npcs.count, 0, 'off means nobody');
+  npcs.setDensity('high'); for (let i = 0; i < 300; i++) npcs.update(1 / 30, 0, 0);
+  assert.ok(npcs.count <= 360, 'never more than the pool');
+  // walkers stay within a step of their path
+  const M = new THREE.Matrix4(), p = new THREE.Vector3();
+  for (let i = 0; i < npcs.mesh.count; i++) {
+    npcs.mesh.getMatrixAt(i, M); p.setFromMatrixPosition(M);
+    if (npcs.mesh.geometry.attributes.aAnim.getZ(i) !== 0) continue;
+    const off = Math.min(Math.abs(p.x - Math.round(p.x / 20) * 20), Math.abs(p.z - Math.round(p.z / 20) * 20));
+    assert.ok(off < 2.2, `walker on a path (${off.toFixed(2)} m off)`);
+  }
+}
+
+// divided roads: a carriageway with its twin on its left runs as drawn
+{
+  const east = { c: 'r', n: 'Baltimore Avenue', w: 80, p: [0, 0, 1000, 0, 2000, 0] }; // runs east, z = 0
+  const twinNorth = { c: 'r', n: 'Baltimore Avenue', w: 80, p: [2000, -150, 1000, -150, 0, -150] }; // 15 m north
+  assert.equal(oneWay(east, [east, twinNorth]), 1, 'eastbound with the westbound to its north (left) is one-way as drawn');
+  const flipped = { ...east, p: [2000, 0, 1000, 0, 0, 0] }; // same line drawn westward: the twin is now on its right
+  assert.equal(oneWay(flipped, [flipped, twinNorth]), -1, 'drawn against traffic is reversed');
+  const further = { c: 'r', n: 'Baltimore Avenue', w: 80, p: [2100, 0, 3000, 0] }; // same line further along, not a twin
+  assert.equal(oneWay(east, [east, further]), 0, 'a later piece of the same road is not a twin');
+}
+
+// cars: stay under the cap, keep their distance, stop for the player
+{
+  const ways = [{ c: 'r', n: 'Campus Drive', w: 80, p: [-3000, 0, 3000, 0] }, { c: 'r', n: 'Campus Drive', w: 80, p: [0, -3000, 0, 0, 0, 3000] }];
+  const T = makeTraffic({ world: { ways }, height: () => 0, scene: new THREE.Scene() });
+  for (let i = 0; i < 600; i++) T.update(1 / 30, 0, 0, null);
+  assert.ok(T.count > 0 && T.count <= 48, `cars within the cap (${T.count})`);
+  for (const a of T.cars) for (const b of T.cars) {
+    if (a === b || a.ux * b.ux + a.uz * b.uz < 0.9) continue; // same direction only
+    const side = Math.abs(-(b.x - a.x) * a.uz + (b.z - a.z) * a.ux);
+    if (side < 1) assert.ok(Math.hypot(b.x - a.x, b.z - a.z) > 4, 'no two cars in one spot of a lane');
+  }
+  // right-hand traffic: an eastbound car sits south (+z) of the centre line
+  for (const c of T.cars) if (c.ux > 0.9) assert.ok(c.z > 0, 'eastbound keeps right');
+  // the player standing in the road: cars heading at them stop short
+  let closest = 1e9;
+  for (let i = 0; i < 3000; i++) {
+    T.update(1 / 30, 150, 1.8, null);
+    for (const c of T.cars) { const ahead = (150 - c.x) * c.ux + (1.8 - c.z) * c.uz; if (ahead > 0 && Math.abs(-(150 - c.x) * c.uz + (1.8 - c.z) * c.ux) < 1.5) closest = Math.min(closest, ahead); }
+  }
+  assert.ok(closest > 3 && closest < 30, `cars queue up short of the player (${closest.toFixed(1)} m)`);
 }
 console.log('tools/test.mjs: all checks passed');
