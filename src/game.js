@@ -158,7 +158,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const opts = [];
     lm.testudos.forEach((t, i) => { const d = Math.hypot(px - t.x, pz - t.z); if (d < 3.4) opts.push({ d, type: 'testudo', i, label: `Rub Testudo's nose`, alt: 'Leave an offering' }); });
     for (const it of lm.interact) { const d = Math.hypot(px - it.x, pz - it.z); if (d < it.r) opts.push({ d, type: 'place', it, label: interactLabel(it) }); }
-    if (lm.mckeldinDoor) { const d = Math.hypot(px - lm.mckeldinDoor.x, pz - lm.mckeldinDoor.z); if (d < 8) opts.push({ d, type: 'place', it: { key: 'mckeldin', name: 'McKeldin Library' }, label: 'Go inside McKeldin Library' }); }
+    // McKeldin's first floor is walkable: its desks, cafe, pods and shelves are the things to use inside
+    if (lm.mck && lm.mck.inside(player.st.pos)) for (const sp of lm.mck.spots) { const d = Math.hypot(px - sp.x, pz - sp.z); if (d < sp.r) opts.push({ d, type: 'spot', sp, label: sp.label }); }
     if (player.st.mode === 'walk') for (const s of props.scooters) { if (s.taken) continue; const d = Math.hypot(px - s.x, pz - s.z); if (d < 2.2) opts.push({ d, type: 'scooter', s, label: 'Ride this e-scooter' }); }
     opts.sort((a, b) => a.d - b.d);
     return opts[0] || null;
@@ -213,6 +214,14 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (o.type === 'scooter') {
       props.setScooter(o.s); player.setMode('scooter'); player.st.facing = o.s.ry; ridingScooter = o.s;
       ui.toast('E-scooter unlocked', 'Hop off with 1, or press E again to park it.'); ui.setMode('scooter');
+      return true;
+    }
+    if (o.type === 'spot') {
+      const r = o.sp.use();
+      ui.toast(r.title, r.text);
+      if (r.bless) S.blessing = Math.min(2, S.blessing + 1);
+      if (r.q) progress((q) => r.q.includes(q.id));
+      save();
       return true;
     }
     if (o.type === 'place') {
@@ -274,6 +283,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (!S.started) { if (lastPos && Math.hypot(p.x - lastPos.x, p.z - lastPos.z) > 0.05) S.started = true; lastPos = p.clone(); }
     if (S.started) { S.runTime += dt; S.semTime += dt; }
     if (S.semTime > SEMESTER_SECONDS) failSemester();
+    lm.mck?.tick(p, dt, ui);
 
     // ride distances
     const m = player.st.mode;
