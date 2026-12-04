@@ -66,3 +66,37 @@ by students. The glint is one draw call for all statues and fades out beyond 60 
 **Sources**
 - The shiny, rubbed nose of the McKeldin Testudo is a long-standing campus tradition visible in any photo of the statue.
   No geometry changed.
+
+## Cars and students
+
+**Cars** (`src/traffic.js`) drive only on these OSM roads, by their OSM names: Campus Drive, Regents Drive, Stadium
+Drive, Baltimore Avenue (US 1), Paint Branch Drive, Union Drive, Fieldhouse Drive, Valley Drive, Mowatt Lane, Knox
+Road and University Boulevard East. They keep to the right-hand lane, follow the car ahead, slow at junctions where
+three or more roads meet and wait while another car crosses, and stop for the player standing in the road. They
+appear and disappear only out of sight (more than 90 m away or outside the view). Divided roads come from OSM as two
+ways of the same name; the baked data carries no one-way tag, so a way with a parallel twin 5 to 40 m away runs in the
+direction that keeps the twin on its left (right-hand traffic). On Baltimore Avenue this gives 84 of 89 ways
+one-way in the direction they are drawn, which matches the OSM convention for one-way ways. Up to 48 cars, one
+instanced draw call, with headlights and tail lights at night.
+
+**Students** (`src/npcs.js`) walk the OSM footway network (footways, pedestrian ways and steps), joined where ways
+share a node. Indoor corridors are left out. They are busiest around Stamp Student Union and along McKeldin Mall and
+thin out toward the edges of campus. Clothing, skin tone, hair and backpacks vary. Some sit on the grass, stand on
+their phones, or talk in groups of two or three. Walkers sidestep each other and the player, and slow down when
+boxed in. Up to 360 students from one pool in one instanced draw call; limbs are animated in the vertex shader, and
+walkers more than 80 m away update every third frame. Settings, Crowds: Off, Few, Normal or Busy (also scales cars).
+
+**Performance** (mall, ground level, 231 students and 26 cars): GPU render 3.40 ms before, 3.71 ms after. CPU per
+frame: students about 1.0 ms, cars about 0.05 ms.
+
+**Sources**
+- OpenStreetMap road and footway ways already baked in `data/world.json.gz` (names, widths, shared nodes).
+- Stamp Student Union and McKeldin Library positions from the baked landmark list.
+
+**Needs verification**
+- Real one-way streets on campus that are not divided roads: the data has no one-way tag, so these run two-way.
+- Lane counts: every road uses one lane each way (Baltimore Avenue's inner lane).
+- Real traffic controls (signals at Baltimore Avenue, stop signs, the Campus Drive roundabout): cars only slow and give
+  way at junctions.
+- Shuttle-UM buses are not modelled.
+- Students do not cast shadows (the shadow pass cannot run the limb animation), and cars do not stop for students.

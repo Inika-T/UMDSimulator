@@ -1,0 +1,283 @@
+// Students on the real campus footpaths: one pooled, instanced mesh, limbs animated in the vertex shader.
+// Busy around Stamp and McKeldin Mall, quiet at the edges. Walkers follow the OSM footway graph, sidestep each
+// other and the player; some sit on the grass, talk in small groups or stand on their phones.
+import * as THREE from 'three';
+import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
+import { litMaterial, lin } from './gfx.js';
+
+export const DENSITY = { off: 0, low: 0.45, normal: 1, high: 1.7 };
+const R = 120, MAX = 360, BASE = 230, CELL = 40, STRIDE = 1.25;
+const POSE = { walk: 0, sit: 1, phone: 2, talk: 3 };
+const dist = (ax, az, bx, bz) => Math.sqrt((ax - bx) ** 2 + (az - bz) ** 2); // Math.hypot is slow in hot loops
+
+// 0 at the quiet edge of campus, 1 at Stamp or on McKeldin Mall
+const STAMP = [-241, -234];
+export function busyness(x, z) {
+  const stamp = Math.hypot(x - STAMP[0], z - STAMP[1]);
+  const mx = Math.max(-240, Math.min(250, x)), mall = Math.hypot(x - mx, z);
+  return Math.max(Math.exp(-stamp / 110), Math.exp(-mall / 70));
+}
+
+// footway graph: shared OSM nodes join ways
+export function footGraph(ways, keep = () => true) {
+  const id = new Map(), nx = [], nz = [], adj = [], adjW = [];
+  const node = (x, z) => {
+    const k = x + ',' + z; let i = id.get(k);
+    if (i === undefined) { i = nx.length; id.set(k, i); nx.push(x / 10); nz.push(z / 10); adj.push([]); adjW.push([]); }
+    return i;
+  };
+  for (const w of ways) {
+    if (w.far || !(w.c === 'f' || w.c === 'm' || w.c === 't')) continue;
+    const width = Math.max(1.4, (w.w || 20) / 10);
+    let prev = -1;
+    for (let k = 0; k < w.p.length; k += 2) {
+      const i = node(w.p[k], w.p[k + 1]);
+      if (prev >= 0 && prev !== i && keep((nx[prev] + nx[i]) / 2, (nz[prev] + nz[i]) / 2)) {
+        adj[prev].push(i); adjW[prev].push(width); adj[i].push(prev); adjW[i].push(width);
+      }
+      prev = i;
+    }
+  }
+  return { nx, nz, adj, adjW };
+}
+
+function bodyGeometry() {
+  const parts = [];
+  const add = (g, slot, limb, x, y, z, sx = 1, sy = 1, sz = 1) => {
+    g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); g.scale(sx, sy, sz); g.translate(x, y, z);
+    const n = g.attributes.position.count;
+    g.setAttribute('aSlot', new THREE.Float32BufferAttribute(new Float32Array(n).fill(slot), 1));
+    g.setAttribute('aLimb', new THREE.Float32BufferAttribute(new Float32Array(n).fill(limb), 1));
+    parts.push(g);
+  };
+  add(new THREE.CapsuleGeometry(0.2, 0.36, 1, 6), 1, 0, 0, 1.2, 0, 1.05, 1, 0.75); // torso
+  add(new THREE.CapsuleGeometry(0.17, 0.1, 1, 6), 2, 0, 0, 0.92, 0, 1.1, 1, 0.8); // hips
+  add(new THREE.SphereGeometry(0.15, 7, 5), 0, 0, 0, 1.62, 0, 1, 1.1, 1); // head
+  add(new THREE.SphereGeometry(0.158, 7, 3, 0, Math.PI * 2, 0, Math.PI * 0.55), 3, 0, 0, 1.65, -0.01); // hair
+  add(new THREE.BoxGeometry(0.32, 0.4, 0.16), 4, 0, 0, 1.22, -0.2); // backpack
+  for (const [limb, x] of [[1, -0.1], [2, 0.1]]) {
+    add(new THREE.CapsuleGeometry(0.075, 0.7, 1, 5), 2, limb, x, 0.5, 0);
+    add(new THREE.BoxGeometry(0.12, 0.1, 0.24), 5, limb, x, 0.06, 0.04);
+  }
+  for (const [limb, x] of [[3, -0.27], [4, 0.27]]) {
+    add(new THREE.CapsuleGeometry(0.055, 0.5, 1, 4), 1, limb, x, 1.12, 0);
+    add(new THREE.SphereGeometry(0.06, 4, 3), 0, limb, x, 0.8, 0);
+  }
+  return mergeGeometries(parts);
+}
+
+function npcMaterial() {
+  return litMaterial({
+    vPars: /* glsl */ `
+      attribute float aSlot, aLimb; attribute vec4 aAnim, aPack; attribute vec3 aShirt, aPants, aSkin, aHair;
+      varying vec3 vAlb;
+      mat3 rotXZ(float rx, float rz) {
+        float cx = cos(rx), sx = sin(rx), cz = cos(rz), sz = sin(rz);
+        return mat3(1.0, 0.0, 0.0, 0.0, cx, sx, 0.0, -sx, cx) * mat3(cz, sz, 0.0, -sz, cz, 0.0, 0.0, 0.0, 1.0);
+      }`,
+    vPre: /* glsl */ `
+      float ph = uTime * aAnim.y + aAnim.x, s = sin(ph) * aAnim.w, pose = aAnim.z;
+      float rx = 0.0, rz = 0.0; vec3 piv = vec3(0.0);
+      bool leg = aLimb > 0.5 && aLimb < 2.5, arm = aLimb > 2.5;
+      float side = (aLimb == 1.0 || aLimb == 3.0) ? 1.0 : -1.0;
+      if (leg) { piv = vec3(0.0, 0.92, 0.0); rx = side * s; }
+      if (arm) { piv = vec3(0.0, 1.42, 0.0); rx = -side * s * 0.8; rz = 0.08 * -side; }
+      if (pose == 1.0) { // sitting on the grass
+        if (leg) rx = -1.45; if (arm) { rx = 0.45; rz = 0.25 * -side; }
+      } else if (pose == 2.0) { // on the phone
+        if (aLimb == 4.0) { rx = -1.2; rz = -0.35; } if (aLimb == 3.0) { rx = -0.9; rz = 0.3; }
+      } else if (pose == 3.0) { // talking with their hands
+        if (aLimb == 4.0) rx = -0.45 - 0.3 * sin(uTime * 2.3 + aAnim.x);
+      }
+      if (aLimb > 0.5) { mat3 R = rotXZ(rx, rz); transformed = piv + R * (transformed - piv); objectNormal = R * objectNormal; }
+      if (pose == 1.0) transformed.y -= 0.72;
+      if (aSlot == 4.0) transformed *= aPack.w; // no backpack: collapse it
+      vAlb = aSlot == 0.0 ? aSkin : aSlot == 1.0 ? aShirt : aSlot == 2.0 ? aPants : aSlot == 3.0 ? aHair : aSlot == 4.0 ? aPack.rgb : vec3(0.85);`,
+    fPars: 'varying vec3 vAlb;',
+    albedo: 'vAlb',
+  });
+}
+
+// clothing per season can be swapped later; colours are sRGB hexes
+export const WARDROBE = {
+  shirt: ['#e21833', '#e21833', '#ffd200', '#111111', '#f4f1ea', '#2d5a8a', '#3f6a3c', '#7a4a8a', '#d4702a', '#8a8f98', '#5a2a2a', '#1f3b5c'],
+  pants: ['#2b3442', '#4a5568', '#1c1c1c', '#7a6a55', '#3a4f6a', '#2f4f7a', '#bba98a'],
+  skin: ['#f1c9a5', '#e0ac85', '#c68863', '#9a6345', '#6e452e', '#4a2e1f'],
+  hair: ['#1d1611', '#3b2a1e', '#6b4a2e', '#a8783e', '#d9b46a', '#1d1611', '#8a8a8a'],
+  pack: ['#2a2a2a', '#1f3b5c', '#5a2a2a', '#3f4f3a', '#7a6a55', '#e21833', '#4a4a52'],
+};
+
+export function makeNPCs({ world, height, col, scene }) {
+  const G = footGraph(world.ways, (x, z) => !col.solidAt(x, z)); // indoor corridors stay empty
+  // edges bucketed on a grid for spawning near the player
+  const cells = new Map();
+  G.adj.forEach((ns, a) => ns.forEach((b, k) => {
+    if (b < a) return;
+    const x = (G.nx[a] + G.nx[b]) / 2, z = (G.nz[a] + G.nz[b]) / 2, key = Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push({ a, b, w: G.adjW[a][k], x, z, busy: busyness(x, z), len: Math.hypot(G.nx[b] - G.nx[a], G.nz[b] - G.nz[a]) });
+  }));
+
+  const geo = bodyGeometry();
+  const inst = (n, size) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * size), size); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, a); return a; };
+  const A = { anim: inst('aAnim', 4), pack: inst('aPack', 4), shirt: inst('aShirt', 3), pants: inst('aPants', 3), skin: inst('aSkin', 3), hair: inst('aHair', 3) };
+  const mesh = new THREE.InstancedMesh(geo, npcMaterial(), MAX);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.name = 'npcs';
+  scene.add(mesh);
+
+  let seed = 21;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+  let wardrobe = WARDROBE, density = DENSITY.normal, seasonMul = 1;
+  const pool = [], active = [];
+  for (let i = 0; i < MAX; i++) pool.push({});
+
+  let cache = null; // candidate edges near the player
+  function candidates(px, pz) {
+    const cx = Math.floor(px / CELL), cz = Math.floor(pz / CELL);
+    if (cache && cache.cx === cx && cache.cz === cz) return cache;
+    const list = [], cum = []; let tot = 0, busy = 0;
+    const r = Math.ceil(R / CELL);
+    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
+      const c = cells.get(cx + i + ',' + (cz + j)); if (!c) continue;
+      for (const e of c) { if (Math.hypot(e.x - px, e.z - pz) > R) continue; list.push(e); tot += e.len * (0.03 + e.busy * e.busy); cum.push(tot); busy += e.busy; }
+    }
+    cache = { cx, cz, list, cum, tot, busy: list.length ? busy / list.length : 0 };
+    return cache;
+  }
+  const weighted = (c) => { const r = rnd() * c.tot; let lo = 0, hi = c.cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (c.cum[m] < r) lo = m + 1; else hi = m; } return c.list[lo]; };
+
+  function dress(n) {
+    n.slot = -1;
+    n.shirt = lin(pick(wardrobe.shirt)); n.pants = lin(pick(wardrobe.pants)); n.skin = lin(pick(wardrobe.skin));
+    n.hair = lin(pick(wardrobe.hair)); n.pack = lin(pick(wardrobe.pack)); n.hasPack = rnd() < 0.82 ? 1 : 0;
+  }
+  function spawnAt(e, px, pz, minD) {
+    const t = rnd(), x = G.nx[e.a] + (G.nx[e.b] - G.nx[e.a]) * t, z = G.nz[e.a] + (G.nz[e.b] - G.nz[e.a]) * t;
+    if (Math.hypot(x - px, z - pz) < minD) return 0;
+    const dx = G.nx[e.b] - G.nx[e.a], dz = G.nz[e.b] - G.nz[e.a], len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len;
+    const idle = rnd() < 0.3 * e.busy + 0.05;
+    if (!idle) {
+      const n = pool.pop(); if (!n) return 0;
+      const fwd = rnd() < 0.5;
+      Object.assign(n, { dy: undefined, pose: POSE.walk, a: fwd ? e.a : e.b, b: fwd ? e.b : e.a, t: fwd ? t * len : (1 - t) * len, lat: (rnd() - 0.5) * (e.w - 0.6), w: e.w, speed: 1.15 + rnd() * 0.45, slow: 1, yaw: 0, off: rnd() * 6.3 });
+      dress(n); active.push(n); place(n); n.yaw = n.tyaw; return 1;
+    }
+    // idle: a sitter on the grass, someone on their phone, or a small group talking at the path edge
+    const kind = rnd(), side = rnd() < 0.5 ? 1 : -1;
+    if (kind < 0.4 && e.busy > 0.45) {
+      const o = e.w / 2 + 2.5 + rnd() * 4, sx = x - uz * o * side, sz = z + ux * o * side;
+      if (col.solidAt(sx, sz)) return 0;
+      return idler(sx, sz, rnd() * 6.3, POSE.sit);
+    }
+    const o = e.w / 2 + 0.5, gx = x - uz * o * side, gz = z + ux * o * side;
+    if (col.solidAt(gx, gz)) return 0;
+    if (kind < 0.7) return idler(gx, gz, rnd() * 6.3, POSE.phone);
+    const k = 2 + (rnd() < 0.4 ? 1 : 0); let made = 0;
+    for (let i = 0; i < k; i++) {
+      const a = (i / k) * Math.PI * 2 + rnd() * 0.4, ix = gx + Math.sin(a) * 0.6, iz = gz + Math.cos(a) * 0.6;
+      made += idler(ix, iz, a + Math.PI, POSE.talk);
+    }
+    return made;
+  }
+  function idler(x, z, yaw, pose) {
+    const n = pool.pop(); if (!n) return 0;
+    Object.assign(n, { pose, a: -1, x, z, y: col.groundAt(x, z, height(x, z) + 0.4), yaw, tyaw: yaw, speed: 0, off: rnd() * 6.3, life: 40 + rnd() * 80 });
+    dress(n); active.push(n); return 1;
+  }
+
+  function place(n) {
+    const ax = G.nx[n.a], az = G.nz[n.a], dx = G.nx[n.b] - ax, dz = G.nz[n.b] - az, len = Math.sqrt(dx * dx + dz * dz) || 1;
+    n.len = len; n.ux = dx / len; n.uz = dz / len;
+    n.x = ax + n.ux * n.t - n.uz * n.lat; n.z = az + n.uz * n.t + n.ux * n.lat;
+    if (n.dy === undefined) { const h = height(n.x, n.z); n.dy = col.groundAt(n.x, n.z, h + 0.4) - h; } // steps and decks, checked once per edge
+    n.y = height(n.x, n.z) + n.dy;
+    n.tyaw = Math.atan2(n.ux, n.uz);
+  }
+  function advance(n) {
+    const prev = n.a; n.a = n.b; n.t -= n.len;
+    const ns = G.adj[n.a];
+    let k = ns.length > 1 ? Math.floor(rnd() * ns.length) : 0;
+    if (ns.length > 1 && ns[k] === prev) k = (k + 1) % ns.length;
+    n.b = ns[k]; n.w = G.adjW[n.a][k]; n.dy = undefined;
+    n.lat = Math.max(-(n.w / 2 - 0.3), Math.min(n.w / 2 - 0.3, n.lat));
+  }
+
+  // neighbours on a 2 m hash for sidestepping
+  const hash = new Map();
+  const hkey = (x, z) => (Math.floor(x / 2) * 73856093) ^ (Math.floor(z / 2) * 19349663);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
+  let frame = 0;
+
+  function update(dt, px, pz) {
+    frame++;
+    const c = candidates(px, pz);
+    const want = Math.min(MAX, Math.round(BASE * density * seasonMul * (0.25 + 0.75 * Math.min(1, c.busy * 2.2))));
+    if (!want) { while (active.length) pool.push(active.pop()); } // crowds switched off
+    // despawn far ones, or extras when density drops
+    for (let i = active.length - 1; i >= 0; i--) {
+      const n = active[i];
+      const d = dist(n.x, n.z, px, pz);
+      if (d > R + 15 || (d > 60 && (active.length > want + 8 || (n.life !== undefined && (n.life -= dt) < 0)))) {
+        active[i] = active[active.length - 1]; active.pop(); delete n.life; pool.push(n);
+      }
+    }
+    // fill: everywhere at first, later only out past 70 m so nobody pops in close
+    const first = frame < 3;
+    for (let tries = 0; active.length < want && c.list.length && tries < (first ? 4000 : 6); tries++) spawnAt(weighted(c), px, pz, first ? 0 : 70);
+
+    hash.clear();
+    for (const n of active) { const k = hkey(n.x, n.z); let b = hash.get(k); if (!b) hash.set(k, (b = [])); b.push(n); }
+    for (const n of active) {
+      if (n.pose !== POSE.walk) continue;
+      const far = dist(n.x, n.z, px, pz) > 80;
+      if (far && (frame + n.off * 10 | 0) % 3) continue; // far walkers update every third frame
+      const step = far ? dt * 3 : dt;
+      // sidestep anyone ahead (including the player), slow down if boxed in
+      let push = 0, slow = 1;
+      const look = (o, ox, oz) => {
+        const rx = ox - n.x, rz = oz - n.z, ahead = rx * n.ux + rz * n.uz, side = -rx * n.uz + rz * n.ux;
+        if (ahead > -0.2 && ahead < 1.6 && Math.abs(side) < 0.75) { push += side > 0 ? -1 : 1; if (ahead < 0.7) slow = Math.min(slow, ahead < 0.35 ? 0 : 0.4); }
+      };
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+        const b = hash.get(hkey(n.x + i * 2, n.z + j * 2)); if (b) for (const o of b) if (o !== n) look(o, o.x, o.z);
+      }
+      look(null, px, pz);
+      const lim = n.w / 2 - 0.25;
+      n.lat = Math.max(-lim - 0.6, Math.min(lim + 0.6, n.lat + push * step * 0.9)); // may step just off the path edge to pass
+      if (!push && Math.abs(n.lat) > lim) n.lat -= Math.sign(n.lat) * step * 0.3;
+      n.slow += (slow - n.slow) * Math.min(1, step * 5);
+      n.t += n.speed * n.slow * step;
+      let guard = 0; while (n.t > n.len && guard++ < 4) { advance(n); place(n); }
+      place(n);
+      if (n.lat && (frame + (n.off * 10 | 0)) % 8 === 0 && col.solidAt(n.x, n.z)) { n.lat *= 0.5; place(n); } // never into a wall
+    }
+    // write instances
+    let dirty = false;
+    for (let i = 0; i < active.length; i++) {
+      const n = active[i];
+      let d = n.tyaw - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 6);
+      Q.setFromAxisAngle(UP, n.yaw); P.set(n.x, n.y, n.z); mesh.setMatrixAt(i, M.compose(P, Q, S1));
+      const walk = n.pose === POSE.walk;
+      A.anim.setXYZW(i, n.off, walk ? (n.speed / STRIDE) * Math.PI : 1, n.pose, walk ? 0.6 * n.slow : 0);
+      if (n.slot !== i) { // clothes only change when a student lands in a new slot
+        n.slot = i; dirty = true;
+        A.pack.setXYZW(i, n.pack.r, n.pack.g, n.pack.b, n.pose === POSE.sit ? 0 : n.hasPack);
+        A.shirt.setXYZ(i, n.shirt.r, n.shirt.g, n.shirt.b); A.pants.setXYZ(i, n.pants.r, n.pants.g, n.pants.b);
+        A.skin.setXYZ(i, n.skin.r, n.skin.g, n.skin.b); A.hair.setXYZ(i, n.hair.r, n.hair.g, n.hair.b);
+      }
+    }
+    mesh.count = active.length;
+    mesh.instanceMatrix.needsUpdate = true;
+    A.anim.needsUpdate = true;
+    if (dirty) for (const a of Object.values(A)) a.needsUpdate = true;
+  }
+
+  return {
+    update, mesh, graph: G,
+    get count() { return active.length; },
+    setDensity(k) { density = DENSITY[k] ?? DENSITY.normal; },
+    setSeason({ crowd = 1, wardrobe: w } = {}) { seasonMul = crowd; if (w) wardrobe = { ...WARDROBE, ...w }; for (const n of active) dress(n); },
+  };
+}
