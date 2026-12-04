@@ -188,6 +188,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   };
 
   // ------------------------------------------------------------------ actions from input
+  let onRub = null; // set by the nose-rub animation
   function interact(alt) {
     const p = player.st.pos;
     const o = nearestInteract(p.x, p.z);
@@ -202,6 +203,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
         progress((q) => q.kind === 'offer' && (!q.statue || t.name.includes(q.statue)));
       } else {
         ui.flash('rub');
+        onRub?.(o.i);
         if (!S.statues.includes(t.name)) S.statues.push(t.name);
         if (!S.rubbedThisSem) { S.rubbedThisSem = true; S.blessing = Math.min(2, S.blessing + 1); }
         ui.toast('You rub Testudo\'s nose', `${t.name}. It's shiny from a hundred years of hope. Statues found: ${S.statues.length}/7.`);
@@ -362,6 +364,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   return {
     get S() { return S; }, update, interact, parkScooter, hint, questTargets, semName, yearOf, reset, save, debug,
     get ridingScooter() { return ridingScooter; },
+    set onRub(f) { onRub = f; },
   };
 }
 

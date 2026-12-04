@@ -6,6 +6,7 @@ import { decodeRing } from './data.js';
 import { pip } from './buildings.js';
 import { litMaterial, lin, PAL } from './gfx.js';
 import { buildMcKeldin } from './mckeldin.js';
+import { buildSundial } from './sundial.js';
 
 export const SKIP_IDS = new Set([980371045]); // SECU Stadium stands mapped as one solid block: replaced by the bowl
 
@@ -378,6 +379,7 @@ export function buildLandmarks({ world, height, col, scene, buildingsById }) {
   }
 
   const m = k.mesh('landmarks'); if (m) scene.add(m);
+  out.sundial = buildSundial({ height, col, scene });
   return out;
 }
 
