@@ -118,7 +118,7 @@ function vehicleMeshes() {
 }
 
 export const MODES = {
-  walk: { label: 'Walk', speed: 2.3, run: 5.4, cam: 4.4 },
+  walk: { label: 'Walk', speed: 3.0, run: 5.4, cam: 4.4 },
   scooter: { label: 'E-scooter', speed: 7.5, run: 9.5, cam: 5.4 },
   bike: { label: 'Bike', speed: 7, run: 10, cam: 5.6 },
   skate: { label: 'Skateboard', speed: 5.5, run: 7.5, cam: 5.0 },
@@ -183,12 +183,15 @@ export function makePlayer(scene, col, height) {
       st.vel.y = Math.max(-12, Math.min(9, st.vel.y));
       if (st.onGround) st.fuel = Math.min(1, st.fuel + dt * 0.25);
     } else {
-      if (input.jump && st.onGround && (st.mode === 'walk' || st.mode === 'skate')) { st.vel.y = st.mode === 'skate' ? 5.2 : 4.6; st.onGround = false; input.jump = false; }
+      if (input.jump && st.onGround && (st.mode === 'walk' || st.mode === 'skate')) { st.vel.y = st.mode === 'skate' ? 5.2 : 6.0; st.onGround = false; input.jump = false; }
       st.vel.y -= 9.8 * 1.8 * dt;
       if (st.onGround && st.mode !== 'walk') st.fuel = Math.min(1, st.fuel + dt * 0.25);
       if (st.onGround) st.fuel = Math.min(1, st.fuel + dt * 0.25);
     }
     st.pos.y += st.vel.y * dt;
+    // indoors: bump your head on the ceiling
+    const ceil = col.ceilingAt(st.pos.x, st.pos.z, st.pos.y - st.vel.y * dt);
+    if (ceil != null && st.pos.y > ceil - 1.9) { st.pos.y = ceil - 1.9; if (st.vel.y > 0) st.vel.y = 0; }
     // step up small ledges (curbs, stairs) when grounded; otherwise land
     if (st.pos.y <= ground + 0.02) {
       if (ground - st.pos.y > 0.7 && st.onGround) { // wall-like step: undo horizontal move

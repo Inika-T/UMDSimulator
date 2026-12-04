@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { litMaterial, lin, PAL } from './gfx.js';
 import { decodeRing } from './data.js';
+import { MCK_ID, MCK, mckeldinShape } from './mckeldin.js';
 
 // window types: 0 none (roof), 1 Georgian punched windows w/ white frames, 2 modern ribbon, 3 curtain wall, 4 house,
-// 5 garage openings, 6 storefront (glass ground floor + punched above)
+// 5 garage openings, 6 storefront (glass ground floor + punched above), 7 McKeldin (stone bands, tall piano nobile)
 const STYLE = {
   georgian: { wall: PAL.brick, trim: PAL.trim, roof: PAL.slate, type: 1, floor: 4.0, win: 1.25, sp: 3.8, pitch: true },
   modernBrick: { wall: '#9a5a44', trim: '#d8d2c8', roof: '#7b7d80', type: 2, floor: 4.2, win: 2.6, sp: 3.0 },
@@ -13,6 +14,7 @@ const STYLE = {
   garage: { wall: '#b3ada2', trim: '#c9c4ba', roof: '#8d8a84', type: 5, floor: 3.2, win: 6, sp: 7 },
   shop: { wall: '#9b5640', trim: '#ebe2d2', roof: '#5b5e62', type: 6, floor: 3.6, win: 1.4, sp: 2.8 },
   house: { wall: '#e8e1d3', trim: '#ffffff', roof: '#4a4d52', type: 4, floor: 3.0, win: 1.1, sp: 3.4, pitch: true },
+  mckeldin: { wall: '#a24e36', trim: '#efe8da', roof: PAL.slate, type: 7, floor: 4.1, win: 1.3, sp: 3.8, pitch: false },
   far: { wall: '#b07a62', trim: '#d9d0c0', roof: '#6a6c70', type: 1, floor: 3.6, win: 1.2, sp: 3.4 },
 };
 const HOUSE_WALLS = ['#e8e1d3', '#d9d2c2', '#c9d0d4', '#a5523a', '#efe9dd', '#b8b2a2', '#d6c7a8', '#9eaab0'];
@@ -25,7 +27,7 @@ export const OVERRIDES = {
   23937556: { s: 'modernBrick', wall: '#a0583f' },            // Kim Engineering
   981881553: { s: 'modernBrick', wall: '#a8604a', h: 17 },     // Yahentamitsi Dining Hall
   23543832: { s: 'georgian', h: 19 },                          // Stamp
-  23408799: { s: 'georgian', pitch: false },                   // McKeldin (flat roof behind parapet)
+  [MCK_ID]: { s: 'mckeldin', h: MCK.EAVE },                   // McKeldin: walls here, roof/portico/interior in mckeldin.js
   24006939: { s: 'georgian', pitch: false },                   // Van Munching
   23891590: { s: 'georgian', h: 15 },                          // South Campus Dining Hall
   93686233: { s: 'shop', h: 9 },                               // Cornerstone
@@ -129,7 +131,7 @@ class Batch {
   }
 }
 
-function addBuilding(B, b, ring, holes, s, collide) {
+function addBuilding(B, b, ring, holes, s, collide, extra = null) {
   const base = b.b / 100, low = Math.min(base, b.lo / 100) - 0.6;
   let H = (b.h / 10);
   const minH = b.mh ? b.mh / 10 : 0;
@@ -177,7 +179,8 @@ function addBuilding(B, b, ring, holes, s, collide) {
       const inside = pip(mx, mz, r);
       if (ri === 0 ? inside : !inside) { nx = -nx; nz = -nz; }
       const off = (L % s.sp) / 2; // centre the window rhythm on each wall
-      const y0 = minH ? base + minH : low;
+      const from = ri === 0 && extra?.edgeY0 ? extra.edgeY0(i) : null;
+      const y0 = from != null ? from : minH ? base + minH : low;
       const v0 = y0 - base;
       const P = [[a[0], y0, a[1], -off, v0], [c[0], y0, c[1], L - off, v0], [c[0], wallTop, c[1], L - off, wallH], [a[0], wallTop, a[1], -off, wallH]];
       // triangle (0,1,2) faces cross((c-a),(up)) = (-dz, 0, dx); flip the winding if that is not outward
@@ -233,7 +236,7 @@ function addBuilding(B, b, ring, holes, s, collide) {
       tri(e00, r0, e01); tri(e10, e11, r1); // undersides at the overhang ends (tiny)
     }
   }
-  collide.push({ ring, holes, base, top: roof === 'flat' ? roofY : eave + roofH * 0.5, id: b.id, name: b.n });
+  collide.push({ ring, holes, base, top: roof === 'flat' ? roofY : eave + roofH * 0.5, id: b.id, name: b.n, ...(extra?.solid || {}) });
 }
 
 export function buildBuildings(world, scene, skipIds) {
@@ -248,10 +251,12 @@ export function buildBuildings(world, scene, skipIds) {
     const s = pickStyle(b, a);
     const o = OVERRIDES[b.id];
     if (o?.h) b.h = o.h * 10;
+    let extra = null;
+    if (b.id === MCK_ID) { extra = mckeldinShape(ring, b.b / 100); ring = extra.main; }
     let cx = 0, cz = 0; for (const [x, z] of ring) { cx += x; cz += z; } cx /= ring.length; cz /= ring.length;
     const key = Math.floor(cx / CH) + ',' + Math.floor(cz / CH) + (b.far ? 'f' : '');
     if (!batches.has(key)) batches.set(key, new Batch());
-    addBuilding(batches.get(key), b, ring, holes, s, collide);
+    addBuilding(batches.get(key), b, ring, holes, s, collide, extra);
   }
   const mat = facadeMaterial();
   const group = new THREE.Group(); group.name = 'buildings';
@@ -297,7 +302,26 @@ export function facadeMaterial() {
         vec3 glass = uGlass * (0.85 + 0.3 * noiseT(vec2(floor(cell) * 7.0 + floorI * 13.0, floorI * 3.0)));
         float lightOn = step(0.45, noiseT(vec2(floor(cell) * 5.0 + vWorld.x * 0.01, floorI * 11.0 + vWorld.z * 0.01)));
         vec3 warm = vec3(1.0, 0.72, 0.38) * 0.9;
-        if (type < 1.5) { // Georgian: white-framed punched windows, 6-over-6 mullions
+        if (type > 6.5) { // McKeldin: stone plinth, string course, two tall floors, entablature band, attic, cornice
+          float hw = ww * 0.5 / sp;
+          float wy = 0.0, wh = 0.0;
+          if (v > 0.9 && v < 5.3) { wy = 3.0; wh = 1.15; }
+          else if (v > 5.75 && v < 9.85) { wy = 7.75; wh = 1.35; }
+          else if (v > 9.85 && v < 14.0) { wy = 11.85; wh = 1.35; }
+          else if (v > 15.2 && v < 18.4) { wy = 16.75; wh = 0.75; }
+          float body = step(0.8, u) * step(u, L - 0.8) * step(0.5, wh);
+          float py = (v - wy) / (2.0 * wh);
+          float win = step(abs(fx), hw) * step(abs(py), 0.5) * body;
+          float frame = step(abs(fx), hw + 0.08 / sp) * step(abs(py), 0.5 + 0.08 / wh) * body;
+          float mull = (step(abs(fx), 0.012) + step(abs(fract(py * 3.0 + 0.5) - 0.5), 0.05)) * win;
+          float sill = step(abs(fx), hw + 0.14 / sp) * step(abs(v - (wy - wh - 0.08)), 0.08) * body;
+          float lintel = step(abs(fx), hw + 0.12 / sp) * step(abs(v - (wy + wh + 0.18)), 0.16) * body * step(v, 14.0);
+          wall = mix(wall, vTrim, max(max(frame - win, sill), lintel));
+          wall = mix(wall, mix(glass, vTrim, min(mull, 1.0)), win);
+          em += warm * win * (1.0 - min(mull, 1.0)) * lightOn;
+          float stone = step(v, 0.9) + step(5.3, v) * step(v, 5.75) + step(14.0, v) * step(v, 15.2) + step(H - 0.8, v);
+          wall = mix(wall, vTrim * (0.93 - 0.06 * step(abs(v - 14.35), 0.07)), min(stone, 1.0));
+        } else if (type < 1.5) { // Georgian: white-framed punched windows, 6-over-6 mullions
           float hw = ww * 0.5 / sp;
           float win = boxm(vec2(fx, fy - 0.52), vec2(hw, 0.3)) * inBody;
           float frame = boxm(vec2(fx, fy - 0.52), vec2(hw + 0.07 / sp, 0.34)) * inBody;
@@ -335,8 +359,7 @@ export function facadeMaterial() {
           wall = mix(wall, glass * 1.2, max(shop, upper));
           em += warm * (shop * 1.2 + upper * lightOn);
         }
-        wall = mix(wall, wall * 0.78, baseC);
-        wall = mix(wall, vTrim, corn);
+        if (type < 6.5) { wall = mix(wall, wall * 0.78, baseC); wall = mix(wall, vTrim, corn); }
       }
       em *= uNight;`,
     albedo: 'wall',
