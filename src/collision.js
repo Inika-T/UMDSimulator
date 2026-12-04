@@ -8,6 +8,7 @@ export function makeCollision(height) {
   const solids = [];         // {ring, holes, base, top, name, id}
   const circles = new Map(); // cell -> [{x,z,r,top}]
   const surfaces = [];       // {bb:[x0,z0,x1,z1], at(x,z) -> y | null}: stands, fountain, field
+  const hollows = [];        // walkable interiors: {y0, y1, contains(x,z)}; their solids are open between y0 and y1
   function addSurface(s) { surfaces.push(s); }
   function surfaceAt(x, z) {
     let best = null;
@@ -22,17 +23,25 @@ export function makeCollision(height) {
   function addSolid(s) {
     const bi = solids.length; solids.push(s);
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-    for (const r of [s.ring, ...(s.holes || [])]) {
+    // optional per-edge hooks on the outer ring: edgeY0(i) -> wall starts at this height (an opening below it),
+    // cuts: [{i, t0, t1}] remove part of edge i (doorways)
+    [s.ring, ...(s.holes || [])].forEach((r, ri) => {
       for (let i = 0; i < r.length; i++) {
         const a = r[i], c = r[(i + 1) % r.length];
-        const seg = { ax: a[0], az: a[1], bx: c[0], bz: c[1], b: bi };
-        for (let gx = Math.floor(Math.min(a[0], c[0]) / CELL - 0.1); gx <= Math.floor(Math.max(a[0], c[0]) / CELL + 0.1); gx++)
-          for (let gz = Math.floor(Math.min(a[1], c[1]) / CELL - 0.1); gz <= Math.floor(Math.max(a[1], c[1]) / CELL + 0.1); gz++) {
-            const k = key(gx, gz); if (!segs.has(k)) segs.set(k, []); segs.get(k).push(seg);
-          }
         x0 = Math.min(x0, a[0]); x1 = Math.max(x1, a[0]); z0 = Math.min(z0, a[1]); z1 = Math.max(z1, a[1]);
+        const y0 = ri === 0 && s.edgeY0 ? s.edgeY0(i) : null;
+        let parts = [[0, 1]];
+        if (ri === 0 && s.cuts) for (const ct of s.cuts) if (ct.i === i) parts = parts.flatMap(([p0, p1]) => [[p0, Math.min(p1, ct.t0)], [Math.max(p0, ct.t1), p1]]).filter(([p0, p1]) => p1 - p0 > 1e-3);
+        for (const [p0, p1] of parts) {
+          const ax = a[0] + (c[0] - a[0]) * p0, az = a[1] + (c[1] - a[1]) * p0, bx = a[0] + (c[0] - a[0]) * p1, bz = a[1] + (c[1] - a[1]) * p1;
+          const seg = { ax, az, bx, bz, b: bi, y0 };
+          for (let gx = Math.floor(Math.min(ax, bx) / CELL - 0.1); gx <= Math.floor(Math.max(ax, bx) / CELL + 0.1); gx++)
+            for (let gz = Math.floor(Math.min(az, bz) / CELL - 0.1); gz <= Math.floor(Math.max(az, bz) / CELL + 0.1); gz++) {
+              const k = key(gx, gz); if (!segs.has(k)) segs.set(k, []); segs.get(k).push(seg);
+            }
+        }
       }
-    }
+    });
     s.bb = [x0, z0, x1, z1];
     // also index the solid itself for point queries (roofs)
     for (let gx = Math.floor(x0 / CELL); gx <= Math.floor(x1 / CELL); gx++)
@@ -49,12 +58,15 @@ export function makeCollision(height) {
     return c;
   }
 
-  function solidAt(x, z) {
+  // with y given, a hollow solid (a walkable interior) does not count between its floor and ceiling
+  const inHollow = (s, y) => s.hollow && y !== undefined && y >= s.hollow.y0 - 0.75 && y < s.hollow.y1;
+  function solidAt(x, z, y) {
     const list = segs.get(key(Math.floor(x / CELL), Math.floor(z / CELL)) + 0.5);
     if (!list) return null;
     for (const { solid } of list) {
       const s = solids[solid];
       if (x < s.bb[0] || x > s.bb[2] || z < s.bb[1] || z > s.bb[3]) continue;
+      if (inHollow(s, y)) continue;
       if (pip(x, z, s.ring) && !(s.holes || []).some((h) => pip(x, z, h))) return s;
     }
     return null;
@@ -65,7 +77,7 @@ export function makeCollision(height) {
     let g = height(x, z);
     const sf = surfaceAt(x, z);
     if (sf != null && y >= sf - 0.75) g = Math.max(g, sf);
-    const s = solidAt(x, z);
+    const s = solidAt(x, z, y);
     if (s && y >= s.top - 0.7) g = Math.max(g, s.top);
     const cl = circles.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
     if (cl) for (const c of cl) if (!c.off && c.top < 1e8 && y >= c.top - 0.5 && (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) g = Math.max(g, c.top);
@@ -82,7 +94,7 @@ export function makeCollision(height) {
         const list = segs.get(key(gx, gz));
         if (list) for (const sg of list) {
           const s = solids[sg.b];
-          if (pos.y >= s.top - 0.4 || pos.y + h <= s.bottomY) continue;
+          if (pos.y >= s.top - 0.4 || pos.y + h <= s.bottomY || (sg.y0 != null && pos.y + h <= sg.y0)) continue;
           const dx = sg.bx - sg.ax, dz = sg.bz - sg.az, l = dx * dx + dz * dz;
           let t = l ? ((pos.x - sg.ax) * dx + (pos.z - sg.az) * dz) / l : 0;
           t = t < 0 ? 0 : t > 1 ? 1 : t;
@@ -108,17 +120,24 @@ export function makeCollision(height) {
   }
 
   // is the segment from a to b (3D) blocked by a building? (camera pull-in)
+  // a camera that starts inside an interior stays inside it; one that starts outside cannot see in through walls
+  function hollowAt(x, z, y) { for (const H of hollows) if (y >= H.y0 - 0.75 && y < H.y1 && H.contains(x, z)) return H; return null; }
   function blocked(ax, ay, az, bx, by, bz, steps = 10) {
+    const H = hollowAt(ax, az, ay);
     for (let i = 1; i <= steps; i++) {
       const t = i / steps, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t;
       if (y < height(x, z) + 0.3) return t;
-      const s = solidAt(x, z);
+      if (H && (!H.contains(x, z) || y > H.y1 - 0.25)) return t;
+      const s = solidAt(x, z, H ? y : undefined);
       if (s && y < s.top + 0.2 && y > s.bottomY) return t;
     }
     return 1;
   }
+  function addHollow(H) { hollows.push(H); return H; }
+  // ceiling over (x,z) for something standing at y inside an interior, or null
+  function ceilingAt(x, z, y) { const H = hollowAt(x, z, y); return H ? H.y1 : null; }
 
-  return { addSolid, addCircle, addSurface, surfaceAt, solidAt, groundAt, resolve, blocked, solids };
+  return { addSolid, addCircle, addSurface, addHollow, surfaceAt, solidAt, groundAt, ceilingAt, hollowAt, resolve, blocked, solids };
 }
 
 export function loadBuildingSolids(col, list) {

@@ -44,8 +44,8 @@ export function mat(x, y, z, ry = 0, rx = 0, rz = 0) {
 
 // text sign texture (canvas) -> material that still fogs and lights
 const signCache = new Map();
-export function signMaterial(text, { bg = '#f4efe4', fg = '#7d1b1b', font = '600 64px Georgia, serif', w = 1024, h = 160, glow = false } = {}) {
-  const key = text + bg + fg + font + w + h + glow;
+export function signMaterial(text, { bg = '#f4efe4', fg = '#7d1b1b', font = '600 64px Georgia, serif', w = 1024, h = 160, glow = false, unlit = false } = {}) {
+  const key = text + bg + fg + font + w + h + glow + unlit;
   if (signCache.has(key)) return signCache.get(key);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const ctx = cv.getContext('2d');
@@ -59,7 +59,7 @@ export function signMaterial(text, { bg = '#f4efe4', fg = '#7d1b1b', font = '600
     uniforms: { uMap: { value: tex }, uGlow: { value: glow ? 1 : 0 } },
     fPars: 'uniform sampler2D uMap; uniform float uGlow; varying vec2 vUv;',
     vPars: 'varying vec2 vUv;', vMain: 'vUv = uv;',
-    albedo: 'pow(texture2D(uMap, vUv).rgb, vec3(2.2))',
+    albedo: 'pow(texture2D(uMap, vUv).rgb, vec3(2.2))', unlit, noShadow: unlit,
     emission: 'pow(texture2D(uMap, vUv).rgb, vec3(2.2)) * uGlow * uNight * 1.4',
   });
   signCache.set(key, m);
