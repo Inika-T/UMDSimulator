@@ -11,6 +11,7 @@ import { buildLandmarks, SKIP_IDS } from './landmarks.js';
 import { buildProps } from './props.js';
 import { makePlayer, DEFAULT_LOOK } from './player.js';
 import { makeGame } from './game.js';
+import { makeNoseRub } from './noserub.js';
 import { makeEvents } from './events.js';
 import { makeUI } from './ui.js';
 
@@ -85,6 +86,8 @@ async function boot() {
   player.ch.applyLook(look);
   const events = makeEvents({ lm, scene });
   const game = makeGame({ world, lm, col, scene, height, ui, player, props });
+  const rub = makeNoseRub({ scene, lm, player, col });
+  game.onRub = rub.start;
   ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
 
   // sun with a shadow box that follows the player
@@ -253,6 +256,7 @@ async function boot() {
       input.run = !!(keys.ShiftLeft || keys.ShiftRight); input.jump = !!keys.Space; input.down = !!(keys.KeyC || keys.ControlLeft);
       if (run) {
         player.update(dt, input, camYawFor());
+        rub.update(dt, input);
         game.update(dt, true);
         game.S.pos = [player.st.pos.x, player.st.pos.z, player.st.facing];
       }

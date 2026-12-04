@@ -28,3 +28,41 @@ triangles without adding real relief. Real 1 m lidar would need a new elevation 
   walk has not been checked.
 - Sidewalk slab joints are not drawn, because the ground has no path direction to align them to.
 - Road centre-line style (dashed yellow) predates this change and has not been checked against each road.
+
+## McKeldin Mall sundial
+
+**What it is.** The Class of 1965 sundial in the middle of McKeldin Mall, between McKeldin Library and the ODK
+Fountain. A brick circle laid in concentric courses, a low white concrete pedestal with a round dial and a northern
+arm of brass month plaques, and an open verdigris bronze gnomon holding a disc. The style rises toward true north at
+the campus latitude (38.99 N), and the dark hour plaques sit on the real hour-line angles for a horizontal dial at that
+latitude (`hourAngle` in `src/sundial.js`, checked in `tools/test.mjs`). The pedestal can be climbed, as students do.
+
+**Placement.** The plaza centre comes from the OSM ring footway around it (way 23110391): centre about
+(-59.1, 0.6) m from the fountain origin, ring diameter about 18.5 m, so the brick reaches about 8.1 m. The pedestal's
+length and offset (about 10.5 m long, extending about 7.4 m north of the plaza centre) were measured on Esri World
+Imagery at zoom 20.
+
+**Sources**
+- Maryland Today, "A Season of Change for UMD's Sundial" (Aug 2026): https://today.umd.edu/a-season-of-change-for-umds-sundial
+- UMD Arboretum, Sundial: https://arboretum.umd.edu/sundial
+- WJLA report on the 2026 month-marker fix: https://wjla.com/news/local/university-college-park-sundial-mckeldin-mall-astronomy-andrew-harris-solar-time-clock-history-science-earths-orbit-tilt-repair-wrong-fixed-landmark-marylandscience-education-restoration
+- OpenStreetMap way 23110391 (ring path) and way 66574557 (ODK Fountain).
+- Esri World Imagery, zoom 20, for the pedestal outline.
+
+**Needs verification**
+- Exact gnomon height (modelled 2.4 m) and disc size: estimated from photos, no published dimensions.
+- Spacing of the brass month plaques along the arm: drawn evenly, the real ones follow the sun's declination.
+- Pedestal height (0.45 m) and width of the arm (1.5 m): estimated from photos and the aerial.
+- Number and style of the hour plaques (6 am to 6 pm drawn).
+
+## Testudo nose rub
+
+**What changed.** Rubbing a Testudo (E) now plays a short animation: the student steps up to the statue's nose,
+reaches out and rubs it, the nose flares and a small burst of gold sparks pops off it. It takes about 1.7 s and any
+movement key or Esc skips it. All seven noses also carry a soft moving glint, standing in for the bronze rubbed shiny
+by students. The glint is one draw call for all statues and fades out beyond 60 m; the sparks are one pooled set of
+64 points. The game effects of rubbing (blessing, quests, statues found) are unchanged.
+
+**Sources**
+- The shiny, rubbed nose of the McKeldin Testudo is a long-standing campus tradition visible in any photo of the statue.
+  No geometry changed.
