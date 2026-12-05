@@ -23,6 +23,10 @@ import { makeSteam } from './steam.js';
 import { SEMESTER_SECONDS } from './game.js';
 import { makeEvents } from './events.js';
 import { makeUI } from './ui.js';
+import { makeTour } from './tour.js';
+import { buildHuey } from './huey.js';
+import { makeShuttle } from './shuttle.js';
+import { buildHenson } from './henson.js';
 
 const $ = (s) => document.querySelector(s);
 const loadBar = $('#loadbar b'), loadMsg = $('#loadmsg');
@@ -109,6 +113,14 @@ async function boot() {
   seasons.update(settings.season, game, SEMESTER_SECONDS);
   const squirrels = makeSquirrels({ scene, trees, height, col, game, ui });
   game.onOffer = squirrels.raid;
+  const tourGroup = makeTour({ world, scene, height });
+  const huey = buildHuey({ scene, col, height, world });
+  const stopAt = (key, name) => { const l = world.landmarks[key]; return l ? { key, name, x: l.x / 10, z: l.z / 10 } : null; };
+  const shuttle = makeShuttle({ world, scene, height, stops: [stopAt('stamp', 'Stamp Student Union'), stopAt('xfinity', 'Xfinity Center'), stopAt('iribe', 'Iribe Center')].filter(Boolean) });
+  const henson = buildHenson({ world, scene, col, height });
+  const busPeople = [];
+  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson });
+  events.onScore = game.onScore;
   ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
 
   // sun with a shadow box that follows the player
@@ -168,6 +180,7 @@ async function boot() {
     if (e.code === 'KeyM') { toggleMap(); return; }
     const MODE_KEYS = { Digit1: 'walk', Digit2: 'skate', Digit3: 'scooter', Digit4: 'bike', Digit5: 'jetpack' };
     if (player.st.rag && (e.code === 'KeyE' || MODE_KEYS[e.code])) return; // knocked down: no hopping on anything
+    if (game.onBus) { if (e.code === 'KeyE') game.leaveBus(); return; } // on the Shuttle-UM: E gets off at a stop
     if (e.code === 'KeyE') {
       // E: get off whatever you're riding, otherwise use the nearest thing
       if (game.riding || player.st.mode === 'skate') toWalk();
@@ -283,8 +296,12 @@ async function boot() {
       input.f = !!(keys.KeyW || keys.ArrowUp); input.b = !!(keys.KeyS || keys.ArrowDown);
       input.l = !!(keys.KeyA || keys.ArrowLeft); input.r = !!(keys.KeyD || keys.ArrowRight);
       input.run = !!(keys.ShiftLeft || keys.ShiftRight); input.jump = !!keys.Space; input.throttle = !!keys.KeyR;
-      if (run) {
+      if (run && game.onBus && shuttle) { // riding the Shuttle-UM: you go where the bus goes
+        player.teleport(shuttle.st.x, shuttle.st.z, shuttle.st.yaw);
+        game.update(dt, true);
+      } else if (run) {
         player.update(dt, input, camYawFor());
+        shuttle?.pushOut(player.st.pos); // no walking through the bus
         bumps.update();
         rub.update(dt, input);
         game.update(dt, true);
@@ -313,7 +330,17 @@ async function boot() {
     // game days: crowds whenever a game quest is active
     const S = game.S;
     events.setOn('secu', S.quests.some((q) => q.kind === 'game' && q.at === 'secu' && !q.done));
-    events.setOn('ludwig', S.quests.some((q) => q.kind === 'game' && q.at === 'ludwig' && !q.done));
+    const turtle = game.turtleOpen; // Fear the Turtle: a game is on at Ludwig and the Terps score often
+    events.setOn('ludwig', turtle || S.quests.some((q) => q.kind === 'game' && q.at === 'ludwig' && !q.done));
+    events.setRate('ludwig', turtle ? 1 / 22 : 0.02, turtle ? 0.75 : 0.62);
+    huey?.setTailgate(events.events.secu?.on);
+    huey?.update(dt);
+    tourGroup?.update(run || mode === 'title' ? dt : 0, simTime);
+    if (shuttle) { // the bus brakes for students and for you in its lane
+      busPeople.length = 0; npcs.near(shuttle.st.x, shuttle.st.z, 30, busPeople);
+      if (mode === 'play' && !game.onBus) busPeople.push(player.st.pos);
+      shuttle.update(run || mode === 'title' ? dt : 0, busPeople);
+    }
     events.update(dt);
     if (lm.fountain) lm.fountain.jets.children.forEach((j, k) => { j.scale.y = 0.85 + 0.25 * Math.sin(simTime * 3 + k); });
 
@@ -338,7 +365,7 @@ async function boot() {
 
     if (mode === 'play') {
       hudT += dt;
-      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? (game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : player.st.mode === 'jetpack' ? null : game.hint(player.st.pos.x, player.st.pos.z)) : null); }
+      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? (game.onBus ? game.busPrompt : game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : player.st.mode === 'jetpack' ? null : game.hint(player.st.pos.x, player.st.pos.z)) : null); }
       const targets = game.questTargets();
       if (ui.mode !== player.st.mode) ui.setMode(player.st.mode); // e.g. the jetpack dropping you back to walking on landing
       ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, targets);
@@ -374,7 +401,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
-    THREE, scene, camera, renderer, world, height, col, lm, props, game, player, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
+    THREE, scene, camera, renderer, world, height, col, lm, props, game, player, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => { const l = world.landmarks[key] || lm.testudos.find((t) => t.name.toLowerCase().includes(key)); if (l) { const x = l.x > 1000 || l.x < -1000 ? l.x / 10 : l.x; const z = l.z > 1000 || l.z < -1000 ? l.z / 10 : l.z; player.teleport(x + 12, z + 12); } return l; },
     hour: (h) => game.debug.hour(h), // sets the semester clock (8 AM start .. 2 AM end)

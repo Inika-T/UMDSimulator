@@ -6,7 +6,9 @@ import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { Kit } from './kit.js';
 import { litMaterial, U } from './gfx.js';
 
-export const SQ = { MAX: 24, R: 70, NOTICE: 11, CHASE: 4.6, CREEP: 0.8, HOP: 2.2, FLEE: 5.5, GIVEUP: 7 };
+export const SQ = { MAX: 24, R: 70, NOTICE: 11, CHASE: 4.6, CREEP: 0.8, HOP: 2.2, FLEE: 5.5, GIVEUP: 7, THIEF_T: 25, CATCH: 1.3 };
+// modes that belong to a quest: never scared off by a rush, never despawned for distance
+const QUEST_MODES = new Set(['grab', 'thief', 'block', 'snatch']);
 const FUR = '#8b857e', BELLY = '#e6dfd2', TAIL = '#9c968e', DARK = '#5e5650';
 
 function squirrelGeometry() {
@@ -104,16 +106,53 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
     return near.length;
   }
 
+  // the fight quest: a squirrel plants itself in your way, up on its hind legs, until the fight is over
+  function spawnBlocker(x, z) {
+    let s = pool.pop();
+    if (!s) { s = list.find((q) => !QUEST_MODES.has(q.mode)); if (!s) return null; list.splice(list.indexOf(s), 1); }
+    Object.assign(s, { x, z, y: height(x, z), yaw: 0, pitch: -1.05, mode: 'block', bait: null, t: 0, tree: nearestTree(x, z), tx: x, tz: z, phase: 0, calm: 0, stares: 0, loot: false, item: null });
+    list.push(s);
+    return s;
+  }
+  // the scripted first theft: a squirrel already running off with the item, from (x,z), away from the player
+  function spawnThief(x, z, item, px, pz) {
+    let s = pool.pop();
+    if (!s) { s = list.find((q) => !QUEST_MODES.has(q.mode)); if (!s) return null; list.splice(list.indexOf(s), 1); }
+    Object.assign(s, { x, z, y: height(x, z), yaw: 0, pitch: 0, mode: 'thief', item, t: SQ.THIEF_T * 1.4, head: Math.atan2(x - px, z - pz), turn: 0.6, bait: null, tree: nearestTree(x, z), tx: x, tz: z, phase: 0, calm: 0, stares: 0, loot: false });
+    list.push(s);
+    return s;
+  }
+  // the first offering: a squirrel runs from (x,z) to the offering at (tx,tz), grabs it and becomes the thief
+  function spawnSnatcher(x, z, tx, tz) {
+    let s = pool.pop();
+    if (!s) { s = list.find((q) => !QUEST_MODES.has(q.mode)); if (!s) return null; list.splice(list.indexOf(s), 1); }
+    Object.assign(s, { x, z, y: height(x, z), yaw: Math.atan2(tx - x, tz - z), pitch: 0, mode: 'snatch', item: null, t: 15, tx, tz, bait: null, tree: nearestTree(x, z), phase: 0, calm: 0, stares: 0, loot: false, slow: 0 });
+    list.push(s);
+    return s;
+  }
+  function release(s) { if (s && list.includes(s)) { s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); } }
+  function nearestTree(x, z) {
+    const gx = Math.floor(x / 20), gz = Math.floor(z / 20); let best = 0, bd = Infinity;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const t of T.grid.get(gx + i + ',' + (gz + j)) || []) { const d = (T.xs[t] - x) ** 2 + (T.zs[t] - z) ** 2; if (d < bd) { bd = d; best = t; } }
+    return best;
+  }
+
   function update(dt, px, pz, playerSpeed, density = 1) {
     const want = Math.round(SQ.MAX * density);
     for (let n = 0; n < 2 && list.length < want; n++) spawn(px, pz);
     const snack = game.snack;
+    // the thief quest: with something in your bag, the nearest squirrel comes for it
+    if (game.thiefWanted && !list.some((s) => s.mode === 'grab' || s.mode === 'thief')) {
+      const c = list.filter((s) => !QUEST_MODES.has(s.mode) && s.mode !== 'climb' && s.mode !== 'flee' && (s.x - px) ** 2 + (s.z - pz) ** 2 < 30 * 30)
+        .sort((a, b) => ((a.x - px) ** 2 + (a.z - pz) ** 2) - ((b.x - px) ** 2 + (b.z - pz) ** 2))[0];
+      if (c) { c.mode = 'grab'; c.t = 12; c.calm = 0; }
+    }
     for (let k = list.length - 1; k >= 0; k--) {
       const s = list[k], d = Math.hypot(px - s.x, pz - s.z);
       let speed = 0, gone = false;
       s.calm = Math.max(0, s.calm - dt);
       const canNotice = s.calm <= 0 && d < SQ.NOTICE && (snack || rnd() < dt * 0.25);
-      const rushed = d < 2.4 && playerSpeed > 0.5 && s.mode !== 'chase';
+      const rushed = d < 2.4 && playerSpeed > 0.5 && s.mode !== 'chase' && !QUEST_MODES.has(s.mode);
       if (rushed && s.mode !== 'flee' && s.mode !== 'climb') { s.mode = 'flee'; s.bait = null; } // run at it to save your offering
       switch (s.mode) {
         case 'forage': // nose to the ground, then hop on
@@ -164,6 +203,39 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
           }
           break;
         }
+        case 'grab': { // straight at you for whatever is in your bag
+          s.pitch = 0; speed = SQ.CHASE; s.t -= dt;
+          const left = move(s, px, pz, speed, dt);
+          if (!game.thiefWanted || s.t <= 0 || left < 0) { s.mode = 'roam'; s.calm = 8; s.tx = T.xs[s.tree]; s.tz = T.zs[s.tree]; break; }
+          if (d < 0.6) {
+            const id = game.stealItem?.();
+            if (id) { s.mode = 'thief'; s.item = id; s.t = SQ.THIEF_T; s.head = Math.atan2(s.x - px, s.z - pz); s.turn = 0; }
+            else s.mode = 'roam';
+          }
+          break;
+        }
+        case 'snatch': { // straight to the offering on the statue
+          s.pitch = 0; speed = SQ.CHASE * 0.85; s.t -= dt;
+          const left = move(s, s.tx, s.tz, speed, dt);
+          if (left < 0.45 || s.t <= 0) {
+            const id = game.onSnatch?.();
+            Object.assign(s, { mode: 'thief', item: id || 'flower', t: SQ.THIEF_T * 1.4, slow: 3.5, head: Math.atan2(s.x - px, s.z - pz), turn: 1.2 });
+          }
+          break;
+        }
+        case 'thief': { // zig-zag away from you with the loot; it tires after a while. Get close and you grab it back
+          s.pitch = 0; s.t -= dt; s.turn -= dt; s.slow = Math.max(0, (s.slow || 0) - dt);
+          if (s.turn <= 0) { s.turn = 0.5 + rnd() * 0.5; s.head = Math.atan2(s.x - px, s.z - pz) + (rnd() - 0.5) * 1.8; }
+          // just after a grab it scampers off slowly, then picks up speed
+          speed = (game.thiefSpeed || 4.4) * (s.t < SQ.THIEF_T - 15 ? 0.8 : 1) * (s.slow > 0 ? 0.4 + 0.6 * (1 - s.slow / 3.5) : 1);
+          if (move(s, s.x + Math.sin(s.head) * 4, s.z + Math.cos(s.head) * 4, speed, dt) < 0) s.turn = 0; // a wall: turn
+          if (d < SQ.CATCH) { game.recoverItem?.(s.item); s.item = null; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
+          else if (s.t <= 0) { game.thiefEscaped?.(s.item); s.item = null; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
+          break;
+        }
+        case 'block': // in your way, staring you down
+          s.pitch = -1.05; face(s, px, pz);
+          break;
         case 'flee': // sprint for its tree, then up
           s.pitch = 0; speed = SQ.FLEE;
           if (move(s, T.xs[s.tree], T.zs[s.tree], speed, dt) <= 0.25) { s.mode = 'climb'; s.climb = 0; }
@@ -172,12 +244,24 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
           s.pitch = -1.5; s.climb += dt * 2.5; if (s.climb > 7) gone = true;
           break;
       }
-      if (d > SQ.R + 12 && s.mode !== 'chase' && s.mode !== 'raid') gone = true;
+      if (d > SQ.R + 12 && s.mode !== 'chase' && s.mode !== 'raid' && !QUEST_MODES.has(s.mode)) gone = true;
       if (gone) { list[k] = list[list.length - 1]; list.pop(); pool.push(s); continue; }
       s.y = height(s.x, s.z) + (speed > 0 ? Math.abs(Math.sin(s.phase)) * 0.09 : 0) + (s.mode === 'climb' ? s.climb : 0);
     }
     write();
+    // a gold marker bobbing over the squirrel you're after
+    const q = list.find((s) => s.mode === 'thief' || s.mode === 'snatch');
+    marker.visible = !!q;
+    if (q) {
+      const d = Math.hypot(px - q.x, pz - q.z), sc = Math.max(1, d / 14);
+      marker.position.set(q.x, q.y + 0.9 + 0.45 * sc + Math.sin(U.uTime.value * 4) * 0.12 * sc, q.z);
+      marker.rotation.y += dt * 2.5; marker.scale.setScalar(sc);
+    }
   }
+  // an upside-down gold pyramid, drawn over everything so it shows through trees
+  const marker = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 4), new THREE.MeshBasicMaterial({ color: 0xffd200, depthTest: false, transparent: true, opacity: 0.95 }));
+  marker.rotation.x = Math.PI; marker.renderOrder = 10; marker.visible = false; marker.name = 'thief-marker'; marker.frustumCulled = false;
+  scene.add(marker);
 
   const M = new THREE.Matrix4(), R = new THREE.Matrix4(), P = new THREE.Matrix4(), V = new THREE.Vector3(), PIV = new THREE.Vector3(0, 0.05, -0.1);
   function write() {
@@ -188,7 +272,7 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
       P.makeTranslation(PIV.x, PIV.y, PIV.z).multiply(R.makeRotationX(s.pitch)).multiply(R.makeTranslation(-PIV.x, -PIV.y, -PIV.z));
       if (s.mode === 'climb') P.premultiply(R.makeTranslation(0, 0, -0.2)); // hug the trunk
       M.multiply(P); mesh.setMatrixAt(i, M);
-      const st = s.mode === 'stare' || s.mode === 'creep' || s.mode === 'chase' ? 1 : 0;
+      const st = s.mode === 'stare' || s.mode === 'creep' || s.mode === 'chase' || QUEST_MODES.has(s.mode) ? 1 : 0;
       stare.setX(i, st);
       for (const [e, ex] of [[0, -0.034], [1, 0.034]]) {
         V.set(ex, 0.215, 0.215).applyMatrix4(M); ep.set([V.x, V.y, V.z], (i * 2 + e) * 3); ea[i * 2 + e] = 0.5 + 0.5 * st;
@@ -199,5 +283,5 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
     eg.attributes.position.needsUpdate = true; eg.attributes.aOn.needsUpdate = true;
   }
 
-  return { update, raid, mesh, list, get count() { return list.length; } };
+  return { update, raid, spawnBlocker, spawnThief, spawnSnatcher, release, marker, mesh, list, get count() { return list.length; }, get thief() { return list.find((s) => s.mode === 'thief') || null; } };
 }

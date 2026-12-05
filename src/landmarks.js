@@ -10,7 +10,7 @@ import { buildSundial } from './sundial.js';
 
 export const SKIP_IDS = new Set([980371045]); // SECU Stadium stands mapped as one solid block: replaced by the bowl
 
-const BRONZE = '#8a6a40', PATINA = '#6f9a80', GRANITE = '#a19c95', NOSE = '#f0c860';
+const BRONZE = '#8a6a40', PATINA = '#6f9a80', GRANITE = '#a19c95', NOSE = '#cfa863', NOSE_EDGE = '#ad8a52'; // worn brass, fading into the bronze
 
 function centroid(r) { let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } return [x / r.length, z / r.length]; }
 // the footprint edge whose outward normal faces (tx,tz) best, weighted by length
@@ -43,7 +43,8 @@ function testudoKit(k) {
   k.cyl(0.74, 0.76, 0.1, 16, '#4a3b26', 0, 0.95, 0, 0, 0, 0);
   // head and shiny nose (rubbed for luck)
   k.sphere(0.2, BRONZE, 0, 1.08, 0.98, 0.9, 0.8, 1.3, 10, 8);
-  k.sphere(0.075, NOSE, 0, 1.1, 1.22, 1, 0.9, 1, 8, 6);
+  k.sphere(0.1, NOSE_EDGE, 0, 1.1, 1.19, 1, 0.9, 1, 10, 8); // rubbed halo between bronze and the shiny tip
+  k.sphere(0.07, NOSE, 0, 1.1, 1.225, 1, 0.9, 1, 10, 8);
   // legs
   for (const [x, z] of [[-0.55, 0.55], [0.55, 0.55], [-0.55, -0.6], [0.55, -0.6]]) k.sphere(0.17, BRONZE, x, 0.95, z, 1.3, 0.6, 1);
   k.cone(0.1, 0.3, 6, BRONZE, 0, 0.95, -0.95, 0, -Math.PI / 2);
@@ -256,6 +257,18 @@ export function buildLandmarks({ world, height, col, scene, buildingsById }) {
     out.interact.push({ key, name: text, x: e.mx + e.nx * 3, z: e.mz + e.nz * 3, r: 9 });
   }
 
+  // ---- the Mitchell Building (registrar and student IDs): a sign and a door to use
+  {
+    const b = world.buildings.find((x) => x.n === 'Mitchell Building');
+    if (b) {
+      const r = decodeRing(b.p), [cx, cz] = centroid(r), e = facingEdge(r, 0, 0);
+      const sx = e.mx + e.nx * 6, sz = e.mz + e.nz * 6;
+      if (!col.solidAt(sx, sz)) { monumentSign(k, scene, 'Mitchell Building', sx, sz, height(sx, sz), Math.atan2(e.nx, e.nz)); col.addCircle(sx, sz, 1.2, height(sx, sz) + 1.2); }
+      out.interact.push({ key: 'mitchell', name: 'Mitchell Building', x: e.mx + e.nx * 3, z: e.mz + e.nz * 3, r: 9 });
+      void cx; void cz;
+    }
+  }
+
   // ---- bars on Route 1: storefront signs that glow at night
   const BAR_SIGNS = { cornerstone: ['CORNERSTONE', '#1c1c1c', '#ffd27a'], turf: ["TERRAPIN'S TURF", '#7d1b1b', '#ffe9b0'], looneys: ["LOONEY'S PUB", '#14361f', '#f6e7b0'] };
   for (const [key, [text, bg, fg]] of Object.entries(BAR_SIGNS)) {
@@ -374,7 +387,9 @@ export function buildLandmarks({ world, height, col, scene, buildingsById }) {
       for (const s of [-1, 1]) { const gx = fx + lx * s * (len / 2 - 0.5), gz = fz + lz * s * (len / 2 - 0.5); fk.box(7.3, 0.12, 0.12, '#f2f2ec', gx, base + 2.44, gz, fry); for (const o of [-3.65, 3.65]) fk.cyl(0.06, 0.06, 2.44, 6, '#f2f2ec', gx - lz * o, base + 1.22, gz + lx * o); }
       fk.cyl(9.15, 9.15, 0.05, 32, '#f2f2ec', fx, base + 0.03, fz); fk.cyl(9.0, 9.0, 0.06, 32, '#5e9a45', fx, base + 0.035, fz);
       scene.add(fk.mesh('ludwig-lines', false));
-      out.stands.ludwig = { st, cx: fx, cz: fz, lx, lz, len, wid, base };
+      // a small scoreboard past the west end of the pitch, facing the field
+      const ex = lx < 0 ? -1 : 1, sbx = fx - lx * ex * (halfL + 14), sbz = fz - lz * ex * (halfL + 14);
+      out.stands.ludwig = { st, cx: fx, cz: fz, lx, lz, len, wid, base, scoreboard: { x: sbx, z: sbz, ry: Math.atan2(fx - sbx, fz - sbz) } };
     }
   }
 

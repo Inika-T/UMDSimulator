@@ -14,6 +14,7 @@ import { TRACKS, STATIONS, ZONES, GAUGE, PLATFORM, unpack, sample, nearest, buil
 import { makeSteam, VENTS } from '../src/steam.js';
 import { hourAt, semTimeAt, rollChance, rubResult, questView, LUCK, SEMESTER_SECONDS } from '../src/game.js';
 import { ITEMS, itemId, LEGACY_OFFERINGS } from '../src/items.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, RIDDLES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from '../src/quests.js';
 
 const set = (tiles) => { const s = new Set(tiles.map(([i, j]) => i + ',' + j)); return (i, j) => s.has(i + ',' + j); };
 const all = (wx, wz, n) => { const t = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) t.push([wx + i, wz + j]); return t; };
@@ -254,5 +255,15 @@ for (const [id, it] of Object.entries(ITEMS)) assert.ok(it.name && it.a && it.ic
   const v = questView(q);
   assert.equal(v.kind, 'roll'); assert.equal(v.at, 'iribe'); assert.equal(v.id, 'x'); assert.equal(v.stepTitle, 'Retake');
   const b = { id: 'y', kind: 'visit' }; assert.equal(questView(b), b, 'one-step quests are their own view');
+}
+{ // quest data
+  const all = [...POOLS.flat(), ...CURSE_QUESTS, TRIVIA_QUEST], ids = all.map((q) => q.id);
+  assert.equal(new Set(ids).size, ids.length, 'quest ids are unique');
+  POOLS.forEach((p, y) => assert.ok(p.length >= (y === 3 ? 6 : 7), `year ${y} pool can deal a full year without repeats`));
+  // each year deals 2 + 3 new quests (senior: 2 + 2 plus the trivia final) and at most one filler a semester
+  POOLS.forEach((p, y) => { assert.ok(p.filter((q) => !q.filler).length >= (y === 3 ? 4 : 5), `year ${y} has enough new quests`); assert.ok(p.filter((q) => q.filler).length >= 2, `year ${y} has a filler per semester`); });
+  for (const tier of ['easy', 'hard']) for (const r of RIDDLES[tier]) assert.ok(r.at && r.clue.length > 20, 'riddles have a place and a clue');
+  for (const t of TRIVIA) { assert.equal(t.a.length, 4, t.q); assert.equal(new Set(t.a).size, 4, 'answers are distinct: ' + t.q); }
+  assert.ok(TRIVIA.length >= TRIVIA_N && TRIVIA_PASS <= TRIVIA_N, 'enough trivia questions');
 }
 console.log('tools/test.mjs: all checks passed');

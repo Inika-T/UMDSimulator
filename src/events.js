@@ -65,10 +65,14 @@ export function makeEvents({ lm, scene }) {
       board.position.set(s.scoreboard.x + Math.sin(s.scoreboard.ry) * 0.55, s.base + 14, s.scoreboard.z + Math.cos(s.scoreboard.ry) * 0.55);
       board.rotation.y = s.scoreboard.ry; board.visible = true; scene.add(board);
     }
-    events[key] = { s, crowd, team, ball, players, kind: cfg.kind, board, score: [0, 0], on: false, t: 0 };
+    events[key] = { s, crowd, team, ball, players, kind: cfg.kind, board, score: [0, 0], on: false, t: 0, rate: 0.02, terps: 0.62 };
   }
 
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
+  let onScore = null; // (event key, team 0 = Terps / 1 = visitors)
+  const key = (e) => Object.keys(events).find((k) => events[k] === e);
+  // how often someone scores (per second) and how often it's the Terps
+  function setRate(k, rate = 0.02, terps = 0.62) { const e = events[k]; if (e) { e.rate = rate; e.terps = terps; } }
   function setOn(key, on) {
     const e = events[key]; if (!e || e.on === on) return;
     e.on = on; e.crowd.visible = on; e.team.visible = on; e.ball.visible = on;
@@ -91,12 +95,14 @@ export function makeEvents({ lm, scene }) {
       e.team.instanceMatrix.needsUpdate = true;
       const bu = playU, bv = playV;
       e.ball.position.set(s.cx + s.lx * bu - s.lz * bv, s.base + 0.3 + Math.abs(Math.sin(e.t * 2.2)) * 3, s.cz + s.lz * bu + s.lx * bv);
-      if (e.board && Math.random() < dt * 0.02) {
-        e.score[Math.random() < 0.62 ? 0 : 1] += e.kind === 'football' ? (Math.random() < 0.8 ? 7 : 3) : 1;
+      if (e.board && Math.random() < dt * e.rate) {
+        const team = Math.random() < e.terps ? 0 : 1;
+        e.score[team] += e.kind === 'football' ? (Math.random() < 0.8 ? 7 : 3) : 1;
+        onScore?.(key(e), team);
         e.board.material = signMaterial(`TERPS ${e.score[0]}   VISITORS ${e.score[1]}`, { bg: '#111111', fg: '#ffd200', font: '700 92px Arial, sans-serif', glow: true });
       }
     }
   }
-  return { setOn, update, events };
+  return { setOn, setRate, update, events, set onScore(f) { onScore = f; } };
 }
 void kitMaterial;

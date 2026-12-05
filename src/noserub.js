@@ -37,9 +37,8 @@ function glintMesh(testudos) {
       void main() {
         vec3 v = normalize(uCamPos - vW), n = normalize(cross(dFdx(vW), dFdy(vW)));
         float rim = pow(1.0 - abs(dot(n, v)), 2.0);
-        float sweep = pow(max(sin(uTime * 1.1 + vId * 1.7 + vW.y * 9.0), 0.0), 24.0);   // a highlight that slides over the nose
-        float boost = abs(vId - uActive) < 0.5 ? uBoost : 0.0;
-        float k = 0.18 + rim * 0.35 + sweep * 0.9 + boost * 2.2;
+        // just a soft polished sheen at the edge (no sweeping highlight or flare: the sparks are the effect)
+        float k = 0.04 + rim * 0.12;
         float fade = clamp(1.0 - length(uCamPos - vW) / 60.0, 0.0, 1.0);
         gl_FragColor = vec4(vec3(1.0, 0.86, 0.45) * k * fade, 1.0);
       }`,
