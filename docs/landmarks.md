@@ -157,3 +157,50 @@ calls, about 23 k triangles. Their update costs 0.05 ms a frame.
 
 **Needs verification**
 - Gray squirrels' eyeshine is weak in real life; the glow is a game effect, exaggerated on purpose.
+
+## Purple Line and steam
+
+The Purple Line as it stands in December 2026: more than 90 percent complete, test trains running through campus
+since September 2026, passenger service planned for December 2027. So the track is drawn finished, not half built.
+
+- **Track**: both tracks from OpenStreetMap, embedded in Campus Drive through the core of campus (concrete slab,
+  standard 1435 mm gauge), from Adelphi Road past Stamp and the M, to Baltimore Avenue at Rossborough Lane, then
+  east along Campus Drive toward the College Park Metro. Overhead wires on poles: a centre pole with two arms where
+  the tracks run side by side, side poles where they split.
+- **Stations**: Campus Drive–UMD (side platforms on Campus Drive west of Library Lane, south of Cole Field House)
+  and Baltimore Avenue–UMD (side platforms flanking Rossborough Lane just east of Route 1). Concrete platforms with
+  a yellow tactile edge, two bus-shelter-style canopies each (UMD: stations "look similar to large bus shelters")
+  and a purple name sign. Platform tops are walkable.
+- **Work zones** on three of the stretches in UMD's periodic lane and sidewalk closure notice (8/29/26 to
+  1/26/27): Campus Drive between Union Drive and the M, Baltimore Avenue between Hotel Drive and Fraternity Row,
+  and Campus Drive between Rossborough Lane and River Road. Each has jersey walls, orange safety fence, a drum
+  taper at both ends, cones, ROAD WORK and SIDEWALK CLOSED signs, a gravel pile and a light tower whose lamps and
+  ground pool light up at night. The walls and tower block the player.
+- **Steam** rises from the campus heating network where OSM tags it: two steam manholes off Campus Drive east of
+  Route 1, and two pairs of short vent stacks beside heat manholes north of the mall. Puffs grow, fade and drift
+  with the shared wind; strongest in winter (1.0), then fall (0.6), spring (0.4) and summer (0.2).
+
+**Performance** (GPU frame time, line and steam hidden / shown): Campus Drive station at ground level 5.53 / 5.60
+ms, elevated view over the mall 5.19 / 5.21 ms, Campus Drive east work zone 6.55 / 6.39 ms (noise). +10 draw calls,
++35 k triangles, 240 steam points, no per-frame CPU work (everything is static or animated on the GPU).
+
+**Sources**
+- OpenStreetMap, Purple Line ways 740537321 and 740537323 (light rail, 1435 mm gauge, 1500 V overhead line,
+  opening 12/2027); steam and heat manholes and vent stacks (nodes 8790577312, 8790603536, 13685854947-62);
+  CHP Energy Plant tagged disused since 2025-05, so its stacks are left cold.
+- UMD Division of Administration, The Purple Line and Purple Line FAQs (five stations on or around campus, track
+  embedded in the roadway through the core of campus, overhead wires, stations like large bus shelters, opening
+  December 2027): https://admin.umd.edu/initiatives-and-projects/purple-line
+- UMD, Campus Construction and Testing Notices (lane and sidewalk closures 8/29/26 to 1/26/27):
+  https://admin.umd.edu/initiatives-and-projects/purple-line/campus-construction-and-testing-notices
+- Wikipedia, Campus Drive–UMD station and Baltimore Avenue–UMD station (platform layout and coordinates);
+  Purple Line (Maryland) (over 90 percent complete July 2026, testing September 2026).
+
+**Needs verification**
+- Platform length (60 m used) and height (0.36 m used); shelter count, size and exact look; sign style.
+- Pole positions and spacing (45 m used) and centre versus side poles at each spot.
+- Where inside each listed closure stretch the work actually is on a given day, and what equipment is there; no
+  cranes or excavators are drawn because none could be confirmed for the current work.
+- Height of the two vent stacks north of the mall near (413, -218) (0.5 m used, as tagged for the other pair).
+- Whether the heat manholes vent visibly; only the steam manholes and the stacks give off steam here.
+- No light-rail vehicle runs yet, although test trains do run on campus.
