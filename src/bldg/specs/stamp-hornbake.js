@@ -167,7 +167,7 @@ export default {
       'https://commons.wikimedia.org/wiki/File:Nyumburu_Cultural_Center.jpg',
       'https://commons.wikimedia.org/wiki/File:UMD_Nyumburu.JPG',
     ],
-    wall: '#a85a3e', trim: '#e9e1d2', roofColor: '#6b787c', base: '#7d3a2a',
+    wall: '#a85a3e', trim: '#e9e1d2', roofColor: '#8a9397', base: '#7d3a2a',
     height: 7.5,
     windows: { type: 'georgian', floors: 2, floorHeight: 3.6, width: 1.3, spacing: 5 },
     roof: { shape: 'hip', pitch: 20, overhang: 0.4 },
