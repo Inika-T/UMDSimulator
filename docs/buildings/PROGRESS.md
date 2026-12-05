@@ -37,6 +37,12 @@ Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`n
 | south-hill-west | 76 | | | |
 | south-east | 142 | | | |
 
+## Also requested (street level)
+- [ ] Bike racks: beside a sidewalk/road, parallel to it, close, never on it (props.js) — agent running
+- [ ] Benches: parallel to the nearest path, just off it, facing it (props.js) — same agent
+- [ ] Parallel sidewalks merged into one wide sidewalk (src/paths.js + terrain.js) — agent running
+- [ ] Zebra crossings where sidewalks cross roads (src/paths.js + terrain.js) — same agent
+
 ## Log
 - Branch created from main at c83a29a.
 - 87342af: tree limbs fixed (also asked by Kerry): main limbs now grow up and out from the trunk.
