@@ -91,15 +91,19 @@ export function ringEdges(r) {
 const DIRV = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0], NE: [0.7071, -0.7071], NW: [-0.7071, -0.7071], SE: [0.7071, 0.7071], SW: [-0.7071, 0.7071] };
 export function pickEdge(r, dir, edges = ringEdges(r)) {
   if (typeof dir === 'string' && dir.startsWith('facing:')) {
+    // the nearest edge (by distance from the point to the segment) whose outward side faces the point
     const [tx, tz] = dir.slice(7).split(',').map(Number);
-    let best = null;
+    let best = null, alt = null;
     for (const e of edges) {
       if (e.L < 1) continue;
-      const dx = tx - e.mx, dz = tz - e.mz, dl = Math.hypot(dx, dz) || 1;
-      const score = (e.nx * dx + e.nz * dz) / dl * Math.min(e.L, 40) - dl * 0.02;
-      if (!best || score > best.score) best = { score, e };
+      const ex = e.cx - e.ax, ez = e.cz - e.az, t = clamp(((tx - e.ax) * ex + (tz - e.az) * ez) / (e.L * e.L), 0, 1);
+      const dx = tx - (e.ax + ex * t), dz = tz - (e.az + ez * t), dl = Math.hypot(dx, dz) || 1e-3;
+      const face = (e.nx * dx + e.nz * dz) / dl;
+      const d = dl - Math.min(e.L, 20) * 0.05;
+      if (face > 0.3 && (!best || d < best.d)) best = { d, e };
+      const sc = face * Math.min(e.L, 40) - dl * 0.02; if (!alt || sc > alt.sc) alt = { sc, e };
     }
-    return best ? best.e : edges[0];
+    return (best || alt || { e: edges[0] }).e;
   }
   const d = DIRV[dir] || DIRV.S;
   let best = null;
@@ -133,7 +137,7 @@ const OSM_ROOF = { gabled: 'gable', hipped: 'hip', mansard: 'mansard', gambrel: 
 // plan: { kind: flat | field | inset | radial, rise, rel(x,z) -> height above the eave, lines (field creases), ... }
 function planRoof(ring, holes, R, H) {
   const shape = R.shape || 'flat';
-  const flat = () => ({ kind: 'flat', shape: 'flat', rise: 0, parapet: R.parapet ?? (H > 6 ? 0.6 : 0.15), rel: () => 0 });
+  const flat = () => ({ kind: 'flat', shape: 'flat', rise: 0, parapet: R.parapet ?? (H > 6 ? 0.6 : 0.15), rel: () => 0, ov: R.overhang > 0 && !holes.length ? R.overhang : 0 });
   if (shape === 'flat') return flat();
   if (shape === 'dome' || shape === 'cone') {
     const [cx, cz] = centroid(ring); let rm = 0; for (const [x, z] of ring) rm += Math.hypot(x - cx, z - cz); rm /= ring.length;
@@ -181,6 +185,11 @@ function planRoof(ring, holes, R, H) {
       for (let k = 0; k <= n; k++) { lines.push(cl(-HC + k * P)); if (k < n) lines.push(cl(-HC + (k + 0.85) * P)); }
       ov = 0;
     }
+    if (R.deck > 0 && ['gable', 'hip', 'gambrel'].includes(shape)) { // flat deck: cut the roof off R.deck m in from the ridge
+      const cap = Math.max(0.5, rise - t * R.deck), r0 = rel; rel = (x, z) => Math.min(cap, r0(x, z)); rise = cap;
+      const dc = HC - cap / t; if (dc > 0) lines.push(cl(dc), cl(-dc));
+      const da = HA - cap / t; if (shape === 'hip' && da > 0) lines.push(line(A[0], A[1], da), line(A[0], A[1], -da));
+    }
     return { kind: 'field', shape, rise, rel, lines, ov, cx, cz, A, C, HA, HC };
   }
   // non-rectangular: hipped / mansard inset roof, else flat
@@ -224,6 +233,18 @@ function emitRoof(B, blk) {
   if (plan.kind === 'flat') {
     const y = eave - plan.parapet;
     for (const t of triangulate(ring, holes)) triTo(B, [t[0][0], y, t[0][1]], [t[1][0], y, t[1][1]], [t[2][0], y, t[2][1]], roofCol, trimCol, st);
+    if (plan.ov > 0) { // projecting roof slab: top, fascia, soffit
+      const o = outsetRing(ring, plan.ov), y1 = eave + 0.35, y0 = eave - 0.05;
+      for (const t of triangulate(o)) triTo(B, [t[0][0], y1, t[0][1]], [t[1][0], y1, t[1][1]], [t[2][0], y1, t[2][1]], roofCol, trimCol, st);
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], c = ring[(i + 1) % ring.length], oa = o[i], oc = o[(i + 1) % ring.length];
+        triTo(B, [a[0], y0, a[1]], [c[0], y0, c[1]], [oc[0], y0, oc[1]], trimCol, trimCol, st, -1); triTo(B, [a[0], y0, a[1]], [oc[0], y0, oc[1]], [oa[0], y0, oa[1]], trimCol, trimCol, st, -1);
+        const dx = oc[0] - oa[0], dz = oc[1] - oa[1], L = Math.hypot(dx, dz) || 1; let nx = dz / L, nz = -dx / L;
+        if (pip((oa[0] + oc[0]) / 2 + nx * 0.05, (oa[1] + oc[1]) / 2 + nz * 0.05, o)) { nx = -nx; nz = -nz; }
+        const P = [[oa[0], y0, oa[1]], [oc[0], y0, oc[1]], [oc[0], y1, oc[1]], [oa[0], y1, oa[1]]], ord = -dz * nx + dx * nz > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+        for (const q of ord) B.vert(P[q][0], P[q][1], P[q][2], nx, 0, nz, trimCol, trimCol, 0, 0, 0, 0, st, 0);
+      }
+    }
     return;
   }
   const H = (x, z) => eave + plan.rel(x, z);
@@ -360,7 +381,7 @@ export function addBlock(S, key, o) {
   const blk = {
     ring, holes, base, eave, plan, st, low: o.low, wallCol: lin(o.wall), trimCol: lin(o.trim), roofCol: lin(roofHex), roofHex,
     soffitCol: lin(o.trim).multiplyScalar(0.8), slate: !!R.slateBands, wall: o.wall, trim: o.trim,
-    top: eave + (plan.kind === 'flat' ? 0 : plan.rise),
+    top: eave + (plan.kind === 'flat' ? (plan.ov ? 0.35 : 0) : plan.rise), y0: o.minHeight ? base + o.minHeight : o.low,
   };
   blk.roofAt = (x, z) => (inRing(x, z, ring, holes) ? (plan.kind === 'flat' ? eave - plan.parapet : eave + Math.max(0, plan.rel(x, z))) : null);
   B.extra(st.frame, o.baseHex ? lin(o.baseHex) : null);
@@ -369,7 +390,7 @@ export function addBlock(S, key, o) {
   for (const p of pieces) {
     p.y0 = p.lifted ? Math.max(y0, base + p.lifted.h) : y0;
     emitWalls(B, blk, p);
-    S.collide.push({ ring: p.ring, holes: p.holes || [], base, top: plan.kind === 'flat' ? eave - plan.parapet : eave, id: o.id, name: o.name, bottomY: p.y0 > o.low + 0.7 ? p.y0 : undefined });
+    S.collide.push({ ring: p.ring, holes: p.holes || [], base, top: plan.kind === 'flat' ? (plan.ov ? eave + 0.35 : eave - plan.parapet) : eave, id: o.id, name: o.name, bottomY: p.y0 > o.low + 0.7 ? p.y0 : undefined });
   }
   emitRoof(B, blk);
   B.extra(null, null);
@@ -442,7 +463,7 @@ const FEAT = {
     const e = E.edge(f.edge, f.part), P = e.at(f.at ?? 0.5), { kit } = E, ry = Math.atan2(e.nx, e.nz);
     const n = clamp(Math.round(f.columns ?? 4), 2, 10), w = Math.min(f.width ?? Math.max(n * 2.4, 6), e.L + 2), dep = f.depth ?? 3.6;
     const floorY = podium(E, e, P, w + 0.8, dep, f.steps ?? 3, STONE);
-    const colTop = f.height ? floorY + f.height : Math.max(floorY + 3.5, Math.min(E.eave - 1.0, floorY + 11));
+    const colTop = f.height ? floorY + f.height : Math.max(floorY + 3.5, Math.min(E.blkOf(e).eave - 1.0, floorY + 11));
     const r = clamp((colTop - floorY) * 0.055, 0.22, 0.6), hex = f.color || E.trim;
     const bx = (sw, h, d, c, s, y, o, rz = 0) => { const [x, z] = W(e, P, s, o); kit.box(sw, h, d, c, x, y, z, ry, 0, rz); };
     for (let i = 0; i < n; i++) {
@@ -486,7 +507,9 @@ const FEAT = {
       const dx = f.from[0] - f.to[0], dz = f.from[1] - f.to[1], L = Math.hypot(dx, dz) || 1;
       e = { nx: dx / L, nz: dz / L, rx: dz / L, rz: -dx / L }; P = f.to;
       const gBot = E.S.height(f.from[0], f.from[1]);
-      topY = f.rise != null ? gBot + f.rise : E.S.height(P[0], P[1]); run = L; landing0 = -(f.landing ?? 0); landing1 = 0;
+      const [ux, uz] = [P[0] - e.nx * 0.8, P[1] - e.nz * 0.8], sf = E.col.surfaceAt(ux, uz), so = E.col.solidAt(ux, uz);
+      topY = f.rise != null ? gBot + f.rise : Math.max(E.S.height(ux, uz), sf ?? -Infinity, so && so.top - so.base < 2.5 ? so.top : -Infinity);
+      run = L; landing0 = -(f.landing ?? 1.2); landing1 = 0;
     } else {
       e = E.edge(f.edge, f.part); P = e.at(f.at ?? 0.5);
       topY = E.g(W(e, P, 0, 0.5)) + (f.rise ?? 1.5); landing0 = 0; landing1 = f.landing ?? 1.5;
@@ -531,12 +554,13 @@ const FEAT = {
     E.col.addCircle(x, z, 1.7 * s, y1 + 3.8 * v, y - 1);
   },
   dormers(E, f) {
-    const { kit } = E, blk = E.blocks[f.part ?? 0] || E.blocks[0];
-    if (blk.plan.kind === 'flat') return console.warn(`[bldg] ${E.id}: dormers need a pitched roof`);
+    const { kit } = E, blk0 = E.blocks[f.part ?? 0] || E.blocks[0];
     let edges = (f.edges || []).map((d) => E.edge(d, f.part));
-    if (!edges.length) edges = ringEdges(blk.ring).filter((e) => e.L > 6 && (!blk.plan.A || Math.abs(e.nx * blk.plan.A[0] + e.nz * blk.plan.A[1]) < 0.35));
+    if (!edges.length) edges = ringEdges(blk0.ring).filter((e) => e.L > 6 && (!blk0.plan.A || Math.abs(e.nx * blk0.plan.A[0] + e.nz * blk0.plan.A[1]) < 0.35));
     const sp = f.spacing ?? 4, dw = f.width ?? 1.4, dh = 1.7;
     for (const e of edges) {
+      const blk = f.part != null ? blk0 : E.blkOf(e);
+      if (blk.plan.kind === 'flat') { console.warn(`[bldg] ${E.id}: dormers need a pitched roof`); continue; }
       const n = Math.floor((e.L - 3) / sp); if (n < 1) continue;
       const ry = Math.atan2(e.nx, e.nz);
       for (let i = 0; i < n; i++) {
@@ -567,7 +591,7 @@ const FEAT = {
   colonnade(E, f) {
     const e = E.edge(f.edge, f.part), P = e.at(f.at ?? 0.5), { kit } = E, ry = Math.atan2(e.nx, e.nz);
     const w = f.width ?? Math.max(3, e.L - 1), dep = f.depth ?? 2.5, n = clamp(Math.round(f.columns ?? Math.max(2, Math.round(w / 3) + 1)), 2, 60);
-    const g = Math.max(E.base, E.g(W(e, P, 0, dep))), yTop = g + (f.height ?? Math.min(E.eave - E.base, 4.5));
+    const g = Math.max(E.base, E.g(W(e, P, 0, dep))), yTop = g + (f.height ?? Math.min(E.blkOf(e).eave - E.base, 4.5));
     const r = clamp((yTop - g) * 0.05, 0.18, 0.5), hex = f.color || E.trim;
     for (let i = 0; i < n; i++) { const [x, z] = W(e, P, -w / 2 + r + (i * (w - 2 * r)) / (n - 1), dep - r); column(kit, x, z, g, yTop, r, f.order || 'doric', hex); E.col.addCircle(x, z, r + 0.05, yTop, g - 0.5); }
     const [x, z] = W(e, P, 0, (dep + 0.2) / 2); kit.box(w + 0.4, 0.6, dep + 0.2, hex, x, yTop + 0.3, z, ry);
@@ -603,7 +627,7 @@ const FEAT = {
     const H = f.height ?? E.eave - E.base + 8;
     const blk = addBlock(E.S, E.key, {
       ring, base: E.base, low: E.low, height: H, wall: f.wall || E.wall, trim: E.trim, roofHex: E.roofHex, gen: E.gen, id: E.id, name: E.name,
-      windows: f.windows || { type: 'slit', floorHeight: 4 }, roof: f.roof === 'pyramid' ? { shape: 'hip', pitch: 50, overhang: 0.3, color: E.roofHex } : { shape: 'flat', parapet: 0.5 },
+      windows: f.windows || { type: 'slit', floorHeight: 4 }, roof: f.roof === 'pyramid' ? { shape: 'hip', pitch: 50, overhang: 0.3, color: E.roofHex } : f.roof === 'mansard' ? { shape: 'mansard', rise: Math.min(3.5, w * 0.6), color: E.roofHex } : f.roof === 'dome' ? { shape: 'dome', color: '#5f7f74' } : { shape: 'flat', parapet: 0.5 },
     });
     if (f.roof === 'spire') { E.kit.cone(w * 0.66, w * 2.4, 8, E.roofHex === '#9a968e' ? '#4f5761' : E.roofHex, cx, blk.eave - 0.4 + w * 1.2, cz, Math.PI / 8); E.kit.cyl(0.05, 0.1, 1.6, 6, '#c9a64a', cx, blk.eave - 0.4 + w * 2.4 + 0.8, cz); }
     E.blocks.push(blk); E.top = Math.max(E.top, blk.top);
@@ -613,8 +637,8 @@ const FEAT = {
     const ring = rectRing(e, P, -w / 2, w / 2, -0.3, dep);
     if (signedArea(ring) < 0) ring.reverse();
     const blk = addBlock(E.S, E.key, {
-      ring, base: E.base, low: E.low, height: f.height ?? Math.min(E.eave - E.base, 10), wall: '#d7dbdd', trim: '#eceeef', gen: E.gen, id: E.id, name: E.name,
-      windows: { type: 'curtain', floorHeight: 4.2, spacing: 1.6, width: 1.4, frame: f.color || null }, roof: { shape: 'flat', parapet: 0.3, color: '#b8bcbf' },
+      ring, base: E.base, low: E.low, height: f.height ?? Math.min(E.blkOf(e).eave - E.base, 10), wall: '#d7dbdd', trim: '#eceeef', gen: E.gen, id: E.id, name: E.name,
+      windows: { type: 'curtain', floorHeight: 4.2, spacing: 1.6, width: 1.4, frame: f.color || null, shutters: !!f.color }, roof: { shape: 'flat', parapet: 0.3, color: '#b8bcbf' },
     });
     E.blocks.push(blk);
   },
@@ -627,7 +651,7 @@ const FEAT = {
   },
   band(E, f) {
     for (const blk of E.blocks) {
-      const y = blk.base + (f.y ?? 1 + blk.st.floor), h = f.height ?? 0.35; if (y > blk.eave - 0.2) continue;
+      const y = blk.base + (f.y ?? 1 + blk.st.floor), h = f.height ?? 0.35; if (y > blk.eave - 0.2 || y - h / 2 < blk.y0 - 0.01 && blk.y0 > blk.low + 0.7) continue;
       for (const e of ringEdges(blk.ring)) E.kit.box(e.L + 0.14, h, 0.16, f.color || E.trim, e.mx + e.nx * 0.05, y, e.mz + e.nz * 0.05, Math.atan2(e.nx, e.nz));
     }
   },
@@ -642,7 +666,7 @@ const FEAT = {
         let bx = e1.nx + e2.nx, bz = e1.nz + e2.nz; const bl = Math.hypot(bx, bz) || 1;
         if (pip(v[0] + (bx / bl) * 0.3, v[1] + (bz / bl) * 0.3, blk.ring)) continue; // concave
         const d1 = [(e1.ax - e1.cx) / e1.L, (e1.az - e1.cz) / e1.L], d2 = [(e2.cx - e2.ax) / e2.L, (e2.cz - e2.az) / e2.L];
-        for (let y = blk.base + 0.4, i = 0; y < blk.eave - 0.6; y += 0.72, i++) {
+        for (let y = Math.max(blk.base, blk.y0) + 0.4, i = 0; y < blk.eave - 0.6; y += 0.72, i++) {
           for (const [d, e, long] of [[d1, e1, i % 2 === 0], [d2, e2, i % 2 === 1]]) {
             const l = long ? 0.95 : 0.55;
             E.kit.box(l, 0.5, 0.1, c, v[0] + d[0] * l / 2 + e.nx * 0.04, y + 0.25, v[1] + d[1] * l / 2 + e.nz * 0.04, Math.atan2(e.nx, e.nz));
@@ -652,11 +676,11 @@ const FEAT = {
     }
   },
   balconies(E, f) {
-    const blk = E.blocks[f.part ?? 0] || E.blocks[0], fl = blk.st.floor, nfl = Math.max(1, Math.floor((blk.eave - blk.base - 1) / fl));
-    const floors = Array.isArray(f.floors) ? f.floors : Array.from({ length: Math.min((f.floors ?? nfl) | 0, nfl) }, (_, i) => i).filter((i) => i >= 1);
-    const sp = f.spacing ?? blk.st.sp * 2;
     for (const d of f.edges || ['S']) {
-      const e = E.edge(d, f.part), n = Math.floor((e.L - 2) / sp); if (n < 1) continue;
+      const e = E.edge(d, f.part), blk = f.part != null ? E.blocks[f.part] || E.blocks[0] : E.blkOf(e);
+      const fl = blk.st.floor, nfl = Math.max(1, Math.floor((blk.eave - blk.base - 1) / fl));
+      const floors = Array.isArray(f.floors) ? f.floors : Array.from({ length: Math.min((f.floors ?? nfl) | 0, nfl) }, (_, i) => i).filter((i) => i >= 1);
+      const sp = f.spacing ?? blk.st.sp * 2, n = Math.floor((e.L - 2) / sp); if (n < 1) continue;
       const ry = Math.atan2(e.nx, e.nz);
       for (let i = 0; i < n; i++) {
         const P = e.at((e.L - (n - 1) * sp) / 2 / e.L + (i * sp) / e.L);
@@ -672,8 +696,36 @@ const FEAT = {
   sign(E, f) {
     const e = E.edge(f.edge, f.part), P = e.at(f.at ?? 0.5), text = String(f.text);
     const wl = luma(E.wall) > 0.45;
-    const y = E.base + (f.y ?? Math.min(4.4, E.eave - E.base - 1.2));
+    const y = E.base + (f.y ?? Math.min(4.4, E.blkOf(e).eave - E.base - 1.2));
     E.S.signs.push({ text, x: P[0] + e.nx * 0.09, z: P[1] + e.nz * 0.09, nx: e.nx, nz: e.nz, rx: e.rx, rz: e.rz, y, w: f.width ?? Math.min(e.L * 0.8, 0.42 * text.length + 0.8), color: f.color || (wl ? '#2a2623' : '#f2ede2'), font: f.font || 'serif', panel: f.panel || null });
+  },
+  pediment(E, f) { // a gable pediment on the facade at the eave, no columns
+    const e = E.edge(f.edge, f.part), P = e.at(f.at ?? 0.5), blk = E.blkOf(e), hex = f.color || E.trim, ry = Math.atan2(e.nx, e.nz);
+    const hw = (f.width ?? Math.min(e.L * 0.5, 12)) / 2, ph = f.height ?? hw * Math.tan(20 * D2R), y = blk.eave - 0.05, dep = f.depth ?? 0.6;
+    const sh = new THREE.Shape(); sh.moveTo(-hw, 0); sh.lineTo(hw, 0); sh.lineTo(0, ph); sh.closePath();
+    const [x, z] = W(e, P, 0, -0.3); E.kit.add(new THREE.ExtrudeGeometry(sh, { depth: dep + 0.3, bevelEnabled: false }), hex, mat(x, y, z, ry));
+    const len = Math.hypot(hw + 0.3, ph + 0.1), ang = Math.atan2(ph, hw);
+    for (const sd of [-1, 1]) { const [cx, cz] = W(e, P, sd * (hw / 2 + 0.05), dep / 2); E.kit.box(len, 0.2, dep + 0.3, blk.roofHex, cx, y + ph / 2 + 0.12, cz, ry, 0, -sd * ang); }
+    const [bx, bz] = W(e, P, 0, dep / 2); E.kit.box(hw * 2 + 0.5, 0.3, dep + 0.3, hex, bx, y, bz, ry);
+  },
+  terrace(E, f) { // walkable raised plinth: along a facade (edge, at, width, depth) or a lat/lon ring; steps on the front
+    const h = f.height ?? 1.0, hex = f.color || STONE;
+    if (f.ring) {
+      let r = llRing(f.ring); if (signedArea(r) < 0) r.reverse();
+      let gmin = Infinity, gmax = -Infinity; for (const [x, z] of r) { const g = E.S.height(x, z); gmin = Math.min(gmin, g); gmax = Math.max(gmax, g); }
+      const top = (f.absolute ? E.base : gmax) + h, sh = new THREE.Shape(r.map(([x, z]) => new THREE.Vector2(x, -z)));
+      E.kit.add(new THREE.ExtrudeGeometry(sh, { depth: top - gmin + 0.5, bevelEnabled: false }), hex, new THREE.Matrix4().makeRotationX(-Math.PI / 2).premultiply(new THREE.Matrix4().makeTranslation(0, gmin - 0.5, 0)));
+      E.col.addSurface({ bb: bbOf(r), at: (x, z) => (pip(x, z, r) ? top : null) });
+      if (f.steps !== 0 && f.edge) {
+        const e = pickEdge(r, f.edge), P = e.at(f.at ?? 0.5), w = f.width ?? Math.min(e.L * 0.6, 8), g = E.S.height(...W(e, P, 0, 1.5));
+        const n = Math.max(2, Math.ceil((top - g) / 0.17)), rise = (top - g) / n, run = 0.34, ry = Math.atan2(e.nx, e.nz), levels = [];
+        for (let k = 0; k < n; k++) { const t = top - rise * (k + 1), [x, z] = W(e, P, 0, run * (k + 0.5)); E.kit.box(w, t - g + 0.4, run, k % 2 ? hex : shade(hex, 0.94), x, (t + g - 0.4) / 2, z, ry); levels.push({ o0: run * k, o1: run * (k + 1), y: t }); }
+        frameSurface(E.col, e, P, w / 2, levels);
+      }
+      return;
+    }
+    const e = E.edge(f.edge, f.part), P = e.at(f.at ?? 0.5);
+    podium(E, e, P, f.width ?? Math.min(e.L, 20), f.depth ?? 4, f.steps ?? Math.max(1, Math.round(h / 0.17)), hex);
   },
   archway() {}, // handled in specBuilding (splits the mass); see archFaces
   custom(E, f) { callCustom(E.S, E.zone, f.name, makeCtx(E, f)); },
@@ -715,7 +767,9 @@ function archFaces(E, blk, piece) {
 }
 
 // ------------------------------------------------------------------ one building
+const tick = (S, k, t0) => { (S.T ||= {})[k] = (S.T[k] || 0) + performance.now() - t0; };
 export function specBuilding(S, b, entry, ringOverride = null) {
+  const tm = performance.now();
   const { spec, zone } = entry;
   if (spec.hide) return;
   S.signs ||= []; S.kitFor ||= (key) => { if (!S.kits.has(key)) S.kits.set(key, new Kit()); return S.kits.get(key); };
@@ -764,16 +818,20 @@ export function specBuilding(S, b, entry, ringOverride = null) {
     E.blocks.push(addBlock(S, key, { ...blockOpts, ring: partRings[i], height: p.height ?? spec.height, osmH, minHeight: p.minHeight, windows: p.windows || spec.windows, roof: pr, wall: p.wall || wall, trim: p.trim || trim, baseHex: p.base || spec.base }));
   });
   else E.blocks.push(addBlock(S, key, { ...blockOpts, ring, holes, height: spec.height, osmH, minHeight: spec.minHeight, windows: spec.windows, roof: R }));
+  tick(S, 'mass', tm);
   const main = E.blocks[0];
   E.eave = Math.max(...E.blocks.map((k) => k.eave)); E.top = Math.max(...E.blocks.map((k) => k.top));
   E.roofHex = main.roofHex; E.center = centroid(ring);
   const nb = E.blocks.length; // tower/glassBox blocks pushed later don't count as roofs for features
+  E.blkOf = (e) => { for (let i = 0; i < nb; i++) if (pip(e.mx - e.nx * 0.6, e.mz - e.nz * 0.6, E.blocks[i].ring)) return E.blocks[i]; return main; };
   E.roofAt = (x, z) => { let y = null; for (let i = 0; i < nb; i++) { const v = E.blocks[i].roofAt(x, z); if (v != null && (y == null || v > y)) y = v; } return y ?? E.eave; };
   for (const blk of E.blocks.slice(0, nb)) for (const p of blk.pieces) if (p.lifted) archFaces(E, blk, p);
   for (const f of spec.features || []) {
     const fn = FEAT[f && f.type];
     if (!fn) { console.warn(`[bldg] ${id}: unknown feature`, f && f.type); continue; }
+    const t0 = performance.now();
     try { fn(E, f); } catch (e) { console.error(`[bldg] ${id} ${name}: feature ${f.type} failed:`, e); }
+    tick(S, f.type, t0);
   }
   return E;
 }
@@ -800,8 +858,12 @@ export function specExtras(S) {
       }
     } catch (e) { console.error(`[bldg] extra ${x.name} (${x.kind}) failed:`, e); }
   });
+  let t0 = performance.now();
   for (const [key, kit] of S.kits) { const m = kit.mesh('bkit ' + key, !key.endsWith('f')); if (m) S.scene.add(m); }
+  tick(S, 'merge', t0); t0 = performance.now();
   buildSigns(S);
+  tick(S, 'signs', t0);
+  console.info('[bldg] ' + S.specs.byId.size + ' specs; ms ' + Object.entries(S.T || {}).map(([k, v]) => k + ' ' + v.toFixed(0)).join(', '));
   const toast = new Set();
   out.tick = (player, ui) => {
     const p = player.st.pos;

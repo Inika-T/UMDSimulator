@@ -1,7 +1,7 @@
 // Headless screenshots of buildings: 2-4 oblique views + an aerial per target, saved as JPEGs.
 // Usage: node tools/shoot.mjs <osmId|lat,lon|xz:x,z> [...more] [--out dir] [--views 3] [--size 800x450]
 //        [--url http://localhost:5173/] [--test] (loads src/bldg/specs/_test.js) [--hour 10] [--bench]
-//        [--cam x,y,z,tx,ty,tz] (one extra free camera shot) [--dist 1] (camera distance factor)
+//        [--eval 'js expression using sim'] (prints the JSON result) [--cam x,y,z,tx,ty,tz] (one extra free camera shot; --camrel: the y values are above the ground there) [--dist 1] (camera distance factor)
 // Needs Playwright + a Chromium. Set PLAYWRIGHT_DIR / CHROME to override the defaults below. Software WebGL is slow
 // and dies after many frames, so the game's renderer is stubbed while stepping and only renders for each snapshot.
 import fs from 'node:fs';
@@ -18,11 +18,11 @@ const views = +opt('views', 3);
 const [W, H] = opt('size', '800x450').split('x').map(Number);
 let url = opt('url', 'http://localhost:5173/');
 const hour = +opt('hour', 10);
-const cam = opt('cam', null);
+const cam = opt('cam', null), camrel = opt('camrel', null), evalJs = opt('eval', null);
 const dist = +opt('dist', 1);
 const test = flag('test'), bench = flag('bench');
 if (test) url += (url.includes('?') ? '&' : '?') + 'bldgtest';
-if (!args.length && !cam && !bench) { console.log('usage: node tools/shoot.mjs <osmId|lat,lon|xz:x,z> [...] [--out dir] [--views 3] [--size 800x450] [--test] [--bench] [--cam x,y,z,tx,ty,tz]'); process.exit(1); }
+if (!args.length && !cam && !camrel && !bench && !evalJs) { console.log('usage: node tools/shoot.mjs <osmId|lat,lon|xz:x,z> [...] [--out dir] [--views 3] [--size 800x450] [--test] [--bench] [--cam x,y,z,tx,ty,tz]'); process.exit(1); }
 fs.mkdirSync(out, { recursive: true });
 
 let chromium;
@@ -38,7 +38,7 @@ if (!exe && fs.existsSync(pwDir)) for (const d of fs.readdirSync(pwDir).filter((
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 const errors = [];
-page.on('console', (m) => { const t = m.text(); if (m.type() === 'error') errors.push(t); else if (m.type() === 'warning' && /\[bldg\]/.test(t)) console.log('warn:', t); });
+page.on('console', (m) => { const t = m.text(); if (m.type() === 'error') errors.push(t); else if (/\[bldg\]/.test(t)) console.log(m.type() + ':', t); });
 page.on('pageerror', (e) => errors.push(e.message));
 const t0 = Date.now();
 await page.goto(url);
@@ -104,8 +104,9 @@ for (const t of targets) {
   if (bench) b = ' bench ' + JSON.stringify(await page.evaluate(() => window.__bench(5)));
   console.log(`${t.label} ${info.name ? '(' + info.name + ') ' : ''}-> ${files.map((f) => path.basename(f)).join(' ')}${b}`);
 }
-if (cam) {
-  const c = cam.split(',').map(Number);
+if (cam || camrel) {
+  const c = (cam || camrel).split(',').map(Number);
+  if (camrel) { const [g0, g1] = await page.evaluate(([a, b, x, z]) => [window.sim.height(a, b), window.sim.height(x, z)], [c[0], c[2], c[3], c[5]]); c[1] += g0; c[4] += g1; }
   const u = await page.evaluate(([c, w, h]) => window.__shot([...c, 50], w, h), [c, W, H]);
   console.log('cam ->', path.basename(save('cam-' + c.map((v) => Math.round(v)).join('_'), u)));
 }
@@ -118,6 +119,7 @@ if (bench) {
   }
   console.log('bench', JSON.stringify(res), 'stats', JSON.stringify(await page.evaluate(() => window.sim.stats())));
 }
+if (evalJs) console.log('eval', JSON.stringify(await page.evaluate((js) => { const sim = window.sim; void sim; return eval(js); }, evalJs)));
 console.log(`saved to ${out}`);
 if (errors.length) console.log('console errors:\n  ' + errors.join('\n  '));
 await browser.close();

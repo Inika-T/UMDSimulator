@@ -52,6 +52,9 @@ export default {
     features: [
       { type: 'arcade', edge: 'S', arches: 5, height: 4 },
       { type: 'sign', edge: 'N', text: 'Francis Scott Key Hall', font: 'sans', panel: '#1f2a33', color: '#ffffff', y: 5 },
+      { type: 'terrace', edge: 'N', at: 0.3, width: 10, depth: 5, height: 1.2 },
+      { type: 'pediment', edge: 'N', at: 0.7, width: 10 },
+      { type: 'stairs', from: [-90, 70], to: [-90, 80], width: 3, rise: 1.0 },
     ],
   },
   964453319: { // Pyon-Chen Hall: archway from the south facade into the courtyard

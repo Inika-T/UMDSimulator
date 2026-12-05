@@ -15,7 +15,7 @@ const TOP = {
   features: 'arr', notes: 'str', parts: 'arr', footprint: 'ring', hide: 'bool', minHeight: 'num',
 };
 const WINDOWS = { type: 'enum:' + WINDOW_TYPES.join('|'), floors: 'num', floorHeight: 'num', width: 'num', spacing: 'num', groundFloor: 'enum:' + WINDOW_TYPES.join('|'), frame: 'hex', shutters: 'bool' };
-const ROOF = { shape: 'enum:' + ROOF_SHAPES.join('|'), pitch: 'num', ridge: 'enum:long|short', overhang: 'num', parapet: 'num', color: 'hex', rooftopUnits: 'num', slateBands: 'bool', rise: 'num', high: 'edge' };
+const ROOF = { shape: 'enum:' + ROOF_SHAPES.join('|'), pitch: 'num', ridge: 'enum:long|short', overhang: 'num', parapet: 'num', color: 'hex', rooftopUnits: 'num', slateBands: 'bool', rise: 'num', high: 'edge', deck: 'num', period: 'num' };
 const PART = { ring: 'ring', height: 'num', roof: 'obj', windows: 'obj', wall: 'hex', trim: 'hex', base: 'hex', minHeight: 'num', name: 'str' };
 const F = { type: 'str', edge: 'edge', at: 'any', part: 'num', name: 'str', color: 'hex', width: 'num', height: 'num', depth: 'num' };
 export const FEATURES = {
@@ -28,7 +28,9 @@ export const FEATURES = {
   colonnade: { columns: 'num', order: 'enum:doric|ionic|square' },
   arcade: { arches: 'num' },
   archway: { toEdge: 'edge', from: 'pt', to: 'pt', toAt: 'num', arched: 'bool' },
-  tower: { roof: 'enum:flat|pyramid|spire', wall: 'hex', windows: 'obj' },
+  tower: { roof: 'enum:flat|pyramid|spire|mansard|dome', wall: 'hex', windows: 'obj' },
+  pediment: {},
+  terrace: { ring: 'ring', steps: 'num', absolute: 'bool' },
   glassBox: {},
   canopy: {},
   band: { y: 'num' },
@@ -103,11 +105,12 @@ export function validateSpec(id, s, where = String(id)) {
     if (!f || typeof f !== 'object') return out.push({ level: 'error', msg: `${w}: must be an object` });
     const extra = FEATURES[f.type];
     if (!extra) return out.push({ level: 'error', msg: `${w}: unknown feature type ${JSON.stringify(f.type)} (one of ${Object.keys(FEATURES).join(', ')})` });
-    checkObj(f, { ...F, ...extra }, `${w}(${f.type})`, out);
+    if (f.type !== 'custom') checkObj(f, { ...F, ...extra }, `${w}(${f.type})`, out); // custom: any params for the builder
     if (f.at !== undefined && !(isNum(f.at) || f.at === 'center' || (Array.isArray(f.at) && f.at.length === 2 && f.at.every(isNum))))
       out.push({ level: 'error', msg: `${w}: 'at' must be 0..1 along the edge, 'center' or [x, z]` });
     if (isNum(f.at) && (f.at < 0 || f.at > 1)) out.push({ level: 'warn', msg: `${w}: 'at' ${f.at} outside 0..1` });
-    const needsEdge = ['portico', 'entrance', 'colonnade', 'arcade', 'glassBox', 'canopy', 'sign'];
+    const needsEdge = ['portico', 'entrance', 'colonnade', 'arcade', 'glassBox', 'canopy', 'sign', 'pediment'];
+    if (f.type === 'terrace' && !f.edge && !f.ring) out.push({ level: 'error', msg: `${w}: terrace needs an 'edge' or a 'ring'` });
     if (needsEdge.includes(f.type) && !f.edge) out.push({ level: 'error', msg: `${w}: '${f.type}' needs an 'edge'` });
     if (f.type === 'stairs' && !f.edge && !(f.from && f.to)) out.push({ level: 'error', msg: `${w}: stairs need an 'edge' or 'from' + 'to'` });
     if (f.type === 'archway' && !((f.edge && f.toEdge) || (f.from && f.to))) out.push({ level: 'error', msg: `${w}: archway needs 'edge' + 'toEdge' or 'from' + 'to'` });
@@ -123,7 +126,7 @@ export function validateExtra(e, where) {
   if (!e || typeof e !== 'object') return [{ level: 'error', msg: `${where}: must be an object` }];
   const sch = EXTRA[e.kind];
   if (!sch) return [{ level: 'error', msg: `${where}: unknown kind ${JSON.stringify(e.kind)} (pool, volleyball, building, custom)` }];
-  checkObj(e, sch, `${where}(${e.kind})`, out);
+  if (e.kind !== 'custom') checkObj(e, sch, `${where}(${e.kind})`, out);
   if ((e.kind === 'pool' || e.kind === 'building') && !e.ring) out.push({ level: 'error', msg: `${where}: needs 'ring'` });
   if (e.kind === 'volleyball' && !e.center) out.push({ level: 'error', msg: `${where}: needs 'center'` });
   if (e.kind === 'custom' && !e.name) out.push({ level: 'error', msg: `${where}: needs 'name'` });

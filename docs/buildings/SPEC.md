@@ -36,7 +36,7 @@ Optional: `floors`, `floorHeight`, `width`, `spacing`, `groundFloor` (a differen
 `frame` (hex, defaults to trim).
 
 ### `roof`
-`shape`: `flat` | `gable` | `hip` | `mansard` | `gambrel` | `shed` | `barrel` | `sawtooth`.
+`shape`: `flat` | `gable` | `hip` | `mansard` | `gambrel` | `shed` | `barrel` | `sawtooth` (+ `dome`, `cone`, see below).
 `pitch` in degrees (gable/hip/shed), `ridge`: `long` | `short` (which footprint axis the ridge runs along),
 `overhang` m, `parapet` m (flat roofs), `color` hex (else `roof`), `rooftopUnits`: count of mechanical boxes on a
 flat roof, `slateBands: true` for a darker eave band.
@@ -84,6 +84,42 @@ extra: [
 ]
 ```
 `kind`: `pool` (swimmable water like the fountain), `volleyball` (sand court with net), `building`, `custom`.
+
+## Renderer notes and extensions (all optional, nothing above changed meaning)
+Check specs with `node tools/checkspecs.mjs [zone]`, look at them with `node tools/shoot.mjs <id> [...]` (see
+`src/bldg/README.md`).
+- **Roof colour vs roof shape**: the example above has two `roof` keys; a JS object keeps only the last one. When you
+  set a shape, put the colour in `roof.color` (`roof: '#hex'` alone still works as a colour).
+- **Ids**: multipolygon buildings use the inventory's string ids as keys, e.g. `'r9660599_1727': { ... }`.
+- **Edges**: also `NE`, `NW`, `SE`, `SW`. `'facing:x,z'` picks the edge *nearest* the point among those whose outside
+  faces it. With `parts`, edges resolve on the outline (OSM or `footprint`); heights such as a portico's eave come
+  from the part behind that edge. Add `part: <index>` to a feature to resolve its edge on that part's ring instead.
+- **roof**: shapes also `dome`, `cone` (round drums; follow the footprint). `rise` (m) overrides the computed roof
+  height (mansard, barrel, sawtooth, dome, cone). `deck` (m): hip/gable/gambrel with a flat deck that far in from the
+  ridge. `overhang` on a `flat` roof makes a projecting roof slab. `high`: edge of the high side of a `shed` (default `N`). `period` (m): sawtooth tooth width (default 7).
+  Pitched shapes need a roughly rectangular footprint (>= 80 % of its bounding box): otherwise gable/hip/gambrel
+  become a hipped inset roof and shed/barrel/sawtooth become flat. For real ridges on L/U shapes use rectangular `parts`.
+- **windows**: `floors` without `floorHeight` spreads the floors over the height. For `curtain`, `frame` colours the mullions.
+- **minHeight** (m, on the spec or a part): the block starts that high above the ground (cantilever, bridge);
+  you can walk underneath. Parts also take `trim` and `base`.
+- **stairs** with `from`/`to` (game metres): `from` is the bottom, `to` the top. The top snaps to what is there (the
+  ground, a terrace or steps, or a low roof) unless `rise` is given (then top = ground at `from` + rise), and gets a
+  landing of `landing` m (default 1.2) beyond `to`.
+- **archway**: `arched: false` for a flat lintel; with `edge` + `toEdge` the passage runs straight in from `edge` (`at`)
+  to `toEdge` (or to `toEdge` at `toAt`). `height` = clear height of the opening (default 4.5), `width` default 4.
+- **tower**: place with `at` (`center` / `[x,z]`) or `edge` + `at` (straddles that wall). `roof` also `mansard` / `dome`;
+  `windows` like the building's (default slit). **glassBox**: `color` = glass tint. **cupola**: `color` is the body.
+  **sign**: `font` (`serif`/`sans`), `color` (lettering), `panel` (hex background). **colonnade/arcade**: also `at`,
+  `width`, `color`; colonnade `order`.
+- New features: `pediment` (`edge`, `at`, `width`, `height`, `depth`, `color`): a gable pediment on the facade at the
+  eave, no columns. `terrace`: walkable raised plinth, either along a facade (`edge`, `at`, `width`, `depth`,
+  `height`, `steps`) or a lat/lon `ring` with `height` (+ optional steps on the ring's `edge` / `at` / `width`).
+- **extra**: `volleyball.rotation` = degrees clockwise from north of the court's long axis (0 = long axis
+  north-south); `sand` hex. `pool`: `deckWidth` (default 2.5), `coping` hex; the basin is sunk into the ground and
+  you can swim in it. `custom`: optional `ring` / `center`, builder `fn` (default `name`).
+- Hand-built cupolas in `landmarks.js` (South Campus Dining Hall, Van Munching, Stamp) are dropped once that building
+  has a spec: add a `cupola` feature. OSM `building:part` ways that duplicate their host building are skipped
+  automatically unless specced.
 
 ## Research notes
 For every zone also write `docs/buildings/research/<zone>.md`: per building, what it looks like (materials,
