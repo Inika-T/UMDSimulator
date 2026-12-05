@@ -1,3 +1,294 @@
 // Building specs for the south-hill-west zone. Format: docs/buildings/SPEC.md
+// Research notes: docs/buildings/research/south-hill-west.md
+// Zone = the strip west of South Hill: South Campus Dining Hall + LeFrak (the plaza with the Circle of Failure), the
+// Caroline / Carroll / Wicomico Georgian dorm group, Prince Frederick Hall, South Campus Commons 5-7, Susquehanna,
+// Mowatt Lane garage, Van Munching Hall, and the off-campus blocks along Mowatt Lane / Guilford Drive.
+// The other South Hill dorms (Allegany, Garrett, ...) and SCC 1-4 are in south-campus.js.
+const FAC = (n) => `https://facilities.umd.edu/sites/default/files/UMDBuildings/${n}.jpg`;
+const OSM = (id) => `https://www.openstreetmap.org/way/${id}`;
+const AER = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer (z18-19)';
+const UMDIO = 'https://api.umd.io/v1/map/buildings';
+
+// game metres (x east, z south) -> [lat, lon]; same origin as tools/config.mjs
+const LAT0 = 38.98599, LON0 = -76.94186, KX = 111320 * Math.cos((LAT0 * Math.PI) / 180), KZ = 110574;
+const R = (...xz) => xz.map(([x, z]) => [+(LAT0 - z / KZ).toFixed(7), +(LON0 + x / KX).toFixed(7)]);
+
+const BRICK = '#9e4d38', BASE = '#7d3a2a', TRIM = '#efe6d6', SLATE = '#5e646b', LIME = '#d6cfbf', METAL = '#8e9592';
+
+// OSM outlines (lat/lon) re-used as parts
+const VMH_RING = [[38.9823295,-76.9468846], [38.9823864,-76.9468877], [38.9823865,-76.9468774], [38.9824402,-76.9468788], [38.9824403,-76.9468754], [38.9825284,-76.9468785], [38.9825284,-76.9468819], [38.9825844,-76.9468841], [38.9825829,-76.946936], [38.9826109,-76.9469374], [38.9826089,-76.9470041], [38.9826583,-76.9470066], [38.9826635,-76.9470007], [38.9826669,-76.9469995], [38.9826674,-76.94697], [38.9827112,-76.9469708], [38.9827266,-76.9469716], [38.9827281,-76.9470012], [38.9827427,-76.9470047], [38.9827498,-76.9470106], [38.9828003,-76.9470121], [38.9828015,-76.9469436], [38.9828318,-76.9469445], [38.9828327,-76.9468947], [38.9831081,-76.9469027], [38.9831078,-76.9469195], [38.9831298,-76.9469205], [38.9831893,-76.9469217], [38.9831896,-76.9469078], [38.9834658,-76.9469154], [38.9834649,-76.9469746], [38.9834845,-76.9469751], [38.983485,-76.9469434], [38.983495,-76.9469436], [38.9834952,-76.9469327], [38.9835291,-76.9469336], [38.9835289,-76.9469424], [38.9835384,-76.9469426], [38.9835379,-76.9469724], [38.9835555,-76.9469729], [38.9835564,-76.9469198], [38.9836136,-76.9469214], [38.9836136,-76.9469179], [38.9837312,-76.9469211], [38.9837311,-76.9469255], [38.9837864,-76.946927], [38.9837844,-76.9470439], [38.983804,-76.9470444], [38.9838033,-76.9470853], [38.9838027,-76.9471222], [38.9837813,-76.9471216], [38.9837794,-76.9472363], [38.9837228,-76.9472347], [38.9837228,-76.9472399], [38.9836077,-76.9472368], [38.9836078,-76.9472316], [38.9835523,-76.9472301], [38.9835532,-76.9471777], [38.9834625,-76.9471753], [38.9834616,-76.9472264], [38.9834549,-76.9472262], [38.9834541,-76.9472773], [38.9835804,-76.9472808], [38.9835957,-76.9472843], [38.9836109,-76.9472908], [38.9836296,-76.9473014], [38.9836466,-76.947315], [38.9836627,-76.9473349], [38.9836751,-76.9473535], [38.9836845,-76.9473763], [38.9836919,-76.9474015], [38.9836956,-76.9474296], [38.9836936,-76.9474808], [38.9836754,-76.947532], [38.9836552,-76.9475621], [38.9836265,-76.9475904], [38.9836004,-76.9476011], [38.9835752,-76.9476041], [38.9834698,-76.9476017], [38.9834692,-76.9476438], [38.9834725,-76.9476439], [38.9834717,-76.9476996], [38.9834993,-76.9477002], [38.983497,-76.9478578], [38.9834694,-76.9478571], [38.9834686,-76.9479109], [38.9834199,-76.9479098], [38.983403,-76.9479231], [38.9833758,-76.9479331], [38.9833514,-76.9479297], [38.9833315,-76.9479284], [38.9833101,-76.9479176], [38.9833025,-76.9479037], [38.9832579,-76.9479051], [38.9832569,-76.9478481], [38.9832433,-76.9478477], [38.9832442,-76.9477719], [38.9832452,-76.9476921], [38.9832614,-76.9476925], [38.9832621,-76.9476372], [38.9833534,-76.9476352], [38.9833521,-76.9475875], [38.9833411,-76.9475853], [38.9833322,-76.9475788], [38.9833203,-76.9475435], [38.9833112,-76.9475051], [38.9833052,-76.9474556], [38.9833055,-76.9474315], [38.9833064,-76.9474105], [38.9833106,-76.9473718], [38.9833187,-76.9473367], [38.9833336,-76.9472994], [38.9833416,-76.9472813], [38.983347,-76.9472703], [38.9833509,-76.9472632], [38.9833607,-76.9472608], [38.9833625,-76.9472213], [38.9833545,-76.947222], [38.9831816,-76.9472188], [38.9831816,-76.9471924], [38.9831464,-76.9471923], [38.9831006,-76.9471923], [38.9831006,-76.9472127], [38.9828237,-76.9472042], [38.9828183,-76.9474054], [38.9828163,-76.9475359], [38.9828151,-76.9475643], [38.9828274,-76.9475638], [38.9828446,-76.947565], [38.9828618,-76.9475723], [38.9828732,-76.9475782], [38.982883,-76.9475849], [38.9828942,-76.9475952], [38.9829017,-76.9475844], [38.9829107,-76.9475969], [38.9829199,-76.9476099], [38.982912,-76.9476209], [38.9829181,-76.9476316], [38.9829256,-76.9476468], [38.9829301,-76.9476657], [38.9829314,-76.9476805], [38.982933,-76.9477047], [38.9829333,-76.9477279], [38.9829265,-76.9477577], [38.9829202,-76.9477728], [38.9829088,-76.9477615], [38.9828981,-76.947751], [38.9828819,-76.9477654], [38.982873,-76.9477728], [38.9828577,-76.9477839], [38.9828426,-76.9477862], [38.9828303,-76.9477859], [38.9828183,-76.9477829], [38.9828037,-76.9477748], [38.9827904,-76.9477658], [38.982774,-76.947745], [38.9827683,-76.9477292], [38.9827649,-76.9477118], [38.9827643,-76.947696], [38.9826914,-76.9476936], [38.9825698,-76.9476934], [38.9825721,-76.9475235], [38.9825648,-76.9475232], [38.9825439,-76.9475223], [38.9825441,-76.9475334], [38.9824542,-76.9475321], [38.9824291,-76.9475582], [38.9824151,-76.9475361], [38.9824029,-76.9475079], [38.9823917,-76.9474771], [38.9823862,-76.9474445], [38.9823836,-76.9474198], [38.9823841,-76.9473949], [38.9823865,-76.9473688], [38.9823918,-76.9473442], [38.982399,-76.9473188], [38.9824068,-76.9472954], [38.9824198,-76.9472712], [38.9824377,-76.9472456], [38.9824647,-76.9472786], [38.9825443,-76.9472806], [38.982544,-76.947292], [38.9825781,-76.9472931], [38.9825809,-76.9471436], [38.982581,-76.9471355], [38.9823794,-76.9471294], [38.9823792,-76.947117], [38.9823239,-76.9471161], [38.9823267,-76.9470483], [38.9823251,-76.9470482], [38.9823283,-76.9469536], [38.982329,-76.9469536]];
+const SCC5_RING = [[38.9830044,-76.9444322], [38.9829899,-76.9444314], [38.9829913,-76.9443941], [38.9829525,-76.9443917], [38.9829539,-76.9443519], [38.9829009,-76.9443488], [38.9828994,-76.9443905], [38.9828547,-76.9443879], [38.9828534,-76.9444224], [38.982838,-76.9444215], [38.982834,-76.9445336], [38.982854,-76.9445348], [38.9828526,-76.9445735], [38.9828435,-76.9445901], [38.9828102,-76.9445881], [38.982811,-76.9445662], [38.9827223,-76.9445609], [38.9827214,-76.9445855], [38.9826911,-76.9445837], [38.9826819,-76.944568], [38.9826824,-76.9445602], [38.9826834,-76.9445256], [38.9826981,-76.9445265], [38.9827022,-76.9444147], [38.9826912,-76.944414], [38.9826929,-76.9443685], [38.9827025,-76.9443691], [38.9827067,-76.9442555], [38.9826917,-76.9442546], [38.9826927,-76.9442252], [38.9826456,-76.9442223], [38.9826468,-76.9441903], [38.9825946,-76.9441872], [38.9825934,-76.944222], [38.9825507,-76.9442194], [38.9825495,-76.9442536], [38.9825305,-76.9442524], [38.9825264,-76.9443632], [38.982547,-76.9443644], [38.9825452,-76.9444138], [38.9825298,-76.9444129], [38.9825258,-76.9445242], [38.982547,-76.9445255], [38.9825452,-76.9445765], [38.9825277,-76.9445755], [38.9825237,-76.9446869], [38.9825404,-76.9446879], [38.9825393,-76.9447174], [38.982546,-76.9447254], [38.9825726,-76.9447537], [38.982594,-76.9447549], [38.9825931,-76.9447788], [38.9826807,-76.9447841], [38.9826816,-76.9447587], [38.9827212,-76.9447611], [38.9827205,-76.9447799], [38.9828035,-76.9447849], [38.9828043,-76.9447624], [38.982848,-76.944765], [38.9828474,-76.9447828], [38.9829304,-76.9447878], [38.9829312,-76.9447654], [38.9829563,-76.9447669], [38.9829878,-76.9447277], [38.9829891,-76.9446904], [38.9829965,-76.9446908], [38.9830004,-76.9445858], [38.9829875,-76.9445851], [38.9829895,-76.9445311], [38.9830008,-76.9445318]];
+const SCC6_RING = [[38.982418,-76.9442486], [38.9824017,-76.9442481], [38.9824023,-76.9442158], [38.9823597,-76.9442145], [38.9823603,-76.9441816], [38.982306,-76.94418], [38.9823054,-76.9442131], [38.9822658,-76.9442119], [38.9822652,-76.9442435], [38.9822484,-76.944243], [38.9822464,-76.9443556], [38.9822645,-76.9443561], [38.9822636,-76.9444068], [38.9822455,-76.9444062], [38.9822434,-76.9445168], [38.9822613,-76.9445174], [38.9822605,-76.9445586], [38.9822495,-76.9445717], [38.9822491,-76.944572], [38.9822166,-76.9445707], [38.982217,-76.9445486], [38.9821307,-76.944546], [38.9821303,-76.944568], [38.9820979,-76.944567], [38.9820873,-76.9445525], [38.9820882,-76.9445045], [38.9821051,-76.944505], [38.982107,-76.9444009], [38.9820909,-76.9444004], [38.9820915,-76.9443687], [38.9820585,-76.9443666], [38.9820483,-76.9443675], [38.9820491,-76.9443227], [38.9819944,-76.944321], [38.9819936,-76.9443667], [38.9819543,-76.9443655], [38.9819537,-76.9443979], [38.9819367,-76.9443974], [38.9819347,-76.944508], [38.981953,-76.9445086], [38.9819521,-76.944559], [38.9819344,-76.9445584], [38.9819323,-76.9446705], [38.9819507,-76.944671], [38.9819503,-76.9446974], [38.9819796,-76.9447379], [38.9820009,-76.9447385], [38.9820005,-76.944762], [38.982088,-76.9447646], [38.9820884,-76.9447432], [38.9821263,-76.9447444], [38.982126,-76.944765], [38.9822122,-76.9447676], [38.9822126,-76.9447459], [38.9822524,-76.9447471], [38.982252,-76.9447691], [38.9823399,-76.9447716], [38.9823403,-76.9447486], [38.9823595,-76.9447492], [38.9823823,-76.9447211], [38.9823931,-76.94471], [38.9823937,-76.9446782], [38.9824102,-76.9446787], [38.9824122,-76.9445718], [38.9823962,-76.9445713], [38.9823972,-76.9445178], [38.9824143,-76.9445183], [38.9824162,-76.9444102], [38.9823986,-76.9444097], [38.9823996,-76.9443563], [38.982416,-76.9443568]];
+const SCC7_RING = [[38.9818037,-76.9443985], [38.981794,-76.9443988], [38.9817933,-76.9443648], [38.9817568,-76.944366], [38.981756,-76.9443297], [38.9816671,-76.9443327], [38.9816678,-76.9443693], [38.9816616,-76.9443695], [38.9816623,-76.9444017], [38.9816516,-76.9444021], [38.9816537,-76.9445066], [38.9816637,-76.9445062], [38.9816643,-76.9445388], [38.9816398,-76.9445688], [38.9816325,-76.9445686], [38.9816113,-76.9445698], [38.981611,-76.944554], [38.9815266,-76.9445569], [38.9815268,-76.94457], [38.9814919,-76.9445712], [38.9814812,-76.9445552], [38.9814802,-76.944508], [38.9814936,-76.9445075], [38.9814913,-76.9443964], [38.9814822,-76.9443967], [38.9814801,-76.9442949], [38.9814562,-76.9442957], [38.9814559,-76.944284], [38.9813737,-76.9442867], [38.9813739,-76.9442953], [38.9813486,-76.9442962], [38.9813508,-76.9443994], [38.9813388,-76.9443998], [38.981341,-76.9445047], [38.981351,-76.9445043], [38.9813522,-76.9445652], [38.9813387,-76.9445657], [38.9813409,-76.9446708], [38.9813748,-76.9446696], [38.9813751,-76.9446824], [38.981393,-76.9447033], [38.9814009,-76.9447031], [38.9814019,-76.9447534], [38.9814848,-76.9447506], [38.9814845,-76.944739], [38.9815295,-76.9447375], [38.9815298,-76.9447543], [38.9816138,-76.9447515], [38.9816135,-76.944739], [38.9816585,-76.9447375], [38.9816588,-76.9447523], [38.9817417,-76.9447495], [38.9817408,-76.9447035], [38.9817513,-76.9447032], [38.9817621,-76.9446921], [38.9817685,-76.9446832], [38.9817684,-76.944676], [38.981805,-76.9446748], [38.9818027,-76.9445632], [38.9817955,-76.9445634], [38.9817944,-76.9445095], [38.9818059,-76.9445091]];
+const SDH_RING = [[38.9827979,-76.9433912], [38.982913,-76.9433913], [38.982983,-76.9433914], [38.982983,-76.943273], [38.9832115,-76.9432732], [38.9832115,-76.9433378], [38.9832115,-76.9434017], [38.9832991,-76.9434018], [38.9832991,-76.9435367], [38.983299,-76.9436922], [38.9832989,-76.9439905], [38.9832046,-76.9439905], [38.9832046,-76.9440334], [38.9832045,-76.9440945], [38.9831808,-76.9440945], [38.9830045,-76.9440944], [38.9830046,-76.9439769], [38.9827977,-76.9439767]];
+const PFH_RING = [[38.9832727,-76.9451395], [38.9831502,-76.9451377], [38.9831134,-76.9451372], [38.983107,-76.9458413], [38.9831046,-76.946029], [38.9828327,-76.9460232], [38.9828308,-76.9461692], [38.9828301,-76.9462241], [38.9828466,-76.9462245], [38.9832137,-76.9462323], [38.9832628,-76.946233], [38.9832687,-76.9455837]];
+
+// Caroline / Carroll / Wicomico: 1950s neo-Georgian dorms like the rest of South Hill. Red brick, white wood trim,
+// six-over-six sash windows, grey slate gable roofs with rows of white gabled dormers, end chimneys.
+const hill = (name, num, id, o) => ({
+  name,
+  sources: [FAC(num), UMDIO, OSM(id), AER],
+  wall: BRICK, trim: TRIM, base: BASE,
+  ...(o.footprint ? { footprint: o.footprint } : {}),
+  height: o.height,
+  windows: { type: 'georgian', floors: o.floors, width: 1.15, spacing: 3.4 },
+  roof: { shape: 'gable', pitch: 42, ridge: 'long', overhang: 0.3, color: SLATE },
+  features: [
+    { type: 'dormers', edges: o.dormers || ['N', 'S'], spacing: 3.6, width: 1.4 },
+    { type: 'chimneys', count: o.chimneys ?? 2, color: '#8f4632' },
+    ...(o.features || []),
+  ],
+  notes: o.notes,
+});
+
+// SCC 5/6/7: brick body, beige-brick top storey (a second part stacked with minHeight)
+const commons = (name, num, id, ring, o) => ({
+  name,
+  sources: [...(num ? [FAC(num)] : []), UMDIO, OSM(id), AER],
+  wall: '#a8553a', trim: '#ece4d2', base: '#8b452f',
+  windows: { type: 'georgian', floors: o.floors, width: 1.2, spacing: 3.2 },
+  parts: [
+    { ring, height: o.body },
+    { ring, minHeight: o.body, height: o.top, wall: '#e2d5b6', windows: { type: 'georgian', floors: 1, width: 1.2, spacing: 3.2 },
+      roof: o.roof },
+  ],
+  features: [
+    { type: 'band', y: o.body - 0.2, height: 0.5, color: '#ece4d2' },
+    { type: 'band', y: 3.6, height: 0.35, color: '#ece4d2' },
+    ...(o.features || []),
+  ],
+  notes: o.notes,
+});
+
 export default {
+  // ---------------------------------------------------------------- South Campus Dining Hall
+  23891590: {
+    name: 'South Campus Dining Hall',
+    sources: [FAC('026'), UMDIO, OSM(23891590), AER, 'https://facilities.umd.edu/node/283',
+      'https://en.wikipedia.org/wiki/List_of_University_of_Maryland,_College_Park_Campus_Buildings'],
+    // 1974 "Food Services Facility", renovated 1989. Dark red/black checkered brick block on the LeFrak plaza
+    // (glass entrance doors up a wide flight of steps), a taller grey-beige stucco/precast block behind with small
+    // Juliet balconies and a dark sloped (mansard-like) roof edge, and the glass "gazebo" dining pavilion with a
+    // green standing-seam roof at its north-east corner. Flat roofs with mechanical units. No cupola.
+    wall: '#94503b', trim: LIME, base: '#6f3a2b',
+    height: 11,
+    windows: { type: 'georgian', floors: 3, width: 1.5, spacing: 4.5 },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 8, color: '#9b9a94' },
+    parts: [
+      { ring: SDH_RING, height: 11 },
+      { ring: R([-177, 299], [-141, 299], [-141, 323], [-177, 323]), height: 14.5, wall: '#bdb6a8', trim: '#e6e1d6',
+        windows: { type: 'georgian', floors: 3, width: 1.4, spacing: 4.2 },
+        roof: { shape: 'mansard', rise: 1.8, color: '#5b6066' } },
+    ],
+    features: [
+      { type: 'entrance', edge: 'facing:-139,280', at: 0.5, width: 8, height: 3.4, canopy: true, steps: 4, color: LIME },
+      { type: 'glassBox', edge: 'facing:-171,280', at: 0.15, width: 9, depth: 5, height: 4.2, color: '#6b8a92' },
+      { type: 'sign', edge: 'facing:-139,280', at: 0.5, text: 'SOUTH CAMPUS DINING HALL', y: 8.6, width: 9, font: 'sans', color: '#efeae0' },
+    ],
+    notes: 'Raised centre block outline is from the aerial (darker inner roof); which half of the north front is brick vs. grey is read from one photo and may be mirrored. The hand-built cupola in landmarks.js is intentionally not reproduced: the 1974 building has none.',
+  },
+
+  // ---------------------------------------------------------------- LeFrak Hall
+  314901003: {
+    name: 'LeFrak Hall',
+    sources: [FAC('038'), UMDIO, OSM(314901003), AER],
+    // Two tall storeys of dark red brick, cast-stone cornice and window surrounds. South front on the flagstone plaza
+    // (shared with the dining hall): a portico in antis of six Ionic limestone columns under a plain pediment
+    // inscribed SAMUEL J. LEFRAK HALL, three doors in stone surrounds, brick seat walls and steps.
+    wall: '#9b4a35', trim: '#e8e2d6', base: '#7d3a2a',
+    height: 12.6,
+    windows: { type: 'georgian', floors: 2, width: 1.7, spacing: 4.4, frame: '#f1ede6' },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4, color: '#8f8f8a' },
+    features: [
+      { type: 'portico', edge: 'S', at: 0.5, columns: 6, width: 21, depth: 2.6, height: 10, order: 'ionic', pediment: true, steps: 3 },
+      { type: 'sign', edge: 'S', at: 0.5, text: 'SAMUEL J. LEFRAK HALL', y: 10.6, width: 9, font: 'serif', color: '#4a4440' },
+      { type: 'band', y: 11.4, height: 1.2, color: LIME },
+    ],
+    notes: 'Portico placed mid-way along the long south side facing the dining-hall plaza; exact position along the 95 m front not confirmed.',
+  },
+
+  // ---------------------------------------------------------------- Van Munching Hall
+  24006939: {
+    name: 'Van Munching Hall',
+    sources: [FAC('039'), FAC('400'), UMDIO, OSM(24006939), AER,
+      'https://www.rhsmith.umd.edu/about/location', 'https://www.rhsmith.umd.edu/about/reimagining-van-munching-hall'],
+    // Smith School of Business: 1993 core, 2002 South Wing, 2008 North Wing. Four storeys of red brick with a
+    // limestone ground floor and limestone string courses at every floor, paired windows; grey standing-seam metal
+    // hip/gable roofs on the corner pavilions (the north-east one is a pyramid with a lantern), a half-round
+    // skylit rotunda, flat roofs elsewhere (solar panels on the south wing). Clock tower and stone pillars at the
+    // south-campus gateway on Mowatt Lane.
+    wall: '#a3553c', trim: LIME, base: LIME,
+    height: 17.5,
+    windows: { type: 'georgian', floors: 4, width: 1.5, spacing: 3.4 },
+    roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 6, color: '#a3a39d' },
+    parts: [
+      { ring: VMH_RING, height: 17.5 },
+      { ring: R([-463, 243], [-437, 243], [-437, 267], [-463, 267]), height: 17.6,
+        roof: { shape: 'hip', pitch: 30, color: METAL } },
+    ],
+    features: [
+      { type: 'cupola', at: [-451, 254], size: 3.2, height: 4.5, color: TRIM },
+      { type: 'band', y: 0, height: 4.2, color: LIME },
+      { type: 'band', y: 8.2, height: 0.4, color: LIME },
+      { type: 'band', y: 12.2, height: 0.4, color: LIME },
+      { type: 'band', y: 16.1, height: 1.4, color: LIME },
+    ],
+    notes: 'Huge complex reduced to one 4-storey block plus the north-east pyramid pavilion; the rotunda (half-round, x -497..-469, z 253..267), the fan-shaped auditorium roof in the south wing and other gabled pavilions are not modelled. Cupola position from the aerial (small lantern on the pyramid), size guessed. Gateway clock tower not placed (location only from one photo).',
+  },
+
+  // ---------------------------------------------------------------- Caroline / Carroll / Wicomico
+  23579434: hill('Caroline Hall', '070', 23579434, {
+    height: 10.5, floors: 3, footprint: R([-373.2, 271.6], [-314, 270.4], [-313.7, 282.8], [-373, 283.9]),
+    features: [{ type: 'entrance', edge: 'N', at: 0.55, width: 2.2, height: 3.2, steps: 4, color: TRIM }],
+    notes: 'Three storeys over a half-sunken basement, dormer attic. Pedimented door on the court (north) side from the photo; main entrance not seen.',
+  }),
+  23579432: hill('Carroll Hall', '065', 23579432, {
+    height: 8, floors: 2, footprint: R([-354.1, 215.3], [-294.3, 215.2], [-294.3, 227.6], [-354, 228.6]),
+    features: [
+      { type: 'colonnade', edge: 'N', at: 0.5, columns: 6, height: 7.2, depth: 2.8, width: 14, order: 'doric', color: TRIM },
+      { type: 'sign', edge: 'N', at: 0.5, text: 'CARROLL HALL', y: 7.5, width: 4, font: 'serif', color: '#3d3a36' },
+      { type: 'entrance', edge: 'N', at: 0.5, width: 2.4, height: 3.2, steps: 3, color: TRIM },
+    ],
+    notes: 'Two storeys + dormer attic. Footprint simplified to a rectangle (the 1.2 m centre-bay jog is dropped) so dormers run the full length. Six white Tuscan columns with a flat entablature (no pediment) in front of the slightly projecting centre bay; front assumed to face north onto the big lawn.',
+  }),
+  1499355454: hill('Wicomico Hall (west wing)', '069', 1499355454, {
+    height: 8, floors: 2, chimneys: 1, footprint: R([-374.6, 243.6], [-335.5, 243.3], [-335.3, 255.3], [-374.4, 255.9]),
+    notes: 'Dorm wing behind Wicomico Hall, dormers on both slopes (aerial). Height assumed equal to the main block.',
+  }),
+  23579433: {
+    ...hill('Wicomico Hall', '069', 23579433, { height: 8, floors: 2 }),
+    // Two-storey main block facing east, full-height portico of six white Tuscan columns with a flat entablature
+    // lettered WICOMICO HALL, broken-pediment door surround; open colonnaded walks (white columns, brick lintel)
+    // link it north to Carroll and south to Caroline.
+    parts: [
+      { ring: R([-331.3, 238.1], [-319.3, 237.9], [-319.2, 258.2], [-330.7, 258.4]), height: 8 },
+      { ring: R([-327.2, 226.7], [-324.1, 226.6], [-323.8, 238.1], [-326.9, 238.1]), minHeight: 2.9, height: 3.5,
+        windows: { type: 'none' }, roof: { shape: 'flat', color: '#8a8580' } },
+      { ring: R([-326.3, 258.3], [-323.3, 258.2], [-323, 270.6], [-326, 270.6]), minHeight: 2.9, height: 3.5,
+        windows: { type: 'none' }, roof: { shape: 'flat', color: '#8a8580' } },
+    ],
+    features: [
+      { type: 'dormers', part: 0, edges: ['E', 'W'], spacing: 3.3, width: 1.4 },
+      { type: 'chimneys', count: 2, color: '#8f4632' },
+      { type: 'portico', part: 0, edge: 'E', at: 0.5, columns: 6, width: 15, depth: 3.2, height: 7.6, order: 'doric', pediment: false, steps: 4 },
+      { type: 'sign', part: 0, edge: 'E', at: 0.5, text: 'WICOMICO HALL', y: 7.7, width: 4, font: 'serif', color: '#3d3a36' },
+      { type: 'colonnade', part: 1, edge: 'E', columns: 4, height: 2.9, depth: 0.4, color: TRIM },
+      { type: 'colonnade', part: 2, edge: 'E', columns: 4, height: 2.9, depth: 0.4, color: TRIM },
+    ],
+    notes: 'OSM way = main block + the two covered walks (3 m wide strips); the walks are raised slabs you can walk under. Portico fills the 3 m bump on the east side of the OSM outline.',
+  },
+
+  // ---------------------------------------------------------------- Prince Frederick Hall
+  238683607: {
+    name: 'Prince Frederick Hall',
+    sources: [FAC('425'), UMDIO, OSM(238683607), AER],
+    // 2015 eight-storey L-shaped residence hall. Cast-stone ground floor, orange-red brick above with grey metal
+    // panel corners and vertical bands of grey panels between paired windows; glazed stair/lounge strip at the
+    // inside corner, flat roof with a thin projecting cornice, steel-and-glass entrance canopy on the lawn side.
+    wall: '#c0704f', trim: '#dcd6cb', base: LIME,
+    height: 31,
+    windows: { type: 'georgian', floors: 7, width: 1.4, spacing: 3.4, frame: '#e6e3dc' },
+    roof: { shape: 'flat', parapet: 0.6, overhang: 0.6, rooftopUnits: 4, color: '#a4a5a2' },
+    parts: [
+      { ring: PFH_RING, height: 4.6, wall: '#d6d1c4', windows: { type: 'storefront', floors: 1 }, roof: { shape: 'flat', color: '#a4a5a2' } },
+      { ring: PFH_RING, minHeight: 4.6, height: 31 },
+    ],
+    features: [
+      { type: 'canopy', edge: 'facing:-320,345', at: 0.13, width: 16, depth: 4.5, height: 4.2, color: '#4d5257' },
+      { type: 'entrance', edge: 'facing:-320,345', at: 0.13, width: 6, height: 3.4, steps: 2, color: '#4d5257' },
+      { type: 'glassBox', edge: 'facing:-320,345', at: 0.03, width: 5, depth: 0.8, height: 29, color: '#6f8790' },
+    ],
+    notes: 'Entrance on the south side of the long bar near the inside corner of the L (photo taken across the lawn); grey metal-panel end bays not modelled.',
+  },
+
+  // ---------------------------------------------------------------- South Campus Commons 5, 6, 7
+  // SCC 5/6: four storeys of red brick with cast-stone bands and white bay windows, a beige-brick fifth storey and
+  // a dark grey mansard with dormers (OSM 6 levels incl. the roof).
+  23891608: commons('South Campus Commons 5', '974', 23891608, SCC5_RING, {
+    floors: 4, body: 13.8, top: 17.6, roof: { shape: 'mansard', rise: 3.7, color: '#4c5157' },
+    features: [{ type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 4.5, width: 1.4 }],
+    notes: 'Same design as SCC 6 (and SCC 1-4 nearby). White projecting bay windows not modelled.',
+  }),
+  23891618: commons('South Campus Commons 6', '975', 23891618, SCC6_RING, {
+    floors: 4, body: 13.8, top: 17.6, roof: { shape: 'mansard', rise: 3.7, color: '#4c5157' },
+    features: [{ type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 4.5, width: 1.4 }],
+    notes: 'Twin of SCC 5 (aerial: same dark mansard with beige rim).',
+  }),
+  // SCC 7: taller later block, flat white roof with solar panels and units, beige rim (aerial).
+  24942304: commons('South Campus Commons 7', null, 24942304, SCC7_RING, {
+    floors: 7, body: 23.5, top: 27.3, roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 8, color: '#d9d9d4' },
+    notes: 'Facilities photo 281 shows an unrelated garden-apartment building, so the walls are a guess from the aerial and SCC 5/6.',
+  }),
+
+  // ---------------------------------------------------------------- Susquehanna Hall
+  23937386: {
+    name: 'Susquehanna Hall',
+    sources: [FAC('233'), UMDIO, OSM(23937386), AER],
+    // Four-storey 1980s office block: red-brown brick, long dark ribbon windows on each floor, a cast-stone band
+    // under the top floor's continuous glazing, buff-block base, brick stair tower with a glazed slot, entrance
+    // under a flat canopy on brick piers.
+    wall: '#9a4c37', trim: '#d8cfbd', base: '#cdbf9e',
+    height: 16.3,
+    windows: { type: 'ribbon', floors: 4, frame: '#3a3c3f' },
+    roof: { shape: 'flat', parapet: 1.2, rooftopUnits: 3, color: '#8f8e89' },
+    features: [
+      { type: 'band', y: 12.6, height: 0.35, color: '#d8cfbd' },
+      { type: 'tower', at: [-184, 423], width: 4.5, height: 18, roof: 'flat', wall: '#9a4c37' },
+      { type: 'entrance', edge: 'W', at: 0.15, width: 4, height: 3.2, canopy: true, color: '#d8cfbd' },
+    ],
+    notes: 'Stair tower = the 3 m bump on the west side of the OSM outline; entrance canopy beside it from the photo.',
+  },
+
+  // ---------------------------------------------------------------- Mowatt Lane Parking Garage
+  23579407: {
+    name: 'Mowatt Lane Parking Garage',
+    sources: [FAC('404'), OSM(23579407), AER],
+    // 2003, 1628 spaces. Beige precast concrete frame with open bays, recessed red-brick panels, stair towers with
+    // punched windows and low pyramid standing-seam roofs at the corners; solar canopies on the top deck.
+    wall: '#c8bfae', trim: '#c8bfae',
+    height: 17.5,
+    windows: { type: 'garage', floors: 5 },
+    roof: { shape: 'flat', parapet: 1.1, color: '#9d9a93' },
+    features: [
+      { type: 'tower', at: [-372, 429], width: 7, height: 22, roof: 'pyramid', wall: '#c8bfae', windows: { type: 'georgian' } },
+      { type: 'tower', at: [-371, 489], width: 7, height: 22, roof: 'pyramid', wall: '#c8bfae', windows: { type: 'georgian' } },
+    ],
+    notes: 'Stair tower positions guessed (the photo shows one at a street corner and another far down the long side). Solar canopies on the roof deck not modelled.',
+  },
+
+  // ---------------------------------------------------------------- Aspen Heights (OSM height 0.49 m is wrong)
+  1301797596: {
+    name: 'Aspen Heights College Park',
+    sources: [OSM(1301797596), AER],
+    height: 30,
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 8, color: '#d9d9d4' },
+    notes: 'OSM height=0.49 contradicts building:levels=9 and the long shadow on the aerial; set to 9 storeys. Walls not researched.',
+  },
+
+  // ---------------------------------------------------------------- utilities
+  24306218: {
+    name: 'Mowatt Substation',
+    sources: [FAC('400'), OSM(24306218), UMDIO],
+    // PEPCO substation house: red brick with cast-stone stripes, no windows, steel doors, standing-seam metal gable
+    // with louvred gable ends.
+    wall: '#8f4433', trim: LIME, base: LIME,
+    height: 6.6,
+    windows: { type: 'none' },
+    roof: { shape: 'gable', pitch: 45, ridge: 'long', overhang: 0.2, color: METAL },
+    features: [
+      { type: 'band', y: 1.6, height: 0.3, color: LIME },
+      { type: 'band', y: 2.6, height: 0.3, color: LIME },
+      { type: 'band', y: 3.6, height: 0.3, color: LIME },
+      { type: 'band', y: 5.6, height: 1, color: LIME },
+    ],
+  },
+  23891621: {
+    name: 'Satellite Central Utilities Building (DTP-2)',
+    sources: [OSM(23891621), UMDIO, AER],
+    wall: '#9c4c38', trim: TRIM,
+    height: 4.6,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.4, rooftopUnits: 2, color: '#a6a7a2' },
+    notes: 'No photo; one-storey brick plant house assumed like DTP-1 (south-campus.js). Pentagon outline, so flat roof.',
+  },
 };
