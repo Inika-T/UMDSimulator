@@ -2,6 +2,7 @@
 // the Circle of Failure, and the run timer that feeds the leaderboard.
 import * as THREE from 'three';
 import { Kit } from './kit.js';
+import { decodeRing } from './data.js';
 import { ITEMS, itemId, itemMesh, makePickups } from './items.js';
 import { friendMesh } from './henson.js';
 import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
@@ -176,9 +177,44 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     ['fries', at('y', 5, 3)], ['apple', at('south', -5, 4)], ['coffee', at('stamp', 5, -4)], ['pen', at('iribe', 4, 4)],
     ['note', at('clark', -4, 4)], ['candle', at('clarice', 5, 3)], ['oldbay', at('y251', -4, 3)],
     ['diamondback', lm.mckeldinDoor ? { x: lm.mckeldinDoor.x + 6, z: lm.mckeldinDoor.z + 5 } : null],
-    ['flower', lm.fountain ? { x: lm.fountain.cx - lm.fountain.lz * 7, z: lm.fountain.cz + lm.fountain.lx * 7 } : null],
-  ].filter(([, p]) => p).map(([item, p]) => ({ item, ...p }));
+  ].filter(([, p]) => p).map(([item, p]) => ({ item, ...p })).concat(mallFlowerBeds());
   const pickups = makePickups({ scene, col, height, places: placeList });
+  // flower beds on the McKeldin Mall lawns, away from every path, the fountain and the Testudo (the first-offering
+  // clue sends you here). Fixed spots: the best-clear lawn points, spread out along the Mall.
+  function mallFlowerBeds() {
+    const mall = world.places.find((p) => p.n === 'McKeldin Mall'); if (!mall) return [];
+    const ring = decodeRing(mall.p);
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [x, z] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    const inside = (x, z) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+    const segs = [];
+    for (const w of world.ways) {
+      const r = decodeRing(w.p);
+      for (let i = 0; i < r.length - 1; i++) { const [ax, az] = r[i], [bx, bz] = r[i + 1]; if (Math.max(ax, bx) > x0 - 20 && Math.min(ax, bx) < x1 + 20 && Math.max(az, bz) > z0 - 20 && Math.min(az, bz) < z1 + 20) segs.push([ax, az, bx, bz, (w.w || 20) / 20]); }
+    }
+    const avoid = [...lm.testudos.map((t) => [t.x, t.z, 6]), ...(lm.fountain ? [[lm.fountain.cx, lm.fountain.cz, lm.fountain.len / 2 + 6]] : [])];
+    const clear = (x, z) => {
+      let m = Infinity;
+      for (const [ax, az, bx, bz, hw] of segs) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t) - hw); }
+      for (const [ax, az, r] of avoid) m = Math.min(m, Math.hypot(x - ax, z - az) - r);
+      return m;
+    };
+    const cands = [];
+    for (let x = x0; x <= x1; x += 3) for (let z = z0; z <= z1; z += 3) {
+      if (!inside(x, z) || col.solidAt(x, z)) continue;
+      const c = clear(x, z); if (c > 5) cands.push([x, z, c]);
+    }
+    cands.sort((a, b) => b[2] - a[2]);
+    const KINDS = [['susan'], ['tulip', 'goldtulip'], ['daisy', 'lavender'], ['susan', 'daisy'], ['tulip'], ['lavender', 'susan']];
+    const out = [], ry = lm.fountain ? -Math.atan2(lm.fountain.lz, lm.fountain.lx) : 0; // long side along the Mall
+    for (const [x, z, c] of cands) {
+      if (out.length >= 6) break;
+      if (out.some((b) => Math.hypot(b.x - x, b.z - z) < 40)) continue;
+      const rx = Math.min(4, c - 1.2), rz = Math.min(2.2, rx * 0.6); // stays at least a metre off any path
+      out.push({ item: 'flower', x, z, bed: { kinds: KINDS[out.length], rx, rz, ry } });
+    }
+    return out;
+  }
 
   // ------------------------------------------------------------------ luck rolls
   let forced = null; // debug: the next roll's result
