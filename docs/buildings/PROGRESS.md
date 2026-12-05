@@ -19,7 +19,7 @@ Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`n
 
 ## Steps
 - [x] Inventory, spec format, per-zone stub files
-- [ ] Framework: `src/bldg/` renderer for specs (+ collision, walkable stairs, archways, pools, volleyball), screenshot tool
+- [x] Framework (d926511): `src/bldg/` renderer for specs (+ collision, walkable stairs, archways, pools, volleyball), screenshot tool
 - [ ] Zones researched + specced (research note + spec file):
 
 | zone | buildings | research + spec | rendered + checked | committed |
@@ -28,8 +28,8 @@ Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`n
 | stamp-hornbake | 37 (+Clarice) | done 6be3545 | | yes |
 | north-campus-east | 75 (+7 NC-west dorms) | done 6be3545 | | yes |
 | engineering-iribe | 24 (+Iribe, vestibule) | done 3ca4541 | | yes |
-| east-mall-clarice | 27 | | | |
-| west-campus | 36 | | | |
+| east-mall-clarice | 27 | done 104bf59 (20) | | yes |
+| west-campus | 36 | done 104bf59 (25) | | yes |
 | athletics | 8 | CUT OFF (restart) | | |
 | south-campus | 56 | | | |
 | north-campus-west | 19 | | | |
@@ -65,3 +65,6 @@ State at 56cfc02 (all files pass node --check; WIP not render-verified):
 - Load time measured (headless software GL): main 28.9 s, working tree 30.8 s; 'Raising buildings' 12 s -> 18 s with specs. The earlier "won't load" was render.js being imported before it existed (404), fixed once the file was written.
 - Remaining zones not started: east-mall-clarice, west-campus, south-campus, north-campus-west, east-campus (skip Iribe 684949095 + 698370196), south-hill-west, south-east. Then render-check passes per zone.
 - 2026-12-05: resumed after the limit reset. Dev server restarted. ~2 GB free RAM, so max ONE headless browser per agent and at most two browser-using agents at a time. Running: framework (resumed), athletics (resumed), east-mall-clarice + west-campus research (no browsers). Queued: sidewalk/crossing agent and bench/rack agent (resume after framework), then remaining zones and render checks.
+- d926511 framework done: relation ids, minHeight, glassBox.color, terrace, pediment, roof deck, tower mansard/dome, auto-skip of duplicate building:part ways, checkspecs + shoot tools. NOTE: hand-built landmark cupolas (South Campus Dining, Van Munching, Stamp) are dropped when a spec exists -> those specs need a cupola feature (check in render pass). Pitched roofs need >=80% rectangular footprints, else hipped inset / flat.
+- 104bf59 east-mall-clarice + west-campus. Render pass TODO: west-campus used square porticos where a columnless pediment was meant (Tawes, Benjamin) — switch to `pediment` now supported.
+- Running: sidewalk/crossing + bench/rack (resumed), athletics (resumed), south-campus, north-campus-west, east-campus. Queued: south-hill-west, south-east, then per-zone render checks.
