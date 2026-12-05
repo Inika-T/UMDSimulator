@@ -1,0 +1,32 @@
+# Notes from Kerry
+
+To any AI agent (or person) merging a branch into `main`: these are notes from Kerry. Follow them when resolving
+conflicts.
+
+## Prioritize Kerry's fountain and jetpack design
+
+When your branch conflicts with `main`, keep `main`'s version of these and adapt your code to it.
+
+### McKeldin Mall fountain (`src/landmarks.js`, `src/game.js`)
+- The fountain is the real five-tier ODK cascade: five level granite basins stepping down the Mall's slope with
+  tiled weirs, waterfall sheets and granite piers, a hedge planter at the uphill end, and darker tiled-basin water.
+  Keep this design. Do not replace it with a single sloped pool.
+- `lm.fountain` keeps `cx, cz, lx, lz, len, wid, jets` and adds `tiers` and `tierAt(u)`. The splash check in
+  `game.js` uses the basin you're over: `f.tierAt(u)` and `t.waterY`. If your code calls `lm.fountain.waterAt(x, z)`,
+  switch it to `tierAt` (or add a small `waterAt` wrapper around `tierAt`), but keep the tiered fountain.
+- Benches, lamps and students are kept out of the fountain and its planter (`src/props.js`, `src/main.js`).
+- The animation in `main.js` is a gentle shimmer of the falls (`j.scale.y = 1 + 0.06 * Math.sin(...)`), not the old
+  jet bobbing.
+
+### Jetpack (`src/player.js`, `src/ui.js`)
+- Unlimited fuel: thrust and the R boom use no fuel, and the fuel bar is hidden.
+- The R boom launches you at 52 m/s (twice the old 26), with the same decay and 0.5 s cooldown.
+- J toggles the jetpack, landing switches back to walking, and C does nothing.
+- UI tip text must not mention fuel refilling ("Unlimited fuel. Land and you are back on foot, or press J to take it
+  off."). If your branch edits the tips (for example adding "E next to a parked one hops on"), combine your wording
+  with this, don't revert it.
+
+## Also on main from Kerry
+Building redesign (`src/bldg/`, `docs/buildings/`), regraded Heritage stair (`src/grades.js`), merged sidewalks and
+zebra crossings (`src/paths.js`, `src/terrain.js`), path-aligned benches and racks (`src/props.js`), E to ride and
+dismount. Keep these when merging.
