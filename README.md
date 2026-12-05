@@ -35,6 +35,7 @@ The baked map data is checked in under `data/`, so you don't need to bake before
 | E | Interact: rub Testudo's nose, enter buildings, pick things up, ride the nearest bike or e-scooter (or get off). With nothing nearby, ride your skateboard |
 | O | Leave an offering at Testudo (your snack first, else your oldest item) |
 | F | Eat your snack (or food from your bag): stamina back |
+| T | Refresh Testudo while you're on a waitlist (Waitlist Warrior: mash it) |
 | Q | Quest list |
 | M | Campus map |
 | J | Jetpack on / off (it comes off by itself when you land) |

@@ -109,6 +109,7 @@ export function makeUI() {
       if (v.kind === 'statues' && !q.done) small.push(`${S.statues.length} / ${v.n} found`);
       if (v.hint && !q.done && !q.steps) small.push(esc(v.hint));
       if (v.kind === 'crawl' && !q.done) small.push(['McKeldin', 'Hornbake', 'Michelle Smith'].map((l) => `${l} ${q.libs?.includes(l) ? '✓' : '·'}`).join('  '));
+      if (v.kind === 'waitlist' && !q.done && q.n != null) small.push(`Waitlist #${q.n} · ${q.refreshes} refreshes`);
       if (v.kind === 'rubbed7' && !q.done) small.push(`Testudos rubbed: ${S.rubbed.length}/7`);
       if (v.timed && !q.done && game.clockHeld) small.push('Needs the running clock: Settings → Time of day → Runs');
       return `<li class="${q.done ? 'done' : ''} ${q.curse ? 'curse' : ''}">${esc(q.title)}${small.map((t) => `<small>${t}</small>`).join('')}</li>`;
@@ -252,6 +253,7 @@ export function makeUI() {
     <span>J</span><span>Jetpack on / off (it comes off by itself when you land)</span>
     <span>O</span><span>Leave an offering at a Testudo (your snack first, else the oldest thing in your bag)</span>
     <span>F</span><span>Eat your snack (or food from your bag): stamina back</span>
+    <span>T</span><span>Refresh Testudo while you're on a waitlist (mash it)</span>
     <span>Q</span><span>Show or hide quests</span>
     <span>M</span><span>Campus map</span>
     <span>Esc</span><span>Pause</span></div>
