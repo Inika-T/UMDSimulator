@@ -30,12 +30,13 @@ The baked map data is checked in under `data/`, so you don't need to bake before
 | Mouse | Look (click the game to capture the mouse, Esc to release) |
 | Shift | Sprint / boost |
 | Space | Jump / jetpack thrust |
-| C | Descend (jetpack) |
-| E | Interact: rub Testudo's nose, enter buildings, grab or park a scooter |
+| R | Huss: while walking, run faster; on a skateboard, push (spam it); on a bike, pedal (spam or hold). On an e-scooter, hold to throttle and let go to slow down. On the jetpack, boom: a horizontal dash the way you're looking. Each press adds speed up to the cap; keep hussing for wheel fire and camera shake |
+| S | Skateboard, e-scooter or bike: brake |
+| E | Interact: rub Testudo's nose, enter buildings, ride the nearest bike or e-scooter (or get off). With nothing nearby, ride your skateboard |
 | O | Leave an offering at Testudo |
 | Q | Quest list |
 | M | Campus map |
-| 1 to 5 | Walk, e-scooter (grabs a parked one within 25 m), bike, skateboard, jetpack |
+| J | Jetpack on / off (it comes off by itself when you land) |
 
 ## Game rules
 

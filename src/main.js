@@ -127,13 +127,13 @@ async function boot() {
 
   // ------------------------------------------------------------------ state + input
   const keys = {};
-  const input = { f: false, b: false, l: false, r: false, run: false, jump: false, down: false };
+  const input = { f: false, b: false, l: false, r: false, run: false, jump: false, push: false, throttle: false };
   let mode = 'title', hour = 9.0, mapOpen = false, questsHidden = false;
   const spawn = () => { player.teleport(42, -6, -Math.PI / 2); player.cam.yaw = -Math.PI / 2; player.cam.pitch = 0.18; };
   spawn();
-  if (game.S.started && game.S.pos) player.teleport(game.S.pos[0], game.S.pos[1], game.S.pos[2]);
+  // every session starts on McKeldin Mall, the middle of campus (quest progress is kept)
 
-  const running = () => mode === 'play' && !ui.modalOpen() && !mapOpen;
+  const running = () => mode === 'play' && !ui.modalOpen(); // the big map doesn't pause: you can move and look with it open
   addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') return;
     keys[e.code] = true;
@@ -141,33 +141,27 @@ async function boot() {
     if (e.code === 'Escape') { if (mapOpen) toggleMap(); return; }
     if (ui.modalOpen()) return;
     if (e.code === 'KeyM') { toggleMap(); return; }
-    if (mapOpen) return;
-    if (e.code === 'KeyE') { if (game.ridingScooter) { game.parkScooter(); setMode('walk'); ui.toast('Scooter parked'); } else game.interact(false); }
+    if (e.code === 'KeyE') {
+      // E: get off whatever you're riding; otherwise use the nearest thing (a parked bike or scooter counts);
+      // with nothing in reach, drop your own skateboard and hop on
+      if (game.riding) { game.park(); setMode('walk'); }
+      else if (player.st.mode === 'skate') setMode('walk');
+      else if (!game.interact(false) && player.st.mode === 'walk' && player.st.onGround) setMode('skate');
+    }
+    if (e.code === 'KeyJ') { // jetpack on (with a hop to get airborne) or off
+      if (player.st.mode === 'jetpack') setMode('walk');
+      else { setMode('jetpack'); player.liftoff(); }
+    }
+    if (e.code === 'KeyR' && !e.repeat) input.push = true;
     if (e.code === 'KeyO') game.interact(true);
     if (e.code === 'KeyQ') { questsHidden = !questsHidden; $('#quests').classList.toggle('hidden', questsHidden); }
-    if (/^Digit[1-5]$/.test(e.code)) {
-      const m = ui.modeKeys[+e.code.slice(5) - 1];
-      if (m === 'scooter') {
-        if (game.ridingScooter) return;
-        const p = player.st.pos;
-        const near = props.scooters.filter((s) => !s.taken).map((s) => ({ s, d: Math.hypot(s.x - p.x, s.z - p.z) })).sort((a, b) => a.d - b.d)[0];
-        if (!near || near.d > 25) { ui.toast('No e-scooter nearby', 'Look for the red scooters parked along paths. They show as red dots on the minimap.'); return; }
-        player.teleport(near.s.x, near.s.z, near.s.ry);
-        game.interact(false); // grabs it (nearest interact is the scooter we're standing on)
-        if (!game.ridingScooter) { props.setScooter(near.s); setMode('scooter'); }
-        return;
-      }
-      if (game.ridingScooter) game.parkScooter();
-      setMode(m);
-    }
     if (e.code === 'Space') e.preventDefault();
   });
   addEventListener('keyup', (e) => { keys[e.code] = false; });
-  function setMode(m) { player.setMode(m); ui.setMode(m); }
+  function setMode(m) { if (game.riding && game.riding.kind !== m) game.park(); player.setMode(m); ui.setMode(m); }
   function toggleMap() {
     mapOpen = !mapOpen; $('#bigmap').hidden = !mapOpen;
-    if (mapOpen) { document.exitPointerLock?.(); ui.drawBigMap(player.st.pos.x, player.st.pos.z, game.questTargets()); }
-    else canvas.requestPointerLock?.();
+    if (mapOpen && document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {});
   }
 
   // mouse look: pointer lock, with drag-to-look as a fallback
@@ -178,7 +172,7 @@ async function boot() {
   });
   addEventListener('mouseup', () => { dragging = false; });
   addEventListener('mousemove', (e) => {
-    if (mode !== 'play' || ui.modalOpen() || mapOpen) return;
+    if (mode !== 'play' || ui.modalOpen()) return;
     if (document.pointerLockElement !== canvas && !dragging) return;
     const s = 0.0024 * settings.sens;
     player.cam.yaw -= e.movementX * s;
@@ -186,7 +180,10 @@ async function boot() {
   });
   addEventListener('wheel', (e) => { if (mode === 'play') player.cam.fov = Math.max(40, Math.min(80, player.cam.fov + Math.sign(e.deltaY) * 2)); }, { passive: true });
   document.addEventListener('pointerlockchange', () => {
-    if (document.pointerLockElement !== canvas && mode === 'play' && !ui.modalOpen() && !mapOpen && !game.S.finished) pauseMenu();
+    if (document.pointerLockElement !== canvas && mode === 'play' && !ui.modalOpen() && !game.S.finished) {
+      if (mapOpen) { mapOpen = false; $('#bigmap').hidden = true; } // Esc releases the mouse: close the map and pause
+      pauseMenu();
+    }
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) game.save(); });
 
@@ -223,6 +220,7 @@ async function boot() {
   function startPlay() {
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; ui.setMode(player.st.mode);
     canvas.requestPointerLock?.()?.catch?.(() => {});
+    ui.firstTime('huss');
     if (!game.S.started) ui.toast('Welcome to UMD', 'Click the game to look around. WASD to move, E to interact, M for the map.');
   }
   menu.addEventListener('click', (e) => {
@@ -238,6 +236,7 @@ async function boot() {
   const clock = new THREE.Clock();
   let hudT = 0, placeT = 0, lastPlace = null, autoT = 0, autoFrames = 0, autoMs = 0, simTime = 0;
   const camYawFor = () => player.cam.yaw;
+  let lastPush = 0; const hussAt = new THREE.Vector3();
 
   function step(dt) {
     simTime += dt;
@@ -250,13 +249,19 @@ async function boot() {
     if (mode === 'play') {
       input.f = !!(keys.KeyW || keys.ArrowUp); input.b = !!(keys.KeyS || keys.ArrowDown);
       input.l = !!(keys.KeyA || keys.ArrowLeft); input.r = !!(keys.KeyD || keys.ArrowRight);
-      input.run = !!(keys.ShiftLeft || keys.ShiftRight); input.jump = !!keys.Space; input.down = !!(keys.KeyC || keys.ControlLeft);
+      input.run = !!(keys.ShiftLeft || keys.ShiftRight); input.jump = !!keys.Space; input.throttle = !!keys.KeyR;
       if (run) {
         player.update(dt, input, camYawFor());
         game.update(dt, true);
         game.S.pos = [player.st.pos.x, player.st.pos.z, player.st.facing];
       }
+      input.push = false; // one push per R press
       player.updateCamera(camera, dt);
+      if (player.st.pushN !== lastPush) { // huss!
+        lastPush = player.st.pushN;
+        hussAt.set(player.st.pos.x, player.st.pos.y + 1.2, player.st.pos.z).project(camera);
+        ui.huss((hussAt.x + 1) / 2 * innerWidth, (1 - hussAt.y) / 2 * innerHeight);
+      }
     } else if (mode === 'title') {
       // flyover: circle each landmark in turn
       tourT += dt;
@@ -294,8 +299,11 @@ async function boot() {
 
     if (mode === 'play') {
       hudT += dt;
-      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? (game.ridingScooter ? { label: 'Park the e-scooter' } : game.hint(player.st.pos.x, player.st.pos.z)) : null); }
-      ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, game.questTargets());
+      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? (game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : game.hint(player.st.pos.x, player.st.pos.z)) : null); }
+      const targets = game.questTargets();
+      if (ui.mode !== player.st.mode) ui.setMode(player.st.mode); // e.g. the jetpack dropping you back to walking on landing
+      ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, targets);
+      if (mapOpen) ui.drawBigMap(player.st.pos.x, player.st.pos.z, targets, player.cam.yaw);
       placeT += dt;
       if (placeT > 0.25) {
         placeT = 0;

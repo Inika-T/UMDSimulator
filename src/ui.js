@@ -29,11 +29,53 @@ export function makeUI() {
   let bannerT = 0;
   ui.banner = (small, big) => { const b = $('#banner'); b.querySelector('small').textContent = small; b.querySelector('b').textContent = big; b.classList.add('show'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), 3200); };
 
-  // modes bar
-  const modeKeys = ['walk', 'scooter', 'bike', 'skate', 'jetpack'];
-  $('#modes').innerHTML = modeKeys.map((m, i) => `<div data-m="${m}"><span class="key">${i + 1}</span>${MODES[m].label}</div>`).join('');
-  ui.setMode = (m) => { for (const d of document.querySelectorAll('#modes div')) d.classList.toggle('on', d.dataset.m === m); $('#fuel').hidden = m !== 'jetpack'; };
-  ui.modeKeys = modeKeys;
+  // modes bar: which one you're on, and how to get on each (E for anything you ride, J for the jetpack)
+  const modeKeys = { walk: '', skate: 'E', scooter: 'E', bike: 'E', jetpack: 'J' };
+  $('#modes').innerHTML = Object.entries(modeKeys).map(([m, k]) => `<div data-m="${m}">${k ? `<span class="key">${k}</span>` : ''}${MODES[m].label}</div>`).join('');
+  ui.mode = 'walk';
+  ui.setMode = (m) => {
+    ui.mode = m;
+    for (const d of document.querySelectorAll('#modes div')) d.classList.toggle('on', d.dataset.m === m);
+    $('#fuel').hidden = m !== 'jetpack';
+    firstTime(m);
+  };
+
+  // the first time you use each way of getting around, a see-through card explains it
+  const TIPS = {
+    huss: ['Press R to huss', ['Spam <b>R</b> to run faster on foot, push your skateboard or pedal a bike.'], 'Tip'],
+    skate: ['Skateboard', ['Spam <b>R</b> to push. Every push adds speed up to the top; stop and you slow down.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>E</b> picks your board back up.']],
+    scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>E</b> parks it.']],
+    bike: ['Bike', ['Spam or hold <b>R</b> to pedal. The fastest way around campus.', '<b>S</b> brakes.', '<b>E</b> gets off.']],
+    jetpack: ['Jetpack', ['Hold <b>Space</b> to thrust, let go to drop.', '<b>R</b> booms you forward.', 'Fuel refills on the ground. Land and you are back on foot, or press <b>J</b> to take it off.']],
+  };
+  let seen = {};
+  try { seen = JSON.parse(localStorage.getItem('umdsim.tips') || '{}'); } catch { /* private mode */ }
+  let tipT = 0;
+  ui.firstTime = firstTime;
+  function firstTime(m) {
+    if (!TIPS[m] || seen[m]) return;
+    seen[m] = true;
+    try { localStorage.setItem('umdsim.tips', JSON.stringify(seen)); } catch { /* private mode */ }
+    const [title, lines, kicker = 'New ride'] = TIPS[m], el = $('#tip');
+    el.innerHTML = `<small>${kicker}</small><b>${title}</b>${lines.map((l) => `<p>${l}</p>`).join('')}`;
+    el.classList.remove('out'); el.hidden = false;
+    clearTimeout(tipT); tipT = setTimeout(() => { el.classList.add('out'); tipT = setTimeout(() => (el.hidden = true), 600); }, 16000);
+  }
+
+  // "Huss!" popups at the rider's screen position, flung in a random direction (kept small, capped in number)
+  const hussLayer = $('#huss');
+  ui.huss = (x, y) => {
+    const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 60;
+    const el = document.createElement('div'); el.className = 'huss';
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    el.style.setProperty('--dx', (Math.cos(a) * d).toFixed(0) + 'px');
+    el.style.setProperty('--dy', (Math.sin(a) * d).toFixed(0) + 'px');
+    el.style.setProperty('--r', ((Math.random() - 0.5) * 30).toFixed(0) + 'deg');
+    el.innerHTML = '<span>Huss</span>';
+    el.addEventListener('animationend', () => el.remove());
+    hussLayer.append(el);
+    while (hussLayer.children.length > 12) hussLayer.firstChild.remove();
+  };
 
   // HUD refresh (a few times per second)
   ui.hud = (game, player, hour) => {
@@ -90,9 +132,10 @@ export function makeUI() {
     ctx.scale(scale, scale);
     const bx = (px - M.coreBox.x0) * M.sx, bz = (pz - M.coreBox.z0) * M.sz;
     ctx.drawImage(M.base, -bx, -bz);
-    // scooters, Testudos, quest targets
+    // scooters, bikes, Testudos, quest targets
     const dot = (x, z, r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc((x - M.coreBox.x0) * M.sx - bx, (z - M.coreBox.z0) * M.sz - bz, r, 0, Math.PI * 2); ctx.fill(); };
     for (const s of M.props.scooters) if (!s.taken && Math.abs(s.x - px) < 150 && Math.abs(s.z - pz) < 150) dot(s.x, s.z, 1.3, '#e21833');
+    for (const s of M.props.bikes) if (!s.taken && Math.abs(s.x - px) < 150 && Math.abs(s.z - pz) < 150) dot(s.x, s.z, 1.3, '#2d6ad8');
     for (const t of M.lm.testudos) { dot(t.x, t.z, 3.2, '#111'); dot(t.x, t.z, 2.2, '#ffd200'); }
     ctx.restore();
     // quest markers clamped to the rim
@@ -112,10 +155,11 @@ export function makeUI() {
     ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, 7); ctx.lineTo(0, 3); ctx.lineTo(-7, 7); ctx.closePath(); ctx.stroke(); ctx.fill();
     ctx.restore();
   };
-  ui.drawBigMap = (px, pz, targets) => {
+  // redrawn every frame while open (you can keep moving with it up)
+  ui.drawBigMap = (px, pz, targets, yaw = 0) => {
     const M = ui.map; const cv = $('#bigmap canvas');
-    const S = Math.min(innerWidth * 0.92, innerHeight * 0.84);
-    cv.width = cv.height = Math.floor(S);
+    const S = Math.floor(Math.min(innerWidth * 0.92, innerHeight * 0.84));
+    if (cv.width !== S) cv.width = cv.height = S;
     const ctx = cv.getContext('2d');
     ctx.drawImage(M.base, 0, 0, cv.width, cv.height);
     const k = cv.width / M.base.width;
@@ -124,7 +168,14 @@ export function makeUI() {
     for (const t of M.lm.testudos) { const [x, y] = P(t.x, t.z); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd200'; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); }
     for (const it of M.lm.interact) { if (it.greek) continue; const [x, y] = P(it.x, it.z); ctx.fillStyle = 'rgba(28,22,19,.75)'; const w = ctx.measureText(it.name).width + 10; ctx.fillRect(x - w / 2, y - 18, w, 16); ctx.fillStyle = '#fbf7ef'; ctx.fillText(it.name, x, y - 6); }
     for (const t of targets) if (t.x !== undefined) { const [x, y] = P(t.x, t.z); star(ctx, x, y, t.q.curse ? '#e21833' : '#ffd200', 9); }
-    const [x, y] = P(px, pz); ctx.fillStyle = '#e21833'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.stroke(); ctx.fill();
+    // you: a view cone where the camera looks (+x right, +z down; the camera looks along (sin yaw, cos yaw)), then the dot and a pointer
+    const [x, y] = P(px, pz), a = Math.atan2(Math.cos(yaw), Math.sin(yaw));
+    const cone = ctx.createRadialGradient(x, y, 4, x, y, 60);
+    cone.addColorStop(0, 'rgba(255,255,255,.55)'); cone.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = cone; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, 60, a - 0.5, a + 0.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e21833'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.stroke(); ctx.fill();
+    const tip = (r, da) => [x + Math.cos(a + da) * r, y + Math.sin(a + da) * r];
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(...tip(17, 0)); ctx.lineTo(...tip(9, 0.6)); ctx.lineTo(...tip(9, -0.6)); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(28,22,19,.7)'; ctx.fillRect(8, cv.height - 24, 196, 18); ctx.fillStyle = '#fbf7ef'; ctx.textAlign = 'left'; ctx.fillText('© OpenStreetMap contributors', 14, cv.height - 11);
   };
 
@@ -141,11 +192,12 @@ export function makeUI() {
     <span>W A S D</span><span>Move (camera-relative)</span>
     <span>Mouse</span><span>Look (click the game to capture the mouse)</span>
     <span>Shift</span><span>Sprint / go faster</span>
+    <span>R</span><span>Huss: run faster on foot, push a skateboard (spam it to hold top speed), pedal a bike (spam or hold). Hold it to throttle an e-scooter. Jetpack: boom forward</span>
+    <span>S</span><span>Skateboard, e-scooter or bike: brake</span>
     <span>Space</span><span>Jump · ollie · jetpack thrust</span>
-    <span>C</span><span>Jetpack: descend</span>
-    <span>E</span><span>Interact · rub Testudo's nose · grab or park an e-scooter</span>
+    <span>E</span><span>Interact · rub Testudo's nose · ride the nearest bike or e-scooter, or get off · with nothing nearby, ride your skateboard</span>
+    <span>J</span><span>Jetpack on / off (it comes off by itself when you land)</span>
     <span>O</span><span>Leave an offering at a Testudo</span>
-    <span>1 – 5</span><span>Walk, e-scooter, bike, skateboard, jetpack</span>
     <span>Q</span><span>Show or hide quests</span>
     <span>M</span><span>Campus map</span>
     <span>Esc</span><span>Pause</span></div>

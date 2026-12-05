@@ -160,7 +160,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     for (const it of lm.interact) { const d = Math.hypot(px - it.x, pz - it.z); if (d < it.r) opts.push({ d, type: 'place', it, label: interactLabel(it) }); }
     // McKeldin's first floor is walkable: its desks, cafe, pods and shelves are the things to use inside
     if (lm.mck && lm.mck.inside(player.st.pos)) for (const sp of lm.mck.spots) { const d = Math.hypot(px - sp.x, pz - sp.z); if (d < sp.r) opts.push({ d, type: 'spot', sp, label: sp.label }); }
-    if (player.st.mode === 'walk') for (const s of props.scooters) { if (s.taken) continue; const d = Math.hypot(px - s.x, pz - s.z); if (d < 2.2) opts.push({ d, type: 'scooter', s, label: 'Ride this e-scooter' }); }
+    if (!riding) for (const s of [...props.scooters, ...props.bikes]) { if (s.taken) continue; const d = Math.hypot(px - s.x, pz - s.z); if (d < 4.4) opts.push({ d, type: 'ride', s, label: s.kind === 'bike' ? 'Ride the bike' : 'Ride the e-scooter' }); }
     opts.sort((a, b) => a.d - b.d);
     return opts[0] || null;
   }
@@ -211,11 +211,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       save();
       return true;
     }
-    if (o.type === 'scooter') {
-      props.setScooter(o.s); player.setMode('scooter'); player.st.facing = o.s.ry; ridingScooter = o.s;
-      ui.toast('E-scooter unlocked', 'Hop off with 1, or press E again to park it.'); ui.setMode('scooter');
-      return true;
-    }
+    if (o.type === 'ride') { takeRide(o.s); return true; }
     if (o.type === 'spot') {
       const r = o.sp.use();
       ui.toast(r.title, r.text);
@@ -233,12 +229,17 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     }
     return false;
   }
-  let ridingScooter = null;
-  function parkScooter() {
-    if (!ridingScooter) return;
+  // the parked scooter or bike you're on (bikes and scooters must be found; the skateboard and jetpack are yours)
+  let riding = null;
+  function takeRide(s) {
+    park();
+    props.setRide(s); player.setMode(s.kind); player.st.facing = s.ry; riding = s; ui.setMode(s.kind);
+  }
+  function park() {
+    if (!riding) return;
     const p = player.st.pos;
-    props.setScooter(ridingScooter, p.x + Math.sin(player.st.facing + 1.6) * 0.8, p.z + Math.cos(player.st.facing + 1.6) * 0.8, player.st.facing);
-    ridingScooter = null;
+    props.setRide(riding, p.x + Math.sin(player.st.facing + 1.6) * 0.8, p.z + Math.cos(player.st.facing + 1.6) * 0.8, player.st.facing);
+    riding = null;
   }
 
   function checkStatues() { progress((q) => q.kind === 'statues' && S.statues.length >= q.n); }
@@ -360,8 +361,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // debug handles (agent / testing)
   const debug = { complete: () => { for (const q of S.quests) q.done = true; finishSemester(); }, state: () => S, circle: () => { player.teleport(lm.circle.x, lm.circle.z); } };
   return {
-    get S() { return S; }, update, interact, parkScooter, hint, questTargets, semName, yearOf, reset, save, debug,
-    get ridingScooter() { return ridingScooter; },
+    get S() { return S; }, update, interact, takeRide, park, hint, questTargets, semName, yearOf, reset, save, debug,
+    get riding() { return riding; },
   };
 }
 
