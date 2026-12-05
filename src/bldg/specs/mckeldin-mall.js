@@ -85,7 +85,8 @@ export default {
       { type: 'glassBox', edge: 'facing:-90,-137', at: 0.88, width: 8, depth: 1.2, height: 15 },
       // sunken lower-level entrance in the limestone plinth (glass vestibule) and the stair up to the upper plaza
       { type: 'entrance', edge: 'facing:-90,-137', at: 0.56, width: 7, height: 3.6, canopy: true, color: '#d9d5cc', steps: 0 },
-      { type: 'stairs', edge: 'facing:-90,-137', at: 0.12, width: 4, rise: 3.6, run: 7, landing: 2 },
+      // upper plaza terrace on the limestone plinth by the brick gable, with its broad flight down to the west plaza
+      { type: 'terrace', edge: 'facing:-90,-137', at: 0.13, width: 9, depth: 4, height: 3.6, steps: 21, color: '#ddd8cc' },
       // north (Campus Drive) entrance near the east wing
       { type: 'entrance', edge: 'facing:25,-200', at: 0.5, width: 4, height: 3.6, canopy: true, steps: 3 },
       // Holzapfel Hall's Mall front: six white columns with a pediment and lunette, broad steps
@@ -445,9 +446,9 @@ export default {
         height: 11, roof: { shape: 'gable', pitch: 40, ridge: 'long', overhang: 0.4 } },
     ],
     features: [
-      { type: 'portico', edge: 'E', at: 0.5, columns: 4, width: 12, depth: 4, height: 10, order: 'doric', pediment: true, steps: 12 },
+      // the portico's own podium carries the long flight (a separate 'stairs' here overlapped it, rails through the steps)
+      { type: 'portico', edge: 'E', at: 0.5, columns: 4, width: 12, depth: 4, height: 10, order: 'doric', pediment: true, steps: 14 },
       { type: 'tower', at: [110, 201.7], width: 6, height: 46, roof: 'spire', wall: '#f4efe6' },
-      { type: 'stairs', edge: 'E', at: 0.5, width: 14, rise: 2.5, run: 6, landing: 3 },
     ],
     notes: 'Steeple: brick base hidden behind the portico, then white stages with a clock and a needle spire; total height estimated ~46 m. West end (x≈47) is a chamfered apse. Side windows are tall round-headed.',
   },

@@ -88,8 +88,34 @@ export function ringEdges(r) {
   }
   return out;
 }
+// facade runs: consecutive footprint edges that are collinear (within ~6 deg of the run's direction and ~0.6 m of its
+// line) merged into one, since OSM often splits one straight wall into several pieces. Same fields as ringEdges().
+export function facadeRuns(r, edges = ringEdges(r)) {
+  const n = edges.length; if (n < 3) return edges;
+  const same = (a, b) => { // can b continue a's run? (a = run start edge, b follows it)
+    if (a.nx * b.nx + a.nz * b.nz < 0.9945) return false;
+    return Math.abs((b.cx - a.ax) * a.nx + (b.cz - a.az) * a.nz) < 0.6; // b's far end stays near a's line
+  };
+  // start at an edge that does not continue its predecessor, so no run wraps around the ring's start
+  let s0 = 0; while (s0 < n && same(edges[(s0 + n - 1) % n], edges[s0])) s0++;
+  if (s0 === n) return edges;
+  const out = [];
+  for (let k = 0; k < n;) {
+    const first = edges[(s0 + k) % n]; let last = first, j = k + 1;
+    while (j < n && same(first, edges[(s0 + j) % n])) { last = edges[(s0 + j) % n]; j++; }
+    if (last === first) out.push(first);
+    else {
+      const ax = first.ax, az = first.az, cx = last.cx, cz = last.cz, dx = cx - ax, dz = cz - az, L = Math.hypot(dx, dz);
+      let nx = dz / L, nz = -dx / L; if (nx * first.nx + nz * first.nz < 0) { nx = -nx; nz = -nz; }
+      const rx = nz, rz = -nx, aR = ax * rx + az * rz, cR = cx * rx + cz * rz, [lx, lz] = aR <= cR ? [ax, az] : [cx, cz];
+      out.push({ i: first.i, ax, az, cx, cz, L, nx, nz, rx, rz, mx: (ax + cx) / 2, mz: (az + cz) / 2, lx, lz, run: j - k, at: (t) => [lx + rx * t * L, lz + rz * t * L] });
+    }
+    k = j;
+  }
+  return out;
+}
 const DIRV = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0], NE: [0.7071, -0.7071], NW: [-0.7071, -0.7071], SE: [0.7071, 0.7071], SW: [-0.7071, 0.7071] };
-export function pickEdge(r, dir, edges = ringEdges(r)) {
+export function pickEdge(r, dir, edges = facadeRuns(r)) {
   if (typeof dir === 'string' && dir.startsWith('facing:')) {
     // the nearest edge (by distance from the point to the segment) whose outward side faces the point
     const [tx, tz] = dir.slice(7).split(',').map(Number);
@@ -487,7 +513,8 @@ const FEAT = {
   entrance(E, f) {
     const e = E.edge(f.edge, f.part), P = e.at(f.at ?? 0.5), { kit } = E, ry = Math.atan2(e.nx, e.nz);
     const w = f.width ?? 2.4, h = f.height ?? 3.2, steps = f.steps ?? 0, hex = f.color || E.trim;
-    const floorY = steps ? podium(E, e, P, w + 1.4, 1.8, steps, STONE) : Math.max(E.base, E.g(W(e, P, 0, 0.5)));
+    // ground: true = a lower-level door on a sloped site, at the local ground in front of it (no podium)
+    const floorY = f.ground ? E.g(W(e, P, 0, 0.5)) : steps ? podium(E, e, P, w + 1.4, 1.8, steps, STONE) : Math.max(E.base, E.g(W(e, P, 0, 0.5)));
     const bx = (sw, hh, d, c, s, y, o) => { const [x, z] = W(e, P, s, o); kit.box(sw, hh, d, c, x, y, z, ry); };
     bx(w, h, 0.12, '#3b3530', 0, floorY + h / 2, 0.06);
     bx(w * 0.86, h * 0.55, 0.06, '#4e5f6a', 0, floorY + h * 0.62, 0.13); // glazing
@@ -556,7 +583,7 @@ const FEAT = {
   dormers(E, f) {
     const { kit } = E, blk0 = E.blocks[f.part ?? 0] || E.blocks[0];
     let edges = (f.edges || []).map((d) => E.edge(d, f.part));
-    if (!edges.length) edges = ringEdges(blk0.ring).filter((e) => e.L > 6 && (!blk0.plan.A || Math.abs(e.nx * blk0.plan.A[0] + e.nz * blk0.plan.A[1]) < 0.35));
+    if (!edges.length) edges = facadeRuns(blk0.ring).filter((e) => e.L > 6 && (!blk0.plan.A || Math.abs(e.nx * blk0.plan.A[0] + e.nz * blk0.plan.A[1]) < 0.35));
     const sp = f.spacing ?? 4, dw = f.width ?? 1.4, dh = 1.7;
     for (const e of edges) {
       const blk = f.part != null ? blk0 : E.blkOf(e);
@@ -789,7 +816,7 @@ export function specBuilding(S, b, entry, ringOverride = null) {
   low -= 0.6;
   const key = S.chunkOf(ring, b.far);
   const kit = S.kitFor(key);
-  const edges = ringEdges(ring);
+  const edges = facadeRuns(ring); // feature edges: collinear OSM pieces merged into whole facade runs
   const name = spec.name || b.n, id = b.id;
   const E = { S, col: S.col, kit, key, b, spec, zone, ring, base, low, wall, trim, gen, id, name, blocks: [], g: (p) => S.height(p[0], p[1]) };
   const partRings = (spec.parts || []).map((p) => dedupe(llRing(p.ring)));
@@ -877,10 +904,12 @@ export function specExtras(S) {
   return out;
 }
 
-// sunk pool: the deck is a slab over the terrain, a depth-reset mask opens the terrain, basin + water draw after it
+// sunk pool: the deck is a slab over the terrain; basin + water draw first (renderOrder -3), then an invisible depth-only
+// lid at the rim (-2) so the terrain (renderOrder 0) fails the depth test inside the pool and the basin stays visible.
+// (A depth-reset mask writing gl_FragDepth = 1 never worked: the depth test compares the written 1.0, so it always failed.)
 let _mask = null;
 function maskMaterial() {
-  if (!_mask) _mask = new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragDepth = 1.0; gl_FragColor = vec4(0.0); }', colorWrite: false });
+  if (!_mask) _mask = new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }', colorWrite: false });
   return _mask;
 }
 function pool(S, x) {
@@ -915,11 +944,11 @@ function pool(S, x) {
     }
   }
   const mk = k.mesh('pool-deck'); S.scene.add(mk);
-  const bm = basin.mesh('pool-basin', false); bm.renderOrder = 2; S.scene.add(bm);
+  const bm = basin.mesh('pool-basin', false); bm.renderOrder = -3; S.scene.add(bm);
   const mgeo = new THREE.ShapeGeometry(new THREE.Shape(ring.map(([px, pz]) => new THREE.Vector2(px, -pz)))); mgeo.rotateX(-Math.PI / 2); mgeo.translate(0, yd + 0.01, 0);
-  const mask = new THREE.Mesh(mgeo, maskMaterial()); mask.renderOrder = 1; mask.name = 'pool-mask'; S.scene.add(mask);
+  const mask = new THREE.Mesh(mgeo, maskMaterial()); mask.renderOrder = -2; mask.name = 'pool-mask'; S.scene.add(mask);
   const wgeo = new THREE.ShapeGeometry(new THREE.Shape(ring.map(([px, pz]) => new THREE.Vector2(px, -pz)))); wgeo.rotateX(-Math.PI / 2); wgeo.translate(0, waterY, 0);
-  const water = new THREE.Mesh(wgeo, waterMaterial()); water.renderOrder = 2; water.name = 'pool-water'; S.scene.add(water);
+  const water = new THREE.Mesh(wgeo, waterMaterial()); water.renderOrder = -3; water.name = 'pool-water'; S.scene.add(water);
   const bb = bbOf(deck);
   S.col.addPit({ bb, at: (px, pz) => (pip(px, pz, ring) ? waterY - 0.85 : null) });
   S.col.addSurface({ bb, at: (px, pz) => (pip(px, pz, deck) && !pip(px, pz, ring) ? yd + (pip(px, pz, cop) ? 0.04 : 0) : null) });

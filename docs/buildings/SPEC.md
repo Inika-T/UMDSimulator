@@ -107,6 +107,8 @@ Check specs with `node tools/checkspecs.mjs [zone]`, look at them with `node too
   landing of `landing` m (default 1.2) beyond `to`.
 - **archway**: `arched: false` for a flat lintel; with `edge` + `toEdge` the passage runs straight in from `edge` (`at`)
   to `toEdge` (or to `toEdge` at `toAt`). `height` = clear height of the opening (default 4.5), `width` default 4.
+- **entrance**: `ground: true` puts the door at the local ground in front of it instead of the building's base level
+  (a lower-level door on a sloped site; no podium).
 - **tower**: place with `at` (`center` / `[x,z]`) or `edge` + `at` (straddles that wall). `roof` also `mansard` / `dome`;
   `windows` like the building's (default slit). **glassBox**: `color` = glass tint. **cupola**: `color` is the body.
   **sign**: `font` (`serif`/`sans`), `color` (lettering), `panel` (hex background). **colonnade/arcade**: also `at`,
