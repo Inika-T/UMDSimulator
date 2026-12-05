@@ -485,12 +485,13 @@ export function makePlayer(scene, col, height) {
     const dx = -Math.sin(cam.yaw) * cp, dy = sp, dz = -Math.cos(cam.yaw) * cp;
     // shoulder offset to the right
     const rx = -Math.cos(cam.yaw) * 0.45, rz = Math.sin(cam.yaw) * 0.45;
-    const t = col.blocked(look.x, look.y, look.z, look.x + dx * want + rx, look.y + dy * want, look.z + dz * want + rz, 14);
+    const t = col.blocked(look.x, look.y, look.z, look.x + dx * want + rx, look.y + dy * want, look.z + dz * want + rz, 14, false);
     const target = Math.max(1.2, want * t - 0.3);
     cam.cur += (target - cam.cur) * Math.min(1, dt * (target < cam.cur ? 14 : 3));
     camPos.set(look.x + dx * cam.cur + rx * (cam.cur / want), look.y + dy * cam.cur, look.z + dz * cam.cur + rz * (cam.cur / want));
+    // looking up from low down: the camera slides up over the ground instead of being pulled in toward your head
     const gy = height(camPos.x, camPos.z) + 0.4;
-    if (camPos.y < gy) camPos.y = gy;
+    if (camPos.y < gy + 0.3) camPos.y = gy + 0.3 * Math.exp((camPos.y - gy - 0.3) / 0.3); // soft floor, no kink
     // shake: a rumble that grows with speed on foot, the board or the bike (not the e-scooter), plus kicks from crashes and hard landings
     st.shake = Math.min(1.1, st.shake * Math.exp(-dt * 6));
     const P = M.push, H = M.huss;

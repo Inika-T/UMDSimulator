@@ -212,9 +212,21 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     // McKeldin's first floor is walkable: its desks, cafe, pods and shelves are the things to use inside
     if (lm.mck && lm.mck.inside(player.st.pos)) for (const sp of lm.mck.spots) { const d = Math.hypot(px - sp.x, pz - sp.z); if (d < sp.r) opts.push({ d, type: 'spot', sp, label: sp.label }); }
     const pk = pickups.near(px, pz); if (pk) opts.push({ d: pk.d, type: 'pickup', p: pk.p, label: `Pick up ${ITEMS[pk.p.item].a}` });
-    if (!riding) for (const s of [...props.scooters, ...props.bikes]) { if (s.taken) continue; const d = Math.hypot(px - s.x, pz - s.z); if (d < 4.4) opts.push({ d, type: 'ride', s, label: s.kind === 'bike' ? 'Ride the bike' : 'Ride the e-scooter' }); }
     opts.sort((a, b) => a.d - b.d);
     return opts[0] || null;
+  }
+  const RIDE_R = 6; // how close a parked bike or scooter has to be to hop on with 3 / 4
+  function parkedNear(kind, px, pz, r = RIDE_R) {
+    let best = null, bd = r;
+    for (const s of kind === 'bike' ? props.bikes : props.scooters) { if (s.taken) continue; const d = Math.hypot(px - s.x, pz - s.z); if (d < bd) { bd = d; best = s; } }
+    return best;
+  }
+  // 3 / 4: hop on the nearest parked e-scooter or bike
+  function rideNearest(kind) {
+    const p = player.st.pos, s = parkedNear(kind, p.x, p.z);
+    const what = kind === 'bike' ? 'bike' : 'e-scooter';
+    if (!s) { ui.toast(`No ${what} nearby`, `Find a parked ${what} (they're on the map) and stand next to it.`, 'warn'); return false; }
+    takeRide(s); return true;
   }
   function interactLabel(it) {
     const verbs = { y: 'Grab food at The Y', south: 'Grab food at South Campus Dining', y251: 'Grab food at 251 North', stamp: 'Go into Stamp', iribe: 'Head into Iribe', clark: 'Head into Clark Hall', vanmunching: 'Head into Van Munching', clarice: 'Head into The Clarice', xfinity: 'Head into Xfinity Center' };
@@ -437,7 +449,13 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     S.quests.push(newQuest(q, { id: q.id + '-' + S.sem + '-' + S.quests.length, curse: true }));
   }
 
-  function hint(px, pz) { return nearestInteract(px, pz); }
+  // what the prompt shows: the nearest thing to use with E, or a parked ride you can take with 3 / 4
+  function hint(px, pz) {
+    const o = nearestInteract(px, pz); if (o || riding) return o;
+    const sc = parkedNear('scooter', px, pz), bk = parkedNear('bike', px, pz);
+    const s = sc && (!bk || Math.hypot(px - sc.x, pz - sc.z) < Math.hypot(px - bk.x, pz - bk.z)) ? sc : bk;
+    return s ? { key: s.kind === 'bike' ? '4' : '3', label: s.kind === 'bike' ? 'Ride the bike' : 'Ride the e-scooter' } : null;
+  }
   function questTargets() {
     return S.quests.filter((q) => !q.done).map(questView).map((q) => {
       if (q.at) return { q, ...spot(q.at) };
@@ -459,7 +477,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     pickups: () => pickups.list.map((p) => ({ item: p.item, x: +p.x.toFixed(1), z: +p.z.toFixed(1), away: p.away })),
   };
   return {
-    get S() { return S; }, update, interact, takeRide, park, hint, questTargets, semName, yearOf, reset, save, debug,
+    get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, debug,
     roll, give, has, takeItem, addStep, progress, pickups,
     get hour() { return hourAt(S.semTime); },
     clockHeld: false, // true while "Hold morning" is on: quests marked timed need the running clock

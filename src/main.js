@@ -166,17 +166,21 @@ async function boot() {
     if (e.code === 'Escape') { if (mapOpen) toggleMap(); return; }
     if (ui.modalOpen()) return;
     if (e.code === 'KeyM') { toggleMap(); return; }
-    if (player.st.rag && (e.code === 'KeyE' || e.code === 'KeyJ')) return; // knocked down: no hopping on anything
+    const MODE_KEYS = { Digit1: 'walk', Digit2: 'skate', Digit3: 'scooter', Digit4: 'bike', Digit5: 'jetpack' };
+    if (player.st.rag && (e.code === 'KeyE' || MODE_KEYS[e.code])) return; // knocked down: no hopping on anything
     if (e.code === 'KeyE') {
-      // E: get off whatever you're riding; otherwise use the nearest thing (a parked bike or scooter counts);
-      // with nothing in reach, drop your own skateboard and hop on
-      if (game.riding) { game.park(); setMode('walk'); }
-      else if (player.st.mode === 'skate') setMode('walk');
-      else if (!game.interact(false) && player.st.mode === 'walk' && player.st.onGround) setMode('skate');
+      // E: get off whatever you're riding, otherwise use the nearest thing
+      if (game.riding || player.st.mode === 'skate') toWalk();
+      else game.interact(false);
     }
-    if (e.code === 'KeyJ') { // jetpack on (with a hop to get airborne) or off
-      if (player.st.mode === 'jetpack') setMode('walk');
-      else { setMode('jetpack'); player.liftoff(); }
+    // 1-5: walk, skateboard (yours, anywhere), e-scooter or bike (a parked one nearby), jetpack. The key of the
+    // mode you're in takes you back to walking.
+    const want = MODE_KEYS[e.code];
+    if (want && !e.repeat) {
+      if (want === player.st.mode || want === 'walk') toWalk();
+      else if (want === 'skate') { if (player.st.onGround) { toWalk(); setMode('skate'); } }
+      else if (want === 'jetpack') { toWalk(); setMode('jetpack'); player.liftoff(); }
+      else game.rideNearest(want);
     }
     if (e.code === 'KeyR' && !e.repeat) input.push = true;
     if (e.code === 'KeyO') game.interact(true);
@@ -184,6 +188,7 @@ async function boot() {
     if (e.code === 'Space') e.preventDefault();
   });
   addEventListener('keyup', (e) => { keys[e.code] = false; });
+  function toWalk() { if (game.riding) game.park(); if (player.st.mode !== 'walk') setMode('walk'); }
   function setMode(m) { if (game.riding && game.riding.kind !== m) game.park(); player.setMode(m); ui.setMode(m); }
   function toggleMap() {
     mapOpen = !mapOpen; $('#bigmap').hidden = !mapOpen;
@@ -333,7 +338,7 @@ async function boot() {
 
     if (mode === 'play') {
       hudT += dt;
-      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? (game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : game.hint(player.st.pos.x, player.st.pos.z)) : null); }
+      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? (game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : player.st.mode === 'jetpack' ? null : game.hint(player.st.pos.x, player.st.pos.z)) : null); }
       const targets = game.questTargets();
       if (ui.mode !== player.st.mode) ui.setMode(player.st.mode); // e.g. the jetpack dropping you back to walking on landing
       ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, targets);
