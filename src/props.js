@@ -71,7 +71,21 @@ export function buildProps({ world, height, col, scene }) {
     }
     return false;
   }
-  const offRoad = (x, z, r) => !onRoad(x, z, r);
+  // the McKeldin Mall fountain (five-tier ODK cascade) and its hedge planter at the uphill end: keep street furniture out
+  const fArea = world.areas.find((a) => /McKeldin Mall fountain/i.test(a.n || ''));
+  const inFountain = (() => {
+    if (!fArea) return () => false;
+    const r = []; for (let i = 0; i < fArea.p.length; i += 2) r.push([fArea.p[i] / 10, fArea.p[i + 1] / 10]);
+    let cx = 0, cz = 0; for (const [x, z] of r) { cx += x; cz += z; } cx /= r.length; cz /= r.length;
+    let ux = 0, uz = 0, len = 0;
+    for (let i = 0; i < r.length; i++) { const a = r[i], c = r[(i + 1) % r.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > len) { len = l; ux = (c[0] - a[0]) / l; uz = (c[1] - a[1]) / l; } }
+    const up = height(cx - ux * len / 2, cz - uz * len / 2) >= height(cx + ux * len / 2, cz + uz * len / 2) ? -1 : 1; // planter end
+    return (x, z, m = 0.8) => {
+      const u = (x - cx) * ux + (z - cz) * uz, v = -(x - cx) * uz + (z - cz) * ux, ue = u * up; // ue > 0 toward the planter
+      return Math.abs(v) < 2.6 + m && ue > -len / 2 - 0.6 - m && ue < len / 2 + 13.5 + m;
+    };
+  })();
+  const offRoad = (x, z, r) => !onRoad(x, z, r) && !inFountain(x, z, r);
   // ---- walkways (footways, mall, steps, roads, service drives): a segment grid for nearest-path queries
   const PG = 10, pathGrid = new Map(), REACH = 8; // REACH: farthest anyone searches past a path's edge
   for (const w of walkways(world)) {
@@ -114,7 +128,7 @@ export function buildProps({ world, height, col, scene }) {
   // fits: off every path (by m; mall paving allowed when mall), off buildings and parking lots, clear of placed boxes
   function fits(x, z, ry, hx, hz, m, mall) {
     const P = pts(x, z, ry, hx, hz), box = [x, z, ry, hx, hz];
-    for (const [px, pz] of P) if (col.solidAt(px, pz) || onPath(px, pz, m, mall ? 'm' : '') || inLot(px, pz)) return false;
+    for (const [px, pz] of P) if (col.solidAt(px, pz) || onPath(px, pz, m, mall ? 'm' : '') || inLot(px, pz) || inFountain(px, pz, 0.3)) return false;
     for (const b of taken) if (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(b[3], b[4]) + Math.hypot(hx, hz) && (P.some(([px, pz]) => inBox(b, px, pz)) || pts(...b).some(([px, pz]) => inBox(box, px, pz)))) return false;
     return true;
   }
@@ -153,7 +167,7 @@ export function buildProps({ world, height, col, scene }) {
   }
 
   // lamps: never on a path (street lamps may stand in parking lots); real ones standing on a path step off its edge
-  const lampOK = (x, z) => !onRoad(x, z, 0.2, false) && !onPath(x, z, 0.1, 'm');
+  const lampOK = (x, z) => !onRoad(x, z, 0.2, false) && !onPath(x, z, 0.1, 'm') && !inFountain(x, z, 0.5);
   const lamps = [], benches = [], racks = [], bins = [], scooters = [], bikes = [];
   const lampKey = new Set();
   const addLamp = (x, z, ry) => { if (!lampOK(x, z)) return; const k = Math.floor(x / 24) + ',' + Math.floor(z / 24); if (lampKey.has(k)) return; lampKey.add(k); lamps.push([x, height(x, z), z, ry]); };

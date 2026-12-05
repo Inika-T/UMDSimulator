@@ -74,15 +74,17 @@ export function buildSundial({ height, col, scene }) {
   // brass month plaques along the arm (spacing approximate)
   for (let i = 0; i < 12; i++) k.box(0.55, 0.015, 0.22, BRASS, dx, y0 + H + 0.008, dz - DR - 0.35 - i * ((armLen - DR - 0.9) / 11));
 
-  // gnomon: open bronze triangle in the meridian plane, the style rising toward true north at the latitude angle
+  // gnomon: a solid bronze triangle in the meridian plane, the style rising toward true north at the latitude angle
   const GH = 2.4, lat = (SUNDIAL.lat * Math.PI) / 180, GL = GH / Math.tan(lat), fz = dz + 1.0, top = y0 + H;
-  const nz = fz - GL, bar = 0.07;
-  k.box(bar, bar, GL, PATINA, dx, top + bar / 2, fz - GL / 2); // base
-  k.box(bar, GH, bar, PATINA, dx, top + GH / 2, nz); // north post
+  const T = 0.09; // a solid bronze plate in the meridian plane: base along the dial, post at the north end, style on top
+  const tri = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(GL, 0), new THREE.Vector2(GL, GH)]);
+  const plate = new THREE.ExtrudeGeometry(tri, { depth: T, bevelEnabled: false });
+  plate.rotateY(Math.PI / 2); plate.translate(dx - T / 2, top, fz); // shape x runs north (to fz - GL), y up
+  k.add(plate, PATINA, null);
   const hyp = Math.hypot(GH, GL);
-  k.box(bar, bar, hyp, PATINA, dx, top + GH / 2, fz - GL / 2, 0, lat); // style (edge pointing at the pole)
-  k.cyl(0.45, 0.45, 0.05, 32, PATINA, dx, top + GH * 0.42, fz - GL * 0.62, 0, 0, Math.PI / 2); // disc in the frame
-  k.cyl(0.34, 0.34, 0.06, 32, '#5d8a70', dx, top + GH * 0.42, fz - GL * 0.62, 0, 0, Math.PI / 2);
+  k.box(T + 0.05, 0.08, hyp, PATINA, dx, top + GH / 2, fz - GL / 2, 0, lat); // the style's raised edge
+  k.cyl(0.45, 0.45, T + 0.12, 32, PATINA, dx, top + GH * 0.42, fz - GL * 0.62, 0, 0, Math.PI / 2); // disc, proud of both faces
+  k.cyl(0.34, 0.34, T + 0.14, 32, '#5d8a70', dx, top + GH * 0.42, fz - GL * 0.62, 0, 0, Math.PI / 2);
   const m = k.mesh('sundial'); if (m) scene.add(m);
 
   // the pedestal can be stood on; the gnomon blocks
