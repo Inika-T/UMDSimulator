@@ -16,7 +16,7 @@ export default {
     sources: ['https://www.openstreetmap.org/way/612768251', 'https://commons.wikimedia.org/wiki/File:Shipley_Field.jpg',
       'https://www.ballparkbrothers.com/bob-smith-stadium', AERIAL],
     footprint: [[38.988758, -76.944703], [38.988758, -76.944506], [38.988685, -76.944506], [38.988685, -76.944703]],
-    wall: '#9c4f3b', trim: '#e9e4d8', roof: '#4d5156', base: '#8a8378',
+    wall: '#9c4f3b', trim: '#e9e4d8', roofColor: '#4d5156', base: '#8a8378',
     height: 4.2,
     windows: { type: 'none' },
     roof: { shape: 'flat', parapet: 0.3 },
@@ -35,7 +35,7 @@ export default {
     name: 'Xfinity Center',
     sources: ['https://www.openstreetmap.org/way/23544340', 'https://commons.wikimedia.org/wiki/File:Comcast_Center_OUTSIDE.jpg',
       'https://commons.wikimedia.org/wiki/File:Comcast_Center_at_UMCP,_main_entrance,_August_21,_2006.jpg', AERIAL],
-    wall: '#a24d36', trim: '#d9d3c5', roof: '#c9ccce', base: '#cfc8b8',
+    wall: '#a24d36', trim: '#d9d3c5', roofColor: '#c9ccce', base: '#cfc8b8',
     height: 12,
     windows: { type: 'ribbon', floors: 2, floorHeight: 5, width: 2.4, spacing: 9 },
     parts: [
@@ -64,7 +64,7 @@ export default {
     name: 'Eppley Recreation Center',
     sources: ['https://www.openstreetmap.org/way/23545077', 'https://recwell.umd.edu/eppley-recreation-center-0',
       'https://recwell.umd.edu/sites/default/files/styles/UMDDL_carousel/public/2021-08/FR1A9908.jpg', AERIAL],
-    wall: '#a55a40', trim: '#d9d1c1', roof: '#8e8c88', base: '#8c4b36',
+    wall: '#a55a40', trim: '#d9d1c1', roofColor: '#8e8c88', base: '#8c4b36',
     height: 13,
     windows: { type: 'ribbon', floors: 3, floorHeight: 4.2, width: 2.2, spacing: 7 },
     parts: [
@@ -87,7 +87,7 @@ export default {
   23988568: {
     name: 'Ritchie Coliseum',
     sources: ['https://www.openstreetmap.org/way/23988568', 'https://commons.wikimedia.org/wiki/File:Ritchie_Coliseum_OUTSIDE.jpg', AERIAL],
-    wall: '#a5452f', trim: '#e3dccb', roof: '#5f646a', base: '#d4cdbd',
+    wall: '#a5452f', trim: '#e3dccb', roofColor: '#5f646a', base: '#d4cdbd',
     height: 13.5,
     windows: { type: 'georgian', floors: 2, floorHeight: 5.6, width: 1.3, spacing: 4.6, groundFloor: 'arched' },
     roof: { shape: 'hip', pitch: 18, overhang: 0.2 },
@@ -102,7 +102,7 @@ export default {
   143466875: {
     name: 'Reckord Armory',
     sources: ['https://www.openstreetmap.org/way/143466875', 'https://sites.google.com/umd.edu/umd-campus-history-map/home/reckord-armory', AERIAL],
-    wall: '#a5523a', trim: '#efe6d6', roof: '#4e5560', base: '#7d3a2a',
+    wall: '#a5523a', trim: '#efe6d6', roofColor: '#4e5560', base: '#7d3a2a',
     height: 10.5,
     windows: { type: 'georgian', floors: 2, floorHeight: 4.4, width: 1.3, spacing: 4.2 },
     roof: { shape: 'gable', pitch: 24, ridge: 'long', overhang: 0.3 },
@@ -115,7 +115,7 @@ export default {
   23579420: {
     name: 'Preinkert Field House',
     sources: ['https://www.openstreetmap.org/way/23579420', 'https://commons.wikimedia.org/wiki/File:0049-0050_-_UMD_-_Preinkert_Field_House.jpg'],
-    wall: '#a24a35', trim: '#f0ece2', roof: '#7d7f82', base: '#7f3a2a',
+    wall: '#a24a35', trim: '#f0ece2', roofColor: '#7d7f82', base: '#7f3a2a',
     height: 9.3,
     windows: { type: 'georgian', floors: 2, floorHeight: 4.2, width: 1.5, spacing: 3.4 },
     roof: { shape: 'flat', parapet: 0.5 },
@@ -129,7 +129,7 @@ export default {
   23545796: {
     name: 'Robert E. Taylor Softball Stadium grandstand',
     sources: ['https://www.openstreetmap.org/way/23545796', AERIAL],
-    wall: '#9a9a96', trim: '#c9cbcc', roof: '#b9bcbd',
+    wall: '#9a9a96', trim: '#c9cbcc', roofColor: '#b9bcbd',
     windows: { type: 'none' },
     parts: [
       { name: 'third-base stand', height: 1.6, roof: { shape: 'shed', pitch: 14, high: 'W' },
@@ -145,7 +145,7 @@ export default {
     name: 'Outdoor Aquatic Center bathhouse',
     sources: ['https://www.openstreetmap.org/way/23545078', 'https://recwell.umd.edu/outdoor-aquatic-center',
       'https://recwell.umd.edu/sites/default/files/styles/UMDDL_carousel/public/2021-08/FR1A9918.jpg', AERIAL],
-    wall: '#ad5c40', trim: '#e6e0d4', roof: '#8d8b86', base: '#8f4a35',
+    wall: '#ad5c40', trim: '#e6e0d4', roofColor: '#8d8b86', base: '#8f4a35',
     height: 4.6,
     windows: { type: 'none' },
     roof: { shape: 'flat', parapet: 0.4, rooftopUnits: 2 },

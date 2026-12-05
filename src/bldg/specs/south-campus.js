@@ -19,7 +19,7 @@ const GEO = (floors, extra = {}) => ({ type: 'georgian', floors, floorHeight: 3.
 const hill = (name, num, id, o) => ({
   name,
   sources: [FAC(num), UMDIO, OSM(id), AER, ...(o.sources || [])],
-  wall: BRICK, trim: TRIM, roof: SLATE, base: BASE,
+  wall: BRICK, trim: TRIM, roofColor: SLATE, base: BASE,
   height: o.height,
   windows: o.windows || GEO(o.floors || 2),
   roof: o.roof || { shape: 'gable', pitch: 42, ridge: 'long', overhang: 0.35, color: SLATE },
@@ -182,7 +182,7 @@ export default {
   24306281: {
     name: 'Satellite Central Utilities Building (DTP-1)',
     sources: [FAC('019'), UMDIO, OSM(24306281)],
-    wall: '#9c4c38', trim: TRIM, roof: '#a6a7a2',
+    wall: '#9c4c38', trim: TRIM, roofColor: '#a6a7a2',
     height: 4.6,
     windows: { type: 'none' },
     roof: { shape: 'hip', pitch: 25, overhang: 0.3, color: '#a6a7a2' },
@@ -194,7 +194,7 @@ export default {
   24306273: {
     name: 'Annapolis Hall',
     sources: [FAC('008'), UMDIO, OSM(24306273), AER],
-    wall: BRICK, trim: TRIM, roof: '#55595d', base: BASE,
+    wall: BRICK, trim: TRIM, roofColor: '#55595d', base: BASE,
     height: 5.5,
     windows: { type: 'georgian', floors: 1, width: 1.4, spacing: 3.6 },
     parts: [
@@ -215,7 +215,7 @@ export default {
   23579330: {
     name: 'Shoemaker Building',
     sources: [FAC('037'), UMDIO, OSM(23579330), AER, 'https://commons.wikimedia.org/wiki/File:UMD_Shoemaker.JPG'],
-    wall: BRICK, trim: TRIM, roof: SLATE, base: '#c9c0b0',
+    wall: BRICK, trim: TRIM, roofColor: SLATE, base: '#c9c0b0',
     height: 12,
     windows: GEO(3, { floorHeight: 3.8, width: 1.4, spacing: 3.2 }),
     roof: { shape: 'hip', pitch: 30, overhang: 0.3, color: SLATE },
@@ -231,7 +231,7 @@ export default {
   r9681950_1729: {
     name: 'South Campus Commons 1',
     sources: [FAC('996'), UMDIO, 'https://www.openstreetmap.org/relation/9681950', AER],
-    wall: '#9e4b37', trim: '#ebe3cf', roof: '#5b5f64', base: '#c9bfa8',
+    wall: '#9e4b37', trim: '#ebe3cf', roofColor: '#5b5f64', base: '#c9bfa8',
     height: 16.5,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
     roof: { shape: 'hip', pitch: 30, overhang: 0.4, color: '#5b5f64' },
@@ -247,7 +247,7 @@ export default {
   23972962: {
     name: 'South Campus Commons 2',
     sources: [FAC('997'), UMDIO, OSM(23972962), AER],
-    wall: '#9e4b37', trim: '#ebe3cf', roof: '#5b5f64', base: '#c9bfa8',
+    wall: '#9e4b37', trim: '#ebe3cf', roofColor: '#5b5f64', base: '#c9bfa8',
     height: 16.5,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
     roof: { shape: 'hip', pitch: 30, overhang: 0.4, color: '#5b5f64' },
@@ -256,7 +256,7 @@ export default {
   23987843: {
     name: 'South Campus Commons 3',
     sources: [FAC('998'), UMDIO, OSM(23987843), AER],
-    wall: '#9e4b37', trim: '#ebe3cf', roof: '#5b5f64', base: '#c9bfa8',
+    wall: '#9e4b37', trim: '#ebe3cf', roofColor: '#5b5f64', base: '#c9bfa8',
     height: 16.5,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
     roof: { shape: 'hip', pitch: 30, overhang: 0.4, color: '#5b5f64' },
@@ -265,7 +265,7 @@ export default {
   23987842: {
     name: 'South Campus Commons 4',
     sources: [FAC('999'), UMDIO, OSM(23987842), AER],
-    wall: '#9e4b37', trim: '#ebe3cf', roof: '#5b5f64', base: '#c9bfa8',
+    wall: '#9e4b37', trim: '#ebe3cf', roofColor: '#5b5f64', base: '#c9bfa8',
     height: 16.5,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
     roof: { shape: 'hip', pitch: 30, overhang: 0.4, color: '#5b5f64' },
@@ -276,7 +276,7 @@ export default {
   26764795: {
     name: 'South Gate',
     sources: [UMDIO, OSM(26764795)],
-    wall: BRICK, trim: '#c9c0b0', roof: '#c9c0b0',
+    wall: BRICK, trim: '#c9c0b0', roofColor: '#c9c0b0',
     height: 5,
     windows: { type: 'none' },
     roof: { shape: 'flat', parapet: 0.3, color: '#c9c0b0' },
@@ -292,7 +292,7 @@ export default {
       'https://today.umd.edu/a-union-of-new-flavors-in-greater-college-park',
       'https://www.greystar.com/union-on-knox-college-park-md/p_20473', OSM(1378242506), AER,
     ],
-    wall: '#d9d6cf', trim: '#3b3d40', roof: '#cfd0cc', base: '#3b3d40',
+    wall: '#d9d6cf', trim: '#3b3d40', roofColor: '#cfd0cc', base: '#3b3d40',
     height: 27,
     windows: { type: 'storefront', floors: 8, floorHeight: 3.3, width: 1.6, spacing: 3.4, frame: '#3b3d40' },
     roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 6, color: '#cfd0cc' },
@@ -312,7 +312,7 @@ export default {
   1499355543: {
     name: 'Union on Knox courtyard podium',
     sources: [OSM(1499355543), AER],
-    wall: '#bdbab3', trim: '#3b3d40', roof: '#7d8a6a',
+    wall: '#bdbab3', trim: '#3b3d40', roofColor: '#7d8a6a',
     height: 6,
     windows: { type: 'none' },
     roof: { shape: 'flat', parapet: 1.1, color: '#7d8a6a' },
@@ -323,7 +323,7 @@ export default {
     name: 'Hub College Park',
     sources: ['https://rebusinessonline.com/core-spaces-opens-new-475-bed-student-housing-community-near-university-of-maryland/',
       OSM(1184662013), AER],
-    wall: '#8e4636', trim: '#e6e3dc', roof: '#d2d2ce', base: '#3b3d40',
+    wall: '#8e4636', trim: '#e6e3dc', roofColor: '#d2d2ce', base: '#3b3d40',
     height: 26,
     windows: { type: 'storefront', floors: 8, floorHeight: 3.2, width: 1.6, spacing: 3.2, frame: '#2f3134' },
     roof: { shape: 'flat', parapet: 1, rooftopUnits: 4, color: '#d2d2ce' },
@@ -335,7 +335,7 @@ export default {
   r20447088_1741: {
     name: '4209 Knox Road apartments',
     sources: ['https://www.openstreetmap.org/relation/20447088', AER],
-    wall: '#c8b9a4', trim: '#eeeae2', roof: '#d6d6d2', base: '#8c4a38',
+    wall: '#c8b9a4', trim: '#eeeae2', roofColor: '#d6d6d2', base: '#8c4a38',
     height: 22,
     windows: { type: 'georgian', floors: 7, floorHeight: 3.1, width: 1.4, spacing: 3.2 },
     roof: { shape: 'flat', parapet: 1, rooftopUnits: 8, color: '#d6d6d2' },
@@ -344,7 +344,7 @@ export default {
   r20447089_1742: {
     name: '4213 Knox Road apartments',
     sources: ['https://www.openstreetmap.org/relation/20447089', AER],
-    wall: '#c8b9a4', trim: '#eeeae2', roof: '#d6d6d2', base: '#8c4a38',
+    wall: '#c8b9a4', trim: '#eeeae2', roofColor: '#d6d6d2', base: '#8c4a38',
     height: 21,
     windows: { type: 'georgian', floors: 7, floorHeight: 3.0, width: 1.4, spacing: 3.2 },
     roof: { shape: 'flat', parapet: 1, rooftopUnits: 6, color: '#d6d6d2' },
@@ -355,7 +355,7 @@ export default {
   245394270: {
     name: 'College Park Towers',
     sources: ['https://www.compass.com/building/college-park-tow-college-park-md/817344007046107565/', OSM(245394270), AER],
-    wall: '#b39275', trim: '#e9e4da', roof: '#8d8378',
+    wall: '#b39275', trim: '#e9e4da', roofColor: '#8d8378',
     height: 18.5,
     windows: { type: 'ribbon', floors: 6, floorHeight: 3.0 },
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2, color: '#8d8378' },
@@ -365,7 +365,7 @@ export default {
   245394203: {
     name: 'College Park Towers',
     sources: ['https://www.compass.com/building/college-park-tow-college-park-md/817344007046107565/', OSM(245394203), AER],
-    wall: '#b39275', trim: '#e9e4da', roof: '#8d8378',
+    wall: '#b39275', trim: '#e9e4da', roofColor: '#8d8378',
     height: 18,
     windows: { type: 'ribbon', floors: 6, floorHeight: 3.0 },
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2, color: '#8d8378' },
@@ -377,7 +377,7 @@ export default {
   511269249: {
     name: 'Terrapin Row',
     sources: [OSM(511269249), AER],
-    wall: '#9b4b38', trim: '#e7e3da', roof: '#d4d4d0', base: '#5e5f61',
+    wall: '#9b4b38', trim: '#e7e3da', roofColor: '#d4d4d0', base: '#5e5f61',
     height: 18,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.4, width: 1.4, spacing: 3.2 },
     roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 3, color: '#d4d4d0' },
@@ -388,7 +388,7 @@ export default {
   34068831: {
     name: 'College Park Shopping Center',
     sources: [OSM(34068831), AER],
-    wall: '#a8644a', trim: '#e7e1d4', roof: '#8a8580',
+    wall: '#a8644a', trim: '#e7e1d4', roofColor: '#8a8580',
     height: 5.6,
     windows: { type: 'storefront', floors: 1 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 3, color: '#8a8580' },
@@ -396,7 +396,7 @@ export default {
   1499355535: {
     name: 'Retail, 7298 Baltimore Ave',
     sources: [OSM(1499355535), AER],
-    wall: '#b07a5e', trim: '#e7e1d4', roof: '#8a8580',
+    wall: '#b07a5e', trim: '#e7e1d4', roofColor: '#8a8580',
     height: 5,
     windows: { type: 'storefront', floors: 1 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 3, color: '#8a8580' },
@@ -404,7 +404,7 @@ export default {
   93686126: {
     name: 'Retail/office, 7360 Baltimore Ave',
     sources: [OSM(93686126), AER],
-    wall: '#c9c2b5', trim: '#efece6', roof: '#dcdcd8',
+    wall: '#c9c2b5', trim: '#efece6', roofColor: '#dcdcd8',
     height: 11.5,
     windows: { type: 'storefront', floors: 3 },
     roof: { shape: 'flat', parapet: 0.7, rooftopUnits: 2, color: '#dcdcd8' },
@@ -412,7 +412,7 @@ export default {
   93686051: {
     name: "Terrapin's Turf",
     sources: [OSM(93686051), 'https://terrapinsturf.weebly.com/', AER],
-    wall: '#8f4533', trim: '#e7e1d4', roof: '#55585c',
+    wall: '#8f4533', trim: '#e7e1d4', roofColor: '#55585c',
     height: 7.5,
     windows: { type: 'storefront', floors: 2 },
     roof: { shape: 'flat', parapet: 0.6, color: '#55585c' },
@@ -420,7 +420,7 @@ export default {
   93686056: {
     name: "Raising Cane's",
     sources: [OSM(93686056), AER],
-    wall: '#c4b49a', trim: '#b2272d', roof: '#8a8580',
+    wall: '#c4b49a', trim: '#b2272d', roofColor: '#8a8580',
     height: 5.5,
     windows: { type: 'storefront', floors: 1 },
     roof: { shape: 'flat', parapet: 0.8, color: '#8a8580' },
@@ -429,7 +429,7 @@ export default {
   34068754: {
     name: 'Bank of America',
     sources: [OSM(34068754), AER],
-    wall: '#b9a58c', trim: '#e9e5dc', roof: '#8a8580',
+    wall: '#b9a58c', trim: '#e9e5dc', roofColor: '#8a8580',
     height: 6,
     windows: { type: 'storefront', floors: 1 },
     roof: { shape: 'flat', parapet: 0.8, color: '#8a8580' },

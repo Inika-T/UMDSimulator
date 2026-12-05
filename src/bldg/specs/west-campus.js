@@ -22,7 +22,7 @@ export default {
     name: 'Tawes Hall',
     sources: [FAC('141'), OSM(23543131), AERIAL, 'https://today.umd.edu/whatever-happened-to-tawes-theatre',
       'https://www.gwwoinc.com/projects/university-of-maryland-college-park-tawes-hall'],
-    wall: '#b0603f', trim: TRIM, roof: '#5d646c', base: '#8e4632',
+    wall: '#b0603f', trim: TRIM, roofColor: '#5d646c', base: '#8e4632',
     height: 13.5,
     windows: GEORGIAN(3, 4.2),
     roof: { shape: 'hip', pitch: 32, overhang: 0.4 },
@@ -50,7 +50,7 @@ export default {
   23543523: {
     name: 'Parren J. Mitchell Art-Sociology Building',
     sources: [FAC('146'), OSM(23543523), AERIAL],
-    wall: '#9c5a43', trim: '#b9a48e', roof: '#d6d6d0', base: '#8a4c38',
+    wall: '#9c5a43', trim: '#b9a48e', roofColor: '#d6d6d0', base: '#8a4c38',
     height: 12,
     windows: { type: 'georgian', floors: 3, floorHeight: 4.0, width: 1.6, spacing: 4.4, frame: '#3a3a3a', groundFloor: 'storefront' },
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 6 },
@@ -73,7 +73,7 @@ export default {
   23587113: {
     name: 'Architecture Building',
     sources: [FAC('145'), OSM(23587113), AERIAL],
-    wall: '#6e3a2c', trim: '#c9bfae', roof: '#3f444b', base: '#5e3226',
+    wall: '#6e3a2c', trim: '#c9bfae', roofColor: '#3f444b', base: '#5e3226',
     height: 8,
     windows: { type: 'ribbon', floors: 2, floorHeight: 4.0 },
     roof: { shape: 'flat', parapet: 0.5 },
@@ -95,7 +95,7 @@ export default {
   25202315: {
     name: 'Knight Hall',
     sources: [FAC('417'), OSM(25202315), AERIAL],
-    wall: '#a24a35', trim: '#d9d4c6', roof: '#8b8f93', base: '#d9d4c6',
+    wall: '#a24a35', trim: '#d9d4c6', roofColor: '#8b8f93', base: '#d9d4c6',
     height: 15,
     windows: { type: 'georgian', floors: 3, floorHeight: 4.4, width: 1.8, spacing: 4.2, frame: '#cfd3d4' },
     roof: { shape: 'flat', parapet: 1.2, rooftopUnits: 3 },
@@ -112,7 +112,7 @@ export default {
   r9692235_1731: {
     name: 'Benjamin Building',
     sources: [FAC('143'), 'https://www.openstreetmap.org/relation/9692235', AERIAL],
-    wall: '#b8684a', trim: TRIM, roof: SLATE,
+    wall: '#b8684a', trim: TRIM, roofColor: SLATE,
     height: 12,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.9, width: 1.4, spacing: 3.6 },
     roof: { shape: 'mansard', rise: 3.5 },
@@ -127,7 +127,7 @@ export default {
   23891414: {
     name: "Queen Anne's Hall",
     sources: [FAC('061'), OSM(23891414), AERIAL],
-    wall: '#9e4b35', trim: TRIM, roof: '#7a8089',
+    wall: '#9e4b35', trim: TRIM, roofColor: '#7a8089',
     height: 11.5,
     windows: GEORGIAN(3, 3.7),
     roof: { shape: 'gable', pitch: 40, ridge: 'long', overhang: 0.3 },
@@ -149,7 +149,7 @@ export default {
   23891435: {
     name: 'Somerset Hall',
     sources: [FAC('063'), OSM(23891435), AERIAL],
-    wall: '#94472f', trim: TRIM, roof: '#8d939a',
+    wall: '#94472f', trim: TRIM, roofColor: '#8d939a',
     height: 12,
     windows: GEORGIAN(3, 3.8),
     roof: { shape: 'hip', pitch: 35, overhang: 0.3 },
@@ -174,7 +174,7 @@ export default {
   23543512: {
     name: 'Anne Arundel Hall',
     sources: [FAC('060'), OSM(23543512), AERIAL],
-    wall: '#9a4a33', trim: TRIM, roof: '#a3a6a8',
+    wall: '#9a4a33', trim: TRIM, roofColor: '#a3a6a8',
     height: 12,
     windows: GEORGIAN(3, 3.8),
     roof: { shape: 'hip', pitch: 35, ridge: 'long', overhang: 0.3 },
@@ -192,7 +192,7 @@ export default {
   23585307: {
     name: 'Dorchester Hall',
     sources: [FAC('064'), OSM(23585307), AERIAL],
-    wall: '#9a4430', trim: TRIM, roof: '#4f565e',
+    wall: '#9a4430', trim: TRIM, roofColor: '#4f565e',
     height: 11.5,
     windows: GEORGIAN(3, 3.7),
     roof: { shape: 'hip', pitch: 35, overhang: 0.3 },
@@ -214,7 +214,7 @@ export default {
   23585323: {
     name: "St. Mary's Hall",
     sources: [FAC('062'), OSM(23585323), AERIAL],
-    wall: '#a24d34', trim: TRIM, roof: '#9a9fa5',
+    wall: '#a24d34', trim: TRIM, roofColor: '#9a9fa5',
     height: 12,
     windows: GEORGIAN(3, 3.8),
     roof: { shape: 'hip', pitch: 35, overhang: 0.3 },
@@ -239,7 +239,7 @@ export default {
   613935283: {
     name: 'Satellite Central Utilities Building 5',
     sources: [FAC('416'), OSM(613935283)],
-    wall: '#9a4c36', trim: '#b9bec2', roof: '#9ca1a5',
+    wall: '#9a4c36', trim: '#b9bec2', roofColor: '#9ca1a5',
     height: 8.5,
     windows: { type: 'none' },
     roof: { shape: 'flat', parapet: 0.2 },
@@ -253,7 +253,7 @@ export default {
     sources: ['https://commons.wikimedia.org/wiki/File:University_United_Methodist_Church,_College_Park,_Maryland._01.jpg',
       'https://commons.wikimedia.org/wiki/File:University_United_Methodist_Church,_College_Park,_Maryland._03.jpg',
       'https://www.openstreetmap.org/relation/9724109', AERIAL],
-    wall: '#8e4b36', trim: '#ece8df', roof: '#5a6068',
+    wall: '#8e4b36', trim: '#ece8df', roofColor: '#5a6068',
     height: 7,
     windows: { type: 'georgian', floors: 2, floorHeight: 3.3, width: 1.2, spacing: 3.6 },
     roof: { shape: 'hip', pitch: 28, overhang: 0.4 },
@@ -278,7 +278,7 @@ export default {
   26368319: {
     name: 'University Baptist Church',
     sources: ['https://commons.wikimedia.org/wiki/File:University_Baptist_Church,_College_Park,_Maryland_01.jpg', OSM(26368319), AERIAL],
-    wall: '#cbb798', trim: '#b7a88f', roof: '#8a8a86',
+    wall: '#cbb798', trim: '#b7a88f', roofColor: '#8a8a86',
     height: 8,
     windows: { type: 'slit', floors: 1, floorHeight: 6, width: 1.0, spacing: 4.5 },
     roof: { shape: 'flat', parapet: 0.4 },
@@ -293,7 +293,7 @@ export default {
   r9621713_1726: {
     name: 'The Domain',
     sources: ['https://www.openstreetmap.org/relation/9621713', 'https://www.udr.com/washington-dc-apartments/college-park/domain-college-park/', AERIAL],
-    wall: '#a3634a', trim: '#e3dccd', roof: '#c4c4bf',
+    wall: '#a3634a', trim: '#e3dccd', roofColor: '#c4c4bf',
     height: 18,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.4, width: 1.5, spacing: 3.8 },
     roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 6 },
@@ -307,7 +307,7 @@ export default {
   26764749: {
     name: 'Garden apartments (Tulane Drive)',
     sources: [OSM(26764749), AERIAL],
-    wall: '#9b5a45', trim: '#efe9de', roof: '#4b4d50',
+    wall: '#9b5a45', trim: '#efe9de', roofColor: '#4b4d50',
     height: 8.5,
     windows: { type: 'house', floors: 3, floorHeight: 2.8 },
     roof: { shape: 'hip', pitch: 25, overhang: 0.4 },
@@ -315,7 +315,7 @@ export default {
   26764772: {
     name: 'Garden apartments (Adelphi Road)',
     sources: [OSM(26764772), AERIAL],
-    wall: '#9b5a45', trim: '#efe9de', roof: '#4b4d50',
+    wall: '#9b5a45', trim: '#efe9de', roofColor: '#4b4d50',
     height: 8.5,
     windows: { type: 'house', floors: 3, floorHeight: 2.8 },
     roof: { shape: 'hip', pitch: 25, overhang: 0.4 },
@@ -325,7 +325,7 @@ export default {
   1564583661: {
     name: 'Purple Line TPSS Q5',
     sources: [OSM(1564583661), AERIAL],
-    wall: '#cfc8b8', trim: '#b8b2a5', roof: '#9d9d98',
+    wall: '#cfc8b8', trim: '#b8b2a5', roofColor: '#9d9d98',
     height: 4.5,
     windows: { type: 'none' },
     roof: { shape: 'flat', parapet: 0.3 },
@@ -336,7 +336,7 @@ export default {
   24305863: {
     name: 'UMGC Garage',
     sources: [FAC('347'), OSM(24305863), AERIAL],
-    wall: '#c07a58', trim: '#d9d5cc', roof: '#8e8e8a',
+    wall: '#c07a58', trim: '#d9d5cc', roofColor: '#8e8e8a',
     height: 12,
     windows: { type: 'garage', floors: 4, floorHeight: 3.0 },
     roof: { shape: 'flat', parapet: 1.1 },
@@ -348,7 +348,7 @@ export default {
   24305843: {
     name: 'UMGC Inn & Conference Center',
     sources: [FAC('345'), OSM(24305843), AERIAL],
-    wall: '#b56d4f', trim: TRIM, roof: '#d4d4d0',
+    wall: '#b56d4f', trim: TRIM, roofColor: '#d4d4d0',
     height: 11,
     windows: GEORGIAN(3, 3.5),
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
@@ -358,7 +358,7 @@ export default {
   1495484498: {
     name: 'UMGC Inn & Conference Center (west wing)',
     sources: [FAC('345'), OSM(1495484498), AERIAL],
-    wall: '#b56d4f', trim: TRIM, roof: '#6e6357',
+    wall: '#b56d4f', trim: TRIM, roofColor: '#6e6357',
     height: 12,
     windows: GEORGIAN(3, 3.8),
     roof: { shape: 'gable', pitch: 38, ridge: 'long', overhang: 0.4 },
@@ -370,7 +370,7 @@ export default {
   1495484497: {
     name: 'UMGC Student & Faculty Services Center (Administration)',
     sources: [FAC('346'), OSM(1495484497), AERIAL],
-    wall: '#b56d4f', trim: TRIM, roof: '#6e6357',
+    wall: '#b56d4f', trim: TRIM, roofColor: '#6e6357',
     height: 13,
     windows: GEORGIAN(3, 4.0),
     roof: { shape: 'gable', pitch: 40, ridge: 'long', overhang: 0.4 },
@@ -384,7 +384,7 @@ export default {
   24305857: {
     name: 'UMGC Student & Faculty Services Center',
     sources: [FAC('346'), OSM(24305857), AERIAL],
-    wall: '#b56d4f', trim: TRIM, roof: '#6e6357',
+    wall: '#b56d4f', trim: TRIM, roofColor: '#6e6357',
     height: 14,
     windows: GEORGIAN(4, 3.5),
     roof: { shape: 'hip', pitch: 35, overhang: 0.4 },
@@ -397,7 +397,7 @@ export default {
   26764779: {
     name: 'College Park Marriott Hotel & Conference Center',
     sources: [FAC('348'), OSM(26764779), 'https://www.marriott.com/hotels/travel/wasum-college-park-marriott-hotel-and-conference-center/', AERIAL],
-    wall: '#b8704f', trim: TRIM, roof: '#7a6a5a',
+    wall: '#b8704f', trim: TRIM, roofColor: '#7a6a5a',
     height: 18,
     windows: { type: 'georgian', floors: 6, floorHeight: 3.0, width: 1.8, spacing: 3.4 },
     roof: { shape: 'mansard', rise: 2.5 },
