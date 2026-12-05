@@ -147,6 +147,7 @@ export const MODES = {
   jetpack: { label: 'Jetpack', speed: 9, run: 15, cam: 7.5 },
 };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const NO_INPUT = { f: false, b: false, l: false, r: false, run: false, jump: false, push: false, throttle: false };
 
 export function makePlayer(scene, col, height) {
   const ch = makeCharacter();
@@ -161,7 +162,9 @@ export function makePlayer(scene, col, height) {
     // hustle builds with every R press and cools off; heat 0..1 drives wheel fire; shake = camera kick
     hustle: 0, pushT: 0, pushN: 0, heat: 0, shake: 0, time: 0, runBoost: 0,
     // jetpack boom (R): horizontal dash velocity that decays, cooldown, and a 1 -> 0 flare timer
-    dashX: 0, dashZ: 0, boomCd: 0, boomT: 0, autoT: 0, jetGround: 0,
+    dashX: 0, dashZ: 0, boomCd: 0, boomT: 0, autoT: 0, jetGround: 0, boomN: 0,
+    // crash: knock = horizontal fling velocity, rag = ragdoll state while you tumble, lie there and get up (no control)
+    knockX: 0, knockZ: 0, rag: null,
   };
   function setMode(m) {
     if (MODES[m].push && st.mode !== m) { st.hustle = 0; st.heat = 0; }
@@ -169,9 +172,19 @@ export function makePlayer(scene, col, height) {
     for (const [k, v] of Object.entries(V)) v.visible = k === m;
   }
   // switching the jetpack on: a hop so you're airborne (it takes itself off once you're back on the ground)
+  // thrown off your ride or bounced off something: tumble, land, lie there stunned for `stun` seconds, get up
+  function crash(vx, vy, vz, stun = 1.6) {
+    if (st.rag) return;
+    setMode('walk');
+    st.knockX = vx; st.knockZ = vz; st.vel.y = Math.max(st.vel.y, vy); st.onGround = false;
+    st.speed = 0; st.runBoost = 0; st.hustle = 0; st.heat = 0; st.dashX = st.dashZ = 0;
+    const ax = Math.random() - 0.5, az = Math.random() - 0.5, l = Math.hypot(ax, az) || 1;
+    st.rag = { phase: 'fly', t: 0, stun, q: new THREE.Quaternion(), w: new THREE.Vector3(ax / l, 0.15, az / l).normalize(), spin: 7 + Math.hypot(vx, vz) * 0.6 };
+    st.shake += 0.6;
+  }
   function liftoff() { st.vel.y = Math.max(st.vel.y, 7); st.onGround = false; st.jetGround = 0; }
   function teleport(x, z, yaw = st.facing) {
-    st.pos.set(x, col.groundAt(x, z, height(x, z) + 0.3), z); st.vel.set(0, 0, 0); st.facing = yaw; st.speed = 0; st.dashX = st.dashZ = 0;
+    st.pos.set(x, col.groundAt(x, z, height(x, z) + 0.3), z); st.vel.set(0, 0, 0); st.facing = yaw; st.speed = 0; st.dashX = st.dashZ = 0; st.knockX = st.knockZ = 0;
   }
 
   // R pressed: add speed, less the closer you are to the cap (spamming holds you at the top)
@@ -221,6 +234,33 @@ export function makePlayer(scene, col, height) {
     }
   }
 
+  // ---- ragdoll: the body spins about its middle while you fly, then lies on its back, then stands back up.
+  // body.position keeps the body's centre (0, 0.95, 0 in body space) at height cy above your feet.
+  const UPQ = new THREE.Quaternion(), LIEQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+  const _dq = new THREE.Quaternion(), _c = new THREE.Vector3();
+  function ragdoll(dt) {
+    const r = st.rag, b = ch.body, L = ch.legL.rotation, R = ch.legR.rotation, AL = ch.armL.rotation, AR = ch.armR.rotation;
+    r.t += dt;
+    let cy = 0.95, flail = 0;
+    if (r.phase === 'fly') {
+      r.q.premultiply(_dq.setFromAxisAngle(r.w, r.spin * dt)); flail = 1;
+      if (st.onGround && r.t > 0.15) { r.phase = 'lie'; r.t = 0; st.shake += 0.35; }
+    } else if (r.phase === 'lie') {
+      r.q.slerp(LIEQ, Math.min(1, dt * 12)); cy = 0.2; flail = Math.max(0, 0.4 - r.t);
+      if (r.t > r.stun) { r.phase = 'up'; r.t = 0; }
+    } else {
+      const k = Math.min(1, r.t / 0.6); r.q.slerp(UPQ, Math.min(1, dt * 8)); cy = 0.2 + 0.75 * k;
+      if (k >= 1) { st.rag = null; b.quaternion.identity(); b.position.set(0, 0, 0); return; }
+    }
+    b.quaternion.copy(r.q);
+    _c.set(0, 0.95, 0).applyQuaternion(r.q); b.position.set(-_c.x, cy - _c.y, -_c.z);
+    const T = st.time * 15;
+    L.set(-0.3 + Math.sin(T) * 0.9 * flail, 0, -0.15); R.set(-0.3 - Math.sin(T + 1) * 0.9 * flail, 0, 0.15);
+    AL.set(-1.2 + Math.sin(T * 1.3) * flail, 0, -0.9); AR.set(-1.2 - Math.sin(T * 1.1) * flail, 0, 0.9);
+    if (r.phase === 'lie') { L.set(-0.1, 0, -0.3); R.set(-0.1, 0, 0.3); AL.set(-0.2, 0, -1.4); AR.set(-0.2, 0, 1.4); } // splayed out
+    else if (r.phase === 'up') { L.set(0, 0, 0); R.set(0, 0, 0); AL.set(0, 0, 0.08); AR.set(0, 0, -0.08); }
+  }
+
   function walkAnim(moved, realSpeed, L, R, AL, AR) {
     // step phase advances by distance, so feet never slide
     const stride = realSpeed > 3.5 ? 1.7 : 1.25;
@@ -237,6 +277,7 @@ export function makePlayer(scene, col, height) {
   // input: {f, b, l, r, run, jump, push (R pressed this frame), throttle (R held)}, camYaw: radians
   function update(dt, input, camYaw) {
     st.time += dt;
+    if (st.rag) input = NO_INPUT; // no control while you're ragdolled
     const M = MODES[st.mode], P = M.push;
     // jetpack on the ground: you're just walking with it on
     const jetWalk = st.mode === 'jetpack' && st.onGround && !input.jump;
@@ -304,7 +345,7 @@ export function makePlayer(scene, col, height) {
     if (st.mode === 'jetpack' && input.push && st.boomCd <= 0 && st.fuel > 0.05 && !st.frozen) {
       const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
       st.dashX += fx * 26; st.dashZ += fz * 26; st.facing = camYaw;
-      st.fuel = Math.max(0, st.fuel - 0.06); st.boomCd = 0.5; st.boomT = 1; st.shake += 0.5;
+      st.fuel = Math.max(0, st.fuel - 0.06); st.boomCd = 0.5; st.boomT = 1; st.shake += 0.5; st.boomN++;
       boom(fx, fz);
     }
     if (st.mode !== 'jetpack') st.dashX = st.dashZ = 0;
@@ -312,7 +353,9 @@ export function makePlayer(scene, col, height) {
     st.dashX *= dashDecay; st.dashZ *= dashDecay;
 
     const prevX = st.pos.x, prevZ = st.pos.z;
-    st.pos.x += (mx * st.speed + st.dashX) * dt; st.pos.z += (mz * st.speed + st.dashZ) * dt;
+    const knockDecay = Math.exp(-dt * (st.onGround ? 5 : 0.3)); // a fling carries in the air, the ground stops it
+    st.knockX *= knockDecay; st.knockZ *= knockDecay;
+    st.pos.x += (mx * st.speed + st.dashX + st.knockX) * dt; st.pos.z += (mz * st.speed + st.dashZ + st.knockZ) * dt;
 
     // vertical
     const ground = col.groundAt(st.pos.x, st.pos.z, st.pos.y);
@@ -371,13 +414,14 @@ export function makePlayer(scene, col, height) {
     if (P && st.speed > 2 && realSpeed < st.speed * 0.6) { if (!P.hold) st.shake += Math.min(0.3, (st.speed - realSpeed) * 0.02); st.speed = realSpeed; st.hustle = 0; }
     ch.root.position.copy(st.pos);
     ch.root.rotation.y = st.facing;
+    if (st.rag) { ragdoll(dt); updateFx(dt); return { realSpeed }; }
     const lean = st.mode === 'walk' ? 0 : Math.max(-0.35, Math.min(0.35, (len > 0 ? Math.atan2(Math.sin(st.facing - (st._lastFacing ?? st.facing)), 1) : 0) * 12));
     st._lastFacing = st.facing;
     st.lean += (lean - st.lean) * Math.min(1, dt * 6);
     ch.body.rotation.z = -st.lean * 0.6;
     const L = ch.legL.rotation, R = ch.legR.rotation, AL = ch.armL.rotation, AR = ch.armR.rotation;
     AL.set(0, 0, 0.08); AR.set(0, 0, -0.08); L.set(0, 0, 0); R.set(0, 0, 0);
-    ch.body.position.y = 0; ch.body.rotation.x = 0;
+    ch.body.position.set(0, 0, 0); ch.body.rotation.x = 0; ch.body.rotation.y = 0;
     // push stroke: 0 -> 1 -> 0 over half a second
     const ps = st.pushT > 0 ? Math.sin(Math.PI * (1 - st.pushT)) : 0;
     if (st.mode === 'walk') {
@@ -425,11 +469,14 @@ export function makePlayer(scene, col, height) {
   }
 
   // ---- camera rig
-  const cam = { yaw: 0, pitch: 0.22, dist: MODES.walk.cam, cur: MODES.walk.cam, fov: 55 };
+  const cam = { yaw: 0, pitch: 0.22, dist: MODES.walk.cam, cur: MODES.walk.cam, fov: 55, speed: 0 };
   const camPos = new THREE.Vector3(), look = new THREE.Vector3();
   function updateCamera(camera, dt) {
     const M = MODES[st.mode];
-    const want = M.cam + (st.speed > M.speed * 1.05 ? 0.8 : 0) + st.heat * 0.8;
+    // every camera effect follows a smoothed speed, so the per-push speed spikes on a board or bike don't pulse it
+    cam.speed += (st.speed - cam.speed) * Math.min(1, dt * 2);
+    const vs = cam.speed;
+    const want = M.cam + clamp01((vs - M.speed) / 2) * 0.8;
     look.set(st.pos.x, st.pos.y + 1.55, st.pos.z);
     const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
     const dx = -Math.sin(cam.yaw) * cp, dy = sp, dz = -Math.cos(cam.yaw) * cp;
@@ -444,18 +491,18 @@ export function makePlayer(scene, col, height) {
     // shake: a rumble that grows with speed on foot, the board or the bike (not the e-scooter), plus kicks from crashes and hard landings
     st.shake = Math.min(1.1, st.shake * Math.exp(-dt * 6));
     const P = M.push, H = M.huss;
-    const fast = P?.hold ? 0 : P ? clamp01((st.speed - P.cap * 0.35) / (P.cap * 0.65)) : H ? clamp01((st.speed - M.run) / (H.cap - M.run)) * 0.6 : 0;
+    const fast = P?.hold ? 0 : P ? clamp01((vs - P.cap * 0.35) / (P.cap * 0.65)) : H ? clamp01((vs - M.run) / (H.cap - M.run)) * 0.6 : 0;
     const amp = (fast * fast * 0.2 + st.shake) * 0.5, T = st.time;
     const sx = amp * (Math.sin(T * 41) * 0.6 + Math.sin(T * 67 + 1.3) * 0.4);
     const sy = amp * (Math.sin(T * 53 + 0.7) * 0.6 + Math.sin(T * 79 + 2.1) * 0.4);
     const sz = amp * (Math.sin(T * 47 + 2.4) * 0.6 + Math.sin(T * 71 + 0.4) * 0.4);
     camera.position.set(camPos.x + sx, camPos.y + sy, camPos.z + sz);
     camera.lookAt(look.x + rx * 0.6 + sx * 0.4, look.y + sy * 0.4, look.z + rz * 0.6 + sz * 0.4);
-    const fovWant = cam.fov + (st.speed > 6 ? Math.min(8, (st.speed - 6) * 1.2) : 0) + st.heat * 6 + Math.min(12, Math.hypot(st.dashX, st.dashZ) * 0.5);
+    const fovWant = cam.fov + (vs > 6 ? Math.min(10, (vs - 6) * 1.2) : 0) + Math.min(12, Math.hypot(st.dashX, st.dashZ) * 0.5);
     camera.fov += (fovWant - camera.fov) * Math.min(1, dt * 3);
     camera.updateProjectionMatrix();
   }
 
   setMode('walk');
-  return { st, ch, V, setMode, teleport, liftoff, update, cam, updateCamera };
+  return { st, ch, V, setMode, teleport, liftoff, crash, update, cam, updateCamera };
 }

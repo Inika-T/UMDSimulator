@@ -149,6 +149,11 @@ export function makeTraffic({ world, height, scene }) {
       // the player in the road
       { const rx = px - c.x, rz = pz - c.z, ahead = rx * c.ux + rz * c.uz;
         if (ahead > 0 && ahead < 22 && Math.abs(-rx * c.uz + rz * c.ux) < 2.2) target = Math.min(target, Math.max(0, (ahead - 5.5) * 0.8)); }
+      // students crossing or lying in the road (only tracked near the player, where you'd see it)
+      if (obstacles.length && Math.abs(c.x - px) < 80 && Math.abs(c.z - pz) < 80) for (const o of obstacles) {
+        const rx = o.x - c.x, rz = o.z - c.z, ahead = rx * c.ux + rz * c.uz;
+        if (ahead > 0 && ahead < 18 && Math.abs(-rx * c.uz + rz * c.ux) < 1.8) target = Math.min(target, Math.max(0, (ahead - 4.5) * 0.8));
+      }
       // junctions: slow down, and wait while another car is crossing
       const toEnd = c.len - c.t;
       if (junction(c.b) && toEnd < 25) {
@@ -178,5 +183,6 @@ export function makeTraffic({ world, height, scene }) {
     mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
   }
 
-  return { update, mesh, graph: G, get count() { return cars.length; }, cars, setDensity(k) { density = { off: 0, low: 0.5, normal: 1, high: 1.5 }[k] ?? 1; } };
+  let obstacles = [];
+  return { update, mesh, graph: G, get count() { return cars.length; }, cars, setObstacles(list) { obstacles = list; }, setDensity(k) { density = { off: 0, low: 0.5, normal: 1, high: 1.5 }[k] ?? 1; } };
 }

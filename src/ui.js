@@ -64,14 +64,14 @@ export function makeUI() {
 
   // "Huss!" popups at the rider's screen position, flung in a random direction (kept small, capped in number)
   const hussLayer = $('#huss');
-  ui.huss = (x, y) => {
+  ui.huss = (x, y, text = 'Huss') => {
     const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 60;
     const el = document.createElement('div'); el.className = 'huss';
     el.style.left = x + 'px'; el.style.top = y + 'px';
     el.style.setProperty('--dx', (Math.cos(a) * d).toFixed(0) + 'px');
     el.style.setProperty('--dy', (Math.sin(a) * d).toFixed(0) + 'px');
     el.style.setProperty('--r', ((Math.random() - 0.5) * 30).toFixed(0) + 'deg');
-    el.innerHTML = '<span>Huss</span>';
+    const sp = document.createElement('span'); sp.textContent = text; el.append(sp);
     el.addEventListener('animationend', () => el.remove());
     hussLayer.append(el);
     while (hussLayer.children.length > 12) hussLayer.firstChild.remove();
