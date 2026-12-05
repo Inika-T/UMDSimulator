@@ -1,6 +1,7 @@
 // HUD, minimap, banners, menus, settings, character editor, graduation and the leaderboard.
 import { LOOKS, MODES } from './player.js';
-import { fmt, SEMESTER_SECONDS, ON_TIME } from './game.js';
+import { fmt, SEMESTER_SECONDS, ON_TIME, LUCK, questView } from './game.js';
+import { ITEMS } from './items.js';
 import { decodeRing } from './data.js';
 import { loadBoard, addScore, submitRemote } from './leaderboard.js';
 
@@ -88,9 +89,20 @@ export function makeUI() {
     const o = $('#outlook');
     o.textContent = late > 0 ? `Graduating ${late} semester${late > 1 ? 's' : ''} late` : `Semester ${S.sem + 1} of ${ON_TIME}: on time`;
     o.classList.toggle('late', late > 0);
-    $('#blessrow').hidden = !S.blessing; $('#bless').textContent = '✦'.repeat(S.blessing);
+    $('#blessrow').hidden = !S.blessing; $('#bless').textContent = `${'✦'.repeat(S.blessing)} +${Math.round(S.blessing * LUCK.BLESS * 100)}% rolls`;
+    $('#luck').textContent = `${S.luck}${S.luck >= LUCK.CAP ? ' (max)' : ''}`;
+    $('#rubs').textContent = S.rubsSem >= LUCK.RUB_MAX ? 'Testudo needs a break' : `Rubs ${S.rubsSem}/${LUCK.RUB_MAX}`;
+    const bag = S.inv.map((id) => `<span title="${esc(ITEMS[id]?.name || id)}">${ITEMS[id]?.icon || '?'}</span>`).join('') + '<span class="empty">·</span>'.repeat(Math.max(0, S.slots - S.inv.length));
+    if ($('#bag').innerHTML !== bag) $('#bag').innerHTML = bag;
     const list = $('#questlist');
-    const html = S.quests.map((q) => `<li class="${q.done ? 'done' : ''} ${q.curse ? 'curse' : ''}">${esc(q.title)}${q.kind === 'ride' && !q.done ? `<small>${Math.floor(S.rideDist[q.mode] || 0)} / ${q.dist} m</small>` : ''}${q.kind === 'statues' && !q.done ? `<small>${S.statues.length} / ${q.n} found</small>` : ''}</li>`).join('');
+    const html = S.quests.map((q) => {
+      const v = questView(q), small = [];
+      if (q.steps && !q.done) small.push(`Step ${q.prog + 1}/${q.steps.length}: ${esc(v.stepTitle)}`);
+      if (v.kind === 'ride' && !q.done) small.push(`${Math.floor(S.rideDist[v.mode] || 0)} / ${v.dist} m`);
+      if (v.kind === 'statues' && !q.done) small.push(`${S.statues.length} / ${v.n} found`);
+      if (v.timed && !q.done && game.clockHeld) small.push('Needs the running clock: Settings → Time of day → Runs');
+      return `<li class="${q.done ? 'done' : ''} ${q.curse ? 'curse' : ''}">${esc(q.title)}${small.map((t) => `<small>${t}</small>`).join('')}</li>`;
+    }).join('');
     if (list.innerHTML !== html) list.innerHTML = html;
     const h = Math.floor(hour), mm = Math.floor((hour - h) * 60);
     $('#clock').textContent = `${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} · ${ui.month || 'Oct'}`;
@@ -201,7 +213,7 @@ export function makeUI() {
     <span>Q</span><span>Show or hide quests</span>
     <span>M</span><span>Campus map</span>
     <span>Esc</span><span>Pause</span></div>
-    <p>Finish every quest before the semester runs out. Eight semesters means graduating on time. Stay away from the middle of the Circle of Failure by South Campus Dining Hall.</p>`, close);
+    <p>Each semester is one long day, 8 AM to 2 AM. Rub a Testudo's nose for luck (the first 3 rubs each semester count), which raises the odds of every 🎲 roll. Offerings use up an item from your bag and earn Testudo's blessing. Finish every quest before the semester runs out. Eight semesters means graduating on time. Stay away from the middle of the Circle of Failure by South Campus Dining Hall.</p>`, close);
 
   ui.settings = (settings, apply, close) => {
     const seg = (name, opts, cur) => `<div class="seg" data-k="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;

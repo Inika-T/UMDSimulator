@@ -526,7 +526,8 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
   const spot = (x, z, label, use, r = 2.2) => spots.push({ x, z, r, label, use });
   spot(freeX, vN + 1.2, 'Check the free shelf', () => {
     if (Math.random() < 0.06) return { title: 'Free shelf', text: 'A tiny bronze Testudo figurine. Rare find. You feel luckier already.', bless: true };
-    return { title: 'Free shelf', text: `You grab ${pick(FREE)}.` };
+    const item = pick(['note', 'pen', 'oldbay', 'candle', 'diamondback', 'apple']);
+    return { title: 'Free shelf', text: `You grab ${pick(FREE)}. There's something useful underneath.`, item };
   });
   spot(xW + 3.0, vS - 1.0, 'Read the flyer board', () => ({ title: 'Flyer board', text: pick(FLYERS) }));
   spot(PY(440), PX(755), 'Check out a book', () => ({ title: 'Library Services Desk', text: pick(['The librarian scans your book: due in four weeks.', 'You check out three books. You will read one.', 'The librarian recommends a book you actually like.']), q: ['f-book', 'c-library'] }), 3);
@@ -535,12 +536,12 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
   spot(PY(480), PX(585), 'Use a library computer', () => ({ title: 'Computers', text: pick(['You submit the assignment at 11:58 PM. Clutch.', 'You check ELMS. Three new announcements.', 'You print 40 pages of reading you will skim.']), q: ['c-library'] }), 4);
   for (const p of printers) spot(p.x, p.z, 'Print something', () => ({ title: 'Printer', text: pick(['Printer says PAPER JAM in tray 2. There is no tray 2.', 'Your essay prints perfectly. Suspicious.', 'You print it single-sided by accident.']) }), 1.8);
   spot(PY(545), PX(612), 'Browse Popular Reading', () => ({ title: 'Popular Reading & New Books', text: pick(['You find a new thriller and read the first chapter standing up.', 'A new cookbook: Old Bay is in every recipe.']), q: ['c-library'] }), 3);
-  spot(cafe.x0 + 1.9, PX(852), 'Order at Footnotes', () => ({ title: 'Footnotes Café', text: pick(['Iced latte acquired. You can feel your GPA rising.', 'They spelled your name wrong on the cup. Iconic.', 'You buy a bagel and a cold brew. Breakfast of champions.']), boost: true }), 2.6);
+  spot(cafe.x0 + 1.9, PX(852), 'Order at Footnotes', () => ({ title: 'Footnotes Café', text: pick(['Iced latte acquired. You can feel your GPA rising.', 'They spelled your name wrong on the cup. Iconic.', 'You buy a bagel and a cold brew. Breakfast of champions.']) + ' You get a second coffee to go.', boost: true, item: 'coffee' }), 2.6);
   for (const p of pods) spot(p.x, p.z, 'Take a nap', () => ({ title: 'Napping Pod', text: pick(['20-minute power nap. You wake up a new person.', 'You meant to nap for 20 minutes. It was 2 hours.', 'Someone\'s alarm goes off in the next pod. Not yours.']) }), 1.8);
   spot(PY(640), PX(975), 'Study in the lounge', () => ({ title: 'Study Lounge', text: pick(['You and your group take over the couches.', 'Pull an all-nighter on the lounge couch. The sun rises over the Mall.']), q: ['s-night', 'c-library'] }), 3);
   spot(PY(230), PX(775), 'Study in the back lounge', () => ({ title: 'Study Lounge', text: pick(['Quiet but not too quiet. Perfect.', 'You finish the reading. All of it.']), q: ['s-night', 'c-library'] }), 4);
   spot(PY(330), PX(800), 'Watch something in Media Viewing', () => ({ title: 'Media Viewing', text: pick(['You watch a film for class. You take zero notes.', 'You find a 1987 Terps basketball tape.']) }), 3);
-  spot(PY(220), PX(880), 'Read The Diamondback', () => ({ title: 'Newspapers', text: pick(['The Diamondback: "Students report seeing a turtle on a jetpack over McKeldin."', 'The crossword is half done. You finish it.']) }), 3);
+  spot(PY(220), PX(880), 'Read The Diamondback', () => ({ title: 'Newspapers', text: pick(['The Diamondback: "Students report seeing a turtle on a jetpack over McKeldin."', 'The crossword is half done. You finish it.']) + ' You take a copy.', item: 'diamondback' }), 3);
   for (const r of readers.slice(0, 3)) spot(r.x, r.z, 'Scroll through microfilm', () => ({ title: 'Microforms', text: pick(['A 1954 Diamondback: "New library to open on the Mall next year."', 'You scroll too fast and get seasick.', 'Old football scores. Maryland won that one.']) }), 1.6);
   spot(PY(230), r1221.z0 - 1.2, 'Peek into the Idea Forum', () => ({ title: '1221 Idea Forum', text: 'Someone is pitching a startup that is just Uber for Testudo offerings.' }), 2.5);
   spot(PY(162), r1221a.z0 - 1.2, 'Visit the Financial Wellness Hub', () => ({ title: 'Financial Wellness Hub', text: 'You learn what a Roth IRA is. You still don\'t have money for one.' }), 2.5);

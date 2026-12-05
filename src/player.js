@@ -165,6 +165,7 @@ export function makePlayer(scene, col, height) {
     dashX: 0, dashZ: 0, boomCd: 0, boomT: 0, autoT: 0, jetGround: 0, boomN: 0,
     // crash: knock = horizontal fling velocity, rag = ragdoll state while you tumble, lie there and get up (no control)
     knockX: 0, knockZ: 0, rag: null,
+    caffeine: 0, // seconds of Footnotes coffee left: faster on foot
   };
   function setMode(m) {
     if (MODES[m].push && st.mode !== m) { st.hustle = 0; st.heat = 0; }
@@ -328,10 +329,12 @@ export function makePlayer(scene, col, height) {
         st.runBoost = Math.max(0, st.runBoost - (2 + 0.6 * st.runBoost) * dt);
         if (len === 0) st.runBoost = 0;
       }
-      const target = len > 0 ? Math.max(input.run ? S.run : S.speed, S.speed + st.runBoost) : 0;
+      const caf = st.caffeine > 0 && !jetWalk && st.mode === 'walk' ? 1.3 : 1;
+      const target = len > 0 ? Math.max(input.run ? S.run : S.speed, S.speed + st.runBoost) * caf : 0;
       const accel = footed ? 10 : st.mode === 'jetpack' ? 4 : 3.2;
       st.speed += (target - st.speed) * Math.min(1, dt * accel);
     }
+    st.caffeine = Math.max(0, st.caffeine - dt);
     st.hustle = Math.max(0, st.hustle - dt * 2.5); // stop hussing and it cools off
     // heat: how hard you're hustling, scaled by how close to the top you are
     // (the e-scooter has no hustle: its fire comes from holding full throttle near top speed)
