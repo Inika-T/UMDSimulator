@@ -11,10 +11,10 @@ Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`n
 - [ ] Johnson-Whittle Hall, Pyon-Chen Hall, Yahentamitsi Dining Hall: real designs, walkable stairs up
 - [ ] Pyon-Chen Hall archway through to La Plata Beach (walkable)
 - [ ] Edward St. John Learning and Teaching Center (ESJ)
-- [ ] Eppley Recreation Center outdoor pool (swimmable)
+- [~] Eppley Recreation Center outdoor pool (swimmable): specced (lap pool + leisure pool, deck, fence, canopy, pool-house archway) — pools don't render yet (renderer bug; render-check agent fixing)
 - [ ] Sand volleyball court at La Plata Beach
 - [ ] The Clarice
-- [ ] Shed next to the baseball field is glitched: fix
+- [x] Shed next to the baseball field: the whole Shipley Field seating bowl (612768251) was a 14.5 m block + a duplicate concourse roof (1499355469) z-fighting with stray roof triangles; hidden/replaced with a custom grandstand. Also two overlapping outfield-shed copies fixed in stamp-hornbake.
 - [x] Glitched building at the Iribe Center inner entrance: fix (way 698370196, a building:part vestibule built twice; hidden) — needs render check
 
 ## Steps
@@ -30,7 +30,7 @@ Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`n
 | engineering-iribe | 24 (+Iribe, vestibule) | done 3ca4541 | | yes |
 | east-mall-clarice | 27 | done 104bf59 (20) | | yes |
 | west-campus | 36 | done 104bf59 (25) | | yes |
-| athletics | 8 | CUT OFF (restart) | | |
+| athletics | 8 (+Xfinity, softball) | done a5f49a1 | | yes |
 | south-campus | 56 | | | |
 | north-campus-west | 19 | | | |
 | east-campus | 33 | | | |
@@ -68,3 +68,4 @@ State at 56cfc02 (all files pass node --check; WIP not render-verified):
 - d926511 framework done: relation ids, minHeight, glassBox.color, terrace, pediment, roof deck, tower mansard/dome, auto-skip of duplicate building:part ways, checkspecs + shoot tools. NOTE: hand-built landmark cupolas (South Campus Dining, Van Munching, Stamp) are dropped when a spec exists -> those specs need a cupola feature (check in render pass). Pitched roofs need >=80% rectangular footprints, else hipped inset / flat.
 - 104bf59 east-mall-clarice + west-campus. Render pass TODO: west-campus used square porticos where a columnless pediment was meant (Tawes, Benjamin) — switch to `pediment` now supported.
 - Running: sidewalk/crossing + bench/rack (resumed), athletics (resumed), south-campus, north-campus-west, east-campus. Queued: south-hill-west, south-east, then per-zone render checks.
+- 2026-12-05 (2nd limit, reset 6:20am): a5f49a1 athletics; 5cdf4b7 WIP north-campus-west. Inventory box widened north (z > -1200): 587 buildings (Xfinity, softball stands now included). Resumed: render-check (+ pool render bug, dome in schema, custom-field warnings, Shipley check), south-campus, north-campus-west, east-campus research. Queued: south-hill-west, south-east; render checks of the other zones.
