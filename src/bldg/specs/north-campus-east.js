@@ -26,20 +26,23 @@ export default {
     ],
     // Two-storey glass pavilion under a heavy charcoal roof slab. Lower floor (Honors Commons, servery) opens to
     // Stadium Drive; upper floor (dining) opens north onto the Heritage Community plaza.
-    wall: '#3a3e43', trim: HC_DARK, roof: '#d9d9d6', base: '#2e3236',
-    height: 11.5,
-    windows: { type: 'curtain', floors: 2, floorHeight: 5.2, width: 1.6, spacing: 1.8, frame: '#2b2f33' },
+    wall: '#3b4a50', trim: HC_DARK, roof: '#d9d9d6', base: '#2e3236', // wall = dark glass/mullion tone (the lower storey below the window grid on Stadium Drive reads as glass)
+    height: 9.2, // above the game base (6.8 m, plaza level): ~12 m shows on Stadium Drive, ~8 m on the plaza
+    // curtain + shutters: true = 'frame' is the glass tint (greenish reflective glass), mullions take the wall colour
+    windows: { type: 'curtain', floorHeight: 4.6, width: 1.6, spacing: 1.8, frame: '#6d878f', shutters: true },
     roof: { shape: 'flat', parapet: 1.4, overhang: 1.6, color: '#d9d9d6', rooftopUnits: 4 },
     features: [
-      { type: 'band', y: 5.0, height: 0.7, color: '#34383d' },            // dark sloped fascia between the floors
-      { type: 'band', y: 10.3, height: 1.6, color: '#2f3337' },           // thick roof-slab fascia
-      { type: 'entrance', edge: 'S', at: 0.25, width: 6, height: 4.2, canopy: true, steps: 2, color: HC_DARK },
+      { type: 'band', y: 1.9, height: 0.7, color: '#34383d' },            // dark sloped fascia between the floors
+      { type: 'band', y: 8.5, height: 1.3, color: '#2f3337' },            // thick roof-slab fascia
+      { type: 'entrance', edge: 'S', at: 0.25, width: 6, height: 4.2, canopy: true, ground: true, color: HC_DARK }, // street level
+      // terracotta brick wall element by the top of the grand stair (dedication photo: lettered brick wall beside the glass)
+      { type: 'tower', edge: 'W', at: 0.7, width: 7, height: 8.6, wall: '#a04a34', roof: 'flat', windows: { type: 'none' } },
       { type: 'entrance', edge: 'N', at: 0.6, width: 6, height: 4.0, canopy: true, steps: 3, color: HC_DARK },
       { type: 'entrance', edge: 'facing:-300,-545', at: 0.5, width: 4, height: 3.6, canopy: true, steps: 2, color: HC_DARK },
       // grand stair from Stadium Drive up to the plaza in the gap between the dining hall and Johnson-Whittle
       // (real flight OSM 1056440490; placed where the game terrain actually climbs, z -511..-531)
       { type: 'stairs', from: [-274.5, -511], to: [-274.5, -531], width: 12, rise: 2.4, landing: 2.5 },
-      { type: 'sign', edge: 'S', at: 0.7, text: 'YAHENTAMITSI DINING HALL', y: 9.2, width: 16 },
+      { type: 'sign', edge: 'S', at: 0.7, text: 'YAHENTAMITSI DINING HALL', y: 7.0, width: 14, font: 'sans' },
     ],
     notes: 'Height measured from Stadium Drive; plaza (north) side shows mostly the upper floor. Upper-floor SW corner is a recessed covered patio with wood soffit (not modelled: roof slab continues over it). Footprint L/T shape from OSM is good. OSM height 8.24 m is from the plaza side.',
   },
@@ -59,15 +62,15 @@ export default {
     // brick base, and the covered archway through the north bar from the plaza to La Plata Beach.
     wall: HC_WHITE, trim: HC_DARK, roof: '#d6d6d2', base: HC_BRICK,
     height: 21.4,
-    windows: { type: 'georgian', floors: 6, floorHeight: 3.4, width: 1.0, spacing: 2.6, frame: HC_DARK, groundFloor: 'storefront' },
-    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 3 },
+    windows: { type: 'georgian', floors: 6, floorHeight: 3.4, width: 0.9, spacing: 3.1, frame: HC_DARK, groundFloor: 'storefront' },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 3, color: '#d6d6d2' },
     features: [
       // walk-through passage under the north bar: courtyard (z -652.7) -> La Plata Beach (z -666.5), OSM way 981881555
-      { type: 'archway', from: [-271.6, -648], to: [-271.8, -670], width: 7, height: 4.6 },
+      { type: 'archway', from: [-271.6, -648], to: [-271.8, -670], width: 7, height: 4.6, arched: false }, // flat-topped opening under the canopy
       { type: 'canopy', edge: 'facing:-271.6,-630', at: 0.9, width: 12, depth: 3.5, height: 4.8, color: HC_DARK },
       { type: 'sign', edge: 'facing:-271.6,-630', at: 0.9, text: 'Pyon-Chen Hall', y: 5.4, width: 5 },
       { type: 'band', y: 4.6, height: 0.35, color: '#b9bab6' },
-      { type: 'glassBox', edge: 'facing:-271.6,-630', at: 0.55, width: 14, depth: 0.6, height: 4.6 },   // lounge glazing beside the arch
+      { type: 'glassBox', edge: 'facing:-271.6,-630', at: 0.4, width: 12, depth: 0.6, height: 4.6 },   // lounge glazing west of the arch (x -290.5..-278.5, clear of the passage)
       // entrance at the south end of the west leg, onto the plaza
       { type: 'entrance', edge: 'facing:-306,-600', at: 0.5, width: 4, height: 3.6, canopy: true, steps: 2, color: HC_DARK },
       // steps from the beach side of the north bar down to La Plata Beach (OSM way 623184244)
@@ -87,16 +90,16 @@ export default {
     // Six-storey L (long wing N-S along the west, short wing E-W toward Stadium Drive). Same cladding as Pyon-Chen.
     wall: HC_WHITE, trim: HC_DARK, roof: '#d6d6d2', base: HC_BRICK,
     height: 21.4,
-    windows: { type: 'georgian', floors: 6, floorHeight: 3.4, width: 1.0, spacing: 2.6, frame: HC_DARK, groundFloor: 'storefront' },
-    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 3 },
+    windows: { type: 'georgian', floors: 6, floorHeight: 3.4, width: 0.9, spacing: 3.1, frame: HC_DARK, groundFloor: 'storefront' },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 3, color: '#d6d6d2' },
     features: [
       { type: 'band', y: 4.6, height: 0.35, color: '#b9bab6' },
       // main entrance in the inner corner facing the plaza / grand stair, under the lettered canopy
       { type: 'canopy', edge: 'facing:-280,-590', at: 0.5, width: 12, depth: 4, height: 4.6, color: HC_DARK },
-      { type: 'sign', edge: 'facing:-280,-590', at: 0.5, text: 'JOHNSON-WHITTLE HALL', y: 5.2, width: 10 },
+      { type: 'sign', edge: 'facing:-280,-590', at: 0.5, text: 'JOHNSON-WHITTLE HALL', y: 5.3, width: 11 },
       { type: 'entrance', edge: 'facing:-280,-590', at: 0.5, width: 5, height: 3.8, steps: 3, color: HC_DARK },
       // Stadium Drive (south) end and east-side entrances
-      { type: 'entrance', edge: 'S', at: 0.5, width: 3.5, height: 3.4, canopy: true, steps: 4, color: HC_DARK },
+      { type: 'entrance', edge: 'facing:-291.9,-510', at: 0.5, width: 3.5, height: 3.4, canopy: true, steps: 4, color: HC_DARK }, // south tip (OSM door -291,-523)
       { type: 'entrance', edge: 'facing:-270,-540', at: 0.4, width: 3.5, height: 3.4, canopy: true, steps: 3, color: HC_DARK },
       { type: 'entrance', edge: 'W', at: 0.2, width: 3.5, height: 3.4, canopy: true, steps: 2, color: HC_DARK },
     ],
@@ -678,6 +681,239 @@ export default {
     wall: '#c9b79c', trim: '#efe9dd', roof: '#7a7e83', height: 5,
     windows: { type: 'storefront', floors: 1, floorHeight: 4.5 },
     roof: { shape: 'flat', parapet: 0.6 },
+  },
+
+  // ---------------------------------------------------------------- North edge (added after the inventory widening)
+  // Facilities Management grounds yard off Landscape Lane (west of the Xfinity Center / Lot 4), the Shuttle-UM base on
+  // Paint Branch Drive, and the north end of Route 1. Photos: facilities.umd.edu/sites/default/files/UMDBuildings/<n>.jpg.
+  // OSM names vs the facilities inventory: bldg 124 = Grounds Material & Equipment (7,372 sf) and 328 = Grounds
+  // Operations & Maintenance (3,157 sf), the reverse of the OSM place_number tags; matched here by floor area.
+  24941716: {
+    name: 'Environmental Services Facility',
+    sources: [
+      'https://www.openstreetmap.org/way/24941716',
+      'https://facilities.umd.edu/sites/default/files/UMDBuildings/344.jpg',
+      'https://facilities.umd.edu/info-resources/building-inventory',
+    ],
+    // 1985, 7,752 sf on one floor: beige stucco/block box, flat roof crowded with ducts, fans and a railing.
+    wall: '#d6cbb4', trim: '#ece6d8', roof: '#c9c7c1', base: '#bdb29c',
+    height: 5.2,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.4, rooftopUnits: 6, color: '#c9c7c1' },
+    features: [
+      { type: 'entrance', edge: 'E', at: 0.3, width: 3, height: 3.4, color: '#b7ad98' },
+    ],
+    notes: 'Inventory height 13.6 m was far too tall; photo shows one storey (~5 m) plus rooftop plant. Barbed-wire fence not modelled.',
+  },
+  24941728: {
+    name: 'Wye Oak Building',
+    sources: [
+      'https://www.openstreetmap.org/way/24941728',
+      'https://facilities.umd.edu/sites/default/files/UMDBuildings/428.jpg',
+      'https://facilities.umd.edu/info-resources/building-inventory',
+    ],
+    // 2013 Facilities Management office (13,520 sf, 2 floors): red-brick ground storey, light grey horizontal metal
+    // siding on the upper storey, flat roof; recessed glazed lobby under the cantilevered upper floor at the north end.
+    wall: '#dfe2e1', trim: '#c9cdcd', roof: '#d2d2ce',
+    height: 8.4,
+    parts: [
+      {
+        name: 'brick ground floor', height: 4.0, wall: '#a5523a', trim: '#c9cdcd',
+        ring: [[38.996137, -76.943715], [38.995829, -76.943848], [38.995820, -76.943814], [38.995793, -76.943826], [38.995756, -76.943684], [38.996078, -76.943544], [38.996096, -76.943613], [38.996118, -76.943603], [38.996129, -76.943644], [38.996119, -76.943648]],
+        windows: { type: 'georgian', floors: 1, floorHeight: 3.8, width: 1.2, spacing: 3.2, frame: '#d4d8d8' },
+        roof: { shape: 'flat' },
+      },
+      {
+        name: 'siding upper floor', minHeight: 4.0, height: 8.4, wall: '#dfe2e1', trim: '#c9cdcd',
+        ring: [[38.996137, -76.943715], [38.995829, -76.943848], [38.995820, -76.943814], [38.995793, -76.943826], [38.995756, -76.943684], [38.996078, -76.943544], [38.996096, -76.943613], [38.996118, -76.943603], [38.996129, -76.943644], [38.996119, -76.943648]],
+        windows: { type: 'georgian', floors: 1, floorHeight: 4.2, width: 1.5, spacing: 3.2, frame: '#d4d8d8' },
+        roof: { shape: 'flat', parapet: 0.3, color: '#d2d2ce' },
+      },
+    ],
+    features: [
+      { type: 'glassBox', edge: 'E', at: 0.88, width: 9, depth: 1.2, height: 3.9, color: '#5f7480' },
+      { type: 'entrance', edge: 'E', at: 0.82, width: 2.4, height: 3.0, color: '#3e4448' },
+    ],
+    notes: 'Lobby edge assumed from the photo (parking on the east, lobby at the north end). Inventory height 13.1 m was wrong; two storeys ~8.4 m.',
+  },
+  26764679: {
+    name: 'Grounds Material and Equipment Building',
+    sources: [
+      'https://www.openstreetmap.org/way/26764679',
+      'https://facilities.umd.edu/sites/default/files/UMDBuildings/124.jpg',
+      'https://facilities.umd.edu/info-resources/building-inventory',
+    ],
+    // 1988, 7,372 sf: long one-storey vehicle garage of painted light-grey block, six or seven roll-up bays on the
+    // yard side, grey asphalt-shingle gable roof with vent stacks.
+    wall: '#d9d8d2', trim: '#eceae4', roof: '#5f666c',
+    height: 4.6,
+    windows: { type: 'none' },
+    roof: { shape: 'gable', pitch: 20, ridge: 'long', overhang: 0.3, color: '#5f666c' },
+    features: [
+      { type: 'entrance', edge: 'S', at: 0.2, width: 4.2, height: 4.0, color: '#2c2f33' },
+      { type: 'entrance', edge: 'S', at: 0.35, width: 4.2, height: 4.0, color: '#2c2f33' },
+      { type: 'entrance', edge: 'S', at: 0.5, width: 4.2, height: 4.0, color: '#a9adb0' },
+      { type: 'entrance', edge: 'S', at: 0.65, width: 4.2, height: 4.0, color: '#2c2f33' },
+      { type: 'entrance', edge: 'S', at: 0.8, width: 4.2, height: 4.0, color: '#a9adb0' },
+    ],
+    notes: 'Inventory height 13.1 m wrong (one storey). Bays placed on the south (yard) side from the aerial; dark = open bay, grey = closed roll-up door.',
+  },
+  24941788: {
+    name: 'Grounds Operations and Maintenance Facility',
+    sources: [
+      'https://www.openstreetmap.org/way/24941788',
+      'https://facilities.umd.edu/sites/default/files/UMDBuildings/328.jpg',
+      'https://facilities.umd.edu/info-resources/building-inventory',
+    ],
+    // 1988, 3,157 sf: pre-engineered metal building, light grey ribbed panels with brown corner trim, low-pitch metal
+    // roof, roll-up doors. Attached to the east end of the Material & Equipment garage.
+    wall: '#c9cacb', trim: '#5b4a3e', roof: '#9c9fa1',
+    height: 4.4,
+    windows: { type: 'none' },
+    roof: { shape: 'gable', pitch: 8, ridge: 'long', overhang: 0.2, color: '#9c9fa1' },
+    features: [
+      { type: 'entrance', edge: 'S', at: 0.35, width: 4, height: 3.8, color: '#a9adb0' },
+      { type: 'entrance', edge: 'S', at: 0.8, width: 3, height: 3.4, color: '#e3e3e0' },
+    ],
+    notes: 'Inventory height 11.8 m wrong; one-storey metal shed ~4.5 m. Door side guessed.',
+  },
+  368483993: {
+    name: 'Heavy Equipment Building',
+    sources: [
+      'https://www.openstreetmap.org/way/368483993',
+      'https://facilities.umd.edu/sites/default/files/UMDBuildings/426.jpg',
+      'https://facilities.umd.edu/info-resources/building-inventory',
+    ],
+    // 2012, 7,136 sf: tall high-bay garage clad in light grey horizontal ribbed metal with three large white roll-up
+    // doors, plus a lower office/shop wing (same cladding, low-slope roof, canopy over a door) on its west side.
+    wall: '#d4d7d8', trim: '#e9ebeb', roof: '#c4c6c4',
+    height: 8.8,
+    parts: [
+      {
+        name: 'high bay', height: 8.8,
+        ring: [[38.995956, -76.942894], [38.995959, -76.942635], [38.996106, -76.942638], [38.996105, -76.942696], [38.996122, -76.942696], [38.996120, -76.942897]],
+        windows: { type: 'none' }, roof: { shape: 'flat', parapet: 0.3, rooftopUnits: 2 },
+      },
+      {
+        name: 'low wing', height: 4.6,
+        ring: [[38.996055, -76.943170], [38.995984, -76.943168], [38.995988, -76.942895], [38.996058, -76.942896]],
+        windows: { type: 'none' }, roof: { shape: 'shed', pitch: 6, high: 'E', color: '#b9bcbc' },
+      },
+    ],
+    features: [
+      { type: 'entrance', part: 0, edge: 'N', at: 0.2, width: 4.4, height: 5.2, color: '#f1f1ee' },
+      { type: 'entrance', part: 0, edge: 'N', at: 0.5, width: 4.4, height: 5.2, color: '#f1f1ee' },
+      { type: 'entrance', part: 0, edge: 'N', at: 0.8, width: 4.4, height: 5.2, color: '#f1f1ee' },
+      { type: 'entrance', part: 1, edge: 'N', at: 0.85, width: 1.4, height: 2.4, canopy: true, color: '#6b3a2c' },
+    ],
+    notes: 'Inventory height 13 m wrong. Door facade taken as north (photo has the low wing to the right of the doors; the low wing is the west strip in OSM).',
+  },
+  1183440429: {
+    name: 'Grounds Herbicide/Pesticide Storage Building',
+    sources: [
+      'https://www.openstreetmap.org/way/1183440429',
+      'https://facilities.umd.edu/sites/default/files/UMDBuildings/327.jpg',
+    ],
+    // Bldg 327: tiny white-painted block shed with a black steel door and a dark, weathered wood gable.
+    wall: '#ecebe6', trim: '#2f3133', roof: '#3a3c3e',
+    height: 2.7,
+    windows: { type: 'none' },
+    roof: { shape: 'gable', pitch: 30, ridge: 'long', overhang: 0.3, color: '#3a3c3e' },
+    notes: 'Matched to umd.io bldg 327 by position (just south-west of the Wye Oak Building, as in the photo).',
+  },
+  612768078: {
+    name: 'Grounds salt dome',
+    sources: ['https://www.openstreetmap.org/way/612768078'],
+    // Round ~16 m structure at the SW corner of the grounds yard; the aerial shows a ribbed conical roof, typical of a
+    // road-salt storage dome.
+    wall: '#b9b5ac', trim: '#d8d4cb', roof: '#7c7f80',
+    height: 2.4,
+    windows: { type: 'none' },
+    roof: { shape: 'cone', rise: 7.2, color: '#7c7f80' },
+    notes: 'Function (salt dome) inferred from the aerial shape only; no photo found. Total height kept near OSM ~9.6 m.',
+  },
+  699660033: {
+    name: 'Grounds hoop house',
+    sources: ['https://www.openstreetmap.org/way/699660033'],
+    // White plastic-film quonset/hoop house by the research greenhouses (aerial).
+    wall: '#e9ebe8', trim: '#e9ebe8', roof: '#eef0ed',
+    height: 1.4,
+    windows: { type: 'none' },
+    roof: { shape: 'barrel', ridge: 'long', rise: 2.4, color: '#eef0ed' },
+    notes: 'Inventory height 10.6 m was a default (no OSM height); real hoop house ~3.8 m.',
+  },
+  612767793: {
+    name: 'Shuttle-UM Base (Shuttle Bus Facility)',
+    sources: [
+      'https://www.openstreetmap.org/way/612767793',
+      'https://facilities.umd.edu/sites/default/files/UMDBuildings/424.jpg',
+      'https://facilities.umd.edu/info-resources/building-inventory',
+    ],
+    // Bldg 424 (2012, 10,947 sf): one-storey red-brick DOTS / Shuttle-UM operations building, grey split-face block
+    // base, brick pilasters with cast-stone caps rising through a flat parapet, grey-framed four-pane windows.
+    wall: '#a9583d', trim: '#d6d1c4', roof: '#8a8c8c', base: '#b9b6ae',
+    height: 5.8,
+    windows: { type: 'georgian', floors: 1, floorHeight: 5.0, width: 1.7, spacing: 3.0, frame: '#7c8186' },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4, color: '#8a8c8c' },
+    features: [
+      { type: 'entrance', edge: 'S', at: 0.3, width: 3, height: 3.2, canopy: true, color: '#5d6266' },
+    ],
+    notes: 'OSM roof:shape=gabled is wrong (aerial and photo show flat parapet roofs). Buses park in the open lot east of the building.',
+  },
+
+  // Route 1, north end (off campus, brief)
+  'r19050997_1733': {
+    name: 'Tempo',
+    sources: [
+      'https://www.openstreetmap.org/relation/19050997',
+      'https://www.hyattsvillewire.com/2020/11/04/tempo-college-park/',
+      'https://www.multihousingnews.com/gilbane-development-completes-978-bed-student-property/',
+    ],
+    // 2022 student housing (Gilbane, 296 units, 8 storeys) around courtyards: off-white panel bays alternating with
+    // charcoal recessed strips, dark masonry base with retail/cafe on Route 1, a glazed corner tower with a dark
+    // vertical "TEMPO" panel rising above the roof.
+    wall: '#e3e4e3', trim: '#383b40', roof: '#d3d3d0', base: '#5c5754',
+    height: 27.5,
+    windows: { type: 'georgian', floors: 8, floorHeight: 3.4, width: 1.3, spacing: 3.0, frame: '#383b40', groundFloor: 'storefront' },
+    roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 10, color: '#d3d3d0' },
+    features: [
+      { type: 'band', y: 4.3, height: 0.5, color: '#4a4643' },
+      { type: 'tower', edge: 'E', at: 0.08, width: 9, height: 31, wall: '#3d3533', roof: 'flat', windows: { type: 'curtain', floorHeight: 3.4 } },
+      { type: 'canopy', edge: 'E', at: 0.3, width: 16, depth: 2.5, height: 4.0, color: '#3a3d42' },
+      { type: 'sign', edge: 'E', at: 0.08, text: 'TEMPO', y: 18, width: 7, font: 'sans', color: '#f2f2f0', panel: '#3d3533' },
+    ],
+    notes: 'From the developer rendering only (no photo). OSM levels 7 vs press "eight-story". Corner tower placed at the SE corner on Route 1 (render shows the long Route 1 facade receding to the right); the brick-faced end walls are not modelled.',
+  },
+  612768053: {
+    name: '7-Eleven',
+    sources: ['https://www.openstreetmap.org/way/612768053'],
+    // Small one-storey convenience store, light walls with the brand's green/orange/red stripe fascia (aerial + brand).
+    wall: '#ebe7de', trim: '#2c7a47', roof: '#8a8c8c', height: 5.2,
+    windows: { type: 'storefront', floors: 1, floorHeight: 4.5 },
+    roof: { shape: 'flat', parapet: 0.6, color: '#8a8c8c' },
+    features: [
+      { type: 'band', y: 4.0, height: 0.25, color: '#d22e2a' },
+      { type: 'band', y: 4.3, height: 0.25, color: '#f18a20' },
+      { type: 'band', y: 4.6, height: 0.25, color: '#2c7a47' },
+    ],
+  },
+  700437469: {
+    name: 'College Park Car Wash',
+    sources: ['https://www.openstreetmap.org/way/700437469', 'http://us1carwash.com/'],
+    // Long, low self-serve car-wash block with open wash bays (notched OSM outline), grey gable roof (aerial).
+    wall: '#d9cdb2', trim: '#3b5f8a', roof: '#6a6e72', height: 4.2,
+    windows: { type: 'none' },
+    roof: { shape: 'gable', pitch: 18, ridge: 'long', overhang: 0.4, color: '#6a6e72' },
+    notes: 'Inventory height 12.5 m was a default; one-storey wash bays ~4 m. Colours guessed.',
+  },
+  302528831: {
+    name: '8505 Baltimore Avenue',
+    sources: ['https://www.openstreetmap.org/way/302528831'],
+    // Two-storey older house-type commercial building with a brown shingled gable roof (aerial).
+    wall: '#e4ded2', trim: '#f1ede4', roof: '#6e5747', height: 6.2,
+    windows: { type: 'house', floors: 2 },
+    roof: { shape: 'gable', pitch: 32, ridge: 'long', overhang: 0.4, color: '#6e5747' },
+    notes: 'Aerial only; wall colour guessed.',
   },
 
   extra: [
