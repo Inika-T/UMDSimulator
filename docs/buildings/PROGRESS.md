@@ -90,3 +90,11 @@ State at 56cfc02 (all files pass node --check; WIP not render-verified):
 - render-checked east-campus: 0 fixed. A.V. Williams `piers` custom builder renders correctly (precast piers proud of the brick on every long facade, roof boxes on the eave); AVW-CSIC skybridge renders as a white ribbon-window bridge at ~8.4 m between the two, walkable underneath; Zupnik fins, CSIC, Wind Tunnel, fire station, Lakeland townhouses OK.
 - render-checked south-east: 0 further fixes (Frat Row south row fixed earlier with the north row). Pocomoke/UMPD, Landmark, City Hall, Discovery House, downtown garage, Route 1 shops, St Andrew's (stone tower over the College Ave door, matches Commons photo), Leonardtown, Old Town houses OK. RENDER PASS 2 COMPLETE for all 12 zones.
 - ALL 12 ZONES RESEARCHED, SPECCED AND RENDER-CHECKED (420 buildings). Known leftovers: St Andrew's tower lacks battlements; some irregular hip roofs still fall back to inset/flat (only dormer-losing ones fixed); the Clarice's windows generic; Iribe V-columns missing; ESJ sunken court is the natural slope.
+
+## Detail pass (second sweep, 2026-12-05)
+Brief: docs/buildings/DETAIL_BRIEF.md. 6-10+ images per building, higher-fidelity rebuilds of well-documented buildings. Four agents, disjoint files, no browsers (render pass afterwards):
+- engineering: engineering-iribe, east-campus, north-campus-east (Kim, Clark, PSC, IPST, Atlantic, Public Health, Jull only)
+- mall: mckeldin-mall
+- stamp-athletics: stamp-hornbake, athletics
+- arts-south: west-campus, south-hill-west, south-campus, east-mall-clarice
+- 039746b removed the bench in front of South Campus Dining Hall (props.js NO_BENCH).
