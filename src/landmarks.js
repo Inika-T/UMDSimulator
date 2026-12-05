@@ -164,7 +164,7 @@ function makeStands({ cx, cz, ax, az, halfL, halfW, outerR, base, heightAt, rows
   }
   return { at, seats, prof, maxR: Math.max(...prof.map((p) => p.ro)) };
 }
-export function buildLandmarks({ world, height, col, scene, buildingsById }) {
+export function buildLandmarks({ world, height, col, scene, buildingsById, specs = null }) {
   const k = new Kit();
   const out = { testudos: [], interact: [], stands: {} };
   const L = world.landmarks;
@@ -227,6 +227,7 @@ export function buildLandmarks({ world, height, col, scene, buildingsById }) {
   // ---- cupolas on Georgian landmarks
   for (const [key, s] of [['south', 1.1], ['vanmunching', 1.2], ['stamp', 0.9]]) {
     const id = L[key]?.id; const r = ring(id); if (!r) continue;
+    if (specs?.byId.has(id)) continue; // a spec'd building gets its cupola from its spec (feature 'cupola')
     const [cx, cz] = centroid(r);
     cupola(k, cx, topOf(id) - 0.4, cz, s);
   }
