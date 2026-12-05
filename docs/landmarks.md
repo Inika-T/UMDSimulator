@@ -100,3 +100,37 @@ frame: students about 1.0 ms, cars about 0.05 ms.
   way at junctions.
 - Shuttle-UM buses are not modelled.
 - Students do not cast shadows (the shadow pass cannot run the limb animation), and cars do not stop for students.
+
+## Seasons
+
+**What changed.** One config per season in `src/seasons.js` (summer, fall, winter, spring) drives tree colours and
+bare winter branches, snow on lawns, roofs, ledges and conifers, lawn colour, the sun's path (declination), sky
+colour, what falls through the air (leaves, cherry petals, snow), and how many students are out and what they wear.
+The season follows UMD's calendar through each semester: the fall semester opens in late August (summer), runs
+through the fall colours of September to November and ends in December (winter); the spring semester starts in
+winter (January and February) and turns to spring from March. Settings, Season, can hold any season instead. The
+clock shows the month. Fall is the existing mid-October look, unchanged.
+
+- Winter: deciduous crowns drop (their shadows too) and show their limbs; conifers keep their needles and catch snow.
+  Walks and roads stay cleared, with a little snow along their edges. Greyer sky, lower sun, falling snow.
+- Spring: fresh greens, and cherries flower in March and April where the Arboretum says they are: Yoshinos framing
+  Reckord Armory, Okame cherries near the Iribe Center and at the edge of the Denton community. Petals drift down
+  from those trees.
+- Summer: deep greens and fewer students (about 45 percent).
+
+**Performance**, elevated view over McKeldin Mall: fall 3.90 ms, winter 3.65 ms, spring 3.70 ms, summer 4.01 ms (GPU,
+differences are within run-to-run noise). Leaves and snow are two point clouds animated on the GPU (+2 draw calls).
+
+**Sources**
+- UMD Arboretum and Botanical Garden, "University of Maryland Cherry Tree Blossoms" story map:
+  https://storymaps.arcgis.com/stories/e71a6044c8a54dcb8d1334f7425a301b
+- Maryland Today, "Cherry Cheer, Right Here" (2024): https://today.umd.edu/cherry-cheer-right-here
+- Solar declination for mid-month dates (standard solar geometry), used for the sun's path.
+
+**Needs verification**
+- The Higan cherries at the traffic circle by the Clarice (Stadium Drive and Alumni Drive): the two roads do not meet
+  in the baked OSM data, so the circle could not be placed and has no blossoms.
+- Which trees near the armory, Iribe and Denton are really cherries: OSM has no species tags on campus, so every
+  modelled tree within 40 to 45 m of those buildings flowers.
+- Whether the ODK Fountain runs in winter (it is drawn with water in every season).
+- Day length still follows October (sunrise and sunset times do not change with the season).

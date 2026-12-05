@@ -94,7 +94,7 @@ function npcMaterial() {
       if (aSlot == 4.0) transformed *= aPack.w; // no backpack: collapse it
       vAlb = aSlot == 0.0 ? aSkin : aSlot == 1.0 ? aShirt : aSlot == 2.0 ? aPants : aSlot == 3.0 ? aHair : aSlot == 4.0 ? aPack.rgb : vec3(0.85);`,
     fPars: 'varying vec3 vAlb;',
-    albedo: 'vAlb',
+    albedo: 'vAlb', noSnow: true,
   });
 }
 

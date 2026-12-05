@@ -28,7 +28,15 @@ export const U = {
   uTime: { value: 0 },
   uExposure: { value: 1.0 },
   uNoise: { value: null },
+  // season (set by seasons.js): snow cover 0..1, lawn tint, dry lawn patches, wind in m/s
+  uSnow: { value: 0 },
+  uLawn: { value: new THREE.Vector3(1, 1, 1) },
+  uDry: { value: 0.6 },
+  uWind: { value: new THREE.Vector2(1.2, 0.5) },
 };
+
+// sun declination (degrees) and how grey the sky is; seasons.js changes these. Defaults are mid-October.
+export const SKY = { decl: -9, overcast: 0, sun: [1, 1, 1] };
 
 // value-noise texture read with texelFetch (no sin() hashes in fragment shaders)
 {
@@ -60,7 +68,7 @@ for (const k of KEYS) for (const f of ['top', 'mid', 'hor', 'horSun']) k[f] = li
 // Solar position for College Park on 15 October (EDT), so shadows fall the real way.
 export function sunDirection(hour, out) {
   const lat = (38.986 * Math.PI) / 180;
-  const decl = (-9.0 * Math.PI) / 180;
+  const decl = (SKY.decl * Math.PI) / 180;
   const solar = hour - 1 + 0.1; // EDT -> solar time (longitude + equation of time)
   const H = ((solar - 12) * 15 * Math.PI) / 180;
   const sinAlt = Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(H);
@@ -72,7 +80,7 @@ export function sunDirection(hour, out) {
   return out;
 }
 
-const tmpC = new THREE.Color();
+const tmpC = new THREE.Color(), tmpV = new THREE.Vector3();
 export function applyTimeOfDay(hour) {
   hour = ((hour % 24) + 24) % 24;
   let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1].h <= hour) i++;
@@ -83,6 +91,8 @@ export function applyTimeOfDay(hour) {
   mixC('top', U.uSkyTop); mixC('mid', U.uSkyMid); mixC('hor', U.uHorizon); mixC('horSun', U.uHorizonSun);
   const m3 = (f, uni) => uni.value.set(a[f][0] + (b[f][0] - a[f][0]) * s, a[f][1] + (b[f][1] - a[f][1]) * s, a[f][2] + (b[f][2] - a[f][2]) * s);
   m3('sun', U.uSunTint); m3('shade', U.uShadeMul);
+  U.uSunTint.value.multiply(tmpV.fromArray(SKY.sun));
+  if (SKY.overcast) for (const u of [U.uSkyTop, U.uSkyMid, U.uHorizon, U.uHorizonSun]) { const v = u.value, l = v.x * 0.2126 + v.y * 0.7152 + v.z * 0.0722; v.lerp(tmpV.set(l, l, l * 1.04), SKY.overcast); }
   U.uFog.value.x = a.fog + (b.fog - a.fog) * s;
   U.uNight.value = a.night + (b.night - a.night) * s;
   sunDirection(hour, U.uSunDir.value);
@@ -101,6 +111,7 @@ uniform vec3 uSunDir, uSunTint, uShadeMul, uBounce, uHorizon, uHorizonSun, uCamP
 uniform vec4 uFog;
 uniform float uFogDesat, uNight, uTime, uExposure;
 uniform sampler2D uNoise;
+uniform float uSnow, uDry; uniform vec3 uLawn; uniform vec2 uWind;
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 float noiseT(vec2 p) { return texture2D(uNoise, p / 256.0).r; }
 float fbm2(vec2 p) { return noiseT(p) * 0.6 + noiseT(p * 2.7 + 17.0) * 0.4; }
@@ -145,6 +156,7 @@ vec3 toneOut(vec3 c) {
 // Lit material: hooks are GLSL snippets.
 //   vPars / vMain: vertex declarations / code (may edit 'transformed', 'objectNormal'; 'worldPosition' after).
 //   fPars / albedo / emission / alpha: fragment declarations and expressions.
+// Snow (uSnow) settles on anything facing up: roofs, ledges, branches, conifers. Opt out with noSnow.
 export function litMaterial(o = {}) {
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.lights, o.uniforms || {}]);
   Object.assign(uniforms, U, o.sharedUniforms || {}); // shared objects by reference, so one update reaches all
@@ -209,6 +221,7 @@ export function litMaterial(o = {}) {
         ${o.side === THREE.DoubleSide ? 'if (!gl_FrontFacing) n = -n;' : ''}
         ${o.fPre || ''}
         vec3 albedo = ${o.albedo || 'vec3(0.5)'};
+        ${o.unlit || o.noSnow ? '' : 'albedo = mix(albedo, vec3(0.82, 0.84, 0.88), uSnow * smoothstep(0.4, 0.85, n.y) * (0.8 + 0.2 * noiseT(vWorld.xz * 3.0 + vWorld.y)));'}
         float alpha = ${o.alpha || '1.0'};
         ${o.alphaTest ? `if (alpha < ${o.alphaTest.toFixed(3)}) discard;` : ''}
         float shadow = ${o.noShadow ? '1.0' : 'getShadowMask()'};
