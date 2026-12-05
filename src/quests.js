@@ -1,0 +1,112 @@
+// Quest data: the year pools, curse quests, Diamondback crossword riddles and the senior trivia final.
+// Rules and per-frame checks live in game.js; this file is only what the quests are.
+
+// Each semester deals from its year's pool: 3 in Fall, 4 in Spring. Mostly the new discovery / luck quests, with
+// a couple of easy ones per year (filler: true; at most one per semester). Later years bring back new quests in harder versions (own ids, so each counts).
+// q: { id, title, kind, ...params }. hint: a line under the title in the quest list.
+export const POOLS = [
+  [ // freshman
+    { id: 'f-cross', title: 'Solve the Diamondback crossword', kind: 'crossword', tier: 'easy' },
+    { id: 'f-fight', title: 'Win a fight with a squirrel', kind: 'fight', base: 0.6 },
+    { id: 'f-tour', title: 'Crash a campus tour on an e-scooter', kind: 'tour', hint: 'The tour loops around McKeldin Mall. Press 3 next to a parked e-scooter.' },
+    { id: 'f-dare', title: 'Circle dare: walk a lap around the Circle of Failure', kind: 'dare', laps: 1, hint: 'Stay outside 14 m of the middle, on foot. Step inside and the dare (and you) fail.' },
+    { id: 'f-henson', title: 'Find the Muppets creator', kind: 'henson', hint: 'Go say hi to Kermit and his creator. They\'re near Stamp.' },
+    { id: 'f-shuttle', title: 'Catch the Shuttle-UM', kind: 'shuttle' },
+    { id: 'f-rub', filler: true, title: "Rub the McKeldin Testudo's nose for luck", kind: 'rub', statue: 'McKeldin' },
+    { id: 'f-y', filler: true, title: 'Grab a meal at The Y', kind: 'interact', at: 'y' },
+    { id: 'f-stamp', filler: true, title: 'Find your way to Stamp', kind: 'visit', at: 'stamp', r: 25 },
+  ],
+  [ // sophomore
+    { id: 's-thief', title: 'Catch a squirrel thief', kind: 'thief', speed: 4.4, hint: 'Carry something in your bag near the trees. When a squirrel grabs it, chase it down.' },
+    { id: 's-turtle', title: 'FEAR THE TURTLE at a Ludwig Field soccer game', kind: 'turtle', hint: 'Be at Ludwig Field and press E right after the Terps score. Not before.' },
+    { id: 's-fountain', title: 'Be in the McKeldin fountain at midnight', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM. The clock is under the minimap.' },
+    { id: 's-cross', title: 'Solve the Diamondback crossword', kind: 'crossword', tier: 'easy' },
+    { id: 's-fight', title: 'Win a fight with a meaner squirrel', kind: 'fight', base: 0.5 },
+    { id: 's-dairy', title: 'Maryland Dairy ice cream run', kind: 'dairy' },
+    { id: 's-251', filler: true, title: 'Late-night food at 251 North', kind: 'interact', at: 'y251' },
+    { id: 's-south', filler: true, title: 'Eat at South Campus Dining Hall', kind: 'interact', at: 'south' },
+  ],
+  [ // junior
+    { id: 'j-turtle', title: 'FEAR THE TURTLE at Ludwig Field, again', kind: 'turtle', hint: 'Press E right after the Terps score.' },
+    { id: 'j-thief', title: 'Catch a faster squirrel thief', kind: 'thief', speed: 5.0, hint: 'Carry something near the trees. Huss (R) to catch it.' },
+    { id: 'j-cross', title: 'Solve the hard Diamondback crossword', kind: 'crossword', tier: 'hard' },
+    { id: 'j-fountain', title: 'Midnight dip in the McKeldin fountain', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM.' },
+    { id: 'j-dare', title: 'Double Circle dare: two laps around the Circle of Failure', kind: 'dare', laps: 2, hint: 'Two laps outside 14 m, on foot.' },
+    { id: 'j-library', title: 'Library crawl: McKeldin, Hornbake and the Michelle Smith library, before midnight', kind: 'crawl' },
+    { id: 'j-fair', filler: true, title: 'Career fair at Xfinity Center', kind: 'interact', at: 'xfinity' },
+    { id: 'j-clark', filler: true, title: 'Group project meeting at Clark Hall', kind: 'interact', at: 'clark' },
+  ],
+  [ // senior (the trivia final is added to the last semester on its own)
+    { id: 'n-t7', title: 'Rub all 7 Testudos', kind: 'rubbed7' },
+    { id: 'n-huey', title: 'The helicopter rumor', kind: 'huey', steps: [
+      { title: 'Find the helicopter: "a yellow Huey hides in the trees by the Manufacturing Building on Regents Drive"', kind: 'hueyfind' },
+      { title: 'Climb into the cockpit and try to start it', kind: 'hueystart' },
+    ] },
+    { id: 'n-tour', title: 'Crash one last campus tour', kind: 'tour', hint: 'On an e-scooter, around McKeldin Mall.' },
+    { id: 'n-fight', title: 'Fight the biggest squirrel on campus', kind: 'fight', base: 0.4 },
+    { id: 'n-corner', filler: true, title: 'Celebrate 21 at Cornerstone', kind: 'interact', at: 'cornerstone' },
+    { id: 'n-looneys', filler: true, title: 'Last call on Route 1', kind: 'interact', at: 'looneys' },
+  ],
+];
+// Freshman Fall always opens with these: your first offering (which a squirrel snatches), then the chase.
+export const INTRO_QUEST = { id: 'f-first-offer', title: 'Leave your first offering for Testudo', kind: 'intro', intro: true, steps: [
+  { title: 'Find something to offer: pick a flower on the Mall, or grab something off the free shelf in McKeldin', kind: 'pickfirst' },
+  { title: 'Leave it at the McKeldin Testudo (O)', kind: 'offer', statue: 'McKeldin' },
+] };
+export const CHASE_QUEST = { id: 'f-chase', title: 'Catch the squirrel that stole your offering', kind: 'thief', speed: 4.0, scripted: true, hint: 'Huss (R) to run it down. If it gets away, pick something up: another squirrel will try.' };
+export const TRIVIA_QUEST = { id: 'n-trivia', title: 'Final exam: UMD trivia', kind: 'trivia', at: 'mckeldin', hint: 'At the McKeldin Library doors. 4 of 5 right to pass.' };
+
+export const CURSE_QUESTS = [
+  { id: 'c-advising', title: 'Circle of Failure: see an advisor at Stamp', kind: 'interact', at: 'stamp', advising: true },
+  { id: 'c-retake', title: 'Circle of Failure: retake the exam at Iribe', kind: 'retake', at: 'iribe', hint: 'A 🎲 roll, 70% plus luck.' },
+  { id: 'c-id', title: 'Circle of Failure: you lost your ID. Get a new one at the Mitchell Building', kind: 'interact', at: 'mitchell' },
+];
+export const ADVISOR_LINES = [
+  'Your advisor leans back. "Honestly? Everyone steps in it once. You are going to be fine."',
+  '"An extra semester is not the end of the world. Have you considered a minor in something fun?"',
+  'Your advisor shows you a four-year plan that somehow still works. You leave feeling lighter.',
+];
+export const RETAKE = { base: 0.7, beg: 0.5 };
+export const BEG_LINES = {
+  win: ['You beg. Your professor sighs, opens a drawer and hands you a passing grade. "Don\'t tell anyone."', 'You cry a little. It works. Your professor lets the retake count as a pass.'],
+  lose: ['You beg. Your professor says "office hours are on the syllabus" and closes the door.', 'You beg so hard it gets awkward. Not today. Try again later.'],
+};
+
+// Diamondback crossword: the clue's answer is a place; go there and press E. key: an interaction target.
+export const RIDDLES = {
+  easy: [
+    { at: 'stamp', clue: 'Named for the university\'s first dean of women, this is where the whole campus eats, meets and tables.' },
+    { at: 'y', clue: 'A dining hall whose name comes from the Piscataway language and means roughly "a place to go eat".' },
+    { at: 'iribe', clue: 'Named for an Oculus VR co-founder, this curvy glass building is home to computer science.' },
+    { at: 'south', clue: 'Pancakes all day at this dining hall. The Circle of Failure is right next door.' },
+    { at: 'xfinity', clue: 'Where the Terps play basketball. On career fair day it is all booths and free tote bags.' },
+    { at: 'clarice', clue: 'Named for Clarice Smith, this is where music, theatre and dance students rehearse.' },
+  ],
+  hard: [
+    { at: 'vanmunching', clue: 'Business students pitch here, in a hall named for the family that brought Heineken to America.' },
+    { at: 'clark', clue: 'Engineers meet in a hall named for an alum whose company built half of Washington.' },
+    { at: 'y251', clue: 'A number, a direction, and chicken tenders after dark.' },
+    { at: 'mitchell', clue: 'Lose your ID, fix your registration or pay your bill: it all happens in this building just past the east end of the Mall.' },
+    { at: 'iribe', clue: 'Virtual reality money, very real computer science.' },
+    { at: 'stamp', clue: 'Adele would want you to grab a coffee and join a club.' },
+  ],
+};
+
+// Senior trivia: 5 drawn at random, 4 right to pass. Only facts we are sure of.
+export const TRIVIA = [
+  { q: 'What kind of animal is Testudo?', a: ['A diamondback terrapin', 'A snapping turtle', 'A box turtle', 'A sea turtle'] },
+  { q: 'In what year was the university founded?', a: ['1856', '1807', '1892', '1920'] },
+  { q: 'What was the university first called?', a: ['Maryland Agricultural College', 'College Park Institute', 'Maryland State Normal School', 'Terrapin College'] },
+  { q: 'What are UMD\'s colors?', a: ['Red, white, black and gold', 'Red and white', 'Black and gold', 'Red, black and silver'] },
+  { q: 'What is the name of the student newspaper?', a: ['The Diamondback', 'The Shell', 'The Terrapin Times', 'The Mall Street Journal'] },
+  { q: 'Which athletic conference did Maryland join in 2014?', a: ['The Big Ten', 'The ACC', 'The Big East', 'The SEC'] },
+  { q: 'In what year did Maryland men\'s basketball win the national championship?', a: ['2002', '1999', '2006', '2010'] },
+  { q: 'In what year did Maryland women\'s basketball win the national championship?', a: ['2006', '2002', '2014', '1989'] },
+  { q: 'Which Muppets creator, a UMD alum, is remembered with a statue (with Kermit) outside Stamp?', a: ['Jim Henson', 'Frank Oz', 'Fred Rogers', 'Walt Disney'] },
+  { q: 'Which Google co-founder graduated from UMD?', a: ['Sergey Brin', 'Larry Page', 'Eric Schmidt', 'Sundar Pichai'] },
+  { q: 'What is the name of UMD\'s fight song?', a: ['Maryland, We\'re All Behind You', 'Fear the Turtle', 'Hail to the Terps', 'Go Terps Go'] },
+  { q: 'Before it became Maryland Stadium (now SECU Stadium), what was the football stadium called?', a: ['Byrd Stadium', 'Terrapin Field', 'Cole Field', 'Testudo Stadium'] },
+  { q: 'What is the name of UMD\'s big campus-wide open house held every spring?', a: ['Maryland Day', 'Terp Fest', 'Testudo Day', 'Shell Day'] },
+  { q: 'Which "Seinfeld" co-creator is a UMD alum?', a: ['Larry David', 'Jerry Seinfeld', 'Jason Alexander', 'Julia Louis-Dreyfus'] },
+];
+export const TRIVIA_N = 5, TRIVIA_PASS = 4;

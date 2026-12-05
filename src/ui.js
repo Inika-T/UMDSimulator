@@ -16,7 +16,7 @@ export function makeUI() {
     d.innerHTML = `<b></b><span></span>`;
     d.querySelector('b').textContent = title; d.querySelector('span').textContent = text;
     toasts.prepend(d);
-    while (toasts.children.length > 4) toasts.lastChild.remove();
+    while (toasts.children.length > 3) toasts.lastChild.remove();
     setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 450); }, kind === 'bad' ? 7000 : 4800);
   };
   ui.flash = (kind) => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = kind; };
@@ -26,6 +26,12 @@ export function makeUI() {
     const a = $('#attend');
     if (!q) { a.hidden = true; return; }
     a.hidden = false; a.querySelector('span').textContent = `${q.title}: stay for the game`; a.querySelector('i').style.width = (f * 100).toFixed(0) + '%';
+  };
+  // a generic progress meter in the attend panel (e.g. ice cream melting); null hides it
+  ui.setMeter = (text, f) => {
+    const a = $('#attend');
+    if (text == null) { a.hidden = true; return; }
+    a.hidden = false; a.querySelector('span').textContent = text; a.querySelector('i').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(0) + '%';
   };
   let bannerT = 0;
   ui.banner = (small, big) => { const b = $('#banner'); b.querySelector('small').textContent = small; b.querySelector('b').textContent = big; b.classList.add('show'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), 3200); };
@@ -90,7 +96,7 @@ export function makeUI() {
     o.textContent = late > 0 ? `Graduating ${late} semester${late > 1 ? 's' : ''} late` : `Semester ${S.sem + 1} of ${ON_TIME}: on time`;
     o.classList.toggle('late', late > 0);
     $('#blessrow').hidden = !S.blessing; $('#bless').textContent = `${'✦'.repeat(S.blessing)} +${Math.round(S.blessing * LUCK.BLESS * 100)}% rolls`;
-    $('#luck').textContent = `${S.luck}${S.luck >= LUCK.CAP ? ' (max)' : ''}`;
+    $('#luck').textContent = `${S.luck}${S.luck >= LUCK.CAP ? ' (max)' : ''} · Testudos rubbed ${S.rubbed.length}/7`;
     $('#rubs').textContent = S.rubsSem >= LUCK.RUB_MAX ? 'Testudo needs a break' : `Rubs ${S.rubsSem}/${LUCK.RUB_MAX}`;
     const bag = S.inv.map((id) => `<span title="${esc(ITEMS[id]?.name || id)}">${ITEMS[id]?.icon || '?'}</span>`).join('') + '<span class="empty">·</span>'.repeat(Math.max(0, S.slots - S.inv.length));
     if ($('#bag').innerHTML !== bag) $('#bag').innerHTML = bag;
@@ -100,6 +106,9 @@ export function makeUI() {
       if (q.steps && !q.done) small.push(`Step ${q.prog + 1}/${q.steps.length}: ${esc(v.stepTitle)}`);
       if (v.kind === 'ride' && !q.done) small.push(`${Math.floor(S.rideDist[v.mode] || 0)} / ${v.dist} m`);
       if (v.kind === 'statues' && !q.done) small.push(`${S.statues.length} / ${v.n} found`);
+      if (v.hint && !q.done && !q.steps) small.push(esc(v.hint));
+      if (v.kind === 'crawl' && !q.done) small.push(['McKeldin', 'Hornbake', 'Michelle Smith'].map((l) => `${l} ${q.libs?.includes(l) ? '✓' : '·'}`).join('  '));
+      if (v.kind === 'rubbed7' && !q.done) small.push(`Testudos rubbed: ${S.rubbed.length}/7`);
       if (v.timed && !q.done && game.clockHeld) small.push('Needs the running clock: Settings → Time of day → Runs');
       return `<li class="${q.done ? 'done' : ''} ${q.curse ? 'curse' : ''}">${esc(q.title)}${small.map((t) => `<small>${t}</small>`).join('')}</li>`;
     }).join('');
@@ -199,6 +208,27 @@ export function makeUI() {
   modal.querySelector('.close').onclick = () => ui.closeModal();
   modal.addEventListener('mousedown', (e) => { if (e.target === modal) ui.closeModal(); });
   ui.modalOpen = () => !modal.hidden;
+
+  // multiple choice, one question at a time; done(score) when you close the results
+  ui.quiz = (qs, done) => {
+    let i = 0, score = 0;
+    const show = () => {
+      if (i >= qs.length) {
+        ui.openModal(`<h2>UMD trivia final</h2><div class="big">${score} / ${qs.length}</div><div class="actions"><button class="primary" data-x>Done</button></div>`, () => done(score))
+          .querySelector('[data-x]').onclick = () => ui.closeModal();
+        return;
+      }
+      const q = qs[i], right = q.a[0], opts = [...q.a].sort(() => Math.random() - 0.5);
+      const b = ui.openModal(`<h2>Question ${i + 1} of ${qs.length}</h2><p>${esc(q.q)}</p>
+        <div class="actions" style="flex-direction:column;align-items:stretch">${opts.map((o) => `<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`, () => {});
+      b.addEventListener('click', (e) => {
+        const o = e.target.dataset.o; if (o === undefined) return;
+        if (o === right) score++;
+        i++; onClose = null; show();
+      });
+    };
+    show();
+  };
 
   ui.controls = (close) => ui.openModal(`<h2>Controls</h2><div class="keys">
     <span>W A S D</span><span>Move (camera-relative)</span>

@@ -43,24 +43,26 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #quests li small { display: block; opacity: .6; font-size: 12px; }
 #quests.hidden ul { display: none; }
 
-#banner { position: absolute; left: 50%; top: 8vh; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity .8s; text-shadow: 0 2px 16px rgba(0,0,0,.45); }
+#banner { position: absolute; left: 50%; top: 32vh; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity .8s; text-shadow: 0 2px 16px rgba(0,0,0,.45); }
 #banner.show { opacity: 1; }
 #banner small { display: block; font-size: 13px; letter-spacing: .3em; text-transform: uppercase; opacity: .8; }
 #banner b { display: block; font-size: 38px; font-weight: 800; margin-top: 4px; }
 
-#toasts { position: absolute; right: 18px; top: 18px; width: 340px; display: flex; flex-direction: column; gap: 8px; }
-.toast { padding: 10px 14px; font-size: 14px; animation: tin .3s ease-out; }
-.toast b { display: block; font-size: 15px; margin-bottom: 2px; }
+/* game dialogue: top centre, newest on top */
+#toasts { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: min(520px, 90vw); display: flex; flex-direction: column; gap: 8px; align-items: stretch; pointer-events: none; }
+.toast { padding: 12px 18px; font-size: 16px; line-height: 1.35; text-align: center; animation: tdown .3s ease-out; }
+.toast b { display: block; font-size: 19px; margin-bottom: 3px; }
 .toast span { opacity: .75; }
 .toast.good { border-top-color: var(--gold); }
 .toast.bad { border-top-color: var(--red); background: rgba(80, 14, 20, .86); }
 .toast.warn { border-top-color: #f08a24; }
-.toast.out { opacity: 0; transform: translateX(20px); transition: all .4s; }
+.toast.out { opacity: 0; transform: translateY(-12px); transition: all .4s; }
+@keyframes tdown { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 @keyframes tin { from { opacity: 0; transform: translateX(20px); } }
 
 #prompt { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); background: var(--panel); padding: 8px 14px; border-radius: 4px; font-size: 15px; display: flex; gap: 16px; }
 #prompt .key { margin-right: 6px; opacity: 1; background: rgba(251,247,239,.12); }
-#attend { position: absolute; left: 50%; top: 20vh; transform: translateX(-50%); width: 320px; padding: 10px 14px; font-size: 14px; text-align: center; }
+#attend { position: absolute; left: 50%; bottom: 170px; transform: translateX(-50%); width: 320px; padding: 10px 14px; font-size: 14px; text-align: center; }
 #attend span { display: block; margin-bottom: 7px; }
 
 #modes { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 2px; padding: 6px; border-top: 0; border-bottom: 3px solid var(--red); }
