@@ -53,6 +53,7 @@ export const POOLS = [
     { id: 'n-corner', filler: true, title: 'Celebrate 21 at Cornerstone', kind: 'interact', at: 'cornerstone' },
     { id: 'n-looneys', filler: true, title: 'Last call on Route 1', kind: 'interact', at: 'looneys' },
     // back from main
+    { id: 'n-fly', title: 'Fly the jetpack over McKeldin Library', kind: 'fly', at: 'mckeldin', hint: 'J for the jetpack, Space to climb. Get well above the roof.' },
   ],
 ];
 // Freshman Fall always opens with these: your first offering (which a squirrel snatches), then the chase.
