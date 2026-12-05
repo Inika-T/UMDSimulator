@@ -13,7 +13,7 @@ const M_LAT = 111320, M_LON = 111320 * Math.cos((LAT0 * Math.PI) / 180);
 
 // campus = the "University of Maryland" named place(s), if the bake kept one; otherwise a hand box
 const campusRings = w.places.filter((p) => /University of Maryland/i.test(p.n)).map((p) => ring(p.p));
-const onCampus = (x, z) => (campusRings.length ? campusRings.some((r) => pip(x, z, r)) : x > -1300 && x < 900 && z > -1000 && z < 700);
+const onCampus = (x, z) => (campusRings.length ? campusRings.some((r) => pip(x, z, r)) : x > -1300 && x < 900 && z > -1200 && z < 700);
 
 // zones, west -> east and north -> south (x east, z south, metres from the McKeldin Mall fountain)
 function zone(x, z, n = '') {
