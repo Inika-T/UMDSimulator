@@ -10,7 +10,8 @@ const UMDIO = 'https://api.umd.io/v1/map/buildings';
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer';
 
 const BRICK = '#a5523a', OLDBRICK = '#9a4a36', TRIM = '#efe6d6', SLATE = '#4e5560', LIME = '#c9c0b0';
-const GLASS = '#4a6079', DKFRAME = '#2c3440';
+// The renderer uses the curtain style's frame colour as the glass tint when shutters is set.
+const hotelGlazing = { type: 'curtain', floors: 10, floorHeight: 3.5, spacing: 1.8, shutters: true, frame: '#98b9ce' };
 
 // ---- Fraternity Row: seven near-identical 1950s Georgian Revival houses (3 storeys, red brick, slate hip roof with
 // dormers, a full-height portico of 6 white columns with a flat entablature, central door up a short flight of steps).
@@ -44,17 +45,17 @@ export default {
       'https://thebluebook.com/iProView/1191271/building-envelope-consulting-llc/engineers//construction-projects/the-hotel-at-university-of-maryland-415510',
       OSM(571025620), `${ESRI} (z19 around 38.9868,-76.9350)`,
     ],
-    wall: GLASS, trim: '#d9dde0', roofColor: '#8d9296', base: '#7d3a2a',
+    wall: '#4b6074', trim: '#d9dde0', roofColor: '#8d9296', base: '#7d3a2a',
     height: 36,
-    windows: { type: 'curtain', floors: 10, floorHeight: 3.5, frame: DKFRAME },
+    windows: hotelGlazing,
     roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 4 },
     parts: [
       { // hotel tower: slab along Route 1 + the blocks behind it, ~5500 m2
         name: 'hotel',
         ring: [[38.9868423,-76.9359933],[38.9874622,-76.9355718],[38.9875517,-76.9355124],[38.9872718,-76.9348071],[38.9864671,-76.9352800],[38.9866683,-76.9351631],[38.9867257,-76.9353079],[38.9868004,-76.9355043],[38.9868049,-76.9355192],[38.9868737,-76.9356959],[38.9867746,-76.9357541],[38.9867976,-76.9358128],[38.9867747,-76.9358303]],
-        height: 36, wall: GLASS,
+        height: 36, wall: '#4b6074',
         roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 4, color: '#8d9296' },
-        windows: { type: 'curtain', floors: 10, floorHeight: 3.5, frame: DKFRAME } },
+        windows: hotelGlazing },
       { // parking garage (east), ~3400 m2, 8 levels, red brick with open bays
         name: 'garage',
         ring: [[38.9872718,-76.9348071],[38.9871222,-76.9344302],[38.9870870,-76.9344526],[38.9863440,-76.9349264],[38.9864324,-76.9351850],[38.9864671,-76.9352800]],
@@ -64,12 +65,11 @@ export default {
     ],
     features: [
       { type: 'band', y: 3.5, height: 7, color: '#a24d37' }, // two-storey brick podium (retail/lobby) under the glass
-      { type: 'tower', edge: 'W', at: 0.04, width: 8, height: 37, wall: '#a95239', roof: 'flat',
-        windows: { type: 'georgian', floorHeight: 3.5, width: 1.6, spacing: 3 } }, // brick pier at the Paint Branch corner
+      { type: 'custom', name: 'hotelFrame' },
       { type: 'sign', edge: 'W', at: 0.15, text: 'THE HOTEL', y: 8.5, font: 'sans', color: '#f2ede2' },
       { type: 'canopy', edge: 'W', at: 0.5, width: 30, depth: 2.5, height: 4.2, color: '#3d4247' },
     ],
-    notes: 'Hotel/garage split and heights from aerial shadows + photos; the north block behind the slab may be a storey or two lower. Brick piers at both ends of the Route 1 front simplified to one.',
+    notes: 'Deep brick piers and an open parapet frame the north end of the Route 1 glazing. Hotel and garage levels are estimated from exterior rows and roof shadows.',
   },
   // porte-cochere roof (glass canopy) in front of the hotel lobby on the south side: lifted slab you can walk under
   1184228653: {
@@ -111,8 +111,7 @@ export default {
     ],
     features: [
       { type: 'band', y: 2.6, height: 5.2, color: '#d2cbbb' }, // precast base storey with roll-up doors
-      { type: 'tower', at: [556, 24], width: 2.2, height: 31, wall: '#a9adb0', roof: 'flat', windows: { type: 'none' } },
-      { type: 'tower', at: [561, 27], width: 2.2, height: 31, wall: '#a9adb0', roof: 'flat', windows: { type: 'none' } },
+      { type: 'custom', name: 'plantStacks' },
     ],
     notes: 'Which box is tallest is judged from aerial shadows + one street photo; stack positions approximate.',
   },
@@ -140,15 +139,12 @@ export default {
         windows: { type: 'arched', floors: 1, floorHeight: 5, width: 1.6, spacing: 3.6 } },
     ],
     features: [
-      // stepped parapet gable: two brick stacks flanking the peak rise above the ridge
-      { type: 'tower', at: [390.0, -36.4], width: 2.4, height: 21, wall: BRICK, roof: 'flat', windows: { type: 'none' } },
-      { type: 'tower', at: [396.3, -33.2], width: 2.4, height: 21, wall: BRICK, roof: 'flat', windows: { type: 'none' } },
-      { type: 'sign', edge: 'N', part: 0, text: 'M', y: 14, width: 1.6, color: '#7a1f1a', font: 'serif' },
+      { type: 'custom', name: 'turnerGable' },
       { type: 'colonnade', edge: 'N', part: 0, columns: 6, height: 4.2, depth: 4 }, // white pergola entrance
       { type: 'sign', edge: 'N', part: 0, text: 'VISITOR CENTER', y: 4.6, width: 6, font: 'sans' },
       { type: 'band', y: 5.2, height: 0.5, color: TRIM },
     ],
-    notes: 'Gable end orientation (north, toward Lot C1) inferred from aerial; the pergola actually wraps east past the wing. Stepped-gable outline approximated by two stacks.',
+    notes: 'The stepped gable above the visitor approach faces the parking court. Twin shoulders surround the small circular window and pale M. Pergola ends are simplified.',
   },
 
   // ── Rossborough Inn (1798-1812, Federal style; oldest building on campus): 2.5-storey Flemish-bond brick, black
@@ -165,12 +161,20 @@ export default {
     height: 7,
     windows: { type: 'georgian', floors: 2, floorHeight: 3.3, width: 1.1, spacing: 2.9, shutters: true },
     roof: { shape: 'gable', pitch: 42, ridge: 'long', overhang: 0.25 },
+    parts: [
+      { name: 'main house', height: 7.6, ring: [[38.985385,-76.9376695],[38.9853542,-76.9375412],[38.9852339,-76.9375944],[38.9852656,-76.9377192]] },
+      { name: 'north wing', height: 4.55, ring: [[38.9854528,-76.937614],[38.9854338,-76.9375389],[38.9853615,-76.937569],[38.9853786,-76.9376452]], windows: { type: 'georgian', floors: 1, shutters: true }, roof: { shape: 'gable', ridge: 'long', pitch: 42 } },
+      { name: 'south wing', height: 4.55, ring: [[38.9852629,-76.9377065],[38.9852339,-76.9375944],[38.9851724,-76.937621],[38.9852005,-76.9377319]], windows: { type: 'georgian', floors: 1, shutters: true }, roof: { shape: 'gable', ridge: 'short', pitch: 42 } },
+    ],
     features: [
-      { type: 'entrance', edge: 'E', at: 0.5, width: 1.6, height: 3.0, steps: 4 },
-      { type: 'dormers', edges: ['E', 'W'], spacing: 4, width: 1.2 },
+      { type: 'custom', name: 'innGarden' },
+      { type: 'entrance', edge: 'E', part: 0, at: 0.5, width: 1.6, height: 3.0, steps: 4 },
+      { type: 'dormers', part: 0, edges: ['E','W'], spacing: 5, width: 1.35 },
+      { type: 'dormers', part: 1, edges: ['E'], spacing: 3.5, width: 1.1 },
+      { type: 'dormers', part: 2, edges: ['E'], spacing: 3.5, width: 1.1 },
       { type: 'chimneys', count: 2, color: '#8a3f2c' },
     ],
-    notes: 'One ridge over the whole OSM outline; really the centre block is taller than its 1.5-storey side wings.',
+    notes: 'The two-storey centre house rises above the one-and-a-half-storey wings. The garden walls curve toward the front walk with a gap opposite the door. Their radii are estimated.',
   },
   1499355407: {
     name: 'Rossborough Inn (west wing)',

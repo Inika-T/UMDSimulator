@@ -32,14 +32,14 @@ export default {
     // Real look: plain orange-red brick walls punctuated by full-height precast concrete strips, each carrying a
     // stack of paired windows (no windows in the brick between): drawn by the custom `piers` builder.
     windows: { type: 'none' },
-    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 3 },
+    roof: { shape: 'flat', parapet: 0.6 },
     features: [
       { type: 'custom', name: 'piers', spacing: 6.2, width: 2.5, depth: 0.25, color: PRECAST, minLen: 10, top: 1.1,
         win: { floors: 4, floorHeight: 4.0, y0: 1.2, h: 1.7, w: 1.9, color: '#3b434a', pair: true } },
       // precast cornice/coping band
       { type: 'band', y: 16.4, height: 1.1, color: PRECAST },
       // cream precast mechanical penthouses on the tall east bar (positions from aerial, shifted onto OSM)
-      { type: 'custom', name: 'roofBoxes', boxes: [
+      { type: 'custom', name: 'roofBoxes', louveredNorth: true, boxes: [
         [485, -561, 12, 32, 5.5, '#ddd5c6'],
         [480, -513, 11, 14, 3.5, '#ddd5c6'],
         [480, -494, 10.5, 15, 3.5, '#ddd5c6'],
@@ -77,8 +77,9 @@ export default {
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2 },
     features: [
       // tall glass bay over the curved limestone entrance on the west (brick plaza) side
-      { type: 'glassBox', edge: 'facing:440,-447', width: 7, depth: 0.7, height: 15.5, color: '#9fb4bf' },
-      { type: 'entrance', edge: 'facing:440,-447', width: 9, height: 5.5, canopy: true, color: '#d6cebe' },
+      { type: 'custom', name: 'csicEntry', edge: 'facing:440,-447' },
+      { type: 'entrance', edge: 'facing:440,-447', width: 4, height: 3.4, color: '#d6cebe', ground: true },
+      { type: 'entrance', edge: 'facing:489,-415', width: 3, height: 3.4, color: '#ccc7bd', ground: true },
       // limestone string course at the 3rd floor and a thin cornice line
       { type: 'band', y: 13.2, height: 0.35, color: '#d9d1c1' },
       // brick chimney fin rising at the north-west corner
@@ -141,12 +142,13 @@ export default {
     ],
     features: [
       // white vertical fins on the glass storeys (above the recessed glass ground floor)
-      { type: 'custom', name: 'piers', spacing: 1.6, width: 0.3, depth: 0.8, color: '#eceae4', minLen: 9, y0: 4.6, margin: 0.8 },
+      { type: 'custom', name: 'piers', spacing: 1.6, width: 0.3, depth: 0.8, color: '#eceae4', minLen: 9, y0: 4.6, top: 6.1, margin: 0.8 },
+      { type: 'custom', name: 'zupnikCrown' },
       // main entrance at the rounded south-west corner (OSM entrance node), plaza steps
       { type: 'entrance', edge: 'facing:337,-395', at: 0.8, width: 7, height: 4.4, canopy: true, steps: 3, color: '#6d757a' },
       // second main entrance near the south-east end of the south facade (OSM entrance node)
       { type: 'entrance', edge: 'S', at: 0.88, width: 5, height: 4.2, canopy: true, color: '#6d757a' },
-      { type: 'band', y: 4.5, height: 0.5, color: '#e6e6e1' },
+      { type: 'band', parts: [0], y: 4.5, height: 0.5, color: '#e6e6e1' },
       { type: 'sign', edge: 'S', at: 0.5, text: 'ZUPNIK HALL', y: 3.4, width: 9, font: 'sans' },
     ],
     notes: 'Opened 2026; Esri imagery still shows construction, so massing is from the official rendering + OSM ' +

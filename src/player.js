@@ -133,20 +133,20 @@ function vehicleMeshes() {
   return V;
 }
 
-// push: momentum modes. Every R press ("huss") adds speed up to cap; let go and you slow down fast.
+// Each huss adds speed up to the mode's cap. Holding R repeats at the bike's pedalling cadence.
 //   cap: top speed, gain: m/s one push adds from rest, drag + dragK * v^2: loss in m/s^2 (bites hard at speed)
-//   autoRate: holding R pushes this many times a second (same as spamming it)
 //   hold: no pushes; holding R throttles at accel m/s^2 (the e-scooter's motor), letting go coasts down
 // top speeds, slowest to fastest: walk 3, sprint 5.4, huss run 7, skateboard 9.5, e-scooter 13, bike 17
 export const MODES = {
-  // huss: R presses while moving on foot stack a run boost on top of walking, up to cap
+  // On foot, hussing stacks a boost on top of walking speed.
   walk: { label: 'Walk', speed: 3.0, run: 5.4, cam: 4.4, huss: { cap: 7, gain: 1.2 } },
   scooter: { label: 'E-scooter', speed: 7.5, run: 9.5, cam: 5.4, push: { cap: 13, hold: true, accel: 4.5, drag: 1.6, dragK: 0.032 } },
-  bike: { label: 'Bike', speed: 7, run: 10, cam: 5.6, push: { cap: 17, gain: 3.2, drag: 1.6, dragK: 0.024, autoRate: 7 } },
+  bike: { label: 'Bike', speed: 7, run: 10, cam: 5.6, push: { cap: 17, gain: 3.2, drag: 1.6, dragK: 0.024 } },
   skate: { label: 'Skateboard', speed: 5.5, run: 7.5, cam: 5.0, push: { cap: 9.5, gain: 2.2, drag: 1.6, dragK: 0.05 } },
   jetpack: { label: 'Jetpack', speed: 9, run: 15, cam: 7.5 },
 };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const HUSS_INTERVAL = 1 / 7;
 const NO_INPUT = { f: false, b: false, l: false, r: false, run: false, jump: false, push: false, throttle: false };
 
 export function makePlayer(scene, col, height) {
@@ -167,6 +167,7 @@ export function makePlayer(scene, col, height) {
     knockX: 0, knockZ: 0, rag: null,
   };
   function setMode(m) {
+    if (st.mode !== m) { st.autoT = 0; st.runBoost = 0; }
     if (MODES[m].push && st.mode !== m) { st.hustle = 0; st.heat = 0; }
     st.mode = m;
     for (const [k, v] of Object.entries(V)) v.visible = k === m;
@@ -175,11 +176,12 @@ export function makePlayer(scene, col, height) {
   // thrown off your ride or bounced off something: tumble, land, lie there stunned for `stun` seconds, get up
   function crash(vx, vy, vz, stun = 1.6) {
     if (st.rag) return;
+    const crashMode = st.mode;
     setMode('walk');
     st.knockX = vx; st.knockZ = vz; st.vel.y = Math.max(st.vel.y, vy); st.onGround = false;
     st.speed = 0; st.runBoost = 0; st.hustle = 0; st.heat = 0; st.dashX = st.dashZ = 0;
     const ax = Math.random() - 0.5, az = Math.random() - 0.5, l = Math.hypot(ax, az) || 1;
-    st.rag = { phase: 'fly', t: 0, stun, q: new THREE.Quaternion(), w: new THREE.Vector3(ax / l, 0.15, az / l).normalize(), spin: 7 + Math.hypot(vx, vz) * 0.6 };
+    st.rag = { crashMode, phase: 'fly', t: 0, stun, q: new THREE.Quaternion(), w: new THREE.Vector3(ax / l, 0.15, az / l).normalize(), spin: 7 + Math.hypot(vx, vz) * 0.6 };
     st.shake += 0.6;
   }
   function liftoff() { st.vel.y = Math.max(st.vel.y, 7); st.onGround = false; st.jetGround = 0; }
@@ -187,12 +189,11 @@ export function makePlayer(scene, col, height) {
     st.pos.set(x, col.groundAt(x, z, height(x, z) + 0.3), z); st.vel.set(0, 0, 0); st.facing = yaw; st.speed = 0; st.dashX = st.dashZ = 0; st.knockX = st.knockZ = 0;
   }
 
-  // R pressed: add speed, less the closer you are to the cap (spamming holds you at the top)
+  // Each stroke adds less speed as you approach the cap.
   function push(P) {
     st.speed = Math.min(P.cap, st.speed + P.gain * (0.6 + 0.4 * Math.max(0, 1 - st.speed / P.cap)));
     st.hustle = Math.min(12, st.hustle + 1);
-    if (st.pushT < 0.4) st.pushT = 1; // don't restart the stroke mid-kick when spamming
-    st.pushN++;
+    if (st.pushT < 0.4) st.pushT = 1; // finish the current kick before starting another
   }
 
   // ---- jetpack boom: a flash at the nozzles and a cloud of smoke puffs that billow out behind and drift up
@@ -302,14 +303,19 @@ export function makePlayer(scene, col, height) {
     if (st.mode === 'walk' || st.mode === 'jetpack') { mx = len > 0 ? dirx : Math.sin(st.facing); mz = len > 0 ? dirz : Math.cos(st.facing); }
     else { mx = Math.sin(st.facing); mz = Math.cos(st.facing); }
 
+    const wantsBoost = input.push || input.throttle;
+    const canHuss = st.onGround && !st.frozen && (M.huss ? len > 0 : P && !P.hold);
+    let stroke = false;
+    if (canHuss && wantsBoost) {
+      if (input.push) st.autoT = 0; // a fresh tap always responds immediately
+      if (st.autoT <= 0) { stroke = true; st.pushN++; st.autoT += HUSS_INTERVAL; }
+      st.autoT -= dt;
+    } else st.autoT = 0;
+
     if (P) {
-      const throttle = P.hold && input.throttle && st.onGround && !st.frozen;
+      const throttle = P.hold && wantsBoost && st.onGround && !st.frozen;
       if (throttle) st.speed = Math.min(P.cap, st.speed + P.accel * dt);
-      else if (!P.hold && input.push && st.onGround && !st.frozen) { push(P); st.autoT = 0; }
-      else if (P.autoRate && input.throttle && st.onGround && !st.frozen) { // bike: hold R to keep pedalling
-        st.autoT += dt;
-        if (st.autoT >= 1 / P.autoRate) { st.autoT = 0; push(P); }
-      }
+      else if (stroke) push(P);
       st.speed -= ((throttle ? 0 : P.drag + P.dragK * st.speed * st.speed) + (input.b ? 7 : 0)) * dt;
       if (st.onGround) { // roll faster downhill, slower uphill
         const slope = (height(st.pos.x + mx, st.pos.z + mz) - height(st.pos.x - mx, st.pos.z - mz)) / 2;
@@ -321,9 +327,9 @@ export function makePlayer(scene, col, height) {
       if (S.huss && !jetWalk) {
         // R while on foot: huss into a run; the boost fades if you stop
         const H = S.huss;
-        if (input.push && st.onGround && !st.frozen && len > 0) {
+        if (stroke) {
           st.runBoost = Math.min(H.cap - S.speed, st.runBoost + H.gain * (0.6 + 0.4 * Math.max(0, 1 - (S.speed + st.runBoost) / H.cap)));
-          st.hustle = Math.min(12, st.hustle + 1); st.pushN++;
+          st.hustle = Math.min(12, st.hustle + 1);
         }
         st.runBoost = Math.max(0, st.runBoost - (2 + 0.6 * st.runBoost) * dt);
         if (len === 0) st.runBoost = 0;
@@ -342,10 +348,10 @@ export function makePlayer(scene, col, height) {
     if (st.inWater) st.speed = Math.min(st.speed, 1.6);
     // jetpack boom: R blasts you horizontally the way the camera faces
     st.boomCd -= dt; st.boomT = Math.max(0, st.boomT - dt / 0.35);
-    if (st.mode === 'jetpack' && input.push && st.boomCd <= 0 && st.fuel > 0.05 && !st.frozen) {
+    if (st.mode === 'jetpack' && wantsBoost && st.boomCd <= 0 && st.fuel > 0.05 && !st.frozen) {
       const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
       st.dashX += fx * 52; st.dashZ += fz * 52; st.facing = camYaw;
-      st.boomCd = 0.5; st.boomT = 1; st.shake += 0.5; st.boomN++;
+      st.boomCd = 0.5; st.boomT = 1; st.shake += 0.5; st.boomN++; st.pushN++;
       boom(fx, fz);
     }
     if (st.mode !== 'jetpack') st.dashX = st.dashZ = 0;
@@ -483,21 +489,29 @@ export function makePlayer(scene, col, height) {
     // shoulder offset to the right
     const rx = -Math.cos(cam.yaw) * 0.45, rz = Math.sin(cam.yaw) * 0.45;
     const t = col.blocked(look.x, look.y, look.z, look.x + dx * want + rx, look.y + dy * want, look.z + dz * want + rz, 14);
-    const target = Math.max(1.2, want * t - 0.3);
+    // Clamp on the frame the camera hits a wall. Easing through it exposes the backs of adjoining rooms.
+    const target = Math.max(0.02, want * t - camera.near);
     cam.cur += (target - cam.cur) * Math.min(1, dt * (target < cam.cur ? 14 : 3));
+    if (t < 1) cam.cur = Math.min(cam.cur, target);
     camPos.set(look.x + dx * cam.cur + rx * (cam.cur / want), look.y + dy * cam.cur, look.z + dz * cam.cur + rz * (cam.cur / want));
     const gy = height(camPos.x, camPos.z) + 0.4;
     if (camPos.y < gy) camPos.y = gy;
-    // shake: a rumble that grows with speed on foot, the board or the bike (not the e-scooter), plus kicks from crashes and hard landings
-    st.shake = Math.min(1.1, st.shake * Math.exp(-dt * 6));
-    const P = M.push, H = M.huss;
-    const fast = P?.hold ? 0 : P ? clamp01((vs - P.cap * 0.35) / (P.cap * 0.65)) : H ? clamp01((vs - M.run) / (H.cap - M.run)) * 0.6 : 0;
-    const amp = (fast * fast * 0.2 + st.shake) * 0.5, T = st.time;
+    const shoulder = Math.min(1, cam.cur / 1.2);
+    const T = st.time;
+    let amp = 0;
+    if (st.mode === 'skate' || st.rag?.crashMode === 'skate') {
+      st.shake = 0;
+    } else {
+      st.shake = Math.min(1.1, st.shake * Math.exp(-dt * 6));
+      const P = M.push, H = M.huss;
+      const fast = P?.hold ? 0 : P ? clamp01((vs - P.cap * 0.35) / (P.cap * 0.65)) : H ? clamp01((vs - M.run) / (H.cap - M.run)) * 0.6 : 0;
+      amp = (fast * fast * 0.2 + st.shake) * 0.5 * shoulder;
+    }
     const sx = amp * (Math.sin(T * 41) * 0.6 + Math.sin(T * 67 + 1.3) * 0.4);
     const sy = amp * (Math.sin(T * 53 + 0.7) * 0.6 + Math.sin(T * 79 + 2.1) * 0.4);
     const sz = amp * (Math.sin(T * 47 + 2.4) * 0.6 + Math.sin(T * 71 + 0.4) * 0.4);
     camera.position.set(camPos.x + sx, camPos.y + sy, camPos.z + sz);
-    camera.lookAt(look.x + rx * 0.6 + sx * 0.4, look.y + sy * 0.4, look.z + rz * 0.6 + sz * 0.4);
+    camera.lookAt(look.x + rx * 0.6 * shoulder + sx * 0.4, look.y + sy * 0.4, look.z + rz * 0.6 * shoulder + sz * 0.4);
     const fovWant = cam.fov + (vs > 6 ? Math.min(10, (vs - 6) * 1.2) : 0) + Math.min(12, Math.hypot(st.dashX, st.dashZ) * 0.5);
     camera.fov += (fovWant - camera.fov) * Math.min(1, dt * 3);
     camera.updateProjectionMatrix();

@@ -12,6 +12,112 @@ import { U, SKY } from '../src/gfx.js';
 import { makeSquirrels, SQ } from '../src/squirrels.js';
 import { TRACKS, STATIONS, ZONES, GAUGE, PLATFORM, unpack, sample, nearest, buildPurpleLine } from '../src/purpleline.js';
 import { makeSteam, VENTS } from '../src/steam.js';
+import { makePlayer } from '../src/player.js';
+import { makeCollision } from '../src/collision.js';
+import { llRing, pickEdge } from '../src/bldg/render.js';
+import { pip } from '../src/buildings.js';
+import stampZone from '../src/bldg/specs/stamp-hornbake.js';
+
+// A single R keydown starts a boost. Only the held state is supplied on later frames.
+for (const mode of ['walk', 'skate', 'bike', 'scooter', 'jetpack']) {
+  const height = () => 0;
+  const player = makePlayer(new THREE.Scene(), makeCollision(height), height);
+  player.setMode(mode);
+  if (mode === 'jetpack') player.liftoff();
+  const state = player.st, input = { f: mode === 'walk', jump: mode === 'jetpack', push: true, throttle: true };
+  const update = () => player.update(1 / 60, input, 0);
+  const speed = () => state.speed + Math.hypot(state.dashX, state.dashZ);
+  if (mode === 'walk') {
+    player.update(1 / 60, { throttle: true }, 0);
+    assert.equal(state.pushN, 0, 'holding R on foot waits for movement');
+  }
+  update();
+  const first = speed();
+  assert.ok(first > 0, mode + ' responds immediately');
+  input.push = false;
+  for (let i = 1; i < 120; i++) update();
+  const held = speed(), strokes = state.pushN;
+  assert.ok(held > first, mode + ' gains speed while held');
+  if (mode === 'jetpack') {
+    assert.equal(state.boomN, 4, 'held booms respect the half-second cooldown');
+    assert.equal(strokes, state.boomN, 'each boom gives huss feedback');
+  } else if (mode === 'scooter') {
+    assert.equal(strokes, 0, 'holding the throttle produces no Huss text');
+  } else assert.equal(strokes, 14, mode + ' repeats at the bike cadence');
+  input.throttle = false;
+  for (let i = 0; i < 60; i++) update();
+  assert.equal(state.pushN, strokes, mode + ' stops boosting on release');
+  assert.ok(speed() < held, mode + ' slows after release');
+  const coasting = speed();
+  input.push = true;
+  update();
+  if (mode === 'scooter') {
+    assert.ok(speed() > coasting, 'a short tap still throttles the scooter');
+    assert.equal(state.pushN, 0, 'tapping the throttle produces no Huss text');
+  } else assert.equal(state.pushN, strokes + 1, mode + ' still responds to a short tap');
+}
+
+// With the rider and orbit fixed, changing the shake phase must leave a skateboard camera still.
+{
+  const height = () => 0, player = makePlayer(new THREE.Scene(), makeCollision(height), height);
+  const camera = new THREE.PerspectiveCamera(55, 1.6, 0.3, 9000);
+  function cameraMoves() {
+    player.st.shake = 1;
+    player.updateCamera(camera, 0);
+    camera.updateMatrix();
+    const pose = camera.matrix.clone();
+    player.st.time += 0.1;
+    player.updateCamera(camera, 0);
+    camera.updateMatrix();
+    return !camera.matrix.equals(pose);
+  }
+  player.cam.speed = 9.5;
+  player.setMode('bike');
+  assert.ok(cameraMoves(), 'the bike keeps its camera shake');
+  player.setMode('skate');
+  assert.ok(!cameraMoves(), 'skateboard speed and impacts do not shake the camera');
+  player.crash(4, 5, 0);
+  assert.ok(!cameraMoves(), 'a skateboard fall keeps the camera steady after dismount');
+}
+
+// The camera must stay in the courtyard even when the player swings it straight into a wall.
+{
+  const height = () => 0, col = makeCollision(height);
+  col.addSolid({ ring: [[-8, -8], [0, -8], [0, 8], [-8, 8]], base: 0, bottomY: -1, top: 12 });
+  const p = makePlayer(new THREE.Scene(), col, height), camera = new THREE.PerspectiveCamera(55, 1.6, 0.3, 9000);
+  p.teleport(0.4, 0);
+  p.cam.yaw = Math.PI / 2;
+  p.updateCamera(camera, 1 / 60);
+  assert.ok(camera.position.x > 0, 'the first frame after turning must remain outside the wall');
+  for (let i = 0; i < 60; i++) p.updateCamera(camera, 1 / 60);
+  assert.ok(camera.position.x > 0, 'the close camera must also settle outside');
+  p.cam.yaw += Math.PI;
+  const compressed = p.cam.cur;
+  p.updateCamera(camera, 1 / 60);
+  assert.ok(p.cam.cur > compressed && p.cam.cur < 2, 'the camera eases back out when the wall clears');
+}
+
+// Each Clarice roof must triangulate over its own footprint, with the music courtyard open to the sky.
+{
+  const clarice = stampZone.r9660599_1727;
+  const wings = clarice.parts.map(part => llRing(part.ring));
+  for (const ring of wings) {
+    const points = ring.map(([x, z]) => new THREE.Vector2(x, z));
+    const roof = THREE.ShapeUtils.triangulateShape(points, []);
+    const area = roof.reduce((sum, face) => sum + Math.abs(THREE.ShapeUtils.area(face.map(i => points[i]))), 0);
+    assert.ok(Math.abs(area - Math.abs(THREE.ShapeUtils.area(points))) < 0.001, 'roof must cover the wing exactly once');
+  }
+  assert.ok(wings.every(ring => !pip(-710, -490, ring)), 'music courtyard must remain open');
+  const entrance = clarice.features.find(feature => feature.name === 'clariceEntrance');
+  const wall = pickEdge(wings[entrance.part], entrance.edge);
+  const [doorX, doorZ] = wall.at(entrance.at);
+  for (const side of [-7, 0, 7]) {
+    for (const out of [0.4, 4.5, 9]) {
+      const x = doorX + side * wall.rx + out * wall.nx, z = doorZ + side * wall.rz + out * wall.nz;
+      assert.ok(wings.every(ring => !pip(x, z, ring)), 'the full width of the entrance canopy must be outdoors');
+    }
+  }
+}
 
 const set = (tiles) => { const s = new Set(tiles.map(([i, j]) => i + ',' + j)); return (i, j) => s.has(i + ',' + j); };
 const all = (wx, wz, n) => { const t = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) t.push([wx + i, wz + j]); return t; };

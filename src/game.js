@@ -88,13 +88,16 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     semTimes: [], circleNearSem: -1, failedSems: 0, rideDist: { scooter: 0, bike: 0, skate: 0 },
   });
   let S = load() || fresh();
-  function load() { try { const s = JSON.parse(localStorage.getItem('umdsim.run')); return s && s.v === 1 && !s.finished ? s : null; } catch { return null; } }
+  function load() { try { const s = JSON.parse(localStorage.getItem('umdsim.run')); return s && s.v === 1 && (!s.finished || s.graduatedOn) ? s : null; } catch { return null; } }
   function save() { try { localStorage.setItem('umdsim.run', JSON.stringify(S)); } catch { /* private mode */ } }
 
   const yearOf = (sem) => Math.min(3, Math.floor(sem / 2));
   const semName = (sem) => `${YEARS[yearOf(sem)]} ${sem % 2 ? 'Spring' : 'Fall'}${sem >= 8 ? ' (extra)' : ''}`;
 
+  let attend = 0;
   function dealQuests() {
+    attend = 0;
+    ui.setAttend(null);
     const y = yearOf(S.sem), fall = S.sem % 2 === 0;
     const pool = POOLS[y].filter((q) => !S.used.includes(q.id) && (fall || !q.fallOnly));
     const n = fall ? 3 : 4;
@@ -284,13 +287,19 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     dealQuests();
   }
   function graduate() {
+    ui.setAttend(null);
+    S.graduatedOn = new Date().toISOString().slice(0, 10);
     S.finished = true; save();
-    const entry = { name: '', time: Math.round(S.runTime), semesters: S.sem, onTime: S.sem <= ON_TIME, date: new Date().toISOString().slice(0, 10), extra: S.sem - ON_TIME };
+    ui.onGraduate();
+    ui.toast(S.sem <= ON_TIME ? 'You graduated on time!' : 'You graduated!', 'Open Graduation results to save your time to the leaderboard.', 'good');
+  }
+  function showGraduation() {
+    const entry = { name: '', time: Math.round(S.runTime), semesters: S.sem, onTime: S.sem <= ON_TIME, date: S.graduatedOn, extra: S.sem - ON_TIME };
     ui.graduation(entry, S);
   }
 
   // ------------------------------------------------------------------ per-frame checks
-  let tick = 0, attend = 0, lastPos = null;
+  let tick = 0, lastPos = null;
   function update(dt, running) {
     if (!running || S.finished) return;
     const p = player.st.pos;
@@ -377,7 +386,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // debug handles (agent / testing)
   const debug = { complete: () => { for (const q of S.quests) q.done = true; finishSemester(); }, state: () => S, circle: () => { player.teleport(lm.circle.x, lm.circle.z); } };
   return {
-    get S() { return S; }, update, interact, takeRide, park, hint, questTargets, semName, yearOf, reset, save, debug,
+    get S() { return S; }, update, interact, takeRide, park, hint, questTargets, semName, yearOf, reset, save, showGraduation, debug,
     get riding() { return riding; },
     set onRub(f) { onRub = f; },
     get snack() { return S.snack || null; },

@@ -6,23 +6,118 @@ import { HERITAGE } from '../../grades.js';
 // feature fields: at [x, z] (game metres), radius, height.
 function kimRotunda(ctx) {
   const f = ctx.feature || {};
-  const [x, z] = Array.isArray(f.at) ? f.at : [339, -548];
-  const r = f.radius || 8.5, h = f.height || 19;
+  const [x, z] = f.at;
+  const r = f.radius, h = f.height;
   const y0 = ctx.base;
   const k = ctx.kit;
-  const white = '#ebe7dd', glass = '#3d4a52';
+  const white = '#ece9df', glass = '#7694a0';
   // plinth, glass drum, white piers, floor bands, cornice and a low flat cap
   k.cyl(r + 0.3, r + 0.3, 0.9, 20, '#c9c0b0', x, y0 + 0.45, z);
   k.cyl(r - 0.2, r - 0.2, h - 2.2, 20, glass, x, y0 + 0.9 + (h - 2.2) / 2, z);
-  const piers = 16;
+  const piers = 12;
   for (let i = 0; i < piers; i++) {
-    const a = (i / piers) * Math.PI * 2;
-    k.box(0.55, h - 2.2, 0.55, white, x + Math.sin(a) * r, y0 + 0.9 + (h - 2.2) / 2, z + Math.cos(a) * r, a);
+    const a = ((i + 0.5) / piers) * Math.PI * 2;
+    k.box(0.85, h - 2.2, 0.65, white, x + Math.sin(a) * r, y0 + 0.9 + (h - 2.2) / 2, z + Math.cos(a) * r, a);
   }
   for (let fl = 1; fl < 4; fl++) k.cyl(r + 0.05, r + 0.05, 0.45, 20, white, x, y0 + 0.9 + fl * ((h - 2.2) / 4), z);
+  // Double door and transom between the front pair of stone piers.
+  const doorZ = z + r + 0.34;
+  k.box(3.7, 3.6, 0.68, '#d8d9d3', x, y0 + 1.8, doorZ - 0.25);
+  for (const side of [-1, 1]) {
+    k.box(1.61, 2.45, 0.12, '#596b73', x + side * 0.87, y0 + 1.35, doorZ + 0.12);
+    k.box(0.05, 0.52, 0.11, '#d3d3cd', x + side * 0.20, y0 + 1.15, doorZ + 0.23);
+  }
+  k.box(3.35, 0.68, 0.12, glass, x, y0 + 3.07, doorZ + 0.12);
   k.cyl(r + 0.6, r + 0.6, 1.3, 20, white, x, y0 + h - 0.65, z);
   k.cyl(r - 0.4, r - 0.4, 0.5, 20, '#9a9ea3', x, y0 + h + 0.25, z);
-  if (ctx.addCircle) ctx.addCircle(x, z, r + 0.3, y0 + h, y0);
+  ctx.addCircle(x, z, r + 0.3, y0 + h + 0.5, y0);
+}
+
+// The sunshade wraps the corner above the glazed entry. The openings in its
+// horizontal blades change width along the elevation, like the architect's DNA motif.
+function clarkSunshade({ kit, edge, base, feature }) {
+  for (const frontage of feature.frontages) {
+    const face = edge(frontage);
+    const rotation = Math.atan2(face.nx, face.nz);
+    const bays = Math.max(2, Math.round(face.L / 4));
+    const width = (face.L - 1.0) / bays;
+    for (let bay = 0; bay < bays; bay++) {
+      const [x, z] = face.at((bay + 0.5) / bays);
+      const box = (w, h, d, y, out, color) =>
+        kit.box(w, h, d, color, x + out * face.nx, base + y, z + out * face.nz, rotation);
+      box(0.12, 16.5, 0.55, 14.75, 0.31, '#5d504b');
+      for (let row = 0; row < 15; row++) {
+        const phase = (bay + 2 * Math.floor(row / 3)) % 7;
+        const blade = phase === 0 || phase === 1 ? width * 0.62 : width - 0.06;
+        box(blade, 0.22, 0.68, 6.9 + row * 1.12, 0.64, '#8e533b');
+      }
+    }
+  }
+}
+
+function atlanticBay({ kit, THREE, mat, edge, feature, base, addCircle }) {
+  const e = edge(feature.edge), [cx, cz] = e.at(0.5), rotation = Math.atan2(e.nx, e.nz);
+  // The plaza arcade is set into the ground floor of the western pavilion.
+  for (let i = 0; i < 7; i++) {
+    const [x, z] = e.at((i + 0.5) / 7);
+    kit.box(0.78, 4.05, 0.82, '#a46a51', x - 0.45 * e.nx, base + 2, z - 0.45 * e.nz, rotation);
+    addCircle(x - 0.45 * e.nx, z - 0.45 * e.nz, 0.55, base + 4.05, base - 0.3);
+  }
+  const radius = 2.75;
+  const drum = (r, y, h, color) => kit.add(
+    new THREE.CylinderGeometry(r, r, h, 10, 1, false, -Math.PI / 2, Math.PI),
+    color, mat(cx, base + y, cz, rotation));
+  drum(radius, 9.5, 10.9, '#77a4a4');
+  for (const y of [4.3, 8.1, 11.8, 15]) drum(radius + 0.14, y, 0.45, '#d3cebf');
+  for (let i = 1; i < 6; i++) {
+    const a = Math.PI * i / 6;
+    kit.box(0.11, 10.5, 0.11, '#c6ccc7',
+      cx + radius * (Math.cos(a) * e.rx + Math.sin(a) * e.nx), base + 9.5,
+      cz + radius * (Math.cos(a) * e.rz + Math.sin(a) * e.nz), rotation);
+  }
+}
+
+function publicHealthEntry({ kit, edge, base, height, feature, addCircle }) {
+  const e = edge(feature.edge), [x, z] = e.at(0.5), y = Math.max(base, height(x, z));
+  const rotation = Math.atan2(e.nx, e.nz);
+  const box = (s, h, out, w, bh, d, color, pitch = 0) => kit.box(w, bh, d, color,
+    x + s * e.rx + out * e.nx, y + h, z + s * e.rz + out * e.nz, rotation, pitch);
+  box(0, 5.7, 0.13, 8.6, 3.9, 0.18, '#8ca7ad');
+  for (const s of [-4, 0, 4]) {
+    box(s, 2.4, 3.9, 0.55, 4.8, 0.55, '#beb7a6');
+    box(s, 6.35, 3.9, 0.18, 3.1, 0.18, '#474e50');
+    addCircle(x + s * e.rx + 3.9 * e.nx, z + s * e.rz + 3.9 * e.nz, 0.39, y + 7.9, y - 0.3);
+  }
+  box(0, 7.83, 2.4, 9.4, 0.22, 5.4, '#a4683c', -0.08);
+  box(0, 7.99, 2.4, 9.52, 0.13, 5.5, '#52585a', -0.08);
+}
+
+// Use the baked courtyard ring so the glazing follows the actual void from
+// ground level to the roof, including its rotated long axis.
+function physicsEllipse({ kit, feature, base, eave }) {
+  const ring = feature.courtyard;
+  const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
+  const cz = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+  for (let i = 0; i < ring.length; i++) {
+    const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length];
+    const length = Math.hypot(bx - ax, bz - az);
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    let nx = (bz - az) / length, nz = (ax - bx) / length;
+    if ((cx - mx) * nx + (cz - mz) * nz < 0) { nx = -nx; nz = -nz; }
+    const angle = Math.atan2(nx, nz), count = Math.max(1, Math.round(length / 1.65));
+    for (let j = 0; j < count; j++) {
+      const t = (j + 0.5) / count;
+      const x = ax + (bx - ax) * t + nx * 0.1, z = az + (bz - az) * t + nz * 0.1;
+      for (let floor = 0; floor < 4; floor++) {
+        // Leave the north and south pedestrian entrances open under the bridges.
+        if (floor === 0 && (i === 0 || i >= 13 || (i >= 5 && i <= 7))) continue;
+        const floorH = (eave - base) / 4;
+        const colors = ['#648897', '#7f9ba4', '#a33432', '#9db1b5', '#9c3031'];
+        const color = floor === 0 ? '#879da0' : colors[(i * 2 + j + Math.floor(floor / 2)) % colors.length];
+        kit.box(length / count - 0.09, floorH - 0.16, 0.14, color, x, base + (floor + 0.5) * floorH, z, angle);
+      }
+    }
+  }
 }
 
 // Heritage Community stair between Yahentamitsi and Johnson-Whittle (see src/grades.js, which cuts the walk down to
@@ -41,4 +136,4 @@ function heritageStair(ctx) {
   }
 }
 
-export default { kimRotunda, heritageStair };
+export default { kimRotunda, clarkSunshade, physicsEllipse, atlanticBay, publicHealthEntry, heritageStair };

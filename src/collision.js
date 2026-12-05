@@ -140,12 +140,23 @@ export function makeCollision(height) {
   function hollowAt(x, z, y) { for (const H of hollows) if (y >= H.y0 - 0.75 && y < H.y1 && H.contains(x, z)) return H; return null; }
   function blocked(ax, ay, az, bx, by, bz, steps = 10) {
     const H = hollowAt(ax, az, ay);
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t;
-      if (y < height(x, z) + 0.3) return t;
-      if (H && (!H.contains(x, z) || y > H.y1 - 0.25)) return t;
+    function obstructed(t) {
+      const x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t;
+      if (y < height(x, z) + 0.3) return true;
+      if (H && (!H.contains(x, z) || y > H.y1 - 0.25)) return true;
       const s = solidAt(x, z, H ? y : undefined);
-      if (s && y < s.top + 0.2 && y > s.bottomY) return t;
+      return s && y < s.top + 0.2 && y > s.bottomY;
+    }
+    for (let i = 1; i <= steps; i++) {
+      let hit = i / steps;
+      if (!obstructed(hit)) continue;
+      let clear = (i - 1) / steps;
+      for (let j = 0; j < 5; j++) {
+        const mid = (clear + hit) / 2;
+        if (obstructed(mid)) hit = mid;
+        else clear = mid;
+      }
+      return clear;
     }
     return 1;
   }

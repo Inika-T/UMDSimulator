@@ -30,7 +30,7 @@ The baked map data is checked in under `data/`, so you don't need to bake before
 | Mouse | Look (click the game to capture the mouse, Esc to release) |
 | Shift | Sprint / boost |
 | Space | Jump / jetpack thrust |
-| R | Huss: while walking, run faster; on a skateboard, push (spam it); on a bike, pedal (spam or hold). On an e-scooter, hold to throttle and let go to slow down. On the jetpack, boom: a horizontal dash the way you're looking. Each press adds speed up to the cap; keep hussing for wheel fire and camera shake |
+| Hold R | Huss while moving on foot, keep pushing a skateboard, pedal a bike, or throttle an e-scooter. With the jetpack, hold R to repeat the forward boom. Release to stop boosting. A tap gives one push, pedal stroke, or boom. |
 | S | Skateboard, e-scooter or bike: brake |
 | E | Interact: rub Testudo's nose, enter buildings, ride the nearest bike or e-scooter (or get off). With nothing nearby, ride your skateboard |
 | O | Leave an offering at Testudo |

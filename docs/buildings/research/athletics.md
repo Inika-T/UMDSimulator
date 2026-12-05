@@ -10,6 +10,8 @@ Already specced elsewhere and left alone: Jones-Hill House/Cole 23502754, Gosset
 Bubble 24942385, ticket booth 24942280 (stamp-hornbake); 612768247 (engineering-iribe); Field Hockey and Lacrosse
 24303317 (north-campus-east).
 
+The following field notes record the first pass. Revised elevations and sources appear in the [second detail pass](#second-detail-pass).
+
 ## Eppley Outdoor Aquatic Center (user item 1)
 - West end of Eppley, south of the hill, north of Valley Drive / Lot SS2. RecWell calls it the Outdoor Aquatic Center
   (OAC): lap swimming, sand volleyball, pool deck. Seasonal (late April to early October).
@@ -85,7 +87,9 @@ Shipley Field at Bob "Turtle" Smith Stadium. Two problems by the field, one alre
 - Stadium Drive Garage 23502759 (generic garage style is right), Byrd Stadium Maintenance 24304932 (1-storey service
   building), UMD Golf Course Clubhouse 24794773 (no photos found; OSM gable over a 29-point outline, leave as is).
 
-## Renderer issue seen while checking
+## Renderer observations from the first pass
+
+The later [zone render checks](../PROGRESS.md) confirmed the pool-water fix and swimmable basins.
 - Pools: in `tools/shoot.mjs` snapshots the pool basin and water never show. The pool meshes exist (pool-deck,
   pool-basin, pool-mask, pool-water with sane bounds, deck at y 4.8, water 4.4, terrain inside about 4.5), but the
   inside of the coping shows the lawn; with the ground meshes hidden it shows the clear colour instead, so the basin
@@ -95,3 +99,41 @@ Shipley Field at Bob "Turtle" Smith Stadium. Two problems by the field, one alre
   above each pool's own 1 m deck ring (pool() samples only its own vertices); a concrete step is drawn there.
 - `validateZone` warns "unknown field" for every extra field a custom builder reads (front, back, dugouts, pools...);
   they are kept and used, the warnings are just noise.
+
+## Second detail pass
+
+### Xfinity Center
+
+A raised central barrel and two lower E–W bays articulate the metal upper bowl above the brick concourse. The southeast stair spans the forecourt below the entrance frieze. The glazed Heritage Hall drum remains prominent at the eastern end. Bay rises, stair count and door spacing are estimates.
+
+**6 views.** [Facilities plaza](https://facilities.umd.edu/sites/default/files/UMDBuildings/360.jpg) · [Plaza stair](https://www.lavozlatina.org/post/what-does-the-future-of-maryland-men-s-basketball-look-like) · [Cladding at the concourse](https://www.delonhampton.com/projects/comcast-center) · [East court](https://commons.wikimedia.org/wiki/File:Comcast_Center_OUTSIDE.jpg) · [Oblique entrance](https://commons.wikimedia.org/wiki/File:Comcast_Center_at_UMCP,_main_entrance,_August_21,_2006.jpg) · [Aerial](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-76.9425707,38.9946096,-76.9399612,38.9966516&bboxSR=4326&imageSR=3857&size=600,600&format=jpg&f=image)
+
+### Eppley Recreation Center
+
+The main entrance occupies the recessed south forecourt facing La Plata Beach. Blue-green glazing runs next to the lettered brick wall. A shallow roof over the natatorium and the taller glazed spine occupy separate bays. The small roof rise is estimated from the west pool-deck view.
+
+**7 views.** [Facilities front](https://facilities.umd.edu/sites/default/files/UMDBuildings/068.jpg) · [Oblique curtain wall](https://wellatwork.umd.edu/sites/default/files/styles/optimized/public/2021-10/DSC_4987.jpg?itok=m3C9WFCk) · [Entry walk](https://recwell.umd.edu/sites/default/files/styles/optimized/public/2023-02/ERC1.jpg?itok=uogM3gcu) · [West entrance](https://recwell.umd.edu/sites/default/files/styles/optimized/public/2021-08/FR1A9918.jpg?itok=92pW9tEp) · [Two pool-deck views (FR1A9891 and FR1A9908)](https://recwell.umd.edu/outdoor-aquatic-center) · [Aerial](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-76.9463163,38.9926991,-76.9440939,38.9944382&bboxSR=4326&imageSR=3857&size=600,600&format=jpg&f=image)
+
+### Ritchie Coliseum
+
+Six shallow engaged limestone columns frame the three white double doors. Each door has a round fanlight. The roof steps up from its perimeter hip to a low glazed monitor along the arena ridge. Monitor height and the pediment relief are approximate.
+
+**6 views.** [Facilities](https://facilities.umd.edu/sites/default/files/UMDBuildings/004.jpg) · [Wall and paving](https://commons.wikimedia.org/wiki/File:Ritchie_Coliseum_OUTSIDE.jpg) · [Fanlights](https://recwell.umd.edu/sites/default/files/inline-images/51118244.jpg) · [Forecourt](https://recwell.umd.edu/sites/default/files/styles/optimized/public/2021-06/Cropped%20Tighter-50%20%281%29.jpg?itok=Ic-0GiON) · [Long wall from Route 1](https://www.experienceprincegeorges.com/listing/richie-coliseum-university-of-maryland/898/) · [Roof monitor](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-76.9369611,38.9846330,-76.9359337,38.9854370&bboxSR=4326&imageSR=3857&size=600,600&format=jpg&f=image)
+
+### Reckord Armory
+
+The brick hall ends behind a deep ten-column portico facing Route 1. A broad stair rises to the pale pedimented front with ARMORY on the frieze. The collision footprint sits behind the columns so the open porch and steps are traversable. The Corinthian carving is represented by the available classical capital.
+
+**6 views.** [Facilities](https://facilities.umd.edu/sites/default/files/UMDBuildings/078.jpg) · [Capitals](https://armyrotc.umd.edu/sites/default/files/styles/optimized/public/2020-11/ReckordArmory_03292016_9694_Final-6.jpg?itok=z3ARMUeU) · [Stair and columns](https://recwell.umd.edu/sites/default/files/styles/optimized/public/2021-08/Cropped%20Tighter-11.jpg?itok=LZGXuF1a) · [Terrace wall](https://dogood.umd.edu/sites/default/files/2024-03/ReckordArmory_04132018_9852.jpg) · [Upper pediment](https://today.umd.edu/spring-into-high-gear) · [Aerial](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-76.9396388,38.9854799,-76.9382312,38.9865815&bboxSR=4326&imageSR=3857&size=600,600&format=jpg&f=image)
+
+### Preinkert Field House
+
+A two-storey entry pavilion opens north onto the lawn. A lower west wing has tall white-trimmed windows. The taller brick mass to its southeast has round-headed gym windows. The facade letters sit above a wide white door surround. Ground and floor elevations are estimated.
+
+**6 views.** [Facilities](https://facilities.umd.edu/sites/default/files/UMDBuildings/054.jpg) · [Long elevation](https://commons.wikimedia.org/wiki/File:0049-0050_-_UMD_-_Preinkert_Field_House.jpg) · [North door among trees](https://arboretum.umd.edu/sites/default/files/styles/slideshow/public/collections/Red-Maple_6208202426_70cb0ffe32_o.png?itok=CmEGDWoY) · [Window detail](https://arch.umd.edu/sites/default/files/inline-images/Molding_PreinkertHall_MT_09222026_DS_1678_web.jpg) · [Snowy front, p. 2](https://dnr.maryland.gov/ccs/Documents/wwf/2bfsw_umefc.pdf#page=2) · [Aerial](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-76.9468907,38.9839945,-76.9457200,38.9849106&bboxSR=4326&imageSR=3857&size=600,600&format=jpg&f=image)
+
+### Shipley Field House
+
+A pair of brick arches opens beneath the slate roof at the street entrance. The gate uses the higher street elevation and stands behind the existing walkable grandstand. The spans and the roof pitch are estimated. Collision checks cover walking through both arches.
+
+**8 views.** [Facilities gateway](https://facilities.umd.edu/sites/default/files/UMDBuildings/159.jpg) · [Street entrance and field from above](https://www.experienceprincegeorges.com/listing/shipley-field-university-of-maryland/935/) · [Four seating and concourse views](https://www.ballparkbrothers.com/bob-smith-stadium) · [Outfield approach](https://ballparkreviews.com/collegepark/shipley6.JPG) · [Aerial](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-76.9451109,38.9884219,-76.9438755,38.9893886&bboxSR=4326&imageSR=3857&size=600,600&format=jpg&f=image)

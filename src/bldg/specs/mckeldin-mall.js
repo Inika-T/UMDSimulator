@@ -89,7 +89,7 @@ export default {
       { type: 'entrance', edge: 'facing:25,-200', at: 0.5, width: 4, height: 3.6, canopy: true, steps: 3 },
       // Holzapfel Hall's Mall front: six white columns with a pediment and lunette, broad steps
       { type: 'portico', edge: 'facing:-4.6,-40', at: 0.5, columns: 6, width: 13, depth: 3.2, height: 9.5, order: 'doric', pediment: true, steps: 7 },
-      { type: 'sign', edge: 'facing:-4.6,-40', at: 0.5, text: 'HOLZAPFEL HALL', y: 9.2, width: 7 },
+      { type: 'custom', name: 'porticoFront', edge: 'facing:-4.6,-40', inscription: 'HOLZAPFEL HALL', backing: '#e5e1d3', light: 'fan' },
       { type: 'chimneys', count: 2 },
     ],
     notes: 'One OSM way = new ESJ (north/east, 2017) + old Holzapfel Hall (south, faces the Mall), so parts carry the massing. Main ESJ entrance faces WEST onto the plaza next to H.J. Patterson (not the Mall). The real west side has a limestone plinth with a sunken lower entrance and stairs/ramps up to plaza level; plinth, portal, vestibule, terrace and stairs are the custom esjWest builder. Imagery: penthouses at about (-10,-147) and (37,-135).',
@@ -117,7 +117,7 @@ export default {
     roof: { shape: 'hip', pitch: 30, overhang: 0.4 },
     parts: [
       { ring: [[38.9870119, -76.9438478], [38.9870119, -76.9433739], [38.9867786, -76.9433739], [38.9867786, -76.9438478]],
-        height: 14, roof: { shape: 'hip', pitch: 30, overhang: 0.4 },
+        height: 14, roof: { shape: 'hip', deck: 3.2, pitch: 30, overhang: 0.4 },
         windows: { type: 'georgian', floors: 3, floorHeight: 4.0, width: 1.3, spacing: 3.1 } },
       { ring: [[38.9867723, -76.9440812], [38.9867732, -76.9440350], [38.9867596, -76.9440338], [38.9867587, -76.9439448], [38.9867623, -76.9439125], [38.9867768, -76.9439125], [38.9867768, -76.9438478], [38.9869703, -76.9438478], [38.9869703, -76.9438027], [38.9870282, -76.9438039], [38.9870309, -76.9438848], [38.9870942, -76.9438882], [38.9870924, -76.9440882]],
         height: 10.5, roof: { shape: 'hip', pitch: 30, overhang: 0.4 },
@@ -127,14 +127,14 @@ export default {
         windows: { type: 'georgian', floors: 2, floorHeight: 4.2, width: 1.3, spacing: 3.4 } },
     ],
     features: [
-      { type: 'portico', edge: 'facing:-151,0', at: 0.5, columns: 6, width: 16, depth: 3.6, height: 9.5, order: 'ionic', pediment: false, steps: 5 },
-      { type: 'sign', edge: 'facing:-151,0', at: 0.5, text: 'H. J. PATTERSON HALL', y: 10.2, width: 8 },
-      { type: 'cupola', at: [-151, -100], size: 4, height: 7.5, color: TRIM, spire: false },
+      { type: 'portico', edge: 'S', part: 0, at: 0.5, columns: 6, width: 16, depth: 3.6, height: 9.5, order: 'ionic', pediment: false, steps: 5 },
+      { type: 'custom', name: 'porticoFront', edge: 'S', inscription: 'H. J. PATTERSON HALL' },
+      { type: 'custom', name: 'pattersonLantern', at: [-151, -99] },
       { type: 'dormers', edges: ['S', 'N', 'E', 'W'], spacing: 7, width: 1.4 },
       { type: 'chimneys', count: 3 },
       { type: 'band', y: 0, height: 1.2, color: LIME },
     ],
-    notes: 'Centre block roof is hip-on-flat (deck with balustrade under the cupola); approximated with a plain hip. Cupola position from photo (centred on portico) and imagery. Cooling-tower yard behind the centre is a low screened enclosure.',
+    notes: 'The lantern stands above the flat, balustraded deck of the central Mall range. The portico has a flat Ionic entablature below the upper sash windows.',
   },
 
   // ── Jimenez Hall (1960s Georgian revival): NW corner of the Mall, beside McKeldin ──
@@ -146,7 +146,7 @@ export default {
       'https://www.openstreetmap.org/way/23578622'],
     wall: '#a3503a', trim: TRIM, roofColor: SLATE, base: LIME,
     height: 12.5,
-    windows: { type: 'georgian', floors: 3, floorHeight: 3.8, width: 1.25, spacing: 3.3, groundFloor: 'arched' },
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.8, width: 1.25, spacing: 3.3 },
     roof: { shape: 'hip', pitch: 32, ridge: 'long', overhang: 0.4 },
     parts: [
       { ring: [[38.9866574, -76.9448197], [38.9866592, -76.9446463], [38.9866276, -76.9446452], [38.9866249, -76.9445839], [38.9866285, -76.9445088], [38.9866574, -76.9445088], [38.9866592, -76.9443343], [38.9867949, -76.9443366], [38.9867913, -76.9448220]],
@@ -157,13 +157,12 @@ export default {
         height: 11, roof: { shape: 'flat', parapet: 0.5 } },
     ],
     features: [
-      { type: 'portico', edge: 'facing:-235.4,0', at: 0.5, columns: 4, width: 12, depth: 3.5, height: 12, order: 'ionic', pediment: true, steps: 8 },
-      { type: 'arcade', edge: 'facing:-235.4,0', arches: 3, height: 3.6, depth: 0.6 },
-      { type: 'sign', edge: 'facing:-235.4,0', at: 0.5, text: 'JUAN RAMON JIMENEZ HALL', y: 11.2, width: 7 },
+      { type: 'arcade', edge: 'facing:-235.4,0', width: 12, arches: 3, height: 3.55, depth: 3.25, color: LIME },
+      { type: 'custom', name: 'raisedPortico', inscription: 'JUAN RAMON JIMENEZ HALL' },
+      { type: 'stairs', edge: 'facing:-235.4,0', width: 13.5, rise: 0.82, run: 3.4, landing: 3.4 },
       { type: 'dormers', edges: ['S', 'N'], spacing: 6, width: 1.3 },
-      { type: 'band', y: 0, height: 3.8, color: LIME },
     ],
-    notes: 'Ground storey is limestone; the portico columns rise from the top of the arched ground storey (stairs climb to the arches). Arcade only spans the portico width.',
+    notes: 'Three stone arches carry four upper columns. Only the projecting porch has a limestone lower storey. Punched windows continue across the brick flanks.',
   },
 
   // ── University Health Center: on Campus Drive, behind Jimenez ──
@@ -177,11 +176,13 @@ export default {
     windows: { type: 'georgian', floors: 2, floorHeight: 3.9, width: 1.2, spacing: 3.2 },
     roof: { shape: 'hip', pitch: 32, ridge: 'long', overhang: 0.4 },
     features: [
-      { type: 'entrance', edge: 'N', at: 0.5, width: 3.5, height: 3.4, canopy: true, steps: 2, color: TRIM },
+      { type: 'entrance', edge: 'facing:-240,-148.5', at: 0.5, width: 3.5, height: 3.4, canopy: false, steps: 2, color: TRIM },
+      { type: 'pediment', edge: 'facing:-240,-148.5', width: 12, height: 2.75, depth: 0.65, color: TRIM },
+      { type: 'custom', name: 'entranceOculus', edge: 'facing:-240,-148.5', depth: 0.65 },
       { type: 'dormers', edges: ['N', 'S'], spacing: 7, width: 1.3 },
       { type: 'chimneys', count: 2 },
     ],
-    notes: 'Roof slate looks lighter grey than the Mall buildings. Central front gable (pediment with oculus, no columns) not expressible; entrance canopy stands in.',
+    notes: 'A columnless white gable with an oculus rises above the central door and breaks the dormered roof towards Campus Drive.',
   },
   // Cooling towers in the screened yard behind H. J. Patterson: plain grey boxes, not brick.
   1524240273: {
@@ -222,14 +223,15 @@ export default {
     ],
     features: [
       // north court portico (faces the Mall side), centred on x≈-190
-      { type: 'portico', edge: 'facing:-190,60', at: 0.5, columns: 4, width: 11, depth: 3, height: 10.5, order: 'ionic', pediment: false, steps: 10 },
-      { type: 'sign', edge: 'facing:-190,60', at: 0.5, text: 'MILLARD E. TYDINGS', y: 13.3, width: 7 },
+      { type: 'portico', edge: 'N', part: 0, at: 0.5, columns: 4, width: 11, depth: 3, height: 10.5, order: 'ionic', pediment: false, steps: 10 },
+      { type: 'custom', name: 'porticoFront', edge: 'N', inscription: 'MILLARD E. TYDINGS', backing: '#e5dece' },
       // south front portico with pediment
       { type: 'portico', edge: 'facing:-189,300', at: 0.5, columns: 6, width: 13.5, depth: 3, height: 11, order: 'ionic', pediment: true, steps: 6 },
-      { type: 'band', y: 0, height: 3.4, color: '#c9c2b4' },
+      { type: 'band', y: 1.7, height: 3.4, color: '#c9c2b4' },
+      { type: 'custom', name: 'porticoFront', edge: 'facing:-189,300', light: 'round' },
       { type: 'band', y: 13.7, height: 0.6, color: TRIM },
     ],
-    notes: 'Ground falls toward the north, so the north court shows a stone basement storey that the south front does not; the renderer has flat ground so the south portico steps are approximate. Roof is a pale grey (not dark slate).',
+    notes: 'The north court has a flat inscribed entablature, a dressed-stone lower storey and a pale door surround. The higher south approach terminates at a pedimented portico with a round light.',
   },
 
   // ── Chincoteague Hall: Mall's SW corner, beside McKeldin ──
@@ -240,36 +242,33 @@ export default {
     sources: [FAC('059'), INV, 'https://www.openstreetmap.org/way/23546179'],
     wall: '#a3503a', trim: TRIM, roofColor: SLATE, base: LIME,
     height: 12.5,
-    windows: { type: 'georgian', floors: 3, floorHeight: 3.8, width: 1.25, spacing: 3.4, groundFloor: 'arched' },
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.8, width: 1.25, spacing: 3.4 },
     roof: { shape: 'hip', pitch: 32, ridge: 'long', overhang: 0.4 },
     features: [
-      { type: 'portico', edge: 'N', at: 0.5, columns: 4, width: 11, depth: 3.6, height: 12, order: 'ionic', pediment: true, steps: 8 },
-      { type: 'arcade', edge: 'N', arches: 3, height: 3.6, depth: 0.6 },
-      { type: 'sign', edge: 'N', at: 0.5, text: 'CHINCOTEAGUE HALL', y: 11.2, width: 6 },
+      { type: 'arcade', edge: 'facing:-234,45', width: 11, arches: 3, height: 3.55, depth: 3.25, color: LIME },
+      { type: 'custom', name: 'raisedPortico', inscription: 'CHINCOTEAGUE HALL' },
+      { type: 'stairs', edge: 'facing:-234,45', width: 12.5, rise: 0.82, run: 3.4, landing: 3.4 },
       { type: 'dormers', edges: ['N', 'S'], spacing: 4, width: 1.3 },
       { type: 'chimneys', count: 2 },
-      { type: 'band', y: 0, height: 3.8, color: LIME },
     ],
-    notes: 'Portico bump in OSM at x -240..-228 (game), centred on the north edge. Photo shows ~10 dormers on the north slope.',
+    notes: 'Three stone arches carry four upper columns. Only the projecting porch has a limestone lower storey. Punched windows continue across the brick flanks.',
   },
 
-  // ── Worchester Hall: L-plan, west of Tydings ──
-  // Three brick storeys under a slate roof with gabled dormers; south front has a centred entrance up a double flight
-  // of steps under a round window, white door surround.
+  // Worcester Hall. The split stair faces the curved road on the west of the long range.
   23546215: {
-    name: 'Worchester Hall',
+    name: 'Worcester Hall',
     sources: [FAC('051'), INV, 'https://www.openstreetmap.org/way/23546215'],
     wall: '#a3503a', trim: TRIM, roofColor: '#6c737b', base: BASE,
     height: 11,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.5, width: 1.15, spacing: 3.3 },
     roof: { shape: 'hip', pitch: 35, ridge: 'long', overhang: 0.4 },
     features: [
-      { type: 'entrance', edge: 'S', at: 0.5, width: 3, height: 3.2, canopy: false, steps: 6, color: TRIM },
-      { type: 'entrance', edge: 'W', at: 0.6, width: 2.5, height: 3, canopy: false, steps: 3, color: TRIM },
+      { type: 'custom', name: 'worcesterStair', edge: 'W', at: 0.615 },
+      { type: 'entrance', edge: 'S', at: 0.20, width: 2.5, height: 3, canopy: false, steps: 3, color: TRIM },
       { type: 'dormers', edges: ['S', 'W', 'E'], spacing: 5.5, width: 1.3 },
       { type: 'chimneys', count: 2 },
     ],
-    notes: 'Raised first floor reached by a double (two-sided) stair; modelled as straight steps. Roof could be gabled at the north end; imagery ambiguous.',
+    notes: 'The principal entry has a lower door and two opposing flights converging at a raised door under a circular sash. Tread dimensions are estimated.',
   },
 
   // ── Morrill Hall (1898): oldest academic building on campus, behind Tydings ──
@@ -285,12 +284,12 @@ export default {
     windows: { type: 'georgian', floors: 3, floorHeight: 3.5, width: 1.1, spacing: 3.0 },
     roof: { shape: 'mansard', overhang: 0.3 },
     features: [
-      { type: 'tower', at: [-197.5, 185.3], width: 5, height: 17, roof: 'pyramid', wall: '#9a4834' },
+      { type: 'tower', at: [-197.5, 185.3], width: 5, height: 12.7, roof: 'mansard', windows: { type: 'georgian', floors: 3, width: 1.1, spacing: 1.9 }, wall: '#9a4834' },
       { type: 'entrance', edge: 'E', at: 0.5, width: 2.2, height: 3, canopy: false, steps: 5, color: '#e9e1cf' },
       { type: 'entrance', edge: 'W', at: 0.5, width: 2.2, height: 3, canopy: false, steps: 3, color: '#e9e1cf' },
       { type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 4, width: 1.1 },
     ],
-    notes: 'The central pavilion has a steep mansard cap with a dormer, not a pyramid; tower feature approximates it. Front assumed east (entrance + bump in imagery); a second door on the west.',
+    notes: 'The entrance pavilion carries a steep, flat-topped slate mansard above the lower dormered roof. The two central sash windows face the approach.',
   },
 
   // ── Francis Scott Key Hall (1930s): south side of the Mall ──
@@ -314,9 +313,9 @@ export default {
         height: 10, roof: { shape: 'flat', parapet: 0.6 } },
     ],
     features: [
-      { type: 'portico', edge: 'facing:-110,0', at: 0.5, columns: 6, width: 15, depth: 3.5, height: 10.5, order: 'ionic', pediment: true, steps: 10 },
-      { type: 'sign', edge: 'facing:-110,0', at: 0.5, text: 'FRANCIS SCOTT KEY HALL', y: 10.8, width: 8 },
-      { type: 'band', y: 0, height: 1.4, color: LIME },
+      { type: 'portico', edge: 'N', part: 1, at: 0.4, columns: 6, width: 15, depth: 3.5, height: 10.5, order: 'ionic', pediment: true, steps: 10 },
+      { type: 'custom', name: 'porticoFront', edge: 'N', inscription: 'FRANCIS SCOTT KEY HALL' },
+      { type: 'band', y: 1.25, height: 2.5, color: LIME },
     ],
     notes: 'Portico pediment rises above the flat centre roof. Raised basement makes about 10 steps up to the portico.',
   },
@@ -344,10 +343,11 @@ export default {
     ],
     features: [
       { type: 'portico', edge: 'facing:-109,250', at: 0.5, columns: 6, width: 13, depth: 3, height: 9, order: 'ionic', pediment: false, steps: 4 },
-      { type: 'sign', edge: 'facing:-109,250', at: 0.5, text: 'TALIAFERRO BUILDING', y: 9.6, width: 7 },
-      { type: 'band', y: 9.4, height: 0.8, color: TRIM },
+      { type: 'custom', name: 'porticoFront', edge: 'facing:-109,250', inscription: 'TALIAFERRO BUILDING' },
+      { type: 'band', y: 9.4, height: 0.8, color: TRIM, parts: [0, 1, 3] },
+      { type: 'band', y: 12.85, height: 0.75, color: TRIM, parts: [2] },
     ],
-    notes: 'Cornices are deep white boxes; portico columns may be 4 or 6 (trees hide the ends of the row in the photo). Joined to Key Hall on the north.',
+    notes: 'Six columns carry a flat lettered entablature. The evergreen trees in the winter photograph partly conceal the outside pair. A deep cornice steps up from the wings to the central block.',
   },
 
   // ── Woods Hall (1930s): south side of the Mall, centre ──
@@ -373,9 +373,8 @@ export default {
         height: 11, roof: { shape: 'hip', pitch: 28, ridge: 'long', overhang: 0.4, color: SLATE } },
     ],
     features: [
-      { type: 'portico', edge: 'facing:-1,0', at: 0.5, columns: 6, width: 13, depth: 3, height: 10, order: 'ionic', pediment: true, steps: 12 },
-      { type: 'sign', edge: 'facing:-1,0', at: 0.5, text: 'WOODS HALL', y: 10.4, width: 5 },
-      { type: 'stairs', edge: 'facing:-1,0', at: 0.5, width: 8, rise: 1.2, run: 2.5, landing: 3 },
+      { type: 'portico', edge: 'N', part: 0, at: 0.5, columns: 6, width: 13, depth: 3, height: 10, order: 'ionic', pediment: true, steps: 12 },
+      { type: 'custom', name: 'porticoFront', edge: 'N', inscription: 'WOODS HALL', backing: '#eeeade', light: 'fan', wingWall: 7 },
       { type: 'band', y: 0, height: 1.0, color: LIME },
     ],
     notes: 'Portico sits on a raised terrace behind a low brick wall: a short flight up to the terrace, then the main flight to the portico. Wall behind the columns is painted white.',
@@ -392,11 +391,11 @@ export default {
     windows: { type: 'georgian', floors: 4, floorHeight: 3.4, width: 1.3, spacing: 3.0 },
     roof: { shape: 'hip', pitch: 25, ridge: 'long', overhang: 0.3 },
     features: [
-      { type: 'portico', edge: 'S', at: 0.5, columns: 6, width: 14, depth: 3.5, height: 11, order: 'ionic', pediment: true, steps: 8 },
-      { type: 'sign', edge: 'S', at: 0.5, text: 'SKINNER BUILDING', y: 11.4, width: 6 },
+      { type: 'portico', edge: 'facing:1,145', at: 0.5, columns: 6, width: 14, depth: 3.5, height: 11, color: '#ded2bb', order: 'ionic', pediment: true, steps: 4 },
+      { type: 'custom', name: 'porticoFront', edge: 'facing:1,145', inscription: 'SKINNER BUILDING' },
       { type: 'chimneys', count: 3 },
     ],
-    notes: 'Portico (OSM bump x -6.7..8.5 game) is at the centre of the south facade.',
+    notes: 'The south front has six warm limestone-colored columns, an inscribed frieze and shallow steps. The irregular carved relief in the pediment is simplified.',
   },
 
   // ── Marie Mount Hall (1940): SE corner of the Mall ──
@@ -414,11 +413,11 @@ export default {
       { ring: [[38.9852520, -76.9411608], [38.9852520, -76.9405402], [38.9851037, -76.9405402], [38.9851037, -76.9411608]],
         height: 15, roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 } },
       { ring: [[38.9849762, -76.9411204], [38.9850440, -76.9410395], [38.9851037, -76.9410395], [38.9851037, -76.9405992], [38.9849852, -76.9404524], [38.9847501, -76.9404443], [38.9847194, -76.9404905], [38.9847130, -76.9410302], [38.9847962, -76.9410302], [38.9848650, -76.9411238]],
-        height: 14, roof: { shape: 'hip', pitch: 14, overhang: 0.3, color: '#6a6f76' } },
+        height: 14, roof: { shape: 'flat', parapet: 0.45, color: '#a5a39b', rooftopUnits: 2 } },
     ],
     features: [
-      { type: 'portico', edge: 'facing:92,0', at: 0.5, columns: 4, width: 11, depth: 3.2, height: 10.5, order: 'ionic', pediment: true, steps: 14 },
-      { type: 'sign', edge: 'facing:92,0', at: 0.5, text: 'MARIE MOUNT HALL', y: 11, width: 6 },
+      { type: 'portico', edge: 'N', part: 0, at: 0.41, columns: 4, width: 11, depth: 3.2, height: 10.5, order: 'ionic', pediment: true, steps: 14 },
+      { type: 'custom', name: 'porticoFront', edge: 'N', inscription: 'MARIE MOUNT HALL', backing: '#efece1', light: 'fan', wingWall: 4 },
       { type: 'dormers', edges: ['N'], spacing: 4.5, width: 1.3 },
       { type: 'chimneys', count: 4 },
       { type: 'quoins', color: '#a4523b' },
@@ -445,10 +444,11 @@ export default {
     ],
     features: [
       // the portico's own podium carries the long flight (a separate 'stairs' here overlapped it, rails through the steps)
-      { type: 'portico', edge: 'E', at: 0.5, columns: 4, width: 12, depth: 4, height: 10, order: 'doric', pediment: true, steps: 14 },
-      { type: 'tower', at: [110, 201.7], width: 6, height: 46, roof: 'spire', wall: '#f4efe6' },
+      { type: 'portico', edge: 'E', at: 0.5, columns: 4, part: 0, width: 15.5, depth: 4.4, height: 10, order: 'doric', pediment: true, steps: 14 },
+      { type: 'custom', name: 'porticoFront', edge: 'E', doors: 3, light: 'round' },
+      { type: 'custom', name: 'chapelSteeple', at: [110, 201.7] },
     ],
-    notes: 'Steeple: brick base hidden behind the portico, then white stages with a clock and a needle spire; total height estimated ~46 m. West end (x≈47) is a chamfered apse. Side windows are tall round-headed.',
+    notes: 'Four east columns frame three white doors. A brick plinth, four clock faces, louvered bell stage, glazed octagonal lantern and tapered metal spire rise behind the portico. The finial height is estimated at 46 m.',
   },
   // Marie Mount cooling-tower yard: brick screen wall enclosing round cooling towers.
   1524240276: {
@@ -478,18 +478,17 @@ export default {
       { ring: [[38.9862505, -76.9398988], [38.9862505, -76.9397278], [38.9861175, -76.9397278], [38.9861175, -76.9398988]],
         height: 12, roof: { shape: 'hip', pitch: 25, ridge: 'long', overhang: 0.3, color: '#5d6a6a' } },
       { ring: [[38.9861175, -76.9399323], [38.9861175, -76.9396411], [38.9859366, -76.9396411], [38.9859366, -76.9399323]],
-        height: 14, roof: { shape: 'hip', pitch: 28, overhang: 0.4, color: '#6fa596' } },
+        height: 14, roof: { shape: 'hip', deck: 2, pitch: 28, overhang: 0.4, color: '#6fa596' } },
       { ring: [[38.9859366, -76.9398745], [38.9859366, -76.9397231], [38.9858173, -76.9397231], [38.9858173, -76.9398745]],
         height: 12, roof: { shape: 'hip', pitch: 25, ridge: 'long', overhang: 0.3, color: '#5d6a6a' } },
       { ring: [[38.9858173, -76.9399254], [38.9858173, -76.9397231], [38.9857033, -76.9397231], [38.9857033, -76.9399254]],
         height: 13, roof: { shape: 'hip', pitch: 28, overhang: 0.4, color: '#6fa596' } },
     ],
     features: [
-      { type: 'portico', edge: 'facing:0,-4', at: 0.5, columns: 6, width: 15, depth: 3.5, height: 10.5, order: 'ionic', pediment: true, steps: 10 },
-      { type: 'sign', edge: 'facing:0,-4', at: 0.5, text: 'THOMAS V. MILLER, JR. ADMINISTRATION BUILDING', y: 11, width: 12 },
-      { type: 'stairs', edge: 'facing:0,-4', at: 0.5, width: 18, rise: 1.5, run: 4, landing: 4 },
+      { type: 'portico', edge: 'W', part: 2, at: 0.5, columns: 6, width: 17.5, depth: 3.5, height: 10.5, order: 'ionic', pediment: true, steps: 10 },
+      { type: 'custom', name: 'porticoFront', edge: 'W', inscription: 'THOMAS V. MILLER, JR. ADMINISTRATION BUILDING', doors: 3, backing: '#e5dfd2', light: 'round', cartouche: true, wingWall: 5 },
     ],
-    notes: 'Copper roof colour from Esri imagery (distinct patina green on the three pavilions); link roofs darker. The portico stands on a raised base with a wide stair; a brick plaza with low walls fronts it.',
+    notes: 'Three copper-roof pavilions flank darker links. The center has a six-column west porch, a circular light and a broad stair overlooking the brick forecourt.',
   },
 
   // ── Symons Hall (1940): NE corner of the Mall ──
@@ -513,8 +512,8 @@ export default {
         height: 11, roof: { shape: 'flat', parapet: 0.5 } },
     ],
     features: [
-      { type: 'portico', edge: 'facing:89,0', at: 0.5, columns: 6, width: 13, depth: 3, height: 10, order: 'ionic', pediment: true, steps: 5 },
-      { type: 'sign', edge: 'facing:89,0', at: 0.5, text: 'SYMONS HALL', y: 10.4, width: 5 },
+      { type: 'portico', edge: 'S', part: 0, at: 0.5, columns: 6, width: 13, depth: 3, height: 10, order: 'ionic', pediment: true, steps: 5 },
+      { type: 'custom', name: 'porticoFront', edge: 'S', inscription: 'SYMONS HALL', light: 'round', cartouche: true },
       { type: 'dormers', edges: ['S', 'N', 'E', 'W'], spacing: 4, width: 1.2 },
       { type: 'chimneys', count: 4 },
     ],
@@ -534,11 +533,13 @@ export default {
     roof: { shape: 'hip', pitch: 32, ridge: 'long', overhang: 0.4 },
     features: [
       { type: 'portico', edge: 'facing:200,-200', at: 0.5, columns: 4, width: 10, depth: 3, height: 7.5, order: 'doric', pediment: true, steps: 5 },
-      { type: 'entrance', edge: 'facing:201,0', at: 0.5, width: 3, height: 3.2, canopy: false, steps: 4, color: TRIM },
+      { type: 'custom', name: 'porticoFront', edge: 'facing:200,-200', inscription: 'CLARENCE M. MITCHELL, JR. BUILDING', light: 'round' },
+      { type: 'entrance', edge: 'facing:180,-55', at: 0.5, width: 2.3, height: 3.2, canopy: false, steps: 4, color: TRIM },
+      { type: 'entrance', edge: 'facing:219,-55', width: 2.3, height: 3.2, steps: 4, color: TRIM },
       { type: 'dormers', edges: ['N', 'S'], spacing: 4.5, width: 1.2 },
       { type: 'chimneys', count: 2 },
     ],
-    notes: 'Which long side carries the columned portico is not certain (the photo shows a lawn path; Campus Drive side assumed). Gable-ended pavilions project at both ends.',
+    notes: 'The principal porch aligns with the single stepped doorway on the north. Two secondary entries on the south face the parking court.',
   },
 
   // ── Lee Building: south of the Admin Building ──
@@ -553,8 +554,9 @@ export default {
     roof: { shape: 'hip', pitch: 32, ridge: 'long', overhang: 0.4 },
     features: [
       { type: 'portico', edge: 'facing:204,200', at: 0.5, columns: 4, width: 10, depth: 3, height: 7.5, order: 'doric', pediment: true, steps: 6 },
-      { type: 'sign', edge: 'facing:204,200', at: 0.5, text: 'LEE BUILDING', y: 7.9, width: 4 },
+      { type: 'custom', name: 'porticoFront', edge: 'facing:204,200', inscription: 'LEE BUILDING', light: 'round' },
       { type: 'dormers', edges: ['N', 'S'], spacing: 4.5, width: 1.2 },
+      { type: 'entrance', edge: 'W', width: 2.1, height: 2.8, color: TRIM },
       { type: 'chimneys', count: 2 },
     ],
     notes: 'Portico on the south (OSM bump x 198..211 game).',
@@ -573,11 +575,9 @@ export default {
     windows: { type: 'curtain', floors: 4, floorHeight: 4.1, frame: '#ffffff', groundFloor: 'storefront' },
     roof: { shape: 'flat', parapet: 0.4, rooftopUnits: 2 },
     features: [
-      { type: 'canopy', edge: 'S', at: 0.5, width: 60, depth: 2.5, height: 17.2, color: '#ffffff' },
-      { type: 'canopy', edge: 'W', at: 0.5, width: 20, depth: 2.5, height: 17.2, color: '#ffffff' },
-      { type: 'entrance', edge: 'W', at: 0.5, width: 6, height: 4, canopy: true, steps: 0 },
-      { type: 'band', y: 0, height: 4.1, color: '#a6553d' },
+      { type: 'entrance', edge: 'facing:216,109', at: 0.5, width: 6, height: 4, canopy: true, steps: 0 },
+      { type: 'custom', name: 'marshallScreens' },
     ],
-    notes: 'The white fins and floating roof frame are the identity; ground-floor brick piers approximated with a band. The short north wing (x 269..285 game) is part of the same new building.',
+    notes: 'The aluminum fins follow the bend of the lawn facade. Alternating brick piers articulate the glass lower floor, and slender posts carry the projecting roof screen at the west end.',
   },
 };
