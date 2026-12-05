@@ -187,37 +187,75 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
     out.testudos.push({ name, x, z, y, ry, offerings: off, nose });
   }
 
-  // ---- McKeldin Mall fountain: long pool with a granite curb and a row of jets
+  // ---- McKeldin Mall fountain (the ODK Fountain, 1997): five granite basins stepping down the Mall's slope from the
+  // hedge planter by the sundial (west, uphill) to the brick plaza (east). Water spills over a dark tiled weir
+  // between basins, with a granite pier on each side of every drop. Five tiers = ODK's five pillars.
   const fountainArea = world.areas.find((a) => /McKeldin Mall fountain/i.test(a.n || ''));
   if (fountainArea) {
     const r = decodeRing(fountainArea.p);
     const [cx, cz] = centroid(r);
     let lx = 0, lz = 0, len = 0;
     for (let i = 0; i < r.length; i++) { const a = r[i], c = r[(i + 1) % r.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > len) { len = l; lx = (c[0] - a[0]) / l; lz = (c[1] - a[1]) / l; } }
+    // run the long axis downhill, so tier 0 is the top basin
+    if (height(cx + lx * len / 2, cz + lz * len / 2) > height(cx - lx * len / 2, cz - lz * len / 2)) { lx = -lx; lz = -lz; }
     const ry = Math.atan2(lx, lz);
-    const wid = 4.2, y = Math.min(...r.map(([x, z]) => height(x, z)));
-    // granite curb as a frame around the pool, plus a pale pool floor
-    for (const sd of [-1, 1]) {
-      k.box(0.6, 0.45, len + 1.2, '#cfc9be', cx + Math.cos(ry) * sd * (wid / 2 + 0.3), y + 0.22, cz - Math.sin(ry) * sd * (wid / 2 + 0.3), ry);
-      k.box(wid, 0.45, 0.6, '#cfc9be', cx + lx * sd * (len / 2 + 0.3), y + 0.22, cz + lz * sd * (len / 2 + 0.3), ry);
+    const at = (u, v = 0) => [cx + lx * u - lz * v, cz + lz * u + lx * v]; // u along (downhill), v across
+    const N = 5, wid = 4.0, rim = 0.6, tl = len / N, GR = '#cfc9be', TILE = '#1c2836';
+    const box = (w, h, d, hex, u, y, v = 0) => { const [x, z] = at(u, v); k.box(w, h, d, hex, x, y, z, ry); };
+    const tiers = [];
+    for (let i = 0; i < N; i++) {
+      const u0 = -len / 2 + i * tl, u1 = u0 + tl;
+      // level water just above the highest ground in the basin so the lawn never shows through it
+      const top = Math.max(...[-1, 0, 1].map((s) => height(...at(u0 + 0.3, s * wid / 2))));
+      const low = Math.min(...[-1, 0, 1].map((s) => height(...at(u1, s * (wid / 2 + rim)))));
+      tiers.push({ u0, u1, waterY: top + 0.05, copeY: top + 0.35, floorY: top - 0.4, low: low - 0.15 });
     }
-    k.box(wid, 0.1, len, '#7fa3a8', cx, y + 0.05, cz, ry);
-    const water = new THREE.Mesh(new THREE.BoxGeometry(wid, 0.1, len), waterMaterial());
-    water.position.set(cx, y + 0.38, cz); water.rotation.y = ry; water.name = 'fountain-water'; scene.add(water);
-    const jetMat = new THREE.MeshBasicMaterial({ color: 0xe8f3f5, transparent: true, opacity: 0.38, depthWrite: false });
-    const jets = new THREE.Group(); jets.name = 'jets';
-    for (let s = -len / 2 + 3; s <= len / 2 - 3; s += 4.5) {
-      const j = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.28, 1.4, 10, 1, true), jetMat);
-      j.position.set(cx + lx * s, y + 1.05, cz + lz * s); jets.add(j);
-    }
-    scene.add(jets);
-    out.fountain = { cx, cz, lx, lz, len, wid, y, waterY: y + 0.38, jets };
-    // the curb is a low step (you can hop in)
+    // an uphill tier's water can't sit below the next one down
+    for (let i = 1; i < N; i++) if (tiers[i].waterY > tiers[i - 1].waterY - 0.25) { const d = tiers[i].waterY - (tiers[i - 1].waterY - 0.25); for (const key of ['waterY', 'copeY', 'floorY']) tiers[i][key] -= d; }
+    const waterMat = fountainWater(), fallMat = new THREE.MeshBasicMaterial({ color: 0xe6f2f4, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+    const falls = new THREE.Group(); falls.name = 'jets'; // main.js animates these
+    tiers.forEach((t, i) => {
+      const mid = (t.u0 + t.u1) / 2, wallH = t.copeY - t.low;
+      // granite side walls with a coping on top, down to the ground on the low end
+      for (const s of [-1, 1]) box(rim, wallH, tl, GR, mid, t.low + wallH / 2, s * (wid / 2 + rim / 2));
+      box(wid, 0.4, tl, TILE, mid, t.floorY - 0.2); // dark tiled floor
+      const water = new THREE.Mesh(new THREE.BoxGeometry(wid, 0.08, tl), waterMat);
+      const [wx, wz] = at(mid); water.position.set(wx, t.waterY - 0.04, wz); water.rotation.y = ry; water.name = 'fountain-water'; scene.add(water);
+      if (i === 0) box(wid + rim * 2, t.copeY - t.floorY + 0.4, rim, GR, t.u0 - rim / 2, (t.copeY + t.floorY - 0.4) / 2); // top end wall
+      if (i === N - 1) box(wid + rim * 2, t.copeY - t.low, rim, GR, t.u1 + rim / 2, (t.copeY + t.low) / 2); // bottom end wall
+      if (i < N - 1) {
+        // weir: this basin's lip at its water level, a dark tiled drop face, and a sheet of water spilling over it
+        const n = tiers[i + 1], drop = t.waterY - n.waterY;
+        box(wid, t.waterY - n.floorY, 0.35, GR, t.u1 - 0.18, (t.waterY + n.floorY) / 2);
+        box(wid - 0.1, drop, 0.04, TILE, t.u1 + 0.02, n.waterY + drop / 2);
+        const sheet = new THREE.PlaneGeometry(wid - 0.2, drop + 0.05).translate(0, -(drop + 0.05) / 2, 0); // pivot on the lip
+        const f = new THREE.Mesh(sheet, fallMat); const [fx, fz] = at(t.u1 + 0.1);
+        f.position.set(fx, t.waterY + 0.02, fz); f.rotation.y = ry; falls.add(f);
+        // a square granite pier each side of the drop, with a cap
+        for (const s of [-1, 1]) {
+          const pTop = t.copeY + 0.75;
+          box(0.75, pTop - n.low, 0.75, GR, t.u1, (pTop + n.low) / 2, s * (wid / 2 + rim / 2));
+          box(0.9, 0.1, 0.9, '#e2ddd3', t.u1, pTop + 0.05, s * (wid / 2 + rim / 2));
+          const [px, pz] = at(t.u1, s * (wid / 2 + rim / 2)); col.addCircle(px, pz, 0.45, pTop);
+        }
+      }
+    });
+    scene.add(falls);
+    // hedge planter at the top, beside the sundial
+    { const u = -len / 2 - 8.6, g = Math.min(...[-1, 1].map((s) => height(...at(u, s * 2.5)))), gt = Math.max(...[-4, 4].map((d) => height(...at(u + d)))) + 0.45;
+      box(wid + 0.6, gt - g + 0.15, 8.4, GR, u, (gt + g - 0.15) / 2);
+      box(wid, 0.9, 7.8, '#3f6a38', u, gt + 0.45);
+      const [hx, hz] = at(u); col.addSolid({ ring: [at(u - 4.2, -2.6), at(u + 4.2, -2.6), at(u + 4.2, 2.6), at(u - 4.2, 2.6)], holes: [], base: g - 0.2, top: gt + 0.9, bottomY: g - 2 }); void hx; void hz; }
+    const tierAt = (u) => tiers.find((t) => u >= t.u0 && u < t.u1) || null;
+    out.fountain = { cx, cz, lx, lz, len, wid, tiers, tierAt, y: tiers[N - 1].floorY, waterY: tiers[N - 1].waterY, jets: falls };
+    // walkable: rims and pier-side ledges at coping height, basin floors below the water (you can hop in)
     col.addSurface({ bb: [cx - len, cz - len, cx + len, cz + len], at: (x, z) => {
       const dx = x - cx, dz = z - cz, u = dx * lx + dz * lz, v = -dx * lz + dz * lx;
-      if (Math.abs(u) > len / 2 + 0.6 || Math.abs(v) > wid / 2 + 0.6) return null;
-      if (Math.abs(u) > len / 2 || Math.abs(v) > wid / 2) return y + 0.45;
-      return y + 0.05;
+      if (Math.abs(u) > len / 2 + rim || Math.abs(v) > wid / 2 + rim) return null;
+      const t = tierAt(Math.max(-len / 2, Math.min(len / 2 - 0.001, u)));
+      if (Math.abs(u) > len / 2 || Math.abs(v) > wid / 2) return t.copeY;
+      if (t !== tiers[N - 1] && u > t.u1 - 0.35) return t.waterY; // standing on a weir lip
+      return t.floorY;
     } });
   }
 
@@ -385,6 +423,22 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
 }
 
 let _water = null;
+// the ODK fountain's basins are lined with dark tile: deeper navy water with less sky in it
+let _fwater = null;
+function fountainWater() {
+  if (_fwater) return _fwater;
+  _fwater = litMaterial({
+    fPre: /* glsl */ `
+      vec3 v = normalize(uCamPos - vWorld);
+      float rip = fbm2(vWorld.xz * 2.4 + uTime * 0.8) - 0.5;
+      float fres = pow(1.0 - max(dot(v, vec3(0.0, 1.0, 0.0)), 0.0), 4.0);
+      vec3 deep = vec3(0.035, 0.07, 0.12);
+      vec3 sky = horizonColor(reflect(-v, vec3(0.0, 1.0, 0.0))) * 0.75;
+      vec3 wcol = mix(deep, sky, clamp(fres * 0.7 + rip * 0.2 + 0.08, 0.0, 1.0));`,
+    albedo: 'wcol', unlit: true,
+  });
+  return _fwater;
+}
 export function waterMaterial() {
   if (_water) return _water;
   _water = litMaterial({

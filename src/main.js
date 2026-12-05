@@ -316,7 +316,7 @@ async function boot() {
     events.setOn('secu', S.quests.some((q) => q.kind === 'game' && q.at === 'secu' && !q.done));
     events.setOn('ludwig', S.quests.some((q) => q.kind === 'game' && q.at === 'ludwig' && !q.done));
     events.update(dt);
-    if (lm.fountain) lm.fountain.jets.children.forEach((j, k) => { j.scale.y = 0.85 + 0.25 * Math.sin(simTime * 3 + k); });
+    if (lm.fountain) lm.fountain.jets.children.forEach((j, k) => { j.scale.y = 1 + 0.06 * Math.sin(simTime * 5 + k * 1.7); }); // falls shimmer over the weirs
 
     const focus = mode === 'play' || mode === 'customize' ? player.st.pos : camera.position;
     trees.update(focus.x, focus.z);
