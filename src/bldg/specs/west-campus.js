@@ -1,3 +1,409 @@
 // Building specs for the west-campus zone. Format: docs/buildings/SPEC.md
+// Research notes: docs/buildings/research/west-campus.md
+// Part rings are written in game metres (x east, z south; read off the OSM outlines) and converted to lat/lon by LL()
+// with the same projection as tools/config.mjs, so the parts tile the OSM footprints.
+const LAT0 = 38.98599, LON0 = -76.94186, KX = 111320 * Math.cos((LAT0 * Math.PI) / 180), KZ = 110574;
+const LL = (pts) => pts.map(([x, z]) => [+(LAT0 - z / KZ).toFixed(7), +(LON0 + x / KX).toFixed(7)]);
+
+const FAC = (n) => `https://facilities.umd.edu/sites/default/files/UMDBuildings/${n}.jpg`;
+const OSM = (id) => `https://www.openstreetmap.org/way/${id}`;
+const AERIAL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer (z19)';
+
+// palette (DESIGN.md, nudged from photos)
+const BRICK = '#a5523a', DARKBRICK = '#8e4632', TRIM = '#efe6d6', SLATE = '#4e5560', LIME = '#c9c0b0';
+const GEORGIAN = (floors, fh = 3.8) => ({ type: 'georgian', floors, floorHeight: fh, width: 1.3, spacing: 3.6 });
+
 export default {
+  // ── Tawes Hall (1965 fine arts building, re-clad Georgian when converted for English, 2007-09 and later) ──
+  // East range faces the fountain plaza: 3 floors of red brick, white cornice, slate hip roof with dormers, a central
+  // white pediment pavilion with three white door surrounds ("TAWES HALL"). Centre block hipped around a flat roof;
+  // west block (former theatre, now lecture halls) a big slate hip.
+  23543131: {
+    name: 'Tawes Hall',
+    sources: [FAC('141'), OSM(23543131), AERIAL, 'https://today.umd.edu/whatever-happened-to-tawes-theatre',
+      'https://www.gwwoinc.com/projects/university-of-maryland-college-park-tawes-hall'],
+    wall: '#b0603f', trim: TRIM, roof: '#5d646c', base: '#8e4632',
+    height: 13.5,
+    windows: GEORGIAN(3, 4.2),
+    roof: { shape: 'hip', pitch: 32, overhang: 0.4 },
+    parts: [
+      { name: 'east range', ring: LL([[-526.8, -40], [-524.5, -40], [-524.5, -44.3], [-513.2, -44.3], [-513.2, -39.9], [-510.5, -39.9], [-510.5, -18.6], [-509, -18.6], [-509, 28], [-510.7, 28], [-510.7, 49.4], [-512.8, 49.4], [-512.8, 53.5], [-524.4, 53.5], [-524.4, 49.7], [-526.8, 49.7]]),
+        height: 13.5, roof: { shape: 'hip', pitch: 32, ridge: 'long', overhang: 0.4 }, windows: GEORGIAN(3, 4.2) },
+      { name: 'centre (roofed courtyard)', ring: LL([[-561.8, -18.1], [-526.8, -18.1], [-526.8, 28.6], [-561.8, 28.6]]),
+        height: 13.5, roof: { shape: 'mansard', rise: 3.5 }, windows: GEORGIAN(3, 4.2) },
+      { name: 'west hall (old theatre)', ring: LL([[-600.6, -4], [-596.5, -4], [-596.5, -8], [-592, -8], [-592, -13.3], [-561.8, -13.3], [-561.8, 21.6], [-591.8, 21.6], [-591.8, 18.2], [-596.4, 18.2], [-596.4, 14.1], [-600.6, 14.1]]),
+        height: 12.5, roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 }, windows: GEORGIAN(3, 4.0) },
+    ],
+    features: [
+      // central pediment pavilion: pilaster-like white surrounds, no free columns
+      { type: 'portico', edge: 'E', part: 0, at: 0.5, columns: 4, order: 'square', pediment: true, width: 16, depth: 0.8, height: 12.5, steps: 3 },
+      { type: 'entrance', edge: 'E', part: 0, at: 0.5, width: 7, height: 3.6, canopy: false, steps: 0, color: TRIM },
+      { type: 'sign', edge: 'E', part: 0, at: 0.5, text: 'TAWES HALL', y: 4.0, width: 4, font: 'serif' },
+      { type: 'dormers', edges: ['N', 'S', 'E'], spacing: 6, width: 1.6 },
+    ],
+    notes: 'The pediment is a flat pavilion front in reality (no free columns); modelled as a shallow square-pier portico. West block roof pitch/height guessed from aerial.',
+  },
+
+  // ── Parren J. Mitchell Art-Sociology Building (1970s brutalist brick) ──
+  // North block on the plaza: 3 floors of brown-red brick, small square windows, recessed glass ground floor behind
+  // brick piers, green copper standing-seam roof. South body: flat white roof full of north-light studio monitors.
+  23543523: {
+    name: 'Parren J. Mitchell Art-Sociology Building',
+    sources: [FAC('146'), OSM(23543523), AERIAL],
+    wall: '#9c5a43', trim: '#b9a48e', roof: '#d6d6d0', base: '#8a4c38',
+    height: 12,
+    windows: { type: 'georgian', floors: 3, floorHeight: 4.0, width: 1.6, spacing: 4.4, frame: '#3a3a3a', groundFloor: 'storefront' },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 6 },
+    parts: [
+      { name: 'north block (copper roof)', ring: LL([[-494.8, 54.8], [-457.6, 54.7], [-457.7, 72.6], [-460.5, 72.6], [-460.5, 73.1], [-494.9, 73.2]]),
+        height: 12.5, roof: { shape: 'mansard', rise: 3.2, color: '#6fa496' },
+        windows: { type: 'georgian', floors: 3, floorHeight: 4.0, width: 1.7, spacing: 4.6, frame: '#3a3a3a', groundFloor: 'storefront' } },
+      { name: 'studio body', ring: LL([[-553.9, 75.9], [-499.7, 76.2], [-499.6, 93.3], [-481.8, 93.2], [-481.9, 73.1], [-460.5, 73.1], [-460.5, 76.8], [-459.1, 78.8], [-459.4, 92.3], [-459.3, 107.5], [-501.1, 108.1], [-501.1, 106.5], [-502.9, 106.5], [-505.9, 109.2], [-554.4, 108.6], [-554.2, 97.5], [-552.3, 95.8], [-552.3, 91.4], [-554.1, 89.1]]),
+        height: 11, roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 8, color: '#dcdcd6' },
+        windows: { type: 'ribbon', floors: 2, floorHeight: 5 } },
+    ],
+    features: [
+      { type: 'entrance', edge: 'N', part: 0, at: 0.5, width: 8, height: 3.6, canopy: false, steps: 0, color: '#3a3a3a' },
+      { type: 'sign', edge: 'N', part: 0, at: 0.5, text: 'PARREN J. MITCHELL ART-SOCIOLOGY BUILDING', y: 4.6, width: 16, font: 'serif' },
+    ],
+    notes: 'Studio monitors drawn as rooftop units (sawtooth needs a rectangular footprint). Split between blocks approximate.',
+  },
+
+  // ── Architecture Building (1970s, dark brown brick, monopitch slate roofs) ──
+  23587113: {
+    name: 'Architecture Building',
+    sources: [FAC('145'), OSM(23587113), AERIAL],
+    wall: '#6e3a2c', trim: '#c9bfae', roof: '#3f444b', base: '#5e3226',
+    height: 8,
+    windows: { type: 'ribbon', floors: 2, floorHeight: 4.0 },
+    roof: { shape: 'flat', parapet: 0.5 },
+    parts: [
+      { name: 'north studios (shed roofs)', ring: LL([[-488.1, 188.5], [-494.3, 187.3], [-532.8, 188.5], [-534.3, 189.1], [-545.7, 189.5], [-545.9, 179.7], [-543.4, 179.7], [-543.8, 166.6], [-546.5, 166.6], [-546.9, 156.6], [-535.2, 156.2], [-535.1, 158.9], [-495.3, 157.6], [-495.4, 154.8], [-491.6, 154.7], [-491.4, 158], [-488.8, 158], [-488.9, 155.1], [-476.7, 154.7], [-476.4, 165], [-475.9, 178.3], [-475.6, 188]]),
+        height: 7.5, roof: { shape: 'sawtooth', pitch: 30, ridge: 'short', color: '#3f444b' },
+        windows: { type: 'ribbon', floors: 2, floorHeight: 3.8 } },
+      { name: 'south wing + link', ring: LL([[-494.3, 187.3], [-488.1, 188.5], [-490.3, 188.5], [-490, 198], [-486.9, 197.9], [-486.8, 199.4], [-483.4, 199.3], [-465.3, 198.7], [-457.3, 198.4], [-457.2, 200.9], [-459.3, 201], [-458.7, 219.5], [-457.1, 219.5], [-457, 223.6], [-464.5, 223.8], [-469, 222.1], [-485.6, 224.3], [-501.9, 224.9], [-502.7, 198.4], [-497, 198.2], [-497.2, 192.3], [-494.2, 192.2]]),
+        height: 9, roof: { shape: 'flat', parapet: 0.6, color: '#3c3f44', rooftopUnits: 1 },
+        windows: { type: 'ribbon', floors: 2, floorHeight: 4.2 } },
+    ],
+    features: [
+      { type: 'entrance', edge: 'N', part: 0, at: 0.35, width: 6, height: 3.2, canopy: true, steps: 0, color: '#c9bfae' },
+    ],
+    notes: 'Monopitch roofs approximated by a sawtooth (ridges N-S); the real sheds vary in height and direction. Entrance bridge from Campus Drive approximate.',
+  },
+
+  // ── Knight Hall (Merrill College of Journalism, 2010) ──
+  25202315: {
+    name: 'Knight Hall',
+    sources: [FAC('417'), OSM(25202315), AERIAL],
+    wall: '#a24a35', trim: '#d9d4c6', roof: '#8b8f93', base: '#d9d4c6',
+    height: 15,
+    windows: { type: 'georgian', floors: 3, floorHeight: 4.4, width: 1.8, spacing: 4.2, frame: '#cfd3d4' },
+    roof: { shape: 'flat', parapet: 1.2, rooftopUnits: 3 },
+    features: [
+      { type: 'glassBox', edge: 'W', at: 0.45, width: 7, depth: 1.5, height: 13 },
+      { type: 'sign', edge: 'W', at: 0.45, text: 'KNIGHT HALL', y: 10.5, width: 6, font: 'serif' },
+      { type: 'entrance', edge: 'W', at: 0.45, width: 5, height: 3.4, canopy: false, steps: 2 },
+      { type: 'band', y: 4.6, height: 0.35, color: '#d9d4c6' },
+    ],
+    notes: 'Gabled brick parapets over the entrance bay and corners not modelled. Entrance facade side (W, Alumni Drive) inferred.',
+  },
+
+  // ── Benjamin Building (College of Education, 1940s Georgian) ──
+  r9692235_1731: {
+    name: 'Benjamin Building',
+    sources: [FAC('143'), 'https://www.openstreetmap.org/relation/9692235', AERIAL],
+    wall: '#b8684a', trim: TRIM, roof: SLATE,
+    height: 12,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.9, width: 1.4, spacing: 3.6 },
+    roof: { shape: 'mansard', rise: 3.5 },
+    features: [
+      { type: 'portico', edge: 'E', at: 0.5, columns: 4, order: 'doric', pediment: false, width: 6, depth: 2.2, height: 3.6, steps: 4 },
+      { type: 'sign', edge: 'E', at: 0.5, text: 'BENJAMIN BUILDING', y: 4.4, width: 5.5, font: 'serif' },
+    ],
+    notes: 'Real roof: low slate hips around a flat centre with a light well; mansard approximates it. Pediment with oculus over the centre pavilion not modelled. Front side (E, Campus Drive) inferred.',
+  },
+
+  // ── Queen Anne's Hall (1950s Georgian) ──
+  23891414: {
+    name: "Queen Anne's Hall",
+    sources: [FAC('061'), OSM(23891414), AERIAL],
+    wall: '#9e4b35', trim: TRIM, roof: '#7a8089',
+    height: 11.5,
+    windows: GEORGIAN(3, 3.7),
+    roof: { shape: 'gable', pitch: 40, ridge: 'long', overhang: 0.3 },
+    parts: [
+      { name: 'main range', ring: LL([[-383.8, 62.9], [-383.7, 67], [-382.4, 67], [-382.4, 71.1], [-354.3, 70.6], [-354.3, 72.8], [-351.8, 72.8], [-351.6, 81.4], [-354.3, 81.4], [-354.2, 84], [-369.1, 83.7], [-387, 84.1], [-395.9, 84.1], [-396.1, 71.1], [-395.4, 71.1], [-395.5, 67.2], [-394.1, 67.1], [-394.1, 63]]),
+        height: 11.5, roof: { shape: 'gable', pitch: 40, ridge: 'long', overhang: 0.3 }, windows: GEORGIAN(3, 3.7) },
+      { name: 'south wing', ring: LL([[-369.1, 83.7], [-354.2, 84], [-353.9, 106.7], [-367, 106.9], [-367.3, 85.5], [-368.5, 84.7]]),
+        height: 11.5, roof: { shape: 'gable', pitch: 40, ridge: 'long', overhang: 0.3 }, windows: GEORGIAN(3, 3.7) },
+    ],
+    features: [
+      { type: 'portico', edge: 'facing:-389,30', part: 0, at: 0.5, columns: 4, order: 'ionic', pediment: false, width: 9, depth: 3.2, height: 8, steps: 6 },
+      { type: 'sign', edge: 'facing:-389,30', part: 0, at: 0.5, text: "QUEEN ANNE'S HALL", y: 9.6, width: 7, font: 'serif' },
+      { type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 4.5, width: 1.5 },
+    ],
+    notes: 'Portico sits under a brick front gable as tall as the main ridge (not expressible: drawn without pediment). Portico side (north bump) inferred from aerial.',
+  },
+
+  // ── Somerset Hall (1950s Georgian, giant portico) ──
+  23891435: {
+    name: 'Somerset Hall',
+    sources: [FAC('063'), OSM(23891435), AERIAL],
+    wall: '#94472f', trim: TRIM, roof: '#8d939a',
+    height: 12,
+    windows: GEORGIAN(3, 3.8),
+    roof: { shape: 'hip', pitch: 35, overhang: 0.3 },
+    parts: [
+      { name: 'centre', ring: LL([[-332.85, 98.1], [-327.1, 98.2], [-327.1, 94.9], [-317, 94.9], [-317, 98.3], [-310.75, 98.3], [-310.7, 110.9], [-332.8, 110.8]]),
+        height: 12, roof: { shape: 'hip', pitch: 35, ridge: 'long', overhang: 0.3 }, windows: GEORGIAN(3, 3.8) },
+      { name: 'west wing', ring: LL([[-344.2, 99.7], [-335.2, 99.7], [-335.2, 98.1], [-332.85, 98.1], [-332.9, 120.7], [-344.3, 120.6]]),
+        height: 8, roof: { shape: 'hip', pitch: 35, ridge: 'long', overhang: 0.3 }, windows: GEORGIAN(2, 3.7) },
+      { name: 'east wing', ring: LL([[-310.75, 98.3], [-308.6, 98.3], [-308.6, 99.4], [-299.4, 99.5], [-299.5, 120.5], [-310.8, 120.5]]),
+        height: 8, roof: { shape: 'hip', pitch: 35, ridge: 'long', overhang: 0.3 }, windows: GEORGIAN(2, 3.7) },
+    ],
+    features: [
+      { type: 'portico', edge: 'facing:-322,70', part: 0, at: 0.5, columns: 4, order: 'ionic', pediment: true, width: 11, depth: 3, height: 11.2, steps: 3 },
+      { type: 'sign', edge: 'facing:-322,70', part: 0, at: 0.5, text: 'SOMERSET HALL', y: 11.8, width: 6, font: 'serif' },
+      { type: 'dormers', edges: ['N', 'S'], spacing: 5, width: 1.5 },
+      { type: 'chimneys', count: 2 },
+    ],
+    notes: 'Columns are Corinthian-ish in reality; fanlight in the pediment not modelled. Front (north) inferred from the north bump in OSM.',
+  },
+
+  // ── Anne Arundel Hall (Georgian, white portico + domed cupola) ──
+  23543512: {
+    name: 'Anne Arundel Hall',
+    sources: [FAC('060'), OSM(23543512), AERIAL],
+    wall: '#9a4a33', trim: TRIM, roof: '#a3a6a8',
+    height: 12,
+    windows: GEORGIAN(3, 3.8),
+    roof: { shape: 'hip', pitch: 35, ridge: 'long', overhang: 0.3 },
+    features: [
+      { type: 'portico', edge: 'facing:-380,5', at: 0.5, columns: 4, order: 'doric', pediment: true, width: 11, depth: 2.5, height: 11, steps: 2 },
+      { type: 'sign', edge: 'facing:-380,5', at: 0.5, text: 'ANNE ARUNDEL HALL', y: 11.6, width: 6.5, font: 'serif' },
+      { type: 'cupola', at: 'center', size: 4, height: 9, color: TRIM },
+      { type: 'dormers', edges: ['E', 'W'], spacing: 5, width: 1.5 },
+      { type: 'chimneys', count: 2 },
+    ],
+    notes: 'The cupola has a copper dome and weathervane (cupola builder draws its own cap). A brick terrace wall runs in front of the portico (not modelled). Roof shingles are pale grey.',
+  },
+
+  // ── Dorchester Hall (Georgian residence hall, L plan) ──
+  23585307: {
+    name: 'Dorchester Hall',
+    sources: [FAC('064'), OSM(23585307), AERIAL],
+    wall: '#9a4430', trim: TRIM, roof: '#4f565e',
+    height: 11.5,
+    windows: GEORGIAN(3, 3.7),
+    roof: { shape: 'hip', pitch: 35, overhang: 0.3 },
+    parts: [
+      { name: 'front gable pavilion', ring: LL([[-397.3, -67.7], [-383.6, -68.2], [-383.9, -84.9], [-397.9, -84.5]]),
+        height: 11.5, roof: { shape: 'gable', pitch: 42, ridge: 'long', overhang: 0.3 }, windows: GEORGIAN(3, 3.7) },
+      { name: 'range + north wing', ring: LL([[-383.6, -68.2], [-383.7, -72], [-382.3, -72], [-361.7, -72.8], [-355.1, -73], [-355.3, -79.1], [-356.4, -109.1], [-360.7, -108.9], [-369.6, -108.6], [-368.7, -85.5], [-383.9, -84.9]]),
+        height: 11.5, roof: { shape: 'hip', pitch: 35, overhang: 0.3 }, windows: GEORGIAN(3, 3.7) },
+    ],
+    features: [
+      { type: 'entrance', edge: 'S', part: 0, at: 0.5, width: 3, height: 4.5, canopy: false, steps: 5, color: TRIM },
+      { type: 'sign', edge: 'S', part: 0, at: 0.5, text: 'DORCHESTER HALL', y: 4.0, width: 4, font: 'serif' },
+      { type: 'dormers', edges: ['S', 'E', 'W'], spacing: 4.5, width: 1.5 },
+      { type: 'chimneys', count: 1 },
+    ],
+  },
+
+  // ── St. Mary's Hall (Georgian, centre block + lower wings) ──
+  23585323: {
+    name: "St. Mary's Hall",
+    sources: [FAC('062'), OSM(23585323), AERIAL],
+    wall: '#a24d34', trim: TRIM, roof: '#9a9fa5',
+    height: 12,
+    windows: GEORGIAN(3, 3.8),
+    roof: { shape: 'hip', pitch: 35, overhang: 0.3 },
+    parts: [
+      { name: 'centre', ring: LL([[-337.5, -101.7], [-337.5, -100], [-326.1, -100.1], [-311.2, -100.1], [-311.2, -102.6], [-312.7, -102.6], [-312.7, -113.9], [-336.3, -113.9], [-336.3, -101.7]]),
+        height: 12, roof: { shape: 'hip', pitch: 35, ridge: 'long', overhang: 0.3 }, windows: GEORGIAN(3, 3.8) },
+      { name: 'west wing', ring: LL([[-346.1, -101.7], [-336.3, -101.7], [-336.3, -121.6], [-346.1, -121.6]]),
+        height: 10, roof: { shape: 'hip', pitch: 35, ridge: 'long', overhang: 0.3 }, windows: GEORGIAN(3, 3.3) },
+      { name: 'east wing', ring: LL([[-312.7, -102.6], [-302.3, -102.7], [-302.3, -122.3], [-312.7, -122.3]]),
+        height: 10, roof: { shape: 'hip', pitch: 35, ridge: 'long', overhang: 0.3 }, windows: GEORGIAN(3, 3.3) },
+    ],
+    features: [
+      { type: 'entrance', edge: 'S', part: 0, at: 0.5, width: 2.8, height: 4.2, canopy: false, steps: 1, color: TRIM },
+      { type: 'sign', edge: 'S', part: 0, at: 0.5, text: "ST. MARY'S HALL", y: 7.2, width: 2.6, font: 'serif' },
+      { type: 'dormers', edges: ['N', 'S'], spacing: 4.5, width: 1.5 },
+      { type: 'chimneys', count: 2 },
+    ],
+    notes: 'Front side (S, at the centre projection) inferred; the facade has two white bay windows either side of the door.',
+  },
+
+  // ── Satellite Central Utilities Building 5 (SCUB V): brick box with a tall grey louvred screen on top ──
+  613935283: {
+    name: 'Satellite Central Utilities Building 5',
+    sources: [FAC('416'), OSM(613935283)],
+    wall: '#9a4c36', trim: '#b9bec2', roof: '#9ca1a5',
+    height: 8.5,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.2 },
+    features: [{ type: 'band', y: 5.2, height: 3.3, color: '#c4c9cc' }],
+    notes: 'Top 3.3 m is an open louvred equipment screen, drawn as a grey band.',
+  },
+
+  // ── University United Methodist Church (1950s-60s, brick, marble-faced gable, tall white spire) ──
+  r9724109_1732: {
+    name: 'University United Methodist Church',
+    sources: ['https://commons.wikimedia.org/wiki/File:University_United_Methodist_Church,_College_Park,_Maryland._01.jpg',
+      'https://commons.wikimedia.org/wiki/File:University_United_Methodist_Church,_College_Park,_Maryland._03.jpg',
+      'https://www.openstreetmap.org/relation/9724109', AERIAL],
+    wall: '#8e4b36', trim: '#ece8df', roof: '#5a6068',
+    height: 7,
+    windows: { type: 'georgian', floors: 2, floorHeight: 3.3, width: 1.2, spacing: 3.6 },
+    roof: { shape: 'hip', pitch: 28, overhang: 0.4 },
+    parts: [
+      { name: 'sanctuary', ring: LL([[-834.1, 166.5], [-824.8, 166.9], [-824.9, 168.6], [-816.5, 169], [-816.6, 170.6], [-799.5, 171.3], [-799.8, 179.3], [-800.2, 187.7], [-835.1, 186], [-837.8, 185.9], [-837.7, 184.4], [-838.5, 184.4], [-837.9, 171], [-837, 171], [-836.9, 169.7], [-834.2, 169.8]]),
+        height: 9, roof: { shape: 'gable', pitch: 33, ridge: 'long', overhang: 0.6 },
+        windows: { type: 'slit', floors: 1, floorHeight: 8, width: 1.4, spacing: 5 } },
+      { name: 'education wings around the courtyard', ring: LL([[-835.1, 186], [-800.2, 187.7], [-803, 187.5], [-804, 209], [-803, 209], [-803.1, 211.1], [-802.7, 211.1], [-803.5, 222.5], [-809.8, 222.3], [-809.8, 221.4], [-826.5, 220.7], [-826.6, 222.5], [-843.9, 222], [-843.7, 218.6], [-844.5, 218.5], [-844.1, 209.2], [-843.2, 209.2], [-842.5, 192.8], [-835.4, 193.1]]),
+        height: 7, roof: { shape: 'hip', pitch: 28, overhang: 0.4 }, windows: { type: 'georgian', floors: 2, floorHeight: 3.3, width: 1.2, spacing: 3.6 } },
+    ],
+    features: [
+      { type: 'glassBox', edge: 'E', part: 0, at: 0.5, width: 12, depth: 0.5, height: 8.5 },
+      { type: 'entrance', edge: 'E', part: 0, at: 0.5, width: 3, height: 2.8, canopy: false, steps: 0 },
+      { type: 'tower', at: [-826, 178.5], width: 2.6, height: 19, roof: 'spire', wall: '#ece8df', windows: { type: 'none' } },
+    ],
+    notes: 'East gable front is a pale marble panel flanked by tall glass strips (glassBox approximates). Courtyard (OSM r20402516) is roofed over here. Spire position along the ridge approximate.',
+  },
+  // courtyard of the Methodist church tagged as a separate building with height 58.8 m (absolute elevation): hide
+  r20402516_1735: { name: 'University United Methodist Church courtyard (duplicate)', sources: ['https://www.openstreetmap.org/relation/20402516', AERIAL], hide: true },
+
+  // ── University Baptist Church: buff brick, flat roofs, standing-seam metal canopy over a glass entrance ──
+  26368319: {
+    name: 'University Baptist Church',
+    sources: ['https://commons.wikimedia.org/wiki/File:University_Baptist_Church,_College_Park,_Maryland_01.jpg', OSM(26368319), AERIAL],
+    wall: '#cbb798', trim: '#b7a88f', roof: '#8a8a86',
+    height: 8,
+    windows: { type: 'slit', floors: 1, floorHeight: 6, width: 1.0, spacing: 4.5 },
+    roof: { shape: 'flat', parapet: 0.4 },
+    features: [
+      { type: 'canopy', edge: 'S', at: 0.6, width: 12, depth: 3, height: 3.6, color: '#b6b3ab' },
+      { type: 'sign', edge: 'S', at: 0.6, text: 'UNIVERSITY BAPTIST CHURCH', y: 5.6, width: 7, font: 'sans' },
+    ],
+    notes: 'Entrance side guessed (parking lot side). Two cell-tower monopoles behind the church are not modelled.',
+  },
+
+  // ── The Domain (apartments, ~2014, 5 storeys around a pool courtyard) ──
+  r9621713_1726: {
+    name: 'The Domain',
+    sources: ['https://www.openstreetmap.org/relation/9621713', 'https://www.udr.com/washington-dc-apartments/college-park/domain-college-park/', AERIAL],
+    wall: '#a3634a', trim: '#e3dccd', roof: '#c4c4bf',
+    height: 18,
+    windows: { type: 'georgian', floors: 5, floorHeight: 3.4, width: 1.5, spacing: 3.8 },
+    roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 6 },
+    features: [{ type: 'band', y: 3.6, height: 0.4, color: '#e3dccd' }],
+    notes: 'No photo checked (screenshots pass later): brick colour/cladding mix is a guess. The OSM outline has no courtyard hole, so the pool courtyard is roofed over.',
+  },
+  // courtyard of The Domain tagged as a building with height 69.5 m (absolute elevation): hide
+  r20402515_1734: { name: 'The Domain courtyard (duplicate)', sources: ['https://www.openstreetmap.org/relation/20402515', AERIAL], hide: true },
+
+  // ── Off-campus garden apartments on Adelphi Road / Tulane Drive: 3-storey brick, dark gable roofs ──
+  26764749: {
+    name: 'Garden apartments (Tulane Drive)',
+    sources: [OSM(26764749), AERIAL],
+    wall: '#9b5a45', trim: '#efe9de', roof: '#4b4d50',
+    height: 8.5,
+    windows: { type: 'house', floors: 3, floorHeight: 2.8 },
+    roof: { shape: 'hip', pitch: 25, overhang: 0.4 },
+  },
+  26764772: {
+    name: 'Garden apartments (Adelphi Road)',
+    sources: [OSM(26764772), AERIAL],
+    wall: '#9b5a45', trim: '#efe9de', roof: '#4b4d50',
+    height: 8.5,
+    windows: { type: 'house', floors: 3, floorHeight: 2.8 },
+    roof: { shape: 'hip', pitch: 25, overhang: 0.4 },
+  },
+
+  // ── Purple Line traction power substation (prefab enclosure) ──
+  1564583661: {
+    name: 'Purple Line TPSS Q5',
+    sources: [OSM(1564583661), AERIAL],
+    wall: '#cfc8b8', trim: '#b8b2a5', roof: '#9d9d98',
+    height: 4.5,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.3 },
+    notes: 'OSM marks location/size as tentative.',
+  },
+
+  // ── UMGC campus (Adelphi Road): neo-Georgian brick, 1990s-2000s ──
+  24305863: {
+    name: 'UMGC Garage',
+    sources: [FAC('347'), OSM(24305863), AERIAL],
+    wall: '#c07a58', trim: '#d9d5cc', roof: '#8e8e8a',
+    height: 12,
+    windows: { type: 'garage', floors: 4, floorHeight: 3.0 },
+    roof: { shape: 'flat', parapet: 1.1 },
+    features: [
+      { type: 'tower', edge: 'SE', at: 0.5, width: 5, height: 16, roof: 'flat', wall: '#c07a58', windows: { type: 'slit', floorHeight: 3 } },
+    ],
+    notes: 'Brick spandrels with precast bands; brick stair towers with tall glazing at the corners (one modelled).',
+  },
+  24305843: {
+    name: 'UMGC Inn & Conference Center',
+    sources: [FAC('345'), OSM(24305843), AERIAL],
+    wall: '#b56d4f', trim: TRIM, roof: '#d4d4d0',
+    height: 11,
+    windows: GEORGIAN(3, 3.5),
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
+    features: [{ type: 'glassBox', edge: 'N', at: 0.5, width: 14, depth: 3, height: 6 }],
+    notes: 'Conference core with white flat roofs; the dormered ranges around its courtyard are the neighbouring ways.',
+  },
+  1495484498: {
+    name: 'UMGC Inn & Conference Center (west wing)',
+    sources: [FAC('345'), OSM(1495484498), AERIAL],
+    wall: '#b56d4f', trim: TRIM, roof: '#6e6357',
+    height: 12,
+    windows: GEORGIAN(3, 3.8),
+    roof: { shape: 'gable', pitch: 38, ridge: 'long', overhang: 0.4 },
+    features: [
+      { type: 'cupola', at: 'center', size: 3.5, height: 7, color: TRIM },
+      { type: 'dormers', edges: ['E', 'W'], spacing: 5, width: 1.5 },
+    ],
+  },
+  1495484497: {
+    name: 'UMGC Student & Faculty Services Center (Administration)',
+    sources: [FAC('346'), OSM(1495484497), AERIAL],
+    wall: '#b56d4f', trim: TRIM, roof: '#6e6357',
+    height: 13,
+    windows: GEORGIAN(3, 4.0),
+    roof: { shape: 'gable', pitch: 40, ridge: 'long', overhang: 0.4 },
+    features: [
+      { type: 'glassBox', edge: 'S', at: 0.5, width: 7, depth: 0.6, height: 11 },
+      { type: 'entrance', edge: 'S', at: 0.5, width: 4, height: 3.2, canopy: true, steps: 5 },
+      { type: 'dormers', edges: ['E', 'W'], spacing: 4.5, width: 1.5 },
+    ],
+    notes: 'Big brick gable end with a limestone-framed arched window over a glass entrance (photo 346); which gable end it is is inferred.',
+  },
+  24305857: {
+    name: 'UMGC Student & Faculty Services Center',
+    sources: [FAC('346'), OSM(24305857), AERIAL],
+    wall: '#b56d4f', trim: TRIM, roof: '#6e6357',
+    height: 14,
+    windows: GEORGIAN(4, 3.5),
+    roof: { shape: 'hip', pitch: 35, overhang: 0.4 },
+    features: [
+      { type: 'cupola', at: 'center', size: 4, height: 8, color: TRIM },
+      { type: 'dormers', edges: ['NE', 'SW', 'NW', 'SE'], spacing: 5, width: 1.5 },
+    ],
+    notes: 'Chain of gabled pavilions stepping diagonally; drawn as one hipped mass.',
+  },
+  26764779: {
+    name: 'College Park Marriott Hotel & Conference Center',
+    sources: [FAC('348'), OSM(26764779), 'https://www.marriott.com/hotels/travel/wasum-college-park-marriott-hotel-and-conference-center/', AERIAL],
+    wall: '#b8704f', trim: TRIM, roof: '#7a6a5a',
+    height: 18,
+    windows: { type: 'georgian', floors: 6, floorHeight: 3.0, width: 1.8, spacing: 3.4 },
+    roof: { shape: 'mansard', rise: 2.5 },
+    features: [
+      { type: 'canopy', edge: 'E', at: 0.5, width: 14, depth: 8, height: 4.2, color: '#eef0f0' },
+    ],
+    notes: 'Photo shows six floors with a flat-looking parapet; aerial shows brown hipped roof edges, so a low mansard. Porte-cochere side inferred.',
+  },
 };
