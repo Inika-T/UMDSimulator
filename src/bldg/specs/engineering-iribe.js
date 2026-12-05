@@ -119,7 +119,7 @@ export default {
   23546641: {
     name: 'Glenn L. Martin Hall',
     sources: ['https://commons.wikimedia.org/wiki/File:Glenn_L_Martin_Hall.jpg', osm(23546641), ESRI],
-    wall: BRICK, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    wall: BRICK, trim: TRIM, roofColor: FLAT, base: '#7d3a2a',
     height: 17,
     windows: { type: 'georgian', floors: 4, floorHeight: 4.0, width: 1.3, spacing: 3.5 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 3 },
@@ -137,7 +137,7 @@ export default {
   23546680: {
     name: 'Engineering Laboratory Building (C.D. Mote Jr. Engineering Laboratory)',
     sources: [osm(23546680), ESRI, 'https://api.umd.io/v1/map/buildings'],
-    wall: BRICK2, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    wall: BRICK2, trim: TRIM, roofColor: FLAT, base: '#7d3a2a',
     height: 14,
     windows: { type: 'georgian', floors: 3, floorHeight: 4.4, width: 1.4, spacing: 3.6 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 5 },
@@ -148,7 +148,7 @@ export default {
   23546738: {
     name: 'Satellite Central Utilities Building (DTP-4)',
     sources: [osm(23546738), ESRI],
-    wall: '#a35a43', trim: '#cfc8bb', roof: '#6e7276',
+    wall: '#a35a43', trim: '#cfc8bb', roofColor: '#6e7276',
     height: 12,
     windows: { type: 'slit', floors: 2, floorHeight: 6, width: 0.9, spacing: 6 },
     roof: { shape: 'flat', parapet: 1.2, rooftopUnits: 6 },
@@ -159,7 +159,7 @@ export default {
   964454799: {
     name: 'E.A. Fernandez IDEA Factory',
     sources: ['https://commons.wikimedia.org/wiki/File:IDEA_Factory_UMD_College_Park_MD.jpg', osm(964454799)],
-    wall: '#dcd9d1', trim: '#efedea', roof: '#a9abad', base: '#5b5150',
+    wall: '#dcd9d1', trim: '#efedea', roofColor: '#a9abad', base: '#5b5150',
     height: 22,
     windows: { type: 'storefront', floors: 5, floorHeight: 4.4, width: 1.0, spacing: 5.5, groundFloor: 'curtain' },
     roof: { shape: 'flat', parapet: 1.1 },
@@ -175,7 +175,7 @@ export default {
   1499355517: {
     name: 'IDEA Factory, tall block (unnamed OSM shape)',
     sources: [osm(1499355517), 'https://commons.wikimedia.org/wiki/File:IDEA_Factory_UMD_College_Park_MD.jpg'],
-    wall: '#dcd9d1', trim: '#efedea', roof: '#a9abad', base: '#5b5150',
+    wall: '#dcd9d1', trim: '#efedea', roofColor: '#a9abad', base: '#5b5150',
     windows: { type: 'slit', floors: 6, floorHeight: 4.4, width: 0.8, spacing: 7 },
     roof: { shape: 'flat', parapet: 0.6 },
     notes: 'M-NCPPC shape, height 26.95 m; matches the white precast tower of the IDEA Factory in the photo.',
@@ -183,21 +183,21 @@ export default {
   1499355424: {
     name: 'IDEA Factory, stair/connector (unnamed OSM shape)',
     sources: [osm(1499355424)],
-    wall: '#4f4a4b', trim: '#d9d6d0', roof: '#8d8f91',
+    wall: '#4f4a4b', trim: '#d9d6d0', roofColor: '#8d8f91',
     windows: { type: 'curtain', floors: 5, floorHeight: 4.4 },
     roof: { shape: 'flat' },
   },
   1499355426: {
     name: 'IDEA Factory, east block (unnamed OSM shape)',
     sources: [osm(1499355426)],
-    wall: '#dcd9d1', trim: '#efedea', roof: '#a9abad', base: '#5b5150',
+    wall: '#dcd9d1', trim: '#efedea', roofColor: '#a9abad', base: '#5b5150',
     windows: { type: 'storefront', floors: 4, floorHeight: 4.4, width: 1.2, spacing: 3.5, groundFloor: 'curtain' },
     roof: { shape: 'flat', parapet: 0.6 },
   },
   1499355425: {
     name: 'IDEA Factory, low east pavilion / terrace (unnamed OSM shape)',
     sources: [osm(1499355425), ESRI],
-    wall: '#5b5150', trim: '#d9d6d0', roof: '#8d8f91',
+    wall: '#5b5150', trim: '#d9d6d0', roofColor: '#8d8f91',
     windows: { type: 'curtain', floors: 1, floorHeight: 5 },
     roof: { shape: 'flat', parapet: 1.0 },
     notes: 'Low glass/dark-brick pavilion with a roof terrace; uncertain.',
@@ -205,7 +205,7 @@ export default {
   1499355423: {
     name: 'IDEA Factory, glass bridge stair (unnamed OSM shape)',
     sources: [osm(1499355423)],
-    wall: '#8fa9b8', trim: '#e3e6e8', roof: '#8d8f91',
+    wall: '#8fa9b8', trim: '#e3e6e8', roofColor: '#8d8f91',
     windows: { type: 'curtain', floors: 2, floorHeight: 4.3 },
     roof: { shape: 'flat' },
   },
@@ -218,7 +218,7 @@ export default {
       'https://commons.wikimedia.org/wiki/File:Hornbake_Library,_main_entrance,_August_21,_2006.jpg',
       osm(23580263), ESRI,
     ],
-    wall: '#a85a3e', trim: '#e8e2d4', roof: FLAT, base: '#d2cab9',
+    wall: '#a85a3e', trim: '#e8e2d4', roofColor: FLAT, base: '#d2cab9',
     height: 20,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.8, width: 1.2, spacing: 4.2 },
     roof: { shape: 'flat', parapet: 1.0 },
@@ -235,7 +235,7 @@ export default {
   24305537: {
     name: 'Plant Science Building',
     sources: [osm(24305537), ESRI],
-    wall: BRICK2, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    wall: BRICK2, trim: TRIM, roofColor: FLAT, base: '#7d3a2a',
     height: 17,
     windows: { type: 'ribbon', floors: 4, floorHeight: 4.0, width: 1.6, spacing: 2.4 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 6 },
@@ -245,7 +245,7 @@ export default {
   23887405: {
     name: 'Geology Building',
     sources: [osm(23887405), ESRI],
-    wall: BRICK, trim: TRIM, roof: '#4e5560', base: '#7d3a2a',
+    wall: BRICK, trim: TRIM, roofColor: '#4e5560', base: '#7d3a2a',
     height: 13,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.9, width: 1.2, spacing: 3.6 },
     roof: { shape: 'gable', pitch: 32, ridge: 'long', overhang: 0.3 },
@@ -261,7 +261,7 @@ export default {
   23888747: {
     name: 'John S. Toll Physics Building',
     sources: [osm(23888747), 'https://sites.google.com/umd.edu/umd-campus-history-map/home/john-s-toll-physics-building', ESRI],
-    wall: BRICK, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    wall: BRICK, trim: TRIM, roofColor: FLAT, base: '#7d3a2a',
     height: 17,
     windows: { type: 'georgian', floors: 4, floorHeight: 4.0, width: 1.3, spacing: 3.4 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
@@ -279,7 +279,7 @@ export default {
   23546586: {
     name: 'William E. Kirwan Hall (Mathematics Building)',
     sources: [osm(23546586), 'https://api.umd.io/v1/map/buildings', ESRI],
-    wall: BRICK, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    wall: BRICK, trim: TRIM, roofColor: FLAT, base: '#7d3a2a',
     height: 17,
     windows: { type: 'georgian', floors: 4, floorHeight: 4.0, width: 1.3, spacing: 3.4 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 2 },
@@ -289,7 +289,7 @@ export default {
   'r2063641_1723': {
     name: 'Chemistry Building',
     sources: [osm('r2063641_1723'), 'https://chem.umd.edu/news/new-chemistry-building-dedicated', 'https://today.umd.edu/new-chemistry-building-dedicated', ESRI],
-    wall: BRICK, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    wall: BRICK, trim: TRIM, roofColor: FLAT, base: '#7d3a2a',
     height: 18,
     windows: { type: 'ribbon', floors: 4, floorHeight: 4.2, width: 1.6, spacing: 2.6 },
     roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 8 },
@@ -301,7 +301,7 @@ export default {
   23937504: {
     name: 'J.M. Patterson Building',
     sources: [osm(23937504), ESRI],
-    wall: BRICK, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    wall: BRICK, trim: TRIM, roofColor: FLAT, base: '#7d3a2a',
     height: 15,
     windows: { type: 'georgian', floors: 3, floorHeight: 4.2, width: 1.3, spacing: 3.6 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
@@ -309,7 +309,7 @@ export default {
   'r20447085_1738': {
     name: 'Chemical and Nuclear Engineering Building',
     sources: [osm('r20447085_1738'), 'https://api.umd.io/v1/map/buildings', ESRI],
-    wall: BRICK2, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    wall: BRICK2, trim: TRIM, roofColor: FLAT, base: '#7d3a2a',
     height: 12,
     windows: { type: 'ribbon', floors: 3, floorHeight: 3.9, width: 1.6, spacing: 2.6 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
@@ -319,7 +319,7 @@ export default {
   23544624: {
     name: 'Regents Drive Parking Garage',
     sources: [osm(23544624), ESRI],
-    wall: '#bdb6aa', trim: '#d3cdc2', roof: '#3e4650',
+    wall: '#bdb6aa', trim: '#d3cdc2', roofColor: '#3e4650',
     height: 15,
     windows: { type: 'garage', floors: 5, floorHeight: 3.0, width: 6, spacing: 7 },
     roof: { shape: 'flat', parapet: 1.1 },
@@ -331,7 +331,7 @@ export default {
   'r9681971_1730': {
     name: 'Biosciences Research Building',
     sources: [osm('r9681971_1730'), ESRI],
-    wall: '#a65a40', trim: TRIM, roof: '#5a6068', base: '#c9c0b0',
+    wall: '#a65a40', trim: TRIM, roofColor: '#5a6068', base: '#c9c0b0',
     height: 19,
     windows: { type: 'georgian', floors: 4, floorHeight: 4.4, width: 1.4, spacing: 3.4 },
     roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 6 },
@@ -341,7 +341,7 @@ export default {
   24942368: {
     name: 'Microbiology Building',
     sources: [osm(24942368), ESRI],
-    wall: BRICK, trim: TRIM, roof: '#4e5560', base: '#7d3a2a',
+    wall: BRICK, trim: TRIM, roofColor: '#4e5560', base: '#7d3a2a',
     height: 13,
     windows: { type: 'georgian', floors: 3, floorHeight: 4.0, width: 1.2, spacing: 3.6 },
     roof: { shape: 'hip', pitch: 30, overhang: 0.3 },
@@ -352,7 +352,7 @@ export default {
   23958004: {
     name: 'Patuxent Building',
     sources: [osm(23958004), ESRI],
-    wall: BRICK, trim: TRIM, roof: '#4e5560', base: '#7d3a2a',
+    wall: BRICK, trim: TRIM, roofColor: '#4e5560', base: '#7d3a2a',
     height: 11,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.6, width: 1.2, spacing: 3.4, shutters: false },
     roof: { shape: 'gable', pitch: 32, ridge: 'long', overhang: 0.3 },

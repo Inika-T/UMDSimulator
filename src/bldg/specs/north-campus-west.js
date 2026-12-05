@@ -25,7 +25,7 @@ export default {
     // units. Entrance pavilion on the south (Ellicott plaza) side: buff brick, cast-stone entablature with
     // "THE DINER" and a round window, two pairs of white doors in a stone surround, clerestory under a white
     // overhanging flat roof.
-    wall: '#a0603f', trim: LIME, roof: '#9a968e', base: '#8a4f36',
+    wall: '#a0603f', trim: LIME, roofColor: '#9a968e', base: '#8a4f36',
     height: 6.5,
     windows: { type: 'georgian', floors: 1, floorHeight: 5, width: 1.6, spacing: 7.5 },
     roof: { shape: 'flat', parapet: 0.5, rooftopUnits: 8, color: '#9a968e' },
@@ -55,7 +55,7 @@ export default {
     // Low red brick dining hall (Denton community). South-west front onto a brick plaza with benches: stone-framed
     // doors under "24 SHOP" lettering, big white-framed windows, cast-stone coping. A taller dining-room volume
     // rises behind, its roof covered in mechanical units.
-    wall: '#a65b3d', trim: LIME, roof: '#9a968e', base: '#8b4a32',
+    wall: '#a65b3d', trim: LIME, roofColor: '#9a968e', base: '#8b4a32',
     height: 5.2,
     windows: { type: 'georgian', floors: 1, floorHeight: 4.6, width: 2.4, spacing: 6.5 },
     roof: { shape: 'flat', parapet: 0.4, rooftopUnits: 10, color: '#9a968e' },
@@ -78,7 +78,7 @@ export default {
     // One-storey red brick school wings with white trim under brown asphalt-shingle hip roofs, a cast-block base,
     // a square two-storey centre block with a white louvred cupola, and a small white portico with a yellow
     // sunburst pediment at the south-east entrance off the drop-off circle.
-    wall: '#a8543c', trim: '#f3f1ec', roof: '#5a4638', base: '#8f8a80',
+    wall: '#a8543c', trim: '#f3f1ec', roofColor: '#5a4638', base: '#8f8a80',
     height: 4.0,
     windows: { type: 'georgian', floors: 1, floorHeight: 3.6, width: 2.2, spacing: 5.0 },
     roof: { shape: 'hip', pitch: 24, overhang: 0.5, color: '#5a4638' },
@@ -96,7 +96,7 @@ export default {
   238874925: {
     name: 'Center for Young Children playground shed',
     sources: ['https://www.openstreetmap.org/way/238874925', AERIAL],
-    wall: '#a8543c', trim: '#f3f1ec', roof: '#5a4638',
+    wall: '#a8543c', trim: '#f3f1ec', roofColor: '#5a4638',
     height: 3.0,
     windows: { type: 'none' },
     roof: { shape: 'hip', pitch: 24, overhang: 0.3, color: '#5a4638' },
@@ -109,7 +109,7 @@ export default {
     sources: ['https://www.openstreetmap.org/way/24941920', PHOTO(156), UMDIO, AERIAL],
     // Small 1930s-style red brick Colonial Revival building: grey hip roof, white six-over-six windows, a white
     // portico with paired round columns, pediment and "APIARY" on the frieze, stone steps on the south front.
-    wall: '#9c4a35', trim: TRIM, roof: '#8f9496', base: '#874232',
+    wall: '#9c4a35', trim: TRIM, roofColor: '#8f9496', base: '#874232',
     height: 4.3,
     windows: { type: 'georgian', floors: 1, floorHeight: 3.6, width: 1.3, spacing: 4.2 },
     roof: { shape: 'hip', pitch: 26, overhang: 0.35, color: '#8f9496' },
@@ -127,7 +127,7 @@ export default {
     sources: ['https://www.openstreetmap.org/way/24942384', PHOTO(297), UMDIO],
     // Tiny gate house on Stadium Drive: white panelled walls and multi-pane windows between red brick corner
     // piers, cedar-shingle gable roof with a white pedimented gable and lunette vent.
-    wall: '#f1eee7', trim: '#ffffff', roof: '#6f6a63', base: '#a24a35',
+    wall: '#f1eee7', trim: '#ffffff', roofColor: '#6f6a63', base: '#a24a35',
     height: 2.9,
     windows: { type: 'georgian', floors: 1, floorHeight: 2.6, width: 0.8, spacing: 1.1 },
     roof: { shape: 'gable', pitch: 42, ridge: 'long', overhang: 0.35, color: '#6f6a63' },
@@ -143,7 +143,7 @@ export default {
     sources: ['https://www.openstreetmap.org/way/980371041', AERIAL],
     // Curved band of concession / restroom buildings under the west stands, between the stands and the Stadium
     // Drive Garage; grey-green metal roofs with a few small gabled pavilions. Matches 980371044 (south concourse).
-    wall: '#bdb8ae', trim: '#d9d4ca', roof: '#8f998c',
+    wall: '#bdb8ae', trim: '#d9d4ca', roofColor: '#8f998c',
     height: 5.6,
     windows: { type: 'storefront', floors: 1, floorHeight: 4.5 },
     roof: { shape: 'flat', parapet: 0.4, color: '#8f998c' },
@@ -154,7 +154,7 @@ export default {
   1183444277: {
     name: 'Tennis court shelter',
     sources: ['https://www.openstreetmap.org/way/1183444277', AERIAL],
-    wall: '#cfc8bb', trim: '#efe9dd', roof: '#eeeeea',
+    wall: '#cfc8bb', trim: '#efe9dd', roofColor: '#eeeeea',
     height: 3.4,
     windows: { type: 'none' },
     roof: { shape: 'gable', pitch: 20, ridge: 'long', overhang: 0.4, color: '#eeeeea' },

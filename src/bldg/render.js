@@ -805,7 +805,8 @@ export function specBuilding(S, b, entry, ringOverride = null) {
   if (signedArea(ring) < 0) ring = ring.slice().reverse();
   const gen = pickStyle(b, Math.abs(signedArea(ring)));
   const roofObj = spec.roof && typeof spec.roof === 'object' ? spec.roof : spec.roofSpec || {};
-  const roofHex = typeof spec.roof === 'string' ? spec.roof : roofObj.color || null;
+  // roof colour: roof.color, or roofColor (a string `roof` next to a `roof: { shape }` object would be dropped by JS)
+  const roofHex = typeof spec.roof === 'string' ? spec.roof : roofObj.color || spec.roofColor || null;
   const R = { ...roofObj };
   if (!R.shape) R.shape = b.rs ? OSM_ROOF[b.rs] || 'hip' : gen.pitch ? 'hip' : 'flat';
   const wall = spec.wall || gen.wall, trim = spec.trim || gen.trim;
@@ -841,6 +842,7 @@ export function specBuilding(S, b, entry, ringOverride = null) {
   const blockOpts = { base, low, gen, id, name, wall, trim, roofHex, strips, baseHex: spec.base };
   if (partRings.length) spec.parts.forEach((p, i) => {
     const pr = p.roof && typeof p.roof === 'object' ? { ...p.roof } : { ...R };
+    if (!pr.color && (p.roofColor || typeof p.roof === 'string')) pr.color = p.roofColor || p.roof;
     if (!pr.shape) pr.shape = R.shape;
     E.blocks.push(addBlock(S, key, { ...blockOpts, ring: partRings[i], height: p.height ?? spec.height, osmH, minHeight: p.minHeight, windows: p.windows || spec.windows, roof: pr, wall: p.wall || wall, trim: p.trim || trim, baseHex: p.base || spec.base }));
   });

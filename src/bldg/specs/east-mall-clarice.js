@@ -17,7 +17,7 @@ const GLASS = '#4a6079', DKFRAME = '#2c3440';
 const FRAT = (name, id, fac, edge, at, extra = {}) => ({
   name,
   sources: [FAC(fac), OSM(id), UMDIO, `${ESRI} (z19 around 38.9846,-76.9355)`],
-  wall: '#9e4b36', trim: TRIM, roof: '#5d6168', base: '#7d3a2a',
+  wall: '#9e4b36', trim: TRIM, roofColor: '#5d6168', base: '#7d3a2a',
   height: 10.5,
   windows: { type: 'georgian', floors: 3, floorHeight: 3.4, width: 1.2, spacing: 3.2 },
   roof: { shape: 'hip', pitch: 30, overhang: 0.35 },
@@ -42,7 +42,7 @@ export default {
       'https://thebluebook.com/iProView/1191271/building-envelope-consulting-llc/engineers//construction-projects/the-hotel-at-university-of-maryland-415510',
       OSM(571025620), `${ESRI} (z19 around 38.9868,-76.9350)`,
     ],
-    wall: GLASS, trim: '#d9dde0', roof: '#8d9296', base: '#7d3a2a',
+    wall: GLASS, trim: '#d9dde0', roofColor: '#8d9296', base: '#7d3a2a',
     height: 36,
     windows: { type: 'curtain', floors: 10, floorHeight: 3.5, frame: DKFRAME },
     roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 4 },
@@ -73,7 +73,7 @@ export default {
   1184228653: {
     name: 'The Hotel porte-cochere',
     sources: ['https://commons.wikimedia.org/wiki/File:The_Hotel_at_the_University_of_Maryland_02.jpg', OSM(1184228653)],
-    wall: '#3a4350', trim: '#3a4350', roof: '#c9ced2',
+    wall: '#3a4350', trim: '#3a4350', roofColor: '#c9ced2',
     minHeight: 5.8, height: 6.7,
     windows: { type: 'none' },
     roof: { shape: 'flat', parapet: 0.1 },
@@ -85,7 +85,7 @@ export default {
   24941232: {
     name: 'CHP Energy Plant',
     sources: [FAC('001'), OSM(24941232), UMDIO, `${ESRI} (z19 around 38.9859,-76.9356)`],
-    wall: '#b05a3e', trim: '#d8d2c4', roof: '#6d6f70', base: '#d2cbbb',
+    wall: '#b05a3e', trim: '#d8d2c4', roofColor: '#6d6f70', base: '#d2cbbb',
     height: 20,
     windows: { type: 'slit', floors: 1, floorHeight: 12, width: 2.6, spacing: 8 },
     roof: { shape: 'flat', parapet: 0.6 },
@@ -120,7 +120,7 @@ export default {
   23989098: {
     name: 'Turner Hall Visitor Center',
     sources: [FAC('079'), OSM(23989098), UMDIO, `${ESRI} (z20 around 38.9861,-76.9373)`],
-    wall: BRICK, trim: TRIM, roof: SLATE, base: '#7d3a2a',
+    wall: BRICK, trim: TRIM, roofColor: SLATE, base: '#7d3a2a',
     height: 11.5,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.7, width: 1.4, spacing: 3.2 },
     roof: { shape: 'gable', pitch: 35, ridge: 'long', overhang: 0.2 },
@@ -158,7 +158,7 @@ export default {
       'https://en.wikipedia.org/wiki/Rossborough_Inn',
       OSM(23988920), `${ESRI} (z19 around 38.9853,-76.9376)`,
     ],
-    wall: OLDBRICK, trim: TRIM, roof: '#55595e', base: '#6e3426',
+    wall: OLDBRICK, trim: TRIM, roofColor: '#55595e', base: '#6e3426',
     height: 7,
     windows: { type: 'georgian', floors: 2, floorHeight: 3.3, width: 1.1, spacing: 2.9, shutters: true },
     roof: { shape: 'gable', pitch: 42, ridge: 'long', overhang: 0.25 },
@@ -172,7 +172,7 @@ export default {
   1499355407: {
     name: 'Rossborough Inn (west wing)',
     sources: [FAC('080'), OSM(1499355407)],
-    wall: OLDBRICK, trim: TRIM, roof: '#55595e', base: '#6e3426',
+    wall: OLDBRICK, trim: TRIM, roofColor: '#55595e', base: '#6e3426',
     height: 5,
     windows: { type: 'georgian', floors: 1, floorHeight: 3.3, width: 1.1, spacing: 3, shutters: true },
     roof: { shape: 'gable', pitch: 42, ridge: 'long', overhang: 0.25 },
@@ -184,7 +184,7 @@ export default {
   1499355523: {
     name: 'Service Building',
     sources: [FAC('003'), OSM(1499355523), UMDIO, `${ESRI} (z19 around 38.9861,-76.9362)`],
-    wall: '#9c4a35', trim: TRIM, roof: '#5a5f66', base: '#7d3a2a',
+    wall: '#9c4a35', trim: TRIM, roofColor: '#5a5f66', base: '#7d3a2a',
     height: 8,
     windows: { type: 'georgian', floors: 2, floorHeight: 3.6, width: 1.3, spacing: 3.3 },
     roof: { shape: 'mansard', rise: 2.2 },
@@ -200,7 +200,7 @@ export default {
   25725637: {
     name: 'WeWork',
     sources: [FAC('006'), OSM(25725637), UMDIO],
-    wall: '#a04a34', trim: '#2b2b2b', roof: '#6e7174', base: '#8a3d2c',
+    wall: '#a04a34', trim: '#2b2b2b', roofColor: '#6e7174', base: '#8a3d2c',
     height: 8.9,
     windows: { type: 'storefront', floors: 2, floorHeight: 4.2, width: 2.2, spacing: 4.6, frame: '#2b2b2b' },
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 4 },
@@ -216,7 +216,7 @@ export default {
   24941329: {
     name: 'Building 011 (Hall CP)',
     sources: [FAC('011'), OSM(24941329), UMDIO],
-    wall: '#d9d9d5', trim: '#2b2b2b', roof: '#bdbdb8', base: '#c2c2bd',
+    wall: '#d9d9d5', trim: '#2b2b2b', roofColor: '#bdbdb8', base: '#c2c2bd',
     height: 5.2,
     windows: { type: 'storefront', floors: 1, floorHeight: 4.5, width: 2.4, spacing: 7, frame: '#2b2b2b' },
     roof: { shape: 'flat', parapet: 0.4, rooftopUnits: 2 },
@@ -234,20 +234,20 @@ export default {
 
   // ── Leonardtown apartments (1970s): 3-storey buff-orange brick walk-ups with recessed balconies (white rails) in
   // a saw-tooth plan, dark fascia roof edge.
-  23988742: { name: 'Leonardtown Housing12', sources: [FAC('244'), OSM(23988742), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roof: '#5d6064', height: 9.8,
+  23988742: { name: 'Leonardtown Housing12', sources: [FAC('244'), OSM(23988742), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roofColor: '#5d6064', height: 9.8,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#e9e4d8' }, roof: { shape: 'mansard', rise: 1.0 } },
-  23988743: { name: 'Leonardtown Housing6', sources: [FAC('245'), OSM(23988743), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roof: '#5d6064', height: 9.8,
+  23988743: { name: 'Leonardtown Housing6', sources: [FAC('245'), OSM(23988743), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roofColor: '#5d6064', height: 9.8,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#e9e4d8' }, roof: { shape: 'mansard', rise: 1.0 } },
-  23988744: { name: 'Leonardtown Housing5', sources: [FAC('246'), OSM(23988744), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roof: '#5d6064', height: 9.8,
+  23988744: { name: 'Leonardtown Housing5', sources: [FAC('246'), OSM(23988744), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roofColor: '#5d6064', height: 9.8,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#e9e4d8' }, roof: { shape: 'mansard', rise: 1.0 } },
-  23988745: { name: 'Leonardtown Housing4', sources: [FAC('247'), OSM(23988745), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roof: '#5d6064', height: 9.8,
+  23988745: { name: 'Leonardtown Housing4', sources: [FAC('247'), OSM(23988745), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roofColor: '#5d6064', height: 9.8,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#e9e4d8' }, roof: { shape: 'mansard', rise: 1.0 } },
 
   // ── small service structures ──
   25726010: {
     name: 'Motorcycle Storage Building',
     sources: [FAC('020'), OSM(25726010)],
-    wall: '#9ea3a6', trim: '#d9dcde', roof: '#8e9396', height: 3.2,
+    wall: '#9ea3a6', trim: '#d9dcde', roofColor: '#8e9396', height: 3.2,
     windows: { type: 'none' },
     roof: { shape: 'gable', pitch: 20, ridge: 'long', overhang: 0.2 },
     notes: 'Corrugated galvanised steel shed with one roll-up door.',

@@ -15,7 +15,7 @@ export default {
   23502752: {                       // OSM way id
     name: 'Woods Hall',
     sources: ['https://...', 'https://...'],   // photos/pages actually used
-    wall: '#a5523a', trim: '#efe6d6', roof: '#4e5560',  // sRGB hex
+    wall: '#a5523a', trim: '#efe6d6', roofColor: '#4e5560',  // sRGB hex (roofColor, NOT a second `roof` key: JS keeps only the last)
     base: '#7d3a2a',                // optional base course / plinth colour (0.9 m band at ground)
     height: 15.5,                   // eave / parapet height above ground, metres
     windows: { type: 'georgian', floors: 3, floorHeight: 4.0, width: 1.25, spacing: 3.8 },

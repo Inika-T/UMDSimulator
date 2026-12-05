@@ -27,7 +27,7 @@ export default {
   23502735: {
     name: 'A.V. Williams Building',
     sources: [FAC(115), osm(23502735), UMDIO, ESRI],
-    wall: BRICK, trim: PRECAST, roof: '#7e8082', base: '#8f897e',
+    wall: BRICK, trim: PRECAST, roofColor: '#7e8082', base: '#8f897e',
     height: 17.5,
     // Real look: plain orange-red brick walls punctuated by full-height precast concrete strips, each carrying a
     // stack of paired windows (no windows in the brick between): drawn by the custom `piers` builder.
@@ -58,7 +58,7 @@ export default {
   612767851: {
     name: 'A.V. Williams south annex (low service block)',
     sources: [osm(612767851), ESRI],
-    wall: BRICK, trim: PRECAST, roof: '#7e8082',
+    wall: BRICK, trim: PRECAST, roofColor: '#7e8082',
     height: 4.0,
     windows: { type: 'none' },
     roof: { shape: 'flat', parapet: 0.3 },
@@ -71,7 +71,7 @@ export default {
     name: 'Computer Science Instructional Center',
     sources: [FAC(406), 'https://commons.wikimedia.org/wiki/File:University_of_Maryland_Computer_Science_Instructional_Center_(west).jpg',
       osm(23591142), UMDIO, ESRI],
-    wall: '#93503a', trim: '#d9d1c1', roof: '#76797c', base: '#8a8378',
+    wall: '#93503a', trim: '#d9d1c1', roofColor: '#76797c', base: '#8a8378',
     height: 18,
     windows: { type: 'georgian', floors: 4, floorHeight: 4.2, width: 1.3, spacing: 4.2, frame: '#e9e9e4' },
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2 },
@@ -92,7 +92,7 @@ export default {
   23972957: {
     name: 'Wind Tunnel Building (Glenn L. Martin Wind Tunnel)',
     sources: [FAC('081'), osm(23972957), UMDIO, ESRI],
-    wall: '#984e39', trim: TRIM, roof: '#6f7a78', base: '#7a3e2e',
+    wall: '#984e39', trim: TRIM, roofColor: '#6f7a78', base: '#7a3e2e',
     height: 9.5,
     // OSM ring without the collinear vertex on the west wall, so the whole Paint Branch Drive facade is one edge
     footprint: [[38.9900443, -76.9371688], [38.9900991, -76.936962], [38.9901143, -76.9369686], [38.990123, -76.9369361],
@@ -116,7 +116,7 @@ export default {
     name: 'Stanley R. Zupnik Hall',
     sources: ['https://eng.umd.edu/node/2690', 'https://eng.umd.edu/sites/clark.umd.edu/files/zupnik-hall-aerial1184x740.jpg',
       'https://today.umd.edu/a-hub-for-discussion-integration-of-ideas-innovation-and-discovery', osm(1577597019), ESRI],
-    wall: '#9fb2bd', trim: '#eceae4', roof: '#cfd2d2', base: '#6d757a',
+    wall: '#9fb2bd', trim: '#eceae4', roofColor: '#cfd2d2', base: '#6d757a',
     height: 23,
     windows: { type: 'curtain', floors: 5, floorHeight: 4.4, width: 1.5, spacing: 1.6, frame: '#e6e6e1' },
     roof: { shape: 'flat', parapet: 1.0 },
@@ -159,7 +159,7 @@ export default {
   24942379: {
     name: 'Gate House',
     sources: [FAC(299), osm(24942379), UMDIO],
-    wall: '#9a4a36', trim: TRIM, roof: '#2f3236',
+    wall: '#9a4a36', trim: TRIM, roofColor: '#2f3236',
     height: 3.3,
     windows: { type: 'georgian', floors: 1, width: 1.0, spacing: 2.6 },
     roof: { shape: 'gable', pitch: 40, ridge: 'long', overhang: 0.25 },
@@ -170,7 +170,7 @@ export default {
   24942439: {
     name: 'North Gate (guard booth)',
     sources: [FAC(295), osm(24942439), UMDIO],
-    wall: '#7e3e2e', trim: '#f2f0ea', roof: '#8c9196',
+    wall: '#7e3e2e', trim: '#f2f0ea', roofColor: '#8c9196',
     height: 3.0,
     windows: { type: 'arched', floors: 1, width: 0.9, spacing: 2.4, frame: '#f2f0ea' },
     roof: { shape: 'gable', pitch: 42, ridge: 'long', overhang: 0.3 },
@@ -183,7 +183,7 @@ export default {
     name: 'College Park Fire Station Company 12',
     sources: ['https://commons.wikimedia.org/wiki/File:College_Park_Volunteer_Fire_Department.jpg', FAC(802),
       osm(24924692), ESRI],
-    wall: '#a4543b', trim: '#d8cfbd', roof: '#5f6870', base: '#8a8378',
+    wall: '#a4543b', trim: '#d8cfbd', roofColor: '#5f6870', base: '#8a8378',
     height: 8,
     windows: { type: 'ribbon', floors: 1, floorHeight: 2, width: 1.4, spacing: 1.6, frame: '#3d4348' },
     roof: { shape: 'gable', pitch: 40, ridge: 'long', overhang: 0.3 },
@@ -220,7 +220,7 @@ export default {
   375608482: {
     name: 'Commercial building, 4701 Melbourne Place',
     sources: [osm(375608482), ESRI],
-    wall: '#cbbfa9', trim: TRIM, roof: '#d9d9d6', base: '#7d776e',
+    wall: '#cbbfa9', trim: TRIM, roofColor: '#d9d9d6', base: '#7d776e',
     height: 9,
     windows: { type: 'storefront', floors: 2, width: 1.6, spacing: 3.2 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 2 },
@@ -230,7 +230,7 @@ export default {
   612768599: {
     name: 'Shed by the fire station',
     sources: [osm(612768599), ESRI],
-    wall: '#9a8f80', roof: '#6b6e70',
+    wall: '#9a8f80', roofColor: '#6b6e70',
     height: 2.75,
     windows: { type: 'none' },
     roof: { shape: 'flat', parapet: 0.1 },
@@ -266,7 +266,7 @@ export default {
       spec: {
         name: 'A.V. Williams - CSIC skybridge',
         sources: [FAC(406), osm(23502735), osm(23591142)],
-        wall: '#e4e2dc', trim: '#e4e2dc', roof: '#cfcfcb',
+        wall: '#e4e2dc', trim: '#e4e2dc', roofColor: '#cfcfcb',
         minHeight: 8.4, height: 12.2,
         windows: { type: 'ribbon', floors: 1, floorHeight: 3.8, width: 1.4, spacing: 1.6, frame: '#e4e2dc' },
         roof: { shape: 'flat', parapet: 0.2 },
