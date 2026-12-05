@@ -7,7 +7,7 @@ import { litMaterial, lin } from './gfx.js';
 import { makeCharacter } from './player.js';
 
 export const DENSITY = { off: 0, low: 0.45, normal: 1, high: 1.7 };
-const R = 120, MAX = 360, BASE = 230, CELL = 40, STRIDE = 1.25;
+const R = 120, MAX = 360, BASE = 150, CELL = 40, STRIDE = 1.25;
 const POSE = { walk: 0, sit: 1, phone: 2, talk: 3 };
 const dist = (ax, az, bx, bz) => Math.sqrt((ax - bx) ** 2 + (az - bz) ** 2); // Math.hypot is slow in hot loops
 

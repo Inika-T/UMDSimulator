@@ -122,14 +122,23 @@ export function makeCollision(height) {
   // is the segment from a to b (3D) blocked by a building? (camera pull-in)
   // a camera that starts inside an interior stays inside it; one that starts outside cannot see in through walls
   function hollowAt(x, z, y) { for (const H of hollows) if (y >= H.y0 - 0.75 && y < H.y1 && H.contains(x, z)) return H; return null; }
-  function blocked(ax, ay, az, bx, by, bz, steps = 10) {
+  // how far (0..1) along a->b before it hits something. The first hit is refined by bisection, so the answer moves
+  // smoothly as the ray turns (a camera pulled in by it doesn't jump between sample steps). terrain: false ignores the
+  // ground (the camera handles that by riding up over it instead).
+  function blocked(ax, ay, az, bx, by, bz, steps = 10, terrain = true) {
     const H = hollowAt(ax, az, ay);
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t;
-      if (y < height(x, z) + 0.3) return t;
-      if (H && (!H.contains(x, z) || y > H.y1 - 0.25)) return t;
+    const hit = (t) => {
+      const x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t;
+      if (terrain && y < height(x, z) + 0.3) return true;
+      if (H && (!H.contains(x, z) || y > H.y1 - 0.25)) return true;
       const s = solidAt(x, z, H ? y : undefined);
-      if (s && y < s.top + 0.2 && y > s.bottomY) return t;
+      return !!(s && y < s.top + 0.2 && y > s.bottomY);
+    };
+    for (let i = 1; i <= steps; i++) {
+      if (!hit(i / steps)) continue;
+      let lo = (i - 1) / steps, hi = i / steps;
+      for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (hit(m)) hi = m; else lo = m; }
+      return lo;
     }
     return 1;
   }
