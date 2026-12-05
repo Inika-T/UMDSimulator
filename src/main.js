@@ -107,7 +107,14 @@ async function boot() {
   applyCrowd();
   const weather = makeWeather({ scene, trees, height });
   const purpleLine = buildPurpleLine({ scene, height, col });
-  npcs.block(purpleLine.closedAt); // students keep out of the fenced work zones
+  // students keep out of the fenced work zones and the McKeldin fountain (its five basins and the hedge planter uphill)
+  const F = lm.fountain;
+  const inFountain = (x, z) => {
+    if (!F) return false;
+    const u = (x - F.cx) * F.lx + (z - F.cz) * F.lz, v = -(x - F.cx) * F.lz + (z - F.cz) * F.lx; // u runs downhill
+    return Math.abs(v) < F.wid / 2 + 1.1 && u > -F.len / 2 - 13.5 && u < F.len / 2 + 1.1;
+  };
+  npcs.block((x, z) => purpleLine.closedAt(x, z) || inFountain(x, z));
   const steam = makeSteam({ scene, height });
   const seasons = makeSeasons({ world, trees, npcs, weather, ui, steam });
   seasons.update(settings.season, game, SEMESTER_SECONDS);
