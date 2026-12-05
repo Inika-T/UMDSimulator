@@ -157,7 +157,12 @@ export function buildProps({ world, height, col, scene }) {
   const RACK = [1.8, 0.85], BENCH = [0.85, 0.3]; // half-extents: a rack with its bikes, a bench
   const rackRot = (ux, uz) => Math.atan2(-uz, ux) + (rnd() < 0.5 ? Math.PI : 0); // hoops (local x) along the path
   const benchRot = (ux, uz, nx, nz) => Math.atan2(-nx, -nz); // seat (local +z) faces the path, so the bench runs along it
-  const put = (list, [x, z, ry], [hx, hz]) => { taken.push([x, z, ry, hx, hz]); list.push([x, height(x, z), z, ry]); };
+  // spots kept clear of benches by hand [x, z, radius]: the front steps of South Campus Dining Hall
+  const NO_BENCH = [[-156.8, 292.3, 4]];
+  const put = (list, [x, z, ry], [hx, hz]) => {
+    if (list === benches && NO_BENCH.some(([bx, bz, r]) => (x - bx) ** 2 + (z - bz) ** 2 < r * r)) return;
+    taken.push([x, z, ry, hx, hz]); list.push([x, height(x, z), z, ry]);
+  };
   // real (OSM) racks and benches: on open paving (or out of reach of any path) stay put, else snap beside the nearest path
   function placeReal(list, x, z, size, gaps, rot) {
     const n = nearPath(x, z, paved(x, z) ? 'm' : '');
