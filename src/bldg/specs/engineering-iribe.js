@@ -77,7 +77,7 @@ export default {
           [38.98962, -76.9360106], [38.9896158, -76.9359577], [38.9896145, -76.9359486], [38.9896109, -76.9359244],
           [38.9895927, -76.9358862], [38.9895746, -76.9358685], [38.9895449, -76.935863], [38.9895411, -76.9358259],
           [38.9895368, -76.9357853], [38.9894176, -76.9358366]],
-        height: 13, wall: IR_BRICK,
+        height: 13, wall: IR_BRICK, noBands: true, // the tower's copper bands must not wrap the brick drum
         windows: { type: 'none' },
         roof: { shape: 'shed', pitch: 14, color: IR_ROOFCU, overhang: 0.4 },
       },

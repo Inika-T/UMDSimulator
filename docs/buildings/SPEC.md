@@ -102,6 +102,11 @@ Check specs with `node tools/checkspecs.mjs [zone]`, look at them with `node too
 - **windows**: `floors` without `floorHeight` spreads the floors over the height. For `curtain`, `frame` colours the mullions.
 - **minHeight** (m, on the spec or a part): the block starts that high above the ground (cantilever, bridge);
   you can walk underneath. Parts also take `trim` and `base`.
+- **baseLevel** (spec): `'lowest'` starts the facade (window grid and `height`) at the lowest ground under the footprint
+  (a hall whose lower storey opens onto a lower street; uphill the terrain covers it); a number adds metres to the OSM base.
+- **sign**: `offset` (m) moves the lettering out from the wall (onto an attic or portal standing proud of it).
+- **band**: wraps every block by default; `parts: [i, ...]` limits it to those parts, and a part with `noBands: true`
+  never gets bands (e.g. a brick drum next to a banded glass tower).
 - **stairs** with `from`/`to` (game metres): `from` is the bottom, `to` the top. The top snaps to what is there (the
   ground, a terrace or steps, or a low roof) unless `rise` is given (then top = ground at `from` + rise), and gets a
   landing of `landing` m (default 1.2) beyond `to`.

@@ -26,25 +26,29 @@ export default {
     ],
     // Two-storey glass pavilion under a heavy charcoal roof slab. Lower floor (Honors Commons, servery) opens to
     // Stadium Drive; upper floor (dining) opens north onto the Heritage Community plaza.
-    wall: '#3b4a50', trim: HC_DARK, roofColor: '#d9d9d6', base: '#2e3236', // wall = dark glass/mullion tone (the lower storey below the window grid on Stadium Drive reads as glass)
-    height: 9.2, // above the game base (6.8 m, plaza level): ~12 m shows on Stadium Drive, ~8 m on the plaza
-    // curtain + shutters: true = 'frame' is the glass tint (greenish reflective glass), mullions take the wall colour
-    windows: { type: 'curtain', floorHeight: 4.6, width: 1.6, spacing: 1.8, frame: '#6d878f', shutters: true },
+    // All-glass: floor-to-ceiling greenish clear glass on every side, thin dark mullions (wall = mullion colour,
+    // curtain + shutters: frame = glass tint), no solid bands except the roof-slab fascia.
+    wall: '#46555b', trim: HC_DARK, roofColor: '#d9d9d6', base: '#7f9ea6',
+    // the facade starts at Stadium Drive (lowest ground, 3.8 m) so the lower storey there is glass too; on the plaza
+    // (north) side the terrain covers it and only the upper storey shows. Eave stays at 16.0 m (old base 6.8 + 9.2).
+    baseLevel: 'lowest',
+    height: 12.2,
+    windows: { type: 'curtain', floorHeight: 4.6, width: 1.7, spacing: 1.8, frame: '#a3c2c8', shutters: true },
     roof: { shape: 'flat', parapet: 1.4, overhang: 1.6, color: '#d9d9d6', rooftopUnits: 4 },
     features: [
-      { type: 'band', y: 1.9, height: 0.7, color: '#34383d' },            // dark sloped fascia between the floors
-      { type: 'band', y: 8.5, height: 1.3, color: '#2f3337' },            // thick roof-slab fascia
+      { type: 'band', y: 11.5, height: 1.3, color: '#2f3337' },           // thick charcoal roof-slab fascia
       { type: 'entrance', edge: 'S', at: 0.25, width: 6, height: 4.2, canopy: true, ground: true, color: HC_DARK }, // street level
-      // terracotta brick wall element by the top of the grand stair (dedication photo: lettered brick wall beside the glass)
-      { type: 'tower', edge: 'W', at: 0.7, width: 7, height: 8.6, wall: '#a04a34', roof: 'flat', windows: { type: 'none' } },
-      { type: 'entrance', edge: 'N', at: 0.6, width: 6, height: 4.0, canopy: true, steps: 3, color: HC_DARK },
-      { type: 'entrance', edge: 'facing:-300,-545', at: 0.5, width: 4, height: 3.6, canopy: true, steps: 2, color: HC_DARK },
+      // terracotta brick wall element beside the top of the grand stair (dedication photo: lettered brick wall next to
+      // the glass): kept slim so it reads as a wall end, not a tower in front of the glazing
+      { type: 'tower', edge: 'W', at: 0.7, width: 3.2, height: 9.2, wall: '#a04a34', roof: 'flat', windows: { type: 'none' } },
+      { type: 'entrance', edge: 'N', at: 0.6, width: 6, height: 4.0, canopy: true, ground: true, color: HC_DARK },
+      { type: 'entrance', edge: 'facing:-300,-545', at: 0.5, width: 4, height: 3.6, canopy: true, ground: true, color: HC_DARK },
       // grand stair from Stadium Drive up to the plaza in the gap between the dining hall and Johnson-Whittle
       // (real flight OSM 1056440490; placed where the game terrain actually climbs, z -511..-531)
       { type: 'stairs', from: [-274.5, -511], to: [-274.5, -531], width: 12, rise: 2.4, landing: 2.5 },
-      { type: 'sign', edge: 'S', at: 0.7, text: 'YAHENTAMITSI DINING HALL', y: 7.0, width: 14, font: 'sans' },
+      { type: 'sign', edge: 'S', at: 0.7, text: 'YAHENTAMITSI DINING HALL', y: 10.0, width: 14, font: 'sans' },
     ],
-    notes: 'Height measured from Stadium Drive; plaza (north) side shows mostly the upper floor. Upper-floor SW corner is a recessed covered patio with wood soffit (not modelled: roof slab continues over it). Footprint L/T shape from OSM is good. OSM height 8.24 m is from the plaza side.',
+    notes: 'Height measured from Stadium Drive (baseLevel lowest); plaza (north) side shows mostly the upper floor. Upper-floor SW corner is a recessed covered patio with wood soffit (not modelled: roof slab continues over it). Footprint L/T shape from OSM is good. OSM height 8.24 m is from the plaza side.',
   },
 
   964453319: {
@@ -66,11 +70,10 @@ export default {
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 3, color: '#d6d6d2' },
     features: [
       // walk-through passage under the north bar: courtyard (z -652.7) -> La Plata Beach (z -666.5), OSM way 981881555
-      { type: 'archway', from: [-271.6, -648], to: [-271.8, -670], width: 7, height: 4.6, arched: false }, // flat-topped opening under the canopy
-      { type: 'canopy', edge: 'facing:-271.6,-630', at: 0.9, width: 12, depth: 3.5, height: 4.8, color: HC_DARK },
+      { type: 'archway', from: [-271.6, -648], to: [-271.8, -670], width: 7, height: 4.6, arched: false }, // clean flat-topped opening, flush with the facade
+      // the opening is cut flush into the facade (user feedback): no canopy posts, no glazing box or frame around it
       { type: 'sign', edge: 'facing:-271.6,-630', at: 0.9, text: 'Pyon-Chen Hall', y: 5.4, width: 5 },
-      { type: 'band', y: 4.6, height: 0.35, color: '#b9bab6' },
-      { type: 'glassBox', edge: 'facing:-271.6,-630', at: 0.4, width: 12, depth: 0.6, height: 4.6 },   // lounge glazing west of the arch (x -290.5..-278.5, clear of the passage)
+      { type: 'band', y: 4.85, height: 0.35, color: '#b9bab6' },                                       // just above the 4.6 m opening
       // entrance at the south end of the west leg, onto the plaza
       { type: 'entrance', edge: 'facing:-306,-600', at: 0.5, width: 4, height: 3.6, canopy: true, steps: 2, color: HC_DARK },
       // steps from the beach side of the north bar down to La Plata Beach (OSM way 623184244)

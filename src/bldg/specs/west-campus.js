@@ -36,12 +36,12 @@ export default {
     ],
     features: [
       // central pediment pavilion: pilaster-like white surrounds, no free columns
-      { type: 'portico', edge: 'E', part: 0, at: 0.5, columns: 4, order: 'square', pediment: true, width: 16, depth: 0.8, height: 12.5, steps: 3 },
-      { type: 'entrance', edge: 'E', part: 0, at: 0.5, width: 7, height: 3.6, canopy: false, steps: 0, color: TRIM },
+      { type: 'pediment', edge: 'E', part: 0, at: 0.5, width: 16, depth: 0.8 },
+      { type: 'entrance', edge: 'E', part: 0, at: 0.5, width: 7, height: 3.6, canopy: false, steps: 3, color: TRIM },
       { type: 'sign', edge: 'E', part: 0, at: 0.5, text: 'TAWES HALL', y: 4.0, width: 4, font: 'serif' },
       { type: 'dormers', edges: ['N', 'S', 'E'], spacing: 6, width: 1.6 },
     ],
-    notes: 'The pediment is a flat pavilion front in reality (no free columns); modelled as a shallow square-pier portico. West block roof pitch/height guessed from aerial.',
+    notes: 'Central pediment pavilion drawn as a columnless `pediment` (no free columns in reality). West block roof pitch/height guessed from aerial.',
   },
 
   // ── Parren J. Mitchell Art-Sociology Building (1970s brutalist brick) ──
@@ -119,8 +119,9 @@ export default {
     features: [
       { type: 'portico', edge: 'E', at: 0.5, columns: 4, order: 'doric', pediment: false, width: 6, depth: 2.2, height: 3.6, steps: 4 },
       { type: 'sign', edge: 'E', at: 0.5, text: 'BENJAMIN BUILDING', y: 4.4, width: 5.5, font: 'serif' },
+      { type: 'pediment', edge: 'E', at: 0.5, width: 11, depth: 0.6 },
     ],
-    notes: 'Real roof: low slate hips around a flat centre with a light well; mansard approximates it. Pediment with oculus over the centre pavilion not modelled. Front side (E, Campus Drive) inferred.',
+    notes: 'Real roof: low slate hips around a flat centre with a light well; mansard approximates it. Centre pavilion pediment drawn (oculus not modelled). Front side (E, Campus Drive) inferred.',
   },
 
   // ── Queen Anne's Hall (1950s Georgian) ──

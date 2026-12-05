@@ -78,15 +78,13 @@ export default {
         windows: { type: 'georgian', floors: 3, floorHeight: 3.8, width: 1.3, spacing: 3.3, shutters: false } },
     ],
     features: [
-      // west plaza: the white limestone portal (4 tall square piers, flat attic with the name) in front of the atrium
-      { type: 'portico', edge: 'facing:-90,-137', at: 0.56, columns: 4, width: 12, depth: 1.6, height: 15.5, order: 'square', pediment: false, steps: 0 },
-      { type: 'sign', edge: 'facing:-90,-137', at: 0.56, text: 'EDWARD ST. JOHN', y: 14.3, width: 9 },
-      // glass curtain-wall atrium between the portal and Holzapfel's west wing
-      { type: 'glassBox', edge: 'facing:-90,-137', at: 0.88, width: 8, depth: 1.2, height: 15 },
-      // sunken lower-level entrance in the limestone plinth (glass vestibule) and the stair up to the upper plaza
-      { type: 'entrance', edge: 'facing:-90,-137', at: 0.56, width: 7, height: 3.6, canopy: true, color: '#d9d5cc', steps: 0 },
-      // upper plaza terrace on the limestone plinth by the brick gable, with its broad flight down to the west plaza
-      { type: 'terrace', edge: 'facing:-90,-137', at: 0.13, width: 9, depth: 4, height: 3.6, steps: 21, color: '#ddd8cc' },
+      // west entrance (FAC 226, ESJ-Image10/14, model ESJ-Image07): limestone plinth over the sunken court with the
+      // glass vestibule of the lower entrance, the 4-pier limestone portal on it, the upper terrace in front of the
+      // brick gable with stairs down to the court and the plaza; all in custom/mckeldin-mall.js esjWest (game metres)
+      { type: 'custom', name: 'esjWest', fx: -34.5, portal: [-143, -130.4], plinthTo: -121, plinthTop: 7.8, terraceZ: [-157, -143], terraceDepth: 11 },
+      { type: 'sign', edge: 'W', part: 1, at: 0.29, text: 'EDWARD ST. JOHN', y: 15.9, width: 9, offset: 1.4, color: '#4a4540' },
+      // glass curtain-wall atrium between the portal and Holzapfel's west wing (clear glass, white frame)
+      { type: 'glassBox', edge: 'W', part: 1, at: 0.77, width: 9, depth: 1.0, height: 15, color: '#a9c0c9' },
       // north (Campus Drive) entrance near the east wing
       { type: 'entrance', edge: 'facing:25,-200', at: 0.5, width: 4, height: 3.6, canopy: true, steps: 3 },
       // Holzapfel Hall's Mall front: six white columns with a pediment and lunette, broad steps
@@ -94,7 +92,7 @@ export default {
       { type: 'sign', edge: 'facing:-4.6,-40', at: 0.5, text: 'HOLZAPFEL HALL', y: 9.2, width: 7 },
       { type: 'chimneys', count: 2 },
     ],
-    notes: 'One OSM way = new ESJ (north/east, 2017) + old Holzapfel Hall (south, faces the Mall), so parts carry the massing. Main ESJ entrance faces WEST onto the plaza next to H.J. Patterson (not the Mall). The real west side has a limestone plinth with a sunken lower entrance and stairs/ramps up to plaza level; the plinth terrace itself is not modelled (needs a walkable terrace block). Imagery: penthouses at about (-10,-147) and (37,-135).',
+    notes: 'One OSM way = new ESJ (north/east, 2017) + old Holzapfel Hall (south, faces the Mall), so parts carry the massing. Main ESJ entrance faces WEST onto the plaza next to H.J. Patterson (not the Mall). The real west side has a limestone plinth with a sunken lower entrance and stairs/ramps up to plaza level; plinth, portal, vestibule, terrace and stairs are the custom esjWest builder. Imagery: penthouses at about (-10,-147) and (37,-135).',
   },
   // Duplicate building:part of ESJ with the same outline (overlaps and z-fights): hide it.
   697457105: {

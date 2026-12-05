@@ -18,15 +18,17 @@ const FRAT = (name, id, fac, edge, at, extra = {}) => ({
   name,
   sources: [FAC(fac), OSM(id), UMDIO, `${ESRI} (z19 around 38.9846,-76.9355)`],
   wall: '#9e4b36', trim: TRIM, roofColor: '#5d6168', base: '#7d3a2a',
-  height: 10.5,
-  windows: { type: 'georgian', floors: 3, floorHeight: 3.4, width: 1.2, spacing: 3.2 },
-  roof: { shape: 'hip', pitch: 30, overhang: 0.35 },
+  // Same 1950s type as the south row (south-east.js FRAT), checked against UMD photos 127/129 vs 133/136: two full
+  // storeys over a raised basement, slate hip roof with a flat deck, dormers on the front, 6 plain columns.
+  height: 8.6,
+  windows: { type: 'georgian', floors: 2, floorHeight: 3.8, width: 1.2, spacing: 3.2 },
+  roof: { shape: 'hip', pitch: 32, deck: 2.5, overhang: 0.35 },
   features: [
-    { type: 'portico', edge, at, columns: 6, width: 11, depth: 3, height: 8.2, order: 'ionic', pediment: false, steps: 4 },
-    { type: 'dormers', spacing: 4.5 },
+    { type: 'portico', edge, at, columns: 6, width: 11.5, depth: 2.8, height: 7.8, order: 'doric', pediment: false, steps: 5 },
+    { type: 'dormers', edges: [edge], spacing: 4.2 },
     { type: 'chimneys', count: 1 },
   ],
-  notes: 'Front edge inferred from the 11 m porch bump in the OSM outline (porch columns stand in front of it). Current chapter names differ from OSM (e.g. the house OSM calls Phi Sigma Kappa is signed Zeta Beta Tau on the UMD photo).',
+  notes: 'OSM outline includes the ~11 x 3 m porch: footprint drops it so the portico stands there, centred on the front. Current chapter names differ from OSM (e.g. the house OSM calls Phi Sigma Kappa is signed Zeta Beta Tau on the UMD photo).',
   ...extra,
 });
 
@@ -77,7 +79,8 @@ export default {
     minHeight: 5.8, height: 6.7,
     windows: { type: 'none' },
     roof: { shape: 'flat', parapet: 0.1 },
-    notes: 'OSM building:part=roof; real canopy has thin steel posts that are not modelled.',
+    features: [{ type: 'custom', name: 'posts', inset: 1.2 }],
+    notes: 'OSM building:part=roof; thin steel posts at the corners (custom posts).',
   },
 
   // ── CHP Energy Plant (2003, Trigen; gas combined heat and power, decommissioned 2025): two tall red-brick boxes with
@@ -225,12 +228,12 @@ export default {
   },
 
   // ── Fraternity Row ──
-  23988562: FRAT('Kappa Alpha Fraternity House', 23988562, '126', 'SW', 0.93, { height: 11 }),
-  23988121: FRAT('Phi Sigma Kappa Fraternity House', 23988121, '127', 'S', 0.97),
-  23988113: FRAT('Tau Kappa Epsilon Fraternity House', 23988113, '128', 'S', 0.5),
-  23988166: FRAT('Alpha Epsilon Pi Fraternity House', 23988166, '129', 'S', 0.97),
-  23988082: FRAT('Phi Kappa Tau Fraternity House', 23988082, '130', 'S', 1),
-  23988058: FRAT('Beta Theta Pi Fraternity House', 23988058, '131', 'facing:648,196', 0.08),
+  23988562: FRAT('Kappa Alpha Fraternity House', 23988562, '126', 'facing:433.7,162.1', 0.5, { footprint: [[38.9846271,-76.9366849],[38.9846778,-76.9367762],[38.9847049,-76.9368235],[38.9847935,-76.9367392],[38.9846796,-76.9365427],[38.9845937,-76.9366248]] }),
+  23988121: FRAT('Phi Sigma Kappa Fraternity House', 23988121, '127', 'facing:489.5,172.3', 0.5, { footprint: [[38.9845955,-76.9361394],[38.9845955,-76.9362677],[38.9845946,-76.9363116],[38.9846877,-76.9363116],[38.9846886,-76.9360885],[38.9845955,-76.9360885]] }),
+  23988113: FRAT('Tau Kappa Epsilon Fraternity House', 23988113, '128', 'facing:538.3,172.9', 0.5, { footprint: [[38.9845873,-76.9355766],[38.9845873,-76.9357014],[38.9845873,-76.9357499],[38.9846877,-76.9357499],[38.9846877,-76.9355292],[38.9845873,-76.9355292]] }),
+  23988166: FRAT('Alpha Epsilon Pi Fraternity House', 23988166, '129', 'S', 0.5),
+  23988082: FRAT('Phi Kappa Tau Fraternity House', 23988082, '130', 'facing:617.4,176.2', 0.5, { footprint: [[38.9845186,-76.9345503],[38.9845312,-76.9345977],[38.9845647,-76.9347133],[38.9845774,-76.9347606],[38.9846714,-76.934719],[38.9846154,-76.9345087]] }),
+  23988058: FRAT('Beta Theta Pi Fraternity House', 23988058, '131', 'facing:644,198.5', 0.5, { footprint: [[38.9842464,-76.9342105],[38.9843178,-76.9342718],[38.9843621,-76.9343088],[38.9844173,-76.9341955],[38.9842636,-76.9340707],[38.9842102,-76.9341805]] }),
 
   // ── Leonardtown apartments (1970s): 3-storey buff-orange brick walk-ups with recessed balconies (white rails) in
   // a saw-tooth plan, dark fascia roof edge.
