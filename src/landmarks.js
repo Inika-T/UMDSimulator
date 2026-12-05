@@ -394,6 +394,34 @@ export function buildLandmarks({ world, height, col, scene, buildingsById }) {
       // scoreboard at the south end
       const sbx = fx - lx * (len / 2 + 30) * (lz < 0 ? 1 : -1), sbz = fz - lz * (len / 2 + 30) * (lz < 0 ? 1 : -1);
       out.stands.secu = { st, cx: fx, cz: fz, lx, lz, len, wid, base, scoreboard: { x: sbx, z: sbz, ry: Math.atan2(fx - sbx, fz - sbz) } };
+
+      // ---- the stadium is closed off: a wall along the back of the bowl, so nobody walks in under the seats
+      // (the seats are only a surface). The way in is the student gate on the sideline facing campus: on game
+      // days you scan in there and get a seat in the student section; on other days it's locked (game.js).
+      const P = st.prof.slice(0, -1);
+      const ringAt = (dr) => P.map((p) => [fx + Math.cos(p.th) * (p.ro + dr), fz + Math.sin(p.th) * (p.ro + dr)]);
+      col.addSolid({ ring: ringAt(0.4), holes: [ringAt(-0.9).reverse()], top: base + 40, base, bottomY: base - 10, id: 'secu-wall' });
+      const angOf = (x, z) => { let a = Math.atan2(z - fz, x - fx); if (a < 0) a += Math.PI * 2; return a; };
+      const profAt = (th) => st.prof[Math.floor((th / (Math.PI * 2)) * (st.prof.length - 1)) % (st.prof.length - 1)];
+      // student section: the middle of the sideline nearest campus (the side whose normal points toward the Mall)
+      const side = (-lz * (0 - fx) + lx * (0 - fz)) > 0 ? 1 : -1;
+      const studentTh = angOf(fx - lz * side, fz + lx * side);
+      const SECTION = 0.42; // radians either side of the middle
+      const angDiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+      const sp = profAt(studentTh);
+      const seatR = sp.ri + (sp.ro - sp.ri) * 0.3, gateR = sp.ro + 4;
+      const seat = { x: fx + Math.cos(studentTh) * seatR, z: fz + Math.sin(studentTh) * seatR };
+      seat.y = st.at(seat.x, seat.z) ?? base; seat.ry = Math.atan2(fx - seat.x, fz - seat.z); // facing the field
+      const gate = { x: fx + Math.cos(studentTh) * gateR, z: fz + Math.sin(studentTh) * gateR };
+      monumentSign(k, scene, 'Student Entrance', gate.x + Math.cos(studentTh) * 2, gate.z + Math.sin(studentTh) * 2, height(gate.x, gate.z), Math.atan2(Math.cos(studentTh), Math.sin(studentTh)));
+      col.addCircle(gate.x + Math.cos(studentTh) * 2, gate.z + Math.sin(studentTh) * 2, 1.2, height(gate.x, gate.z) + 1.2);
+      out.interact.push({ key: 'secu', name: 'SECU Stadium student gate', x: gate.x, z: gate.z, r: 6 });
+      Object.assign(out.stands.secu, {
+        seat, gate, studentTh,
+        inBowl: (x, z) => { const r = Math.hypot(x - fx, z - fz); return r < profAt(angOf(x, z)).ro + 0.4; },
+        inStudent: (x, z) => angDiff(angOf(x, z), studentTh) < SECTION,
+        onField: (x, z) => { const dx = x - fx, dz = z - fz, u = dx * lx + dz * lz, v = -dx * lz + dz * lx; return Math.abs(u) < len / 2 + 5 && Math.abs(v) < wid / 2 + 2; },
+      });
     }
   }
   // ---- Ludwig Field bleachers

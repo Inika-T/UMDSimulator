@@ -16,6 +16,7 @@ export const POOLS = [
     { id: 'f-y', filler: true, title: 'Grab a meal at The Y', kind: 'interact', at: 'y' },
     { id: 'f-stamp', filler: true, title: 'Find your way to Stamp', kind: 'visit', at: 'stamp', r: 25 },
     // back from main
+    { id: 'f-football', title: 'Go to a football game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Game day! Scan in at the student gate (E) and stay in the student section for the game.' },
     { id: 'f-scoot', filler: true, title: 'Ride an e-scooter 400 m', kind: 'ride', mode: 'scooter', dist: 400, hint: 'E next to a parked e-scooter.' },
   ],
   [ // sophomore
@@ -28,6 +29,7 @@ export const POOLS = [
     { id: 's-251', filler: true, title: 'Late-night food at 251 North', kind: 'interact', at: 'y251' },
     { id: 's-south', filler: true, title: 'Eat at South Campus Dining Hall', kind: 'interact', at: 'south' },
     // back from main
+    { id: 's-football', title: 'Homecoming game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Scan in at the student gate (E) and stay in the student section.' },
     { id: 's-rush', filler: true, title: 'Rush week: walk down Fraternity Row', kind: 'visit', at: 'fratrow', r: 35 },
     { id: 's-bike', filler: true, title: 'Bike 800 m across campus', kind: 'ride', mode: 'bike', dist: 800, hint: 'E next to a parked bike.' },
   ],
@@ -41,6 +43,7 @@ export const POOLS = [
     { id: 'j-fair', filler: true, title: 'Career fair at Xfinity Center', kind: 'interact', at: 'xfinity' },
     { id: 'j-clark', filler: true, title: 'Group project meeting at Clark Hall', kind: 'interact', at: 'clark' },
     // back from main
+    { id: 'j-football', title: 'Rivalry game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: "Student gate (E), student section, and maybe don't rush the field." },
     { id: 'j-vmh', filler: true, title: 'Case competition at Van Munching Hall', kind: 'interact', at: 'vanmunching' },
     { id: 'j-clarice', filler: true, title: 'Rehearsal at The Clarice', kind: 'interact', at: 'clarice' },
     { id: 'j-skate', filler: true, title: 'Skate 500 m', kind: 'ride', mode: 'skate', dist: 500, hint: 'E with nothing nearby drops your board.' },

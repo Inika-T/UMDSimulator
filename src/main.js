@@ -327,7 +327,8 @@ async function boot() {
 
     // game days: crowds whenever a game quest is active
     const S = game.S;
-    events.setOn('secu', S.quests.some((q) => q.kind === 'game' && q.at === 'secu' && !q.done));
+    // a semester with a football quest is game day all day: finishing the quest doesn't empty the stadium
+    events.setOn('secu', S.quests.some((q) => q.kind === 'game' && q.at === 'secu'));
     const turtle = game.turtleOpen; // Fear the Turtle: a game is on at Ludwig and the Terps score often
     events.setOn('ludwig', turtle || S.quests.some((q) => q.kind === 'game' && q.at === 'ludwig' && !q.done));
     events.setRate('ludwig', turtle ? 1 / 22 : 0.02, turtle ? 0.75 : 0.62);
