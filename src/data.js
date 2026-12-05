@@ -63,7 +63,7 @@ export function makeHeight(grids) {
     const a = g.h[j * g.nx + i], b = g.h[j * g.nx + i + 1], c = g.h[(j + 1) * g.nx + i], d = g.h[(j + 1) * g.nx + i + 1];
     return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
   }
-  const height = (x, z) => {
+  const raw = (x, z) => {
     if (x > core.x0 && x < cx1 && z > core.z0 && z < cz1) {
       // blend into the outer grid over the last 60 m so the seam never steps
       const e = Math.min(x - core.x0, cx1 - x, z - core.z0, cz1 - z);
@@ -73,6 +73,13 @@ export function makeHeight(grids) {
     }
     return sample(outer, x, z);
   };
+  // local regrades (src/grades.js) reshape the ground inside their box
+  const height = (x, z) => {
+    let h = raw(x, z);
+    for (const g of height.grades) if (x > g.bb[0] && x < g.bb[2] && z > g.bb[1] && z < g.bb[3]) h = g.at(x, z, h);
+    return h;
+  };
+  height.grades = [];
   height.overrides = []; // flattened pads: {x,z,r,h} (stadium field etc.), applied by terrain.js before meshing
   return height;
 }

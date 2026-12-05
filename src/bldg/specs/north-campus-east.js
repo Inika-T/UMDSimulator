@@ -43,9 +43,11 @@ export default {
       { type: 'tower', edge: 'W', at: 0.7, width: 3.2, height: 9.2, wall: '#a04a34', roof: 'flat', windows: { type: 'none' } },
       { type: 'entrance', edge: 'N', at: 0.6, width: 6, height: 4.0, canopy: true, ground: true, color: HC_DARK },
       { type: 'entrance', edge: 'facing:-300,-545', at: 0.5, width: 4, height: 3.6, canopy: true, ground: true, color: HC_DARK },
-      // grand stair from Stadium Drive up to the plaza in the gap between the dining hall and Johnson-Whittle
-      // (real flight OSM 1056440490; placed where the game terrain actually climbs, z -511..-531)
-      { type: 'stairs', from: [-274.5, -511], to: [-274.5, -531], width: 12, rise: 2.4, landing: 2.5 },
+      // the stair between the dining hall and Johnson-Whittle: the walk between them is at Stadium Drive level (regraded
+      // in src/grades.js) and one standard flight at its north end (OSM steps 1056440490) climbs to the plaza, between
+      // brick retaining blocks. Rise = plaza 7.05 - walk 4.15; landing runs to the first terrain grid row.
+      { type: 'stairs', from: [-273.6, -561.6], to: [-273.6, -567], width: 5, rise: 2.9, landing: 4.3 },
+      { type: 'custom', name: 'heritageStair' },
       { type: 'sign', edge: 'S', at: 0.7, text: 'YAHENTAMITSI DINING HALL', y: 10.0, width: 14, font: 'sans' },
     ],
     notes: 'Height measured from Stadium Drive (baseLevel lowest); plaza (north) side shows mostly the upper floor. Upper-floor SW corner is a recessed covered patio with wood soffit (not modelled: roof slab continues over it). Footprint L/T shape from OSM is good. OSM height 8.24 m is from the plaza side.',
@@ -100,11 +102,11 @@ export default {
       // main entrance in the inner corner facing the plaza / grand stair, under the lettered canopy
       { type: 'canopy', edge: 'facing:-280,-590', at: 0.5, width: 12, depth: 4, height: 4.6, color: HC_DARK },
       { type: 'sign', edge: 'facing:-280,-590', at: 0.5, text: 'JOHNSON-WHITTLE HALL', y: 5.3, width: 11 },
-      { type: 'entrance', edge: 'facing:-280,-590', at: 0.5, width: 5, height: 3.8, steps: 3, color: HC_DARK },
-      // Stadium Drive (south) end and east-side entrances
-      { type: 'entrance', edge: 'facing:-291.9,-510', at: 0.5, width: 3.5, height: 3.4, canopy: true, steps: 4, color: HC_DARK }, // south tip (OSM door -291,-523)
-      { type: 'entrance', edge: 'facing:-270,-540', at: 0.4, width: 3.5, height: 3.4, canopy: true, steps: 3, color: HC_DARK },
-      { type: 'entrance', edge: 'W', at: 0.2, width: 3.5, height: 3.4, canopy: true, steps: 2, color: HC_DARK },
+      { type: 'entrance', edge: 'facing:-280,-590', at: 0.5, width: 5, height: 3.8, ground: true, color: HC_DARK },
+      // Stadium Drive (south) end and east-side entrances: all at ground level (no steps up to Johnson-Whittle)
+      { type: 'entrance', edge: 'facing:-291.9,-510', at: 0.5, width: 3.5, height: 3.4, canopy: true, ground: true, color: HC_DARK }, // south tip (OSM door -291,-523)
+      { type: 'entrance', edge: 'facing:-270,-540', at: 0.4, width: 3.5, height: 3.4, canopy: true, ground: true, color: HC_DARK },
+      { type: 'entrance', edge: 'W', at: 0.2, width: 3.5, height: 3.4, canopy: true, ground: true, color: HC_DARK },
     ],
     notes: 'OSM has no height/levels; six storeys per UMD (2022). Main canopy position (inner corner of the L facing the plaza stair) inferred from OSM entrance node at (-295,-563) and the reslife photo.',
   },
