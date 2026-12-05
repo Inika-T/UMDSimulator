@@ -135,3 +135,42 @@ from the aerial and general knowledge only.
 Small unnamed sheds and kiosks (612767794, 612768499, 1499355422, 1183440456, 1183440428, 612768324/530,
 612768724, 612768399, 1183440430, 1183440468, silo 1499355451), the low Route 1 retail strip 1499355458 /
 1499355466 / 1499355507 / 1499355513 / 1499355515, and the small gabled houses 1499355447/478/495/501/502/503/506.
+
+## North edge follow-up (inventory widened)
+The wider inventory box added ~29 ids along the north edge. Research with curl/WebFetch/WebSearch only (no
+screenshots: machine low on memory). Building numbers, years and floor areas from the Facilities building inventory
+(https://facilities.umd.edu/info-resources/building-inventory) and umd.io; photos from
+facilities.umd.edu/sites/default/files/UMDBuildings/<n>.jpg; layout from Esri World Imagery z19.
+Note: OSM's place_number tags swap 124/328. Facilities: 124 = Grounds Material & Equipment (7,372 sf), 328 = Grounds
+Operations & Maintenance (3,157 sf); matched to the OSM ways by area. Most inventory heights here (11.8 to 13.6 m on
+one-storey sheds, 10.6 m on a hoop house, 12.5 m on the car wash) were defaults or wrong and are overridden.
+
+Grounds yard off Landscape Lane (west of Xfinity Center):
+- Environmental Services Facility (24941716, bldg 344, 1985): one-storey beige block box (~5 m) with a flat roof full of
+  ducts/fans, behind a barbed-wire fence.
+- Wye Oak Building (24941728, bldg 428, 2013): two storeys (~8.4 m), red-brick ground floor, light grey horizontal
+  metal siding above, flat roof, recessed glass lobby under the cantilevered upper floor at the north end (east side,
+  assumed). Modelled as two stacked parts (brick 0-4 m, siding 4-8.4 m).
+- Grounds Material and Equipment Building (26764679, bldg 124, 1988): 49 m long one-storey painted-block garage with
+  ~7 roll-up bays and a grey shingle gable roof.
+- Grounds Operations and Maintenance (24941788, bldg 328, 1988): pre-engineered grey ribbed-metal shed with brown
+  trim and low-pitch metal roof, attached to the east end of 124.
+- Heavy Equipment Building (368483993, bldg 426, 2012): ~9 m high bay in light grey horizontal ribbed metal with three
+  big white roll-up doors (north, inferred), plus a lower west wing with a canopied door.
+- Herbicide/Pesticide Storage (1183440429, bldg 327): tiny white block shed with a weathered dark gable.
+- 612768078: round ~16 m structure with a ribbed conical roof (aerial) = probably the road-salt dome; cone roof.
+- 699660033: white hoop house by the research greenhouses; barrel roof ~3.8 m.
+Shuttle-UM Base (612767793, bldg 424, 2012): one-storey red-brick building, grey split-face base, brick pilasters with
+cast-stone caps through a flat parapet, grey four-pane windows. OSM roof:shape=gabled is wrong.
+
+Route 1 north end (brief, aerial + public info):
+- Tempo (relation 19050997, 8430 Baltimore Ave, Gilbane, 2022, 8 storeys, 296 units): off-white panel bays with
+  charcoal recessed strips, dark masonry/retail base, glazed corner tower with a vertical "TEMPO" panel. Only a
+  developer rendering found (hyattsvillewire.com 2020-11-04); tower placed at the SE corner on Route 1 (uncertain).
+- 7-Eleven (612768053), College Park Car Wash (700437469, long low gable-roofed wash bays), 8505 Baltimore Ave
+  (302528831, two-storey building with brown gable roof).
+
+Not specced (generic is fine): 302528826 (two-storey flat-roofed retail, 8507 Baltimore Ave), the long dark-roofed
+yard shed 612767790, 612767945, and small sheds/kiosks 612767789, 612767791, 612767792, 612767808, 612767809,
+612767869, 612767883, 612767996, 612768044, 612768875, 1183440433, 1183440452 (softball/turf field sheds, shuttle-lot
+booths, yard sheds). Ids listed as skipped in the section above remain skipped.
