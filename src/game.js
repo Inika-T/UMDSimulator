@@ -19,6 +19,8 @@ export const semTimeAt = (h) => { let x = h < CLOCK.START ? h + 24 : h; x = Math
 // luck and rolls. Each luck point is +3%, capped at 10 (+30%); only 1 point carries into the next semester.
 // Each of Testudo's blessings (max 2) adds +5% more, and a failed roll spends one blessing on a reroll.
 export const LUCK = { PER: 0.03, CAP: 10, CARRY: 1, BLESS: 0.05, MAX_BLESS: 2, MAX_CHANCE: 0.95, RUB_LUCK: 3, RUB_MAX: 10, SLOTS: 4 };
+// Testudo shields you from the middle of the Circle of Failure (once a semester) only after this many offerings in it
+export const SHIELD_OFFERINGS = 3;
 export const rollChance = (base, luck, blessing) => Math.min(LUCK.MAX_CHANCE, Math.max(0, base + Math.min(luck, LUCK.CAP) * LUCK.PER + Math.min(blessing, LUCK.MAX_BLESS) * LUCK.BLESS));
 // what the n-th nose rub of the semester (1-based, shared by all seven statues) does
 export const rubResult = (n) => (n <= LUCK.RUB_LUCK ? 'luck' : n <= LUCK.RUB_MAX ? 'plain' : 'over');
@@ -53,6 +55,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     semTimes: [], circleNearSem: -1, failedSems: 0, rideDist: { scooter: 0, bike: 0, skate: 0 },
     luck: 0, inv: [], slots: LUCK.SLOTS,
     rubbed: [], tourHits: 0, impoundSem: -1, triviaDone: false, introDone: false,
+    offersSem: 0, shieldSem: -1, // offerings this semester; the semester Testudo's shield was used
   });
   let S = load() || fresh();
   // older saves lack the newer fields: fill them in from a fresh run. A save dealt from older quest pools keeps its
@@ -91,6 +94,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     S.used.push(...pick.map((q) => q.id));
     S.semTime = 0; S.rubsSem = 0; S.luck = Math.min(S.luck, LUCK.CARRY); S.rideDist = { scooter: 0, bike: 0, skate: 0 };
     S.tourHits = 0; // and an impounded scooter comes back (impoundSem is last semester's)
+    S.offersSem = 0; // the Circle shield needs 3 new offerings every semester
     clearObstacles();
     ui.toast(`${semName(S.sem)} begins`, `${S.quests.length} quests this semester. Finish them before finals.`);
     save();
@@ -327,8 +331,10 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
         }
         settling = { ti: o.i, kind, mesh: placeOffering(o.i, kind), t: 10 };
         const was = S.blessing; S.blessing = Math.min(LUCK.MAX_BLESS, S.blessing + 1);
+        S.offersSem++;
         onOffer?.(t.x, t.z);
-        ui.toast('Offering left', `You left ${snackName || ITEMS[kind].a} for Testudo (${t.name}). ${S.blessing > was ? `Testudo's blessing: +${LUCK.BLESS * 100}% on your rolls.` : 'Testudo already blesses you as much as it can.'}`);
+        const shieldLine = S.offersSem === SHIELD_OFFERINGS ? ' Testudo will shield you from the Circle of Failure this semester.' : '';
+        ui.toast('Offering left', `You left ${snackName || ITEMS[kind].a} for Testudo (${t.name}). ${S.blessing > was ? `Testudo's blessing: +${LUCK.BLESS * 100}% on your rolls.` : 'Testudo already blesses you as much as it can.'} Offerings this semester: ${Math.min(S.offersSem, SHIELD_OFFERINGS)}/${SHIELD_OFFERINGS}.${shieldLine}`, S.offersSem === SHIELD_OFFERINGS ? 'good' : undefined);
         progress((q) => q.kind === 'offer' && (!q.statue || t.name.includes(q.statue)));
       } else {
         // rubs are counted per semester across all seven statues: the first few bring luck, then Testudo has had enough
@@ -653,8 +659,14 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const c = lm.circle;
     if (c) {
       const d = Math.hypot(p.x - c.x, p.z - c.z);
-      if (d < 1.3 && S.cursedSem !== S.sem) {
-        // Testudo's blessing no longer shields you here: it only helps your rolls
+      if (d < 1.3 && S.cursedSem !== S.sem && S.offersSem >= SHIELD_OFFERINGS && S.shieldSem !== S.sem) {
+        // 3+ offerings this semester: Testudo takes the hit for you, once (and it costs a blessing if you have one)
+        S.shieldSem = S.sem; S.cursedSem = S.sem; S.blessing = Math.max(0, S.blessing - 1);
+        ui.flash('rub');
+        ui.toast('Testudo shields you', `Your ${S.offersSem} offerings paid off: the Circle of Failure can't touch you this time. Don't push it.`, 'good');
+        save();
+      } else if (d < 1.3 && S.cursedSem !== S.sem) {
+        // the curse (with fewer than 3 offerings this semester, or the shield already used)
         S.cursedSem = S.sem;
         S.required++; S.cursed++;
         ui.toast('You stepped in the Circle of Failure', 'You will not graduate on time. One extra semester added.', 'bad');
@@ -816,6 +828,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       offeringGroups[f.ti].remove(f.mesh);
       for (let i = S.offerings.length - 1; i >= 0; i--) if (S.offerings[i][0] === f.ti && S.offerings[i][1] === f.kind) { S.offerings.splice(i, 1); break; }
       S.blessing = Math.max(0, S.blessing - 1); // Testudo never got it
+      S.offersSem = Math.max(0, S.offersSem - 1); // and it doesn't count toward the shield
       S.squirrelThefts = (S.squirrelThefts || 0) + 1; save();
       return ITEMS[itemId(f.kind)].a;
     },
