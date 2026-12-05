@@ -1,6 +1,6 @@
 // Seasons: one config per season, picked from the semester calendar (or forced in Settings). Each config drives
-// tree colours, bare branches, snow, the lawn, the sun's path, sky colour, what falls through the air, and how many
-// students are out and what they wear.
+// tree colours, bare branches, snow, the lawn, the sun's path, sky colour, what falls through the air, how many
+// students are out and what they wear, and how much steam the heating vents give off.
 import { U, SKY } from './gfx.js';
 
 const FALL_LEAVES = [['#5f8a3a', 0.26], ['#6f8f3a', 0.14], ['#8a9a3a', 0.1], ['#d9a62e', 0.17], ['#e0b84a', 0.06], ['#d4702a', 0.13], ['#b8402e', 0.09], ['#8f4a2a', 0.05]];
@@ -11,14 +11,14 @@ export const SEASONS = {
     trees: { leaf: [['#4f7a34', 0.35], ['#5a8538', 0.3], ['#466e30', 0.2], ['#63903f', 0.15]], conifer: EVERGREEN, ornamental: '#557f36' },
     lawn: [0.95, 1.03, 0.88], dry: 0.35, snow: 0,
     sky: { decl: 12, overcast: 0, sun: [1.04, 1.0, 0.94] },
-    fall: null, crowd: 0.45,
+    fall: null, crowd: 0.45, steam: 0.2,
     wardrobe: { shirt: ['#f4f1ea', '#e21833', '#ffd200', '#2d5a8a', '#d4702a', '#7fb0d8', '#f0a0a8', '#9ac08a', '#111111'], pants: ['#7a6a55', '#2f4f7a', '#bba98a', '#4a5568', '#c8b89a'] },
   },
   fall: {
     trees: { leaf: FALL_LEAVES, conifer: EVERGREEN, ornamental: '#c8442e' },
     lawn: [1, 1, 1], dry: 0.6, snow: 0,
     sky: { decl: -9, overcast: 0, sun: [1, 1, 1] },
-    fall: 'leaves', fallColors: ['#d9a62e', '#e0b84a', '#d4702a', '#b8402e', '#8f4a2a', '#c8442e'], crowd: 1,
+    fall: 'leaves', fallColors: ['#d9a62e', '#e0b84a', '#d4702a', '#b8402e', '#8f4a2a', '#c8442e'], crowd: 1, steam: 0.6,
     wardrobe: null,
   },
   winter: {
@@ -26,14 +26,14 @@ export const SEASONS = {
     trees: { leaf: [['#6e6157', 0.5], ['#5f544c', 0.5]], conifer: ['#35583a', '#3c6040', '#304f35'], ornamental: null, bare: true },
     lawn: [0.95, 0.9, 0.7], dry: 0.9, snow: 0.85,
     sky: { decl: -20, overcast: 0.55, sun: [0.92, 0.95, 1.04] },
-    fall: 'snow', snowfall: 0.55, crowd: 0.75,
+    fall: 'snow', snowfall: 0.55, crowd: 0.75, steam: 1,
     wardrobe: { shirt: ['#1c1c1c', '#2b3442', '#5a2a2a', '#e21833', '#3a4a5a', '#4a4a52', '#6b5a48', '#1f3b5c'], pants: ['#1c1c1c', '#2b3442', '#3a4f6a', '#4a5568'] },
   },
   spring: {
     trees: { leaf: [['#7fae4a', 0.35], ['#8fbc55', 0.25], ['#6f9f45', 0.25], ['#9cc260', 0.15]], conifer: EVERGREEN, ornamental: '#f0c8d4' },
     lawn: [1.02, 1.1, 0.92], dry: 0, snow: 0,
     sky: { decl: 8, overcast: 0.1, sun: [1, 1, 1] },
-    fall: 'petals', fallColors: ['#f6dde4', '#f2c4d2', '#ffffff', '#eaa9bd'], crowd: 1,
+    fall: 'petals', fallColors: ['#f6dde4', '#f2c4d2', '#ffffff', '#eaa9bd'], crowd: 1, steam: 0.4,
     wardrobe: { shirt: ['#e21833', '#ffd200', '#f4f1ea', '#2d5a8a', '#3f6a3c', '#7a4a8a', '#7fb0d8', '#f0a0a8', '#111111'] },
     blossomMonths: ['Mar', 'Apr'],
   },
@@ -70,7 +70,7 @@ export function seasonFor(spring, p) {
 }
 export const MONTH_OF = { summer: 'Jul', fall: 'Oct', winter: 'Jan', spring: 'Apr' };
 
-export function makeSeasons({ world, trees, npcs, weather, ui }) {
+export function makeSeasons({ world, trees, npcs, weather, ui, steam }) {
   const spots = cherrySpots(world);
   let cur = null;
   function apply(name, month) {
@@ -84,6 +84,7 @@ export function makeSeasons({ world, trees, npcs, weather, ui }) {
     Object.assign(SKY, c.sky);
     weather.setSeason({ ...c, fall: c.fall === 'petals' && !bloom ? null : c.fall });
     npcs.setSeason({ crowd: c.crowd, wardrobe: c.wardrobe || {} });
+    steam?.setSeason(c);
     ui.month = month || MONTH_OF[name];
     return true;
   }

@@ -10,6 +10,8 @@ import { SEASONS, seasonFor, cherrySpots, makeSeasons } from '../src/seasons.js'
 import { buildTrees } from '../src/trees.js';
 import { U, SKY } from '../src/gfx.js';
 import { makeSquirrels, SQ } from '../src/squirrels.js';
+import { TRACKS, STATIONS, ZONES, GAUGE, PLATFORM, unpack, sample, nearest } from '../src/purpleline.js';
+import { makeSteam, VENTS } from '../src/steam.js';
 
 const set = (tiles) => { const s = new Set(tiles.map(([i, j]) => i + ',' + j)); return (i, j) => s.has(i + ',' + j); };
 const all = (wx, wz, n) => { const t = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) t.push([wx + i, wz + j]); return t; };
@@ -166,5 +168,29 @@ for (let h = 7; h < 12; h++) assert.ok(Math.abs(hourAngle(h) + hourAngle(24 - h)
   Q.update(1 / 60, 0, 0, 0, 0);
   for (let i = 0; i < 60 * 30; i++) Q.update(1 / 60, 500, 500, 0, 0);
   assert.equal(Q.count, 0, 'density 0 and far away: all gone');
+}
+{ // Purple Line: track geometry helpers, stations sit on the line, platforms clear the rails; steam follows the season
+  const S = sample([[0, 0], [10, 0], [10, 10]], 3);
+  for (let i = 1; i < S.length; i++) assert.ok(Math.hypot(S[i].x - S[i - 1].x, S[i].z - S[i - 1].z) <= 3 + 1e-9, 'samples at most 3 m apart');
+  for (const s of S) { assert.ok(Math.abs(Math.hypot(s.tx, s.tz) - 1) < 1e-9, 'unit tangent'); assert.ok(Math.abs(s.nx * s.tx + s.nz * s.tz) < 1e-9, 'normal is perpendicular'); }
+  assert.deepEqual(nearest([[0, 0], [10, 0]], 4, 3), { x: 4, z: 0, d: 3, tx: 1, tz: 0 });
+  const T = TRACKS.map(unpack);
+  assert.equal(T.length, 2, 'two tracks');
+  for (const t of T) for (let i = 0; i < t.length; i += 5) { const d = nearest(T[0] === t ? T[1] : T[0], ...t[i]).d; assert.ok(d < 40, 'the two tracks stay together through campus'); }
+  for (const st of STATIONS) {
+    const near = T.map((t) => nearest(t, st.x, st.z));
+    assert.ok(near.every((p) => p.d < 6), `${st.name} is on the line`);
+    const gap = Math.hypot(near[0].x - near[1].x, near[0].z - near[1].z);
+    assert.ok(gap > GAUGE + 1, `${st.name}: tracks far enough apart for an island-free side-platform layout`);
+  }
+  const edge = GAUGE / 2 + 0.7; // platform edge from the track centre: clears a 2.65 m wide car with a small gap
+  assert.ok(edge > 2.65 / 2 && edge < 1.6, 'platform edge clearance');
+  assert.ok(PLATFORM.len >= 42, 'platform at least one light-rail car long');
+  for (const z of ZONES) assert.ok(z.path.length >= 2 && Math.abs(z.off) > 3, `${z.name} has a path and sits off the roadway`);
+  const steam = makeSteam({ scene: new THREE.Scene(), height: () => 0 });
+  assert.equal(steam.count, VENTS.filter((v) => v.k > 0).length * 40, 'one puff stream per venting source');
+  steam.setSeason(SEASONS.winter); const w = steam.puffs.material.uniforms.uAmount.value;
+  steam.setSeason(SEASONS.summer); assert.ok(w > steam.puffs.material.uniforms.uAmount.value, 'more steam in winter than summer');
+  for (const name of Object.keys(SEASONS)) assert.ok(SEASONS[name].steam >= 0, `${name}.steam`);
 }
 console.log('tools/test.mjs: all checks passed');

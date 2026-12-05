@@ -17,6 +17,8 @@ import { makeTraffic } from './traffic.js';
 import { makeWeather } from './weather.js';
 import { makeSeasons } from './seasons.js';
 import { makeSquirrels } from './squirrels.js';
+import { buildPurpleLine } from './purpleline.js';
+import { makeSteam } from './steam.js';
 import { SEMESTER_SECONDS } from './game.js';
 import { makeEvents } from './events.js';
 import { makeUI } from './ui.js';
@@ -99,7 +101,9 @@ async function boot() {
   const applyCrowd = () => { npcs.setDensity(settings.crowd); traffic.setDensity(settings.crowd); };
   applyCrowd();
   const weather = makeWeather({ scene, trees, height });
-  const seasons = makeSeasons({ world, trees, npcs, weather, ui });
+  const purpleLine = buildPurpleLine({ scene, height, col });
+  const steam = makeSteam({ scene, height });
+  const seasons = makeSeasons({ world, trees, npcs, weather, ui, steam });
   seasons.update(settings.season, game, SEMESTER_SECONDS);
   const squirrels = makeSquirrels({ scene, trees, height, col, game, ui });
   ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
@@ -351,7 +355,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
-    THREE, scene, camera, renderer, world, height, col, lm, props, game, player, trees, events, ui, npcs, traffic, seasons, weather, squirrels,
+    THREE, scene, camera, renderer, world, height, col, lm, props, game, player, trees, events, ui, npcs, traffic, seasons, weather, squirrels, purpleLine, steam,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => { const l = world.landmarks[key] || lm.testudos.find((t) => t.name.toLowerCase().includes(key)); if (l) { const x = l.x > 1000 || l.x < -1000 ? l.x / 10 : l.x; const z = l.z > 1000 || l.z < -1000 ? l.z / 10 : l.z; player.teleport(x + 12, z + 12); } return l; },
     hour: (h) => { hour = h; },
