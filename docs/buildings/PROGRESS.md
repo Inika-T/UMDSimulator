@@ -31,7 +31,7 @@ Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`n
 | east-mall-clarice | 27 | done 104bf59 (20) | | yes |
 | west-campus | 36 | done 104bf59 (25) | | yes |
 | athletics | 8 (+Xfinity, softball) | done a5f49a1 | | yes |
-| south-campus | 56 | | | |
+| south-campus | 56 | done (40) | | yes |
 | north-campus-west | 19 | done 95cb005 (8; 7 dorms in NCE) | | yes |
 | east-campus | 33 | done 095be20 (31 + skybridge) | | yes |
 | south-hill-west | 76 | | | |
@@ -71,3 +71,4 @@ State at 56cfc02 (all files pass node --check; WIP not render-verified):
 - 2026-12-05 (2nd limit, reset 6:20am): a5f49a1 athletics; 5cdf4b7 WIP north-campus-west. Inventory box widened north (z > -1200): 587 buildings (Xfinity, softball stands now included). Resumed: render-check (+ pool render bug, dome in schema, custom-field warnings, Shipley check), south-campus, north-campus-west, east-campus research. Queued: south-hill-west, south-east; render checks of the other zones.
 - 95cb005 north-campus-west. The widened inventory put ~29 new north-edge buildings into north-campus-east (75 -> 104): needs a follow-up research pass for the new NCE ids. 251 North: landmarks.js monument sign/interact point may overlap the specced building (check in render pass). south-hill-west research started.
 - 095be20 east-campus (custom builders piers/roofBoxes untested in renderer). south-east research started (last zone). Render-pass TODO: renderer should merge collinear consecutive footprint edges when resolving compass edges (OSM splits straight walls; several agents hit this).
+- south-campus done (40 incl. most South Hill dorms, SCC 1-4, Knox Rd). south-hill-west told to skip those ids (duplicate risk). Render pass: check portico sides of Harford, Baltimore, Howard, Kent, Montgomery against facilities photos.
