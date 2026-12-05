@@ -39,3 +39,6 @@ Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`n
 
 ## Log
 - Branch created from main at c83a29a.
+- 87342af: tree limbs fixed (also asked by Kerry): main limbs now grow up and out from the trunk.
+- Batch 1 started: framework agent; research agents for mckeldin-mall, north-campus-east, stamp-hornbake (+ Clarice), engineering-iribe (+ Iribe 684949095 and the Iribe inner-entrance glitch).
+- Next batches: east-mall-clarice, west-campus, athletics (Eppley outdoor pool, baseball-field shed glitch), south-campus; then north-campus-west, east-campus (skip Iribe), south-hill-west, south-east. Then render-check passes per zone with tools/shoot.mjs.
