@@ -1,7 +1,7 @@
 // Headless screenshots of buildings: 2-4 oblique views + an aerial per target, saved as JPEGs.
 // Usage: node tools/shoot.mjs <osmId|lat,lon|xz:x,z> [...more] [--out dir] [--views 3] [--size 800x450]
 //        [--url http://localhost:5173/] [--test] (loads src/bldg/specs/_test.js) [--hour 10] [--bench]
-//        [--eval 'js expression using sim'] (prints the JSON result) [--cam x,y,z,tx,ty,tz] (one extra free camera shot; --camrel: the y values are above the ground there) [--dist 1] (camera distance factor)
+//        [--eval 'js expression using sim'] (prints the JSON result) [--cam x,y,z,tx,ty,tz] (extra free camera shots, several separated by ';'; --camrel: the y values are above the ground there) [--dist 1] (camera distance factor)
 // Needs Playwright + a Chromium. Set PLAYWRIGHT_DIR / CHROME to override the defaults below. Software WebGL is slow
 // and dies after many frames, so the game's renderer is stubbed while stepping and only renders for each snapshot.
 import fs from 'node:fs';
@@ -104,8 +104,8 @@ for (const t of targets) {
   if (bench) b = ' bench ' + JSON.stringify(await page.evaluate(() => window.__bench(5)));
   console.log(`${t.label} ${info.name ? '(' + info.name + ') ' : ''}-> ${files.map((f) => path.basename(f)).join(' ')}${b}`);
 }
-if (cam || camrel) {
-  const c = (cam || camrel).split(',').map(Number);
+if (cam || camrel) for (const cs of (cam || camrel).split(';').filter(Boolean)) { // several cameras: separate with ';'
+  const c = cs.split(',').map(Number);
   if (camrel) { const [g0, g1] = await page.evaluate(([a, b, x, z]) => [window.sim.height(a, b), window.sim.height(x, z)], [c[0], c[2], c[3], c[5]]); c[1] += g0; c[4] += g1; }
   const u = await page.evaluate(([c, w, h]) => window.__shot([...c, 50], w, h), [c, W, H]);
   console.log('cam ->', path.basename(save('cam-' + c.map((v) => Math.round(v)).join('_'), u)));
