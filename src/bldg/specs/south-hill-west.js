@@ -82,7 +82,8 @@ export default {
     ],
     features: [
       { type: 'entrance', edge: 'facing:-139,280', at: 0.5, width: 8, height: 3.4, canopy: true, steps: 4, color: LIME },
-      { type: 'glassBox', edge: 'facing:-171,280', at: 0.15, width: 9, depth: 5, height: 4.2, color: '#6b8a92' },
+      { type: 'glassBox', edge: 'facing:-171,280', at: 0.15, width: 9, depth: 3.2, height: 3.5, color: '#a1b9b5' },
+      { type: 'custom', name: 'diningVestibule', edge: 'facing:-171,280', at: 0.15 },
       { type: 'sign', edge: 'facing:-139,280', at: 0.5, text: 'SOUTH CAMPUS DINING HALL', y: 8.6, width: 9, font: 'sans', color: '#efeae0' },
     ],
     notes: 'Raised centre block outline is from the aerial (darker inner roof); which half of the north front is brick vs. grey is read from one photo and may be mirrored. The hand-built cupola in landmarks.js is intentionally not reproduced: the 1974 building has none.',
@@ -101,7 +102,9 @@ export default {
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4, color: '#8f8f8a' },
     features: [
       { type: 'portico', edge: 'S', at: 0.5, columns: 6, width: 21, depth: 2.6, height: 10, order: 'ionic', pediment: true, steps: 3 },
-      { type: 'sign', edge: 'S', at: 0.5, text: 'SAMUEL J. LEFRAK HALL', y: 10.6, width: 9, font: 'serif', color: '#4a4440' },
+      { type: 'entrance', edge: 'S', at: 0.40, width: 2.2, height: 3.1, steps: 0, color: '#ded7c5' },
+      { type: 'entrance', edge: 'S', at: 0.60, width: 2.2, height: 3.1, steps: 0, color: '#ded7c5' },
+      { type: 'sign', edge: 'S', at: 0.5, text: 'SAMUEL J. LEFRAK HALL', y: 10.95, offset: 2.85, width: 9, font: 'serif', color: '#4a4440' },
       { type: 'band', y: 11.4, height: 1.2, color: LIME },
     ],
     notes: 'Portico placed mid-way along the long south side facing the dining-hall plaza; exact position along the 95 m front not confirmed.',
@@ -120,26 +123,29 @@ export default {
     wall: '#a3553c', trim: LIME, base: LIME,
     height: 17.5,
     windows: { type: 'georgian', floors: 4, width: 1.5, spacing: 3.4 },
-    roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 6, color: '#a3a39d' },
+    roof: { shape: 'flat', parapet: 0.45, color: '#a3a39d' },
     parts: [
       { ring: VMH_RING, height: 17.5 },
-      { ring: R([-463, 243], [-437, 243], [-437, 267], [-463, 267]), height: 17.6,
+      { ring: R([-457.4, 250], [-447, 250], [-447, 265], [-457.4, 265]), minHeight: 17.5, height: 17.9, noBands: true,
         roof: { shape: 'hip', pitch: 30, color: METAL } },
     ],
     features: [
-      { type: 'cupola', at: [-451, 254], size: 3.2, height: 4.5, color: TRIM },
+      { type: 'custom', name: 'smithRoofs' },
+      { type: 'custom', name: 'smithClock' },
+      { type: 'cupola', at: [-452.2, 257.5], size: 1.7, height: 2, color: TRIM },
       { type: 'band', y: 2.1, height: 4.2, color: LIME }, // limestone ground floor (band y is its centre),
       { type: 'band', y: 8.2, height: 0.4, color: LIME },
       { type: 'band', y: 12.2, height: 0.4, color: LIME },
       { type: 'band', y: 16.1, height: 1.4, color: LIME },
     ],
-    notes: 'Huge complex reduced to one 4-storey block plus the north-east pyramid pavilion; the rotunda (half-round, x -497..-469, z 253..267), the fan-shaped auditorium roof in the south wing and other gabled pavilions are not modelled. Cupola position from the aerial (small lantern on the pyramid), size guessed. Gateway clock tower not placed (location only from one photo).',
+    notes: 'The curved north rotunda, skylight spines, metal pavilions and fan auditorium are traced from the roof aerial. Glazing height and roof pitches are estimated.',
   },
 
   // ---------------------------------------------------------------- Caroline / Carroll / Wicomico
   23579434: hill('Caroline Hall', '070', 23579434, {
     height: 10.5, floors: 3, footprint: R([-373.2, 271.6], [-314, 270.4], [-313.7, 282.8], [-373, 283.9]),
-    features: [{ type: 'entrance', edge: 'N', at: 0.55, width: 2.2, height: 3.2, steps: 4, color: TRIM }],
+    features: [{ type: 'entrance', edge: 'N', at: 0.55, width: 2.2, height: 3.2, steps: 4, color: TRIM },
+      { type: 'custom', name: 'residenceDoor', edge: 'N', at: 0.55, steps: 4 }],
     notes: 'Three storeys over a half-sunken basement, dormer attic. Pedimented door on the court (north) side from the photo; main entrance not seen.',
   }),
   23579432: hill('Carroll Hall', '065', 23579432, {
@@ -148,6 +154,7 @@ export default {
       { type: 'colonnade', edge: 'N', at: 0.5, columns: 6, height: 7.2, depth: 2.8, width: 14, order: 'doric', color: TRIM },
       { type: 'sign', edge: 'N', at: 0.5, text: 'CARROLL HALL', y: 7.5, width: 4, font: 'serif', color: '#3d3a36' },
       { type: 'entrance', edge: 'N', at: 0.5, width: 2.4, height: 3.2, steps: 3, color: TRIM },
+      { type: 'custom', name: 'residenceDoor', edge: 'N', at: 0.5, steps: 3, fanlight: true },
     ],
     notes: 'Two storeys + dormer attic. Footprint simplified to a rectangle (the 1.2 m centre-bay jog is dropped) so dormers run the full length. Six white Tuscan columns with a flat entablature (no pediment) in front of the slightly projecting centre bay; front assumed to face north onto the big lawn.',
   }),
@@ -171,7 +178,8 @@ export default {
       { type: 'dormers', part: 0, edges: ['E', 'W'], spacing: 3.3, width: 1.4 },
       { type: 'chimneys', count: 2, color: '#8f4632' },
       { type: 'portico', part: 0, edge: 'E', at: 0.5, columns: 6, width: 15, depth: 3.2, height: 7.6, order: 'doric', pediment: false, steps: 4 },
-      { type: 'sign', part: 0, edge: 'E', at: 0.5, text: 'WICOMICO HALL', y: 7.7, width: 4, font: 'serif', color: '#3d3a36' },
+      { type: 'custom', name: 'residenceDoor', part: 0, edge: 'E', steps: 4 },
+      { type: 'sign', part: 0, edge: 'E', at: 0.5, text: 'WICOMICO HALL', y: 8.75, offset: 3.43, width: 4, font: 'serif', color: '#3d3a36' },
       { type: 'colonnade', part: 1, edge: 'E', columns: 4, height: 2.9, depth: 0.4, color: TRIM },
       { type: 'colonnade', part: 2, edge: 'E', columns: 4, height: 2.9, depth: 0.4, color: TRIM },
     ],
@@ -197,8 +205,9 @@ export default {
       { type: 'canopy', edge: 'facing:-320,345', at: 0.13, width: 16, depth: 4.5, height: 4.2, color: '#4d5257' },
       { type: 'entrance', edge: 'facing:-320,345', at: 0.13, width: 6, height: 3.4, steps: 2, color: '#4d5257' },
       { type: 'glassBox', edge: 'facing:-320,345', at: 0.03, width: 5, depth: 0.8, height: 29, color: '#6f8790' },
+      { type: 'custom', name: 'windowBays', edge: 'facing:-320,345', bays: [0.34, 0.47, 0.60, 0.73, 0.86], width: 3.2, bottom: 12.8, top: 29.2, floors: 5, paneHeight: 1.8, frame: '#808889' },
     ],
-    notes: 'Entrance on the south side of the long bar near the inside corner of the L (photo taken across the lawn); grey metal-panel end bays not modelled.',
+    notes: 'The lawn elevation has a tall corner lounge and five groups of metal-framed windows over the stone base. Bay lengths and spacing are estimated from the entrance elevation.',
   },
 
   // ---------------------------------------------------------------- South Campus Commons 5, 6, 7
@@ -206,18 +215,21 @@ export default {
   // a dark grey mansard with dormers (OSM 6 levels incl. the roof).
   23891608: commons('South Campus Commons 5', '974', 23891608, SCC5_RING, {
     floors: 4, body: 13.8, top: 17.6, roof: { shape: 'mansard', rise: 3.7, color: '#4c5157' },
-    features: [{ type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 4.5, width: 1.4 }],
-    notes: 'Same design as SCC 6 (and SCC 1-4 nearby). White projecting bay windows not modelled.',
+    features: [{ type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 4.5, width: 1.4 },
+      { type: 'custom', name: 'windowBays', edge: 'E', bays: [0.28, 0.72], width: 3.4, bottom: 3.9, top: 14, floors: 3, paneHeight: 1.85, frame: '#eee8dc' }],
+    notes: 'Paired white projecting window bays span the middle brick floors below a buff brick top storey.',
   }),
   23891618: commons('South Campus Commons 6', '975', 23891618, SCC6_RING, {
     floors: 4, body: 13.8, top: 17.6, roof: { shape: 'mansard', rise: 3.7, color: '#4c5157' },
-    features: [{ type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 4.5, width: 1.4 }],
-    notes: 'Twin of SCC 5 (aerial: same dark mansard with beige rim).',
+    features: [{ type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 4.5, width: 1.4 },
+      { type: 'custom', name: 'windowBays', edge: 'W', bays: [0.28, 0.72], width: 3.4, bottom: 3.9, top: 14, floors: 3, paneHeight: 1.85, frame: '#eee8dc' }],
+    notes: 'Paired white projecting window bays span the middle brick floors below a buff brick top storey.',
   }),
   // SCC 7: taller later block, flat white roof with solar panels and units, beige rim (aerial).
-  24942304: commons('South Campus Commons 7', null, 24942304, SCC7_RING, {
+  24942304: commons('South Campus Commons 7', '981', 24942304, SCC7_RING, {
     floors: 7, body: 23.5, top: 27.3, roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 8, color: '#d9d9d4' },
-    notes: 'Facilities photo 281 shows an unrelated garden-apartment building, so the walls are a guess from the aerial and SCC 5/6.',
+    features: [{ type: 'custom', name: 'windowBays', edge: 'W', bays: [0.5], width: 4, bottom: 3.9, top: 23, floors: 6, paneHeight: 1.8, frame: '#eee8dc' }],
+    notes: 'Facilities 981 shows a brick corner with a full-height pale window bay, buff top storey and shallow cap. Roof membrane and plant follow the aerial.',
   }),
 
   // ---------------------------------------------------------------- Susquehanna Hall
@@ -235,6 +247,8 @@ export default {
       { type: 'band', y: 12.6, height: 0.35, color: '#d8cfbd' },
       { type: 'tower', at: [-184, 423], width: 4.5, height: 18, roof: 'flat', wall: '#9a4c37' },
       { type: 'entrance', edge: 'W', at: 0.15, width: 4, height: 3.2, canopy: true, color: '#d8cfbd' },
+      { type: 'band', y: 13.0, height: 0.34, color: '#c2a990' },
+      { type: 'band', y: 3.45, height: 0.32, color: '#c6bca8' },
     ],
     notes: 'Stair tower = the 3 m bump on the west side of the OSM outline; entrance canopy beside it from the photo.',
   },

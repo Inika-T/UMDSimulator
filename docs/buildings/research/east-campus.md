@@ -1,5 +1,7 @@
 # East campus: research notes
 
+The [December 2026 detail pass](#engineering-detail-pass-december-2026) records the current engineering models and their photo references. The first survey follows below.
+
 Zone `east-campus` (inventory). Iribe Center (684949095) and its vestibule (698370196) are in
 `engineering-iribe.js`, not here. 31 of the 33 zone ids are specced in `src/bldg/specs/east-campus.js` plus 1 extra
 (AVW-CSIC skybridge). Custom builders in `src/bldg/custom/east-campus.js`: `piers` (vertical precast strips / fins
@@ -65,3 +67,25 @@ Aerial: Esri World Imagery z19 (it predates Zupnik Hall's completion; offset vs 
 ## Not found / open questions
 - No web search was available for part of the run (usage limit), so building dates and architects are mostly
   unverified (AVW construction year, CSIC ~1990s, fire station ~1990s from style).
+
+## Engineering detail pass, December 2026
+
+The counts below cover the linked visual references. The Maryland iMAP links open separate aerial photography surveys at the same campus coordinates. Ground photos establish materials, doors and façade details. Roof surveys establish footprints, sightlines and the positions of additions.
+
+### A.V. Williams Building
+
+The surveyed rooftop volumes now supply the mechanical skyline. The tall north plant room carries five louver banks set in light precast surrounds. Repeated paired windows remain in projecting pale strips on the brick wings. The east entrance and enclosed link appear across multiple aerial surveys.
+
+6 images. [UMD Facilities 115](<https://facilities.umd.edu/sites/default/files/UMDBuildings/115.jpg>) · [Esri aerial](<https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-76.937385,38.989818,-76.935445,38.991318&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2019–20](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2019_2020/MapServer/export?bbox=-76.937385,38.989818,-76.935445,38.991318&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2010–11](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2010_2011/MapServer/export?bbox=-76.937385,38.989818,-76.935445,38.991318&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2016–17](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2016_2017/MapServer/export?bbox=-76.937385,38.989818,-76.935445,38.991318&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2013–14](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2013_2014/MapServer/export?bbox=-76.937385,38.989818,-76.935445,38.991318&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>).
+
+### Computer Science Instructional Center
+
+The tall strip of gridded glass and projecting stone frame share the west entry axis. Separate doors sit on the red-brick end wall. The bridge remains at third-floor level. The stone surround follows the bay approximately.
+
+7 images. [Photo 1](<https://facilities.umd.edu/sites/default/files/styles/optimized/public/UMDBuildings/406.jpg?itok=76blHXL2>) · [Photo 2](<https://www.cs.umd.edu/sites/default/files/csic.jpg>) · [Esri aerial](<https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-76.937159,38.989192,-76.935219,38.990692&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2019–20](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2019_2020/MapServer/export?bbox=-76.937159,38.989192,-76.935219,38.990692&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2010–11](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2010_2011/MapServer/export?bbox=-76.937159,38.989192,-76.935219,38.990692&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2016–17](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2016_2017/MapServer/export?bbox=-76.937159,38.989192,-76.935219,38.990692&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2013–14](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2013_2014/MapServer/export?bbox=-76.937159,38.989192,-76.935219,38.990692&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>).
+
+### Stanley R. Zupnik Hall
+
+The vertical fins finish at the glazed volume’s cornice. Broad copper-colored horizontal screens wrap the separate inset top floor. The massing follows the campus design perspectives and later construction photos. Those views show different construction stages and do not establish the final spacing of every blade.
+
+6 images. [Photo 1](<https://eng.umd.edu/sites/clark.umd.edu/files/zupnik-hall-construction1500x844.jpg>) · [Photo 2](<https://facilities.umd.edu/sites/default/files/styles/optimized/public/2026-01/Zupnik-news.jpg?itok=Ftwj9HH1>) · [Photo 3](<https://innovate.umd.edu/sites/default/files/2023-11/ZupnikHall.jpg>) · [Photo 4](<https://facilities.umd.edu/sites/default/files/styles/optimized/public/2024-09/Construction_ZupnikHall_08212024_RS_8697.jpg?itok=DBpIDOK1>) · [Photo 5](<https://facilities.umd.edu/sites/default/files/inline-images/ZupnikHallRenderingWEB.png>) · [Photo 6](<https://facilities.umd.edu/sites/default/files/styles/optimized/public/2025-06/Aerials_Construction_ZupnikHall_hmpg.jpg?itok=T-4PH7k6>).

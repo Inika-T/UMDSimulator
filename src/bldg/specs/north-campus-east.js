@@ -1,6 +1,14 @@
 // Building specs for the north-campus-east zone. Format: docs/buildings/SPEC.md
 // Research notes: docs/buildings/research/north-campus-east.md
 // Also covers the North Campus dorms just west of the zone line that the task assigned here (La Plata Hall etc.).
+import { unproj } from '../../data.js';
+const campusRing = points => points.map(([x, z]) => unproj(x, z));
+
+// Inner ring of OSM relation 2909990, in campus metres. The four wings
+// and their courtyard-facing window panels share these vertices.
+const physicsCourt = [[20.4,-556],[17.4,-554.3],[16.3,-552.3],[15.7,-547],[16.7,-541.4],
+  [19.7,-535.7],[23.8,-533.3],[27.5,-533.4],[30.2,-535.9],[30.9,-537.8],[31.6,-541.5],
+  [31.1,-546.1],[29,-550.9],[26.5,-554.1],[23.7,-555.9]];
 
 // Heritage Community (2021-22, Ayers Saint Gross / Holder): shared palette
 const HC_WHITE = '#ecebe5';   // off-white fibre-cement / metal panel cladding
@@ -316,7 +324,7 @@ export default {
   // ---------------------------------------------------------------- Stadium Drive / Regents Drive academic
   23544006: {
     name: 'Jull Hall',
-    sources: ['https://www.openstreetmap.org/way/23544006'],
+    sources: ['https://www.openstreetmap.org/way/23544006', 'https://facilities.umd.edu/sites/default/files/UMDBuildings/227.jpg'],
     wall: BRICK, trim: TRIM, roofColor: '#4e5560', base: '#7d3a2a',
     height: 8,
     windows: { type: 'georgian', floors: 2, floorHeight: 3.6, width: 1.2, spacing: 3.2 },
@@ -324,58 +332,83 @@ export default {
     features: [
       { type: 'dormers', edges: ['N', 'S'], spacing: 4, width: 1.6 },
       { type: 'chimneys', count: 2 },
-      { type: 'entrance', edge: 'N', at: 0.5, width: 2.6, height: 3, steps: 2, color: TRIM },
+      { type: 'portico', edge: 'facing:-152,-515', columns: 4, width: 8, depth: 2.1, height: 6.6, order: 'doric', pediment: true, steps: 3, color: '#f1ede5' },
+      { type: 'sign', edge: 'facing:-152,-515', text: 'JULL HALL', y: 7.45, width: 3.5, offset: 2.4 },
     ],
-    notes: 'Slate gable with dormers visible in the aerial; no photo found.',
+    notes: 'The white pedimented portico rises nearly to the eaves on the central south projection. The masonry wings have separate sash windows.',
   },
   23579495: {
     name: 'Atlantic Building',
-    sources: ['https://www.openstreetmap.org/way/23579495', 'https://api.umd.io/v1/map/buildings'],
+    sources: ['https://www.openstreetmap.org/way/23579495', 'https://facilities.umd.edu/sites/default/files/UMDBuildings/224.jpg'],
     // former Computer and Space Sciences Building: 1960s-80s brick, mostly four storeys, flat roofs
     wall: '#a35a40', trim: '#e8e1d2', roofColor: '#6e7277', base: '#7d3a2a',
     height: 16.5,
-    windows: { type: 'ribbon', floors: 4, floorHeight: 3.8 },
+    windows: { type: 'georgian', floors: 4, floorHeight: 3.8, width: 2.6, spacing: 4.5, frame: '#b9c9c6' },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
+    parts: [
+      { height: 16.5, ring: campusRing([[-24,-583],[1,-583],[1,-521],[-24,-521],[-24,-523],[-49,-523],[-49,-521],[-74,-521],[-74,-555],[-84,-555],[-84,-560],[-74,-560],[-74,-579],[-49,-579],[-48,-544],[-40,-544],[-40,-551],[-32,-551],[-32,-544],[-24,-544],[-24,-568]]) },
+      { height: 15.1, minHeight: 3.9, ring: campusRing([[-122,-582],[-84,-582],[-84,-555],[-122,-555]]),
+        roof: { shape: 'hip', pitch: 24, deck: 6.8, color: '#5d6164' } },
+      { height: 3.9, ring: campusRing([[-122,-582],[-84,-582],[-84,-558],[-122,-558]]),
+        windows: { type: 'none' }, roof: { shape: 'flat', parapet: 0 } },
+    ],
     features: [
-      { type: 'entrance', edge: 'S', at: 0.6, width: 5, height: 3.6, canopy: true, steps: 3 },
+      { type: 'custom', name: 'atlanticBay', edge: 'facing:-103,-543' },
+      { type: 'pediment', edge: 'S', part: 1, width: 9.5, height: 2.6, color: '#bcbdb6' },
+      { type: 'entrance', edge: 'S', part: 2, width: 3.5, height: 3.0, color: LIME, ground: true },
+      { type: 'band', y: 11.9, height: 0.28, color: '#c6c2b4' },
       { type: 'entrance', edge: 'N', at: 0.5, width: 4, height: 3.4, steps: 2 },
     ],
-    notes: 'Renamed from CSS. West wing reads as a pitched slate roof with a south pediment in the aerial; kept flat (would need parts). No good photo found.',
+    notes: 'The projecting round glass bay and recessed ground-floor arcade face the paved plaza on the western wing. Hipped slopes surround its flat roof deck.',
   },
   'r2909990_1724': {
     name: 'Physical Sciences Complex',
-    sources: ['https://www.openstreetmap.org/relation/2909990'],
+    sources: ['https://www.openstreetmap.org/relation/2909990', 'https://qlab.umd.edu/sites/default/files/inline-images/PSC_Ellipse_10162017_9310-1s.jpg', 'https://indico.cern.ch/event/1248281/attachments/2583965/4457298/PSC_5.jpg'],
     // 2013: red brick with large glass curtain walls; glazed elliptical atrium/entrance on the west
     wall: '#a3573d', trim: '#d9d4c9', roofColor: '#8d9196', base: '#c9c0b0',
     height: 21,
-    windows: { type: 'ribbon', floors: 5, floorHeight: 4.0, groundFloor: 'storefront' },
+    windows: { type: 'ribbon', floors: 4, floorHeight: 5.0, groundFloor: 'storefront' },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
+    // Two side wings and two overhead links preserve both the surveyed ellipse
+    // and the north–south walking route beneath it. Coordinates are campus metres.
+    parts: [
+      { ring: [[1,-566],[17.4,-566],...physicsCourt.slice(1,6),[19.7,-525],[1.2,-524.9],[1.2,-532.8],[6.8,-532.8],[6.7,-556.7],[1.1,-556.7]] },
+      { ring: [[26.5,-566],[43.2,-566.1],[43.3,-575.9],[57.9,-575.9],[58,-515.3],[42.4,-515.3],[42.4,-525],[30.2,-525],...physicsCourt.slice(8,14)] },
+      { minHeight: 5.3, ring: [[17.4,-566],[26.5,-566],...physicsCourt.slice(13),...physicsCourt.slice(0,2)] },
+      { minHeight: 5.3, ring: [[19.7,-525],...physicsCourt.slice(5,9),[30.2,-525]] },
+    ].map(part => ({ ...part, height: 21, ring: campusRing(part.ring) })),
     features: [
-      { type: 'glassBox', edge: 'W', at: 0.5, width: 22, depth: 4, height: 18 },
+      { type: 'custom', name: 'physicsEllipse', courtyard: physicsCourt },
       { type: 'entrance', edge: 'W', at: 0.5, width: 6, height: 4, canopy: true, steps: 2 },
     ],
-    notes: 'Footprint is the outer ring of the relation; the oval atrium is approximated by a glassBox.',
+    notes: 'The red glass ellipse is an open courtyard inside the building. Four tiers of glazed panels turn along its mapped inner perimeter.',
   },
   23580194: {
     name: 'Institute for Physical Science & Technology',
-    sources: ['https://www.openstreetmap.org/way/23580194'],
+    sources: ['https://www.openstreetmap.org/way/23580194', 'https://facilities.umd.edu/sites/default/files/UMDBuildings/085.jpg'],
     wall: '#a5583f', trim: TRIM, roofColor: '#6e7277', base: '#7d3a2a',
     height: 12.5,
-    windows: { type: 'georgian', floors: 3, floorHeight: 3.8, width: 1.2, spacing: 3.0 },
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.8, width: 1.15, spacing: 2.6, groundFloor: 'none', frame: '#c9c4ba' },
     roof: { shape: 'flat', parapet: 0.6 },
+    features: [
+      { type: 'entrance', edge: 'E', at: 0.53, width: 3.4, height: 2.8, color: LIME, ground: true },
+      { type: 'sign', edge: 'E', at: 0.53, text: 'INSTITUTE FOR PHYSICAL SCIENCE AND TECHNOLOGY', width: 7.3, y: 3.4, panel: '#d8d3c7', color: '#514e43' },
+      { type: 'band', y: 8.3, height: 0.22, color: '#c2bbae' },
+    ],
   },
   23545670: {
     name: 'School of Public Health',
-    sources: ['https://www.openstreetmap.org/way/23545670', 'https://api.umd.io/v1/map/buildings'],
+    sources: ['https://www.openstreetmap.org/way/23545670', 'https://facilities.umd.edu/sites/default/files/UMDBuildings/255.jpg'],
     // 1970s brick complex (former Health and Human Performance building) with flat roofs
     wall: '#a0583f', trim: '#d9d2c4', roofColor: '#6c7075', base: '#7d3a2a',
     height: 14,
     windows: { type: 'ribbon', floors: 3, floorHeight: 4.2 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 5 },
     features: [
-      { type: 'entrance', edge: 'S', at: 0.6, width: 6, height: 3.8, canopy: true, steps: 2 },
+      { type: 'custom', name: 'publicHealthEntry', edge: 'facing:-140,-824' },
+      { type: 'entrance', edge: 'facing:-140,-824', width: 5, height: 3.4, color: '#b6c4c4', steps: 3 },
     ],
-    notes: 'Aerial only. OSM height 19 looked too tall for three floors.',
+    notes: 'The wood soffit of the high entrance canopy stands against brick gym walls. The entry glazing is recessed in the south courtyard; dimensions are estimated.',
   },
   23502762: {
     name: 'Terrapin Trail Parking Garage',
@@ -393,13 +426,23 @@ export default {
     sources: ['https://www.openstreetmap.org/way/23937556', 'https://commons.wikimedia.org/wiki/File:2010_02_03_-_0866-0868_-_College_Park_-_Jeong_H_Kim_Engineering_Bldg_(4342883632).jpg'],
     // 2005: red brick wings with glass curtain-wall bays, cast-stone trim; four-storey white glazed rotunda on the
     // plaza at the south-west of the courtyard
+    // The OSM perimeter traces the rotunda as part of the brick wing. Stop the wing
+    // on a chord inside the drum so its windows and cornice end behind the glass.
+    footprint: campusRing([[373.1,-585.6],[373.1,-586.1],[377.8,-586.2],[377.9,-552.3],
+      [371.9,-552.7],[371.4,-542.4],[352,-542.3],[352.1,-545.7],[349.1,-546],
+      [331.2,-546],[331.3,-503.9],[328,-503.9],[328,-501.6],[304.4,-501.8],
+      [304.4,-505.1],[307.1,-505.1],[307.1,-506.9],[304,-506.9],[304,-514.6],
+      [289.1,-514.5],[288.8,-552.5],[282.8,-551.9],[282.5,-585.8],[287.1,-585.9],
+      [287.1,-585.3],[288.6,-585.3],[288.6,-585.9],[321.4,-586.1],[321.4,-585.4],
+      [322.8,-585.5],[322.8,-586],[337.4,-586.1],[337.4,-585.4],[338.9,-585.4],
+      [338.9,-586.1],[371.7,-586.2],[371.7,-585.6]]),
     wall: '#a3573d', trim: '#ece7dc', roofColor: '#7a7e83', base: '#c9c0b0',
     height: 20.7,
     windows: { type: 'georgian', floors: 4, floorHeight: 4.6, width: 1.6, spacing: 3.4, frame: '#ece7dc' },
     roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 5 },
     features: [
-      { type: 'custom', name: 'kimRotunda', at: [339, -548], height: 19 },
-      { type: 'glassBox', edge: 'S', at: 0.25, width: 22, depth: 1.5, height: 16 },
+      { type: 'custom', name: 'kimRotunda', at: [341, -547], radius: 12.5, height: 22.5 },
+      { type: 'glassBox', edge: 'facing:344,-518', width: 17, depth: 0.7, height: 13.7, color: '#94afac' },
       { type: 'band', y: 19.6, height: 1.1, color: '#ece7dc' },
       { type: 'entrance', edge: 'facing:339,-520', at: 0.5, width: 6, height: 4.2, canopy: true, steps: 3 },
     ],
@@ -407,19 +450,20 @@ export default {
   },
   1499355421: {
     name: 'A. James Clark Hall',
-    sources: ['https://www.openstreetmap.org/way/1499355421', 'https://www.openstreetmap.org/way/363185813', 'https://commons.wikimedia.org/wiki/File:A._James_Clark_Hall_at_street_level.jpg'],
-    // 2017: brick piers and base, a huge glass curtain wall with copper-coloured vertical fins, white metal-panel
+    sources: ['https://www.openstreetmap.org/way/1499355421', 'https://www.ballinger.com/design/a-james-clark-hall/', 'https://facilities.umd.edu/sites/default/files/UMDBuildings/429.jpg', 'https://commons.wikimedia.org/wiki/File:A._James_Clark_Hall_at_street_level.jpg'],
+    // 2017: brick piers and base, glass curtain wall with a copper-coloured horizontal sunshade, white metal-panel
     // upper storey/penthouse; five storeys
     footprint: [[38.991489, -76.938023], [38.991498, -76.937827], [38.991525, -76.937572], [38.991724, -76.937526], [38.992194, -76.937526], [38.992303, -76.937515], [38.992284, -76.937757], [38.992275, -76.937908], [38.991823, -76.937919]],
     wall: '#b0603f', trim: '#cfd2d4', roofColor: '#d6d7d6', base: '#8f4a33',
     height: 27,
-    windows: { type: 'curtain', floors: 5, floorHeight: 4.8, width: 1.5, spacing: 1.6, frame: '#9a5a3a', groundFloor: 'storefront' },
+    windows: { type: 'curtain', floors: 5, floorHeight: 4.8, width: 1.5, spacing: 1.6, frame: '#8eaab3', shutters: true },
     roof: { shape: 'flat', parapet: 1.2, rooftopUnits: 3 },
     features: [
-      { type: 'band', y: 22, height: 5, color: '#dfe1e1' },          // white metal-panel top storey
-      { type: 'band', y: 4.6, height: 1.6, color: '#a85a3d' },        // brick sign band "A. JAMES CLARK HALL"
-      { type: 'entrance', edge: 'S', at: 0.5, width: 8, height: 4.4, canopy: true, steps: 2 },
-      { type: 'sign', edge: 'S', at: 0.5, text: 'A. JAMES CLARK HALL', y: 5.0, width: 12 },
+      { type: 'custom', name: 'clarkSunshade', frontages: ['facing:395,-661', 'facing:391,-617', 'facing:355,-590', 'facing:338,-590'] },
+      { type: 'band', y: 25.6, height: 2.6, color: '#d8d9d7' },
+      { type: 'band', y: 5.45, height: 1.9, color: '#a85a3d' },
+      { type: 'entrance', edge: 'facing:355,-590', width: 4.5, height: 4.4, color: '#dbad47', ground: true },
+      { type: 'sign', edge: 'facing:391,-617', at: 0.5, text: 'A. JAMES CLARK HALL', y: 5.45, width: 12, color: '#eee6d9', offset: 0.18 },
     ],
     notes: 'OSM splits Clark Hall into this M-NCPPC outline and a self-overlapping sliver (363185813); this spec uses the union outline and 363185813 is hidden.',
   },

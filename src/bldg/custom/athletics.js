@@ -231,4 +231,20 @@ function eppleyPoolDeck(ctx) {
   }
 }
 
-export default { shipleyGrandstand, eppleyPoolDeck };
+function ritchieFront(ctx) {
+  const e = ctx.edge('W'), yaw = Math.atan2(e.nx, e.nz);
+  const floor = Math.max(ctx.base, ctx.height(e.mx, e.mz)) + 0.19;
+  for (const s of [-4.7, 0, 4.7]) {
+    const x = e.mx + s * e.rx, z = e.mz + s * e.rz;
+    ctx.kit.box(2.4, 3.1, 0.2, '#f1eee5', x + 0.2 * e.nx, floor + 1.55, z + 0.2 * e.nz, yaw);
+    // Fanlights above the three white double doors look out on Route 1.
+    ctx.kit.cyl(1.18, 1.18, 0.14, 12, '#667e88', x + 0.22 * e.nx, floor + 3.06, z + 0.22 * e.nz, yaw, Math.PI / 2);
+    ctx.kit.box(2.42, 1.2, 0.12, '#f1eee5', x + 0.34 * e.nx, floor + 2.5, z + 0.34 * e.nz, yaw);
+  }
+  const [cx, cz] = cen(ctx.ring), ridge = ctx.roofAt(cx, cz);
+  const corners = [[-2.2,-12], [2.2,-12], [2.2,12], [-2.2,12]].map(([s, o]) => [cx + s * e.rx + o * e.nx, cz + s * e.rz + o * e.nz]);
+  ctx.block(corners, { base: ridge - 0.1, low: ridge - 0.3, height: 0.9, wall: '#c9d1cf',
+    windows: { type: 'curtain', floorHeight: 0.9 }, roof: { shape: 'gable', pitch: 12, color: '#c9cfcb' } });
+}
+
+export default { shipleyGrandstand, eppleyPoolDeck, ritchieFront };

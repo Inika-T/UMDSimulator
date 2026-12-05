@@ -40,12 +40,12 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #quests li small { display: block; opacity: .6; font-size: 12px; }
 #quests.hidden ul { display: none; }
 
-#banner { position: absolute; left: 50%; top: 8vh; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity .8s; text-shadow: 0 2px 16px rgba(0,0,0,.45); }
-#banner.show { opacity: 1; }
+#banner { position: absolute; left: 50%; top: 8vh; transform: translateX(-50%); text-align: center; transition: opacity .4s; text-shadow: 0 2px 16px rgba(0,0,0,.45); }
+#banner.out, #tip.out, #prompt.out { opacity: 0; }
 #banner small { display: block; font-size: 13px; letter-spacing: .3em; text-transform: uppercase; opacity: .8; }
 #banner b { display: block; font-size: 38px; font-weight: 800; margin-top: 4px; }
 
-#toasts { position: absolute; right: 18px; top: 18px; width: 340px; display: flex; flex-direction: column; gap: 8px; }
+#toasts { position: fixed; z-index: 60; pointer-events: none; right: 18px; top: 18px; width: 340px; display: flex; flex-direction: column; gap: 8px; }
 .toast { padding: 10px 14px; font-size: 14px; animation: tin .3s ease-out; }
 .toast b { display: block; font-size: 15px; margin-bottom: 2px; }
 .toast span { opacity: .75; }
@@ -55,15 +55,14 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 .toast.out { opacity: 0; transform: translateX(20px); transition: all .4s; }
 @keyframes tin { from { opacity: 0; transform: translateX(20px); } }
 
-#prompt { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); background: var(--panel); padding: 8px 14px; border-radius: 4px; font-size: 15px; display: flex; gap: 16px; }
+#prompt { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); background: var(--panel); padding: 8px 14px; border-radius: 4px; font-size: 15px; display: flex; gap: 16px; transition: opacity .4s; }
 #prompt .key { margin-right: 6px; opacity: 1; background: rgba(251,247,239,.12); }
 #attend { position: absolute; left: 50%; top: 20vh; transform: translateX(-50%); width: 320px; padding: 10px 14px; font-size: 14px; text-align: center; }
 #attend span { display: block; margin-bottom: 7px; }
 
 #modes { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 2px; padding: 6px; border-top: 0; border-bottom: 3px solid var(--red); }
 #modes div { padding: 6px 12px; font-size: 13px; opacity: .55; border-radius: 3px; display: flex; gap: 6px; align-items: center; }
-#tip { position: absolute; left: 18px; bottom: 90px; width: 290px; padding: 12px 14px; background: rgba(28, 22, 19, .55); border-top-color: var(--gold); font-size: 14px; line-height: 1.4; transition: opacity .6s; }
-#tip.out { opacity: 0; }
+#tip { position: absolute; left: 18px; bottom: 90px; width: 290px; padding: 12px 14px; background: rgba(28, 22, 19, .55); border-top-color: var(--gold); font-size: 14px; line-height: 1.4; transition: opacity .4s; }
 #tip small { display: block; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; opacity: .7; }
 #tip > b { font-size: 17px; }
 #tip p { margin: 6px 0 0; opacity: .9; }
@@ -71,7 +70,7 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #modes div.on { opacity: 1; background: rgba(251,247,239,.12); }
 #fuel { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: 200px; height: 5px; background: rgba(0,0,0,.35); border-radius: 3px; overflow: hidden; }
 #fuel i { display: block; height: 100%; background: var(--gold); }
-/* "Huss" pops off the rider on every R press: the outer element eases out sideways while the inner one
+/* "Huss" pops off the rider on each stroke: the outer element eases out sideways while the inner one
    eases in vertically, so together they trace a curve, then fade */
 #huss { position: absolute; inset: 0; overflow: hidden; }
 .huss { position: absolute; animation: hussx .9s cubic-bezier(.15,.7,.3,1) forwards; }

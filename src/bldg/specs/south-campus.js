@@ -29,6 +29,7 @@ const hill = (name, num, id, o) => ({
     ...(o.dormers === false ? [] : [{ type: 'dormers', spacing: 4, width: 1.2 }]),
     { type: 'chimneys', count: o.chimneys ?? 2, color: '#8a3f2c' },
     ...(o.features || []),
+    ...(o.porchDetail ? [{ type: 'custom', name: 'porchDetail', ...o.porchDetail }] : []),
   ],
   notes: o.notes,
 });
@@ -39,6 +40,7 @@ export default {
   // white-columned porticos (pedimented or flat entablature with the hall's name). Floors counted from FAC photos.
 
   23987828: hill('Allegany Hall', '024', 23987828, {
+    porchDetail: { lettering: true },
     height: 11.5, floors: 3,
     // OSM north wall has a kink; straightened so 'N' is one edge
     footprint: R([-13, 485], [85, 483], [86, 494], [-13, 497]),
@@ -50,6 +52,7 @@ export default {
   }),
 
   23987770: hill('Washington Hall', '023', 23987770, {
+    porchDetail: { lettering: true },
     height: 8.5, floors: 2,
     footprint: R([0, 454], [86, 454], [86, 467], [0, 467]),
     chimneys: 3,
@@ -62,6 +65,7 @@ export default {
   }),
 
   23987837: hill('Charles Hall', '025', 23987837, {
+    porchDetail: { lettering: true },
     height: 8, floors: 2,
     parts: [
       // west wing, ridge N-S
@@ -78,6 +82,7 @@ export default {
   }),
 
   23987783: hill('Frederick Hall', '029', 23987783, {
+    porchDetail: { window: 'lunette' },
     height: 8, floors: 2,
     features: [
       { type: 'portico', edge: 'W', at: 0.85, columns: 2, order: 'doric', pediment: true, width: 5, depth: 2.5, height: 5, steps: 2 },
@@ -86,6 +91,7 @@ export default {
   }),
 
   23987773: hill('Howard Hall', '028', 23987773, {
+    porchDetail: { window: 'lunette' },
     height: 7.5, floors: 2, chimneys: 1,
     features: [
       { type: 'portico', edge: 'facing:10,447', columns: 2, order: 'doric', pediment: true, width: 4.5, depth: 2.4, height: 4.5, steps: 2 },
@@ -94,6 +100,7 @@ export default {
   }),
 
   23987777: hill('Baltimore Hall', '016', 23987777, {
+    porchDetail: { window: 'lunette', lettering: true },
     height: 8, floors: 2,
     footprint: R([-37, 391], [-25, 391], [-25, 438], [-37, 438]),
     features: [
@@ -103,6 +110,7 @@ export default {
   }),
 
   23987796: hill("Prince George's Hall", '021', 23987796, {
+    porchDetail: { window: 'round' },
     height: 8, floors: 2,
     footprint: R([-18, 372], [23, 372], [23, 381], [-18, 381]),
     features: [
@@ -112,6 +120,7 @@ export default {
   }),
 
   23987802: hill('Kent Hall', '022', 23987802, {
+    porchDetail: { window: 'round', lettering: true },
     height: 8, floors: 2,
     footprint: R([-18, 296], [23, 295], [23, 306], [-18, 307]),
     features: [
@@ -121,6 +130,7 @@ export default {
   }),
 
   23987896: hill('Talbot Hall', '030', 23987896, {
+    porchDetail: { lettering: true },
     height: 8.5, floors: 2,
     roof: { shape: 'hip', pitch: 35, overhang: 0.35, color: SLATE },
     features: [
@@ -131,6 +141,7 @@ export default {
   }),
 
   23987891: hill('Garrett Hall', '031', 23987891, {
+    porchDetail: { window: 'round' },
     height: 8, floors: 2,
     features: [
       { type: 'portico', edge: 'S', at: 0.25, columns: 4, order: 'doric', pediment: true, width: 10, depth: 3.5, height: 8.5, steps: 5 },
@@ -142,7 +153,7 @@ export default {
     height: 11, floors: 3,
     features: [
       { type: 'pediment', edge: 'facing:-10,335', at: 0.5, width: 8, height: 2.5 },
-      { type: 'entrance', edge: 'facing:-10,335', at: 0.5, width: 3, height: 3.5, canopy: true, steps: 3 },
+      { type: 'custom', name: 'cecilStoop', edge: 'facing:-10,335' },
     ],
     notes: 'Three storeys + dormers; centre pavilion with a hooded/arched doorway and twin stairs (FAC photo). West face from aerial gable.',
   }),
@@ -150,13 +161,14 @@ export default {
   23987826: hill('Calvert Hall', '015', 23987826, {
     height: 11.5, floors: 3, chimneys: 3,
     features: [
-      { type: 'pediment', edge: 'facing:0,340', at: 0.5, width: 9, height: 3 },
+      { type: 'custom', name: 'calvertGable' },
       { type: 'entrance', edge: 'facing:0,340', at: 0.5, width: 3, height: 3.5, canopy: false, steps: 2 },
     ],
-    notes: 'Irregular plan (renderer falls back to an inset hip). Curved gable ends with round windows not expressible; approximated by a pediment.',
+    notes: 'The projecting central bay has a shallow curved brick gable with a circular window, and a hooded door beneath the tall stair window.',
   }),
 
   23987795: hill('Harford Hall', '014', 23987795, {
+    porchDetail: { lettering: true, window: 'round' },
     height: 11, floors: 3,
     features: [
       { type: 'portico', edge: 'facing:60,410', at: 0.5, columns: 6, order: 'ionic', pediment: true, width: 14, depth: 4, height: 11, steps: 10 },
@@ -165,6 +177,7 @@ export default {
   }),
 
   23579390: hill('Montgomery Hall', '032', 23579390, {
+    porchDetail: { lettering: true },
     height: 8, floors: 2,
     footprint: R([190, 448], [250, 448], [250, 459], [190, 460]),
     chimneys: 2,
@@ -219,11 +232,17 @@ export default {
     height: 12,
     windows: GEO(3, { floorHeight: 3.8, width: 1.4, spacing: 3.2 }),
     roof: { shape: 'hip', pitch: 30, overhang: 0.3, color: SLATE },
+    parts: [
+      { name: 'central spine', height: 12, ring: R([-81,207],[-68,207],[-67,246],[-80,247]) },
+      { name: 'west arm', height: 11.4, ring: R([-95,219],[-81,219],[-80,235],[-95,235]) },
+      { name: 'east arm', height: 11.4, ring: R([-68,219],[-65,219],[-64,234],[-67,234]) },
+    ],
     features: [
-      { type: 'portico', edge: 'S', at: 0.5, columns: 6, order: 'ionic', pediment: true, width: 12.5, depth: 3, height: 12, steps: 5 },
+      { type: 'portico', edge: 'S', part: 0, at: 0.5, columns: 6, order: 'ionic', pediment: true, width: 12.5, depth: 3, height: 12, steps: 5 },
+      { type: 'band', parts: [0], y: 2.5, height: 4.8, color: '#d7ccb9' },
       { type: 'band', y: 11.3, height: 0.7, color: TRIM },
     ],
-    notes: 'Cross-shaped plan (inset hip fallback). Portico on the south arm from aerial: walk and steps run south from it.',
+    notes: 'Separate hips cover the north-south spine and transverse arms. The south stair fronts a six-column portico on the pale stone lower walls.',
   },
 
   // ───────────────────────── South Campus Commons (2000s, apartments) ─────────────────────────
@@ -241,7 +260,8 @@ export default {
       { name: 'west bar', height: 16.5, ring: [[38.9822327,-76.9433065],[38.9822378,-76.9431255],[38.9819502,-76.9431128],[38.9819455,-76.9432971]], roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 } },
       { name: 'east bar', height: 16.5, ring: [[38.9822477,-76.9427672],[38.9822528,-76.9425842],[38.9819637,-76.9425758],[38.9819592,-76.9427545]], roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 } },
     ],
-    features: [{ type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 9, width: 1.4 }],
+    features: [{ type: 'custom', name: 'windowBays', edge: 'N', part: 0, bays: [0.25, 0.74], width: 3.1, bottom: 3.8, top: 13.1, floors: 3, paneHeight: 1.75, frame: '#ece7dc' },
+      { type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 9, width: 1.4 }],
     notes: 'Hollow square around a courtyard (OSM multipolygon), split into four hipped bars.',
   },
   // Duplicate M-NCPPC outline of South Campus Commons 1 (same footprint, 4250 Lehigh Rd)
@@ -257,7 +277,8 @@ export default {
     height: 16.5,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
     roof: { shape: 'hip', pitch: 30, overhang: 0.4, color: '#5b5f64' },
-    features: [{ type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', spacing: 9, width: 1.4 }],
+    features: [{ type: 'custom', name: 'windowBays', edge: 'W', bays: [0.25, 0.74], width: 3.1, bottom: 3.8, top: 13.1, floors: 3, paneHeight: 1.75, frame: '#ece7dc' },
+      { type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', spacing: 9, width: 1.4 }],
   },
   23987843: {
     name: 'South Campus Commons 3',
@@ -266,7 +287,8 @@ export default {
     height: 16.5,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
     roof: { shape: 'mansard', pitch: 32, rise: 3.2, color: '#5b5f64' }, // 94-point outline: a hip fell back to flat
-    features: [{ type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', spacing: 9, width: 1.4 }],
+    features: [{ type: 'custom', name: 'windowBays', edge: 'E', bays: [0.25, 0.74], width: 3.1, bottom: 3.8, top: 13.1, floors: 3, paneHeight: 1.75, frame: '#ece7dc' },
+      { type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', spacing: 9, width: 1.4 }],
   },
   23987842: {
     name: 'South Campus Commons 4',
@@ -275,7 +297,8 @@ export default {
     height: 16.5,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
     roof: { shape: 'hip', pitch: 30, overhang: 0.4, color: '#5b5f64' },
-    features: [{ type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', spacing: 9, width: 1.4 }],
+    features: [{ type: 'custom', name: 'windowBays', edge: 'S', bays: [0.25, 0.74], width: 3.1, bottom: 3.8, top: 13.1, floors: 3, paneHeight: 1.75, frame: '#ece7dc' },
+      { type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', spacing: 9, width: 1.4 }],
   },
 
   // South Gate: brick gate pier at Regents Drive and Route 1

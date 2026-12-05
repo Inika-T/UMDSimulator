@@ -99,3 +99,18 @@ Brief: docs/buildings/DETAIL_BRIEF.md. 6-10+ images per building, higher-fidelit
 - arts-south: west-campus, south-hill-west, south-campus, east-mall-clarice
 - 039746b removed the bench in front of South Campus Dining Hall (props.js NO_BENCH).
 - Kerry: Iribe is already good: the detail pass leaves the Iribe Center (684949095) and vestibule untouched.
+
+### Completed exterior detail sweep
+
+| Area | Changed map entries | Details visible from the street or air | Photo records |
+| --- | ---: | --- | --- |
+| McKeldin Mall | 19 | Memorial Chapel's clock, belfry and spire, the three arches beneath the Jiménez and Chincoteague porches, the lantern at H. J. Patterson, Worcester's split stair and the screen at Thurgood Marshall Hall | [Mall](research/mckeldin-mall.md#second-exterior-sweep) |
+| Engineering and sciences | 22 | Clark Hall's copper sunshades, the IDEA Factory's multicolored glass and stair, Kim's rotunda, the elliptical courtyard at Physical Sciences and Zupnik's fins | [Engineering](research/engineering-iribe.md#engineering-detail-pass-december-2026), [east campus](research/east-campus.md#engineering-detail-pass-december-2026), [north campus](research/north-campus-east.md#engineering-detail-pass-december-2026) |
+| Stamp, Clarice and athletics | 14 | The glazed end of Cole Field House, the Shipley gateway arches, Ritchie's fanlights, the Eppley pool wing and Clarice's entrance glazing | [Stamp and Clarice](research/stamp-hornbake.md), [athletics](research/athletics.md) |
+| Arts and south campus | 44 | The open court at Tawes, Art–Sociology's studio rooflights, Van Munching's skylights and freestanding clock, the South Campus Dining vestibule, and the porches and rooflines of the South Hill residences | [West campus](research/west-campus.md), [South Hill](research/south-hill-west.md), [south campus](research/south-campus.md), [east Mall](research/east-mall-clarice.md) |
+
+The 99 entries cover 95 buildings or complexes. The IDEA Factory occupies four map entries, and the stadium entry covers Tyser Tower and its south concourse. The zone notes document 670 reference views across the building records, including ground photographs and dated aerial surveys. Some service elevations have only one confirmed ground photograph. Dimensions and screened details estimated from those views are identified in the notes.
+
+All 99 changed entries were checked in the simulator from oblique and overhead views. Street-level checks also covered the principal entrances, Smith's clock and the Physical Sciences courtyard. Player collision tests reached the upper Worcester landing from both stairs, passed through both Shipley arches and crossed the Physics courtyard at ground level. The nearest bench to the South Campus Dining Hall front-step exclusion is 59.9 m away.
+
+The game-logic tests passed. The complete campus validated with 420 building specs, zero errors and the same 12 inventory-zone warnings as before this pass. The production bundle ran in Chromium with no WebGL errors.

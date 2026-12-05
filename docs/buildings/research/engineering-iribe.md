@@ -1,5 +1,7 @@
 # Research notes: engineering-iribe zone
 
+The [December 2026 detail pass](#engineering-detail-pass-december-2026) records the current engineering models and their photo references. The first survey follows below.
+
 Specs: `src/bldg/specs/engineering-iribe.js`. 24 inventory buildings in this zone, plus the Brendan Iribe Center
 (684949095) and its vestibule part (698370196), which the inventory lists under `east-campus`.
 
@@ -102,3 +104,61 @@ rendered building, or to treat them as parts of that building.
 Wikimedia's API rate-limited us during the session, so there are no photos of Physics, Kirwan, EGL, Plant Science,
 Patterson, CHE, Microbiology, BRB or Patuxent. Their specs come from the aerial plus period style and should be
 checked against photos later.
+
+## Engineering detail pass, December 2026
+
+The counts below cover the linked visual references. The Maryland iMAP links open separate aerial photography surveys at the same campus coordinates. Ground photos establish materials, doors and façade details. Roof surveys establish footprints, sightlines and the positions of additions.
+
+### Glenn L. Martin Hall
+
+The entrance now stands on the mapped projection in the quad. Four pale vertical members frame three recessed window stacks below a broad limestone attic with the building name. The brick wings keep their separate low roofline. Pavilion depth is estimated.
+
+6 images. [Photo 1](<https://eng.umd.edu/sites/clark.umd.edu/files/internal-hero-images/GLMartinHallFallTrees.jpg>) · [Photo 2](<https://me.umd.edu/sites/enme.umd.edu/files/500x800_me-labs_generic.png>) · [Photo 3](<https://sauretlab.umd.edu/images/location/engineering_martin_hall.jpg>) · [UMD Facilities 088](<https://facilities.umd.edu/sites/default/files/UMDBuildings/088.jpg>) · [Quad in winter](<https://commons.wikimedia.org/wiki/File:Glenn_L_Martin_Hall.jpg>) · [Esri aerial](<https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/19/200392/150094>).
+
+### C. Daniel Mote Jr. Engineering Laboratory
+
+The long service-court face now reads as a high-bay laboratory. A low brick sill supports narrow silver mullions and horizontal transoms, with a small personnel door toward the end. Aerials resolve the mechanical roof. The undocumented service-door spacing is approximate.
+
+6 images. [UMD Facilities 089](<https://facilities.umd.edu/sites/default/files/UMDBuildings/089.jpg>) · [Esri aerial](<https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-76.939220,38.988427,-76.937280,38.989927&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2019–20](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2019_2020/MapServer/export?bbox=-76.939220,38.988427,-76.937280,38.989927&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2010–11](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2010_2011/MapServer/export?bbox=-76.939220,38.988427,-76.937280,38.989927&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2016–17](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2016_2017/MapServer/export?bbox=-76.939220,38.988427,-76.937280,38.989927&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2013–14](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2013_2014/MapServer/export?bbox=-76.939220,38.988427,-76.937280,38.989927&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>).
+
+### E.A. Fernandez IDEA Factory
+
+The Kim Plaza elevation now has a two-sided white hood framing a tall multicolored window above the second-floor café. The broad stair rises west beside the low pavilion toward its terrace. The glass link to Kim clears the footpath. The panel colors approximate one daylight view of the dichroic glass.
+
+7 images. [Photo 1](<https://www.clarkconstruction.com/sites/default/files/styles/gallery_image/public/2023-03/2022_06_06_EYPIdea10_C_jpg.jpg?itok=7ju1s1Zj>) · [Photo 2](<https://eng.umd.edu/sites/clark.umd.edu/files/TERRACE%20CROPPED.png>) · [Photo 3](<https://cdn.prod.website-files.com/64d298d4470c69e184573798/64db870e7e11925104bfd4ce_idea%202%201.png>) · [Photo 4](<https://static.wixstatic.com/media/b3c3a0_c1c648d2ecb24940abdf427c81144a5e~mv2.png/v1/fill/w_674%2Ch_486%2Cal_c%2Clg_1%2Cq_85%2Cenc_avif%2Cquality_auto/b3c3a0_c1c648d2ecb24940abdf427c81144a5e~mv2.png>) · [Photo 5](<https://www.clarkconstruction.com/sites/default/files/styles/gallery_image/public/2023-03/2022_06_06_EYPIdea11_E_jpg.jpg?itok=c3OY8eDX>) · [UMD Facilities 228](<https://facilities.umd.edu/sites/default/files/UMDBuildings/228.jpg>) · [Plaza staircase](<https://commons.wikimedia.org/wiki/File:IDEA_Factory_UMD_College_Park_MD.jpg>). The university places the café terrace one level above Kim Plaza. [Clark School project overview](https://eng.umd.edu/facilities/idea-factory).
+
+### John S. Toll Physics Building
+
+The Campus Drive entrance has a flat, lettered entablature on four full-height white columns. The wings keep their punched windows and low pale cornice, with the curved lecture room at the east side of the footprint. Portico depth is estimated.
+
+7 images. [Photo 1](<https://facilities.umd.edu/sites/default/files/UMDBuildings/082.jpg>) · [Photo 2](<https://physics.umd.edu/cuwip/images/physics_building.JPG>) · [Esri aerial](<https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-76.940990,38.987987,-76.939050,38.989487&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2019–20](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2019_2020/MapServer/export?bbox=-76.940990,38.987987,-76.939050,38.989487&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2010–11](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2010_2011/MapServer/export?bbox=-76.940990,38.987987,-76.939050,38.989487&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2016–17](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2016_2017/MapServer/export?bbox=-76.940990,38.987987,-76.939050,38.989487&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2013–14](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2013_2014/MapServer/export?bbox=-76.940990,38.987987,-76.939050,38.989487&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>).
+
+### Chemistry and Biochemistry, including Wing One
+
+The older wings keep the central courtyard. Along Chemistry Lane the replacement wing gains a continuous brick crown, a glazed projecting end bay and tall silver fins along the laboratory face. The changing orientation of each fin and the irregularities of the clerestory are approximated.
+
+6 images. [Photo 1](<https://cmns.umd.edu/sites/default/files/articles/Chem-building-vertical.jpg>) · [Photo 2](<https://innovate.umd.edu/sites/default/files/2024-09/Chemistry%20Building.png>) · [Photo 3](<https://chem.umd.edu/sites/default/files/gallery-article/Exterior_UMD_Chem_Bldg_DS_4346.jpg>) · [Photo 4](<https://chem.umd.edu/sites/default/files/gallery-article/Exterior_UMD_Chem_Bldg_RS_3278.jpg>) · [Photo 5](<https://chem.umd.edu/sites/default/files/gallery-article/Exterior_UMD_Chem_Bldg_FL.jpg>) · [UMD Facilities 091](<https://facilities.umd.edu/sites/default/files/UMDBuildings/091.jpg>). The construction plan locates the replacement wing beside Chemistry Lane. [UMD site plan](https://facilities.umd.edu/sites/default/files/%5Bdocuments/service-impact/UMDChemistryCurtainWallLogisticsPlan.pdf).
+
+### R. Lee Hornbake Library
+
+The six-column entrance now looks west over Hornbake Plaza and Frederick Douglass Square. The nameplate sits on the entablature with a low stone balustrade above it. The south wing has its own entrance. The sunken plaza landscaping remains approximate.
+
+6 images. [Photo 1](<https://www.imls.gov/sites/default/files/hornbake_library.jpg>) · [Photo 2](<https://static.wixstatic.com/media/580acd_6961c9e76b9548a7b671a71b3e71398b~mv2.jpeg/v1/fill/w_980%2Ch_735%2Cal_c%2Cq_85%2Cusm_0.66_1.00_0.01%2Cenc_avif%2Cquality_auto/580acd_6961c9e76b9548a7b671a71b3e71398b~mv2.jpeg>) · [Photo 3](<https://innovate.umd.edu/sites/default/files/2025-09/Hornbake.jpg>) · [Photo 4](<https://sph.umd.edu/sites/default/files/2021-01/UMDBP_CampusAerials_06052018_4381%20Hornbake%20Library-600x600_0.jpg>) · [UMD Facilities 147](<https://facilities.umd.edu/sites/default/files/UMDBuildings/147.jpg>) · [Esri aerial](<https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/19/200394/150089>). A measured survey independently identifies the west entrance. [University of Maryland Libraries, Figure 11](https://api.drum.lib.umd.edu/server/api/core/bitstreams/e2282d34-4c14-4b5c-88e4-ce1e85f3479d/content#page=38).
+
+### Plant Sciences Building
+
+Grouped punched windows sit between pale stone courses and a longer cornice, with a stone-framed entry on the east range. The flat laboratory roof carries mechanical equipment. The interior use of the turquoise roof section is unresolved.
+
+7 images. [UMD Facilities 036](<https://facilities.umd.edu/sites/default/files/UMDBuildings/036.jpg>) · [Esri aerial](<https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-76.942637,38.988005,-76.940697,38.989505&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [Latest iMAP](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery/MapServer/export?bbox=-76.942637,38.988005,-76.940697,38.989505&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2019–20](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2019_2020/MapServer/export?bbox=-76.942637,38.988005,-76.940697,38.989505&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2010–11](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2010_2011/MapServer/export?bbox=-76.942637,38.988005,-76.940697,38.989505&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2016–17](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2016_2017/MapServer/export?bbox=-76.942637,38.988005,-76.940697,38.989505&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2013–14](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2013_2014/MapServer/export?bbox=-76.942637,38.988005,-76.940697,38.989505&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>).
+
+### Chemical and Nuclear Engineering Building
+
+A projecting lettered stone beam and square brick supports mark the south entrance court. Paired sash replace the continuous ribbon on the two principal window levels. The exact depth of the entry recess is estimated.
+
+6 images. [Photo 1](<https://facilities.umd.edu/sites/default/files/UMDBuildings/090.jpg>) · [Esri aerial](<https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-76.940208,38.989840,-76.938268,38.991340&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2019–20](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2019_2020/MapServer/export?bbox=-76.940208,38.989840,-76.938268,38.991340&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2010–11](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2010_2011/MapServer/export?bbox=-76.940208,38.989840,-76.938268,38.991340&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2016–17](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2016_2017/MapServer/export?bbox=-76.940208,38.989840,-76.938268,38.991340&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2013–14](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2013_2014/MapServer/export?bbox=-76.940208,38.989840,-76.938268,38.991340&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>).
+
+### Biosciences Research Building
+
+A semicircular balcony projects from the brick entrance gable above tall cream columns, with a thin railing around its edge. Ground-level collision follows the posts, leaving the center of the porch open. Portico radius is estimated.
+
+8 images. [Photo 1](<https://images.squarespace-cdn.com/content/v1/516d98fde4b0f84b63148a3b/1539322673669-W1P6BAFKN9AFSTWM09N9/BRB.jpeg?format=1500w>) · [Photo 2](<https://i.pinimg.com/originals/09/5b/6e/095b6e0810e8970a679cd59036c4559d.jpg>) · [Esri aerial](<https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-76.943840,38.988272,-76.941900,38.989772&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [Latest iMAP](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery/MapServer/export?bbox=-76.943840,38.988272,-76.941900,38.989772&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2019–20](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2019_2020/MapServer/export?bbox=-76.943840,38.988272,-76.941900,38.989772&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2010–11](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2010_2011/MapServer/export?bbox=-76.943840,38.988272,-76.941900,38.989772&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2016–17](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2016_2017/MapServer/export?bbox=-76.943840,38.988272,-76.941900,38.989772&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>) · [2013–14](<https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2013_2014/MapServer/export?bbox=-76.943840,38.988272,-76.941900,38.989772&bboxSR=4326&imageSR=3857&size=640,640&format=jpg&f=image>).

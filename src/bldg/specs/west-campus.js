@@ -29,19 +29,24 @@ export default {
     parts: [
       { name: 'east range', ring: LL([[-526.8, -40], [-524.5, -40], [-524.5, -44.3], [-513.2, -44.3], [-513.2, -39.9], [-510.5, -39.9], [-510.5, -18.6], [-509, -18.6], [-509, 28], [-510.7, 28], [-510.7, 49.4], [-512.8, 49.4], [-512.8, 53.5], [-524.4, 53.5], [-524.4, 49.7], [-526.8, 49.7]]),
         height: 13.5, roof: { shape: 'hip', pitch: 32, ridge: 'long', overhang: 0.4 }, windows: GEORGIAN(3, 4.2) },
-      { name: 'centre (roofed courtyard)', ring: LL([[-561.8, -18.1], [-526.8, -18.1], [-526.8, 28.6], [-561.8, 28.6]]),
-        height: 13.5, roof: { shape: 'mansard', rise: 3.5 }, windows: GEORGIAN(3, 4.2) },
+      // The teaching wings frame an open paved court immediately behind the east range.
+      { name: 'north gallery', ring: LL([[-561.8,-18.1],[-526.8,-18.1],[-526.8,-10.5],[-561.8,-10.5]]), height: 13.5 },
+      { name: 'south gallery', ring: LL([[-561.8,12],[-526.8,12],[-526.8,28.6],[-561.8,28.6]]), height: 13.5 },
+      { name: 'west gallery', ring: LL([[-561.8,-10.5],[-542,-10.5],[-542,12],[-561.8,12]]), height: 13.5 },
       { name: 'west hall (old theatre)', ring: LL([[-600.6, -4], [-596.5, -4], [-596.5, -8], [-592, -8], [-592, -13.3], [-561.8, -13.3], [-561.8, 21.6], [-591.8, 21.6], [-591.8, 18.2], [-596.4, 18.2], [-596.4, 14.1], [-600.6, 14.1]]),
         height: 12.5, roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 }, windows: GEORGIAN(3, 4.0) },
     ],
     features: [
-      // central pediment pavilion: pilaster-like white surrounds, no free columns
+      { type: 'portico', edge: 'W', part: 4, width: 14, height: 10.5, depth: 3.6, columns: 4, order: 'ionic', steps: 3, pediment: true },
+      // East side faces the fountain. Three doorcases stand below the columnless gable.
       { type: 'pediment', edge: 'E', part: 0, at: 0.5, width: 16, depth: 0.8 },
-      { type: 'entrance', edge: 'E', part: 0, at: 0.5, width: 7, height: 3.6, canopy: false, steps: 3, color: TRIM },
+      { type: 'entrance', edge: 'E', part: 0, at: 0.415, width: 2.35, height: 3.55, steps: 3, color: TRIM },
+      { type: 'entrance', edge: 'E', part: 0, at: 0.5, width: 2.35, height: 3.55, steps: 3, color: TRIM },
+      { type: 'entrance', edge: 'E', part: 0, at: 0.585, width: 2.35, height: 3.55, steps: 3, color: TRIM },
       { type: 'sign', edge: 'E', part: 0, at: 0.5, text: 'TAWES HALL', y: 4.0, width: 4, font: 'serif' },
       { type: 'dormers', edges: ['N', 'S', 'E'], spacing: 6, width: 1.6 },
     ],
-    notes: 'Central pediment pavilion drawn as a columnless `pediment` (no free columns in reality). West block roof pitch/height guessed from aerial.',
+    notes: 'The fountain side has three separate doors below a white pediment. The opposite auditorium front has a columned porch. The wings enclose a small open court. West roof pitch is estimated.',
   },
 
   // ── Parren J. Mitchell Art-Sociology Building (1970s brutalist brick) ──
@@ -53,20 +58,22 @@ export default {
     wall: '#9c5a43', trim: '#b9a48e', roofColor: '#d6d6d0', base: '#8a4c38',
     height: 12,
     windows: { type: 'georgian', floors: 3, floorHeight: 4.0, width: 1.6, spacing: 4.4, frame: '#3a3a3a', groundFloor: 'storefront' },
-    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 6 },
+    roof: { shape: 'flat', parapet: 0.6 },
     parts: [
       { name: 'north block (copper roof)', ring: LL([[-494.8, 54.8], [-457.6, 54.7], [-457.7, 72.6], [-460.5, 72.6], [-460.5, 73.1], [-494.9, 73.2]]),
         height: 12.5, roof: { shape: 'mansard', rise: 3.2, color: '#6fa496' },
         windows: { type: 'georgian', floors: 3, floorHeight: 4.0, width: 1.7, spacing: 4.6, frame: '#3a3a3a', groundFloor: 'storefront' } },
       { name: 'studio body', ring: LL([[-553.9, 75.9], [-499.7, 76.2], [-499.6, 93.3], [-481.8, 93.2], [-481.9, 73.1], [-460.5, 73.1], [-460.5, 76.8], [-459.1, 78.8], [-459.4, 92.3], [-459.3, 107.5], [-501.1, 108.1], [-501.1, 106.5], [-502.9, 106.5], [-505.9, 109.2], [-554.4, 108.6], [-554.2, 97.5], [-552.3, 95.8], [-552.3, 91.4], [-554.1, 89.1]]),
-        height: 11, roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 8, color: '#dcdcd6' },
+        height: 11, roof: { shape: 'flat', parapet: 0.6, color: '#dcdcd6' },
         windows: { type: 'ribbon', floors: 2, floorHeight: 5 } },
     ],
     features: [
+      { type: 'custom', name: 'studioMonitors' },
+      { type: 'colonnade', edge: 'N', part: 0, width: 35, depth: 1.3, columns: 6, height: 3.75, order: 'square', color: '#9c5a43' },
       { type: 'entrance', edge: 'N', part: 0, at: 0.5, width: 8, height: 3.6, canopy: false, steps: 0, color: '#3a3a3a' },
       { type: 'sign', edge: 'N', part: 0, at: 0.5, text: 'PARREN J. MITCHELL ART-SOCIOLOGY BUILDING', y: 4.6, width: 16, font: 'serif' },
     ],
-    notes: 'Studio monitors drawn as rooftop units (sawtooth needs a rectangular footprint). Split between blocks approximate.',
+    notes: 'The north plaza elevation has recessed glazing behind brick piers and two rows of punched windows. The studio roof carries north-facing monitors. Their pitches and lengths are approximate.',
   },
 
   // ── Architecture Building (1970s, dark brown brick, monopitch slate roofs) ──
@@ -79,16 +86,18 @@ export default {
     roof: { shape: 'flat', parapet: 0.5 },
     parts: [
       { name: 'north studios (shed roofs)', ring: LL([[-488.1, 188.5], [-494.3, 187.3], [-532.8, 188.5], [-534.3, 189.1], [-545.7, 189.5], [-545.9, 179.7], [-543.4, 179.7], [-543.8, 166.6], [-546.5, 166.6], [-546.9, 156.6], [-535.2, 156.2], [-535.1, 158.9], [-495.3, 157.6], [-495.4, 154.8], [-491.6, 154.7], [-491.4, 158], [-488.8, 158], [-488.9, 155.1], [-476.7, 154.7], [-476.4, 165], [-475.9, 178.3], [-475.6, 188]]),
-        height: 7.5, roof: { shape: 'sawtooth', pitch: 30, ridge: 'short', color: '#3f444b' },
+        height: 7.5, roof: { shape: 'flat', parapet: 0.2, color: '#4a4d50' },
         windows: { type: 'ribbon', floors: 2, floorHeight: 3.8 } },
       { name: 'south wing + link', ring: LL([[-494.3, 187.3], [-488.1, 188.5], [-490.3, 188.5], [-490, 198], [-486.9, 197.9], [-486.8, 199.4], [-483.4, 199.3], [-465.3, 198.7], [-457.3, 198.4], [-457.2, 200.9], [-459.3, 201], [-458.7, 219.5], [-457.1, 219.5], [-457, 223.6], [-464.5, 223.8], [-469, 222.1], [-485.6, 224.3], [-501.9, 224.9], [-502.7, 198.4], [-497, 198.2], [-497.2, 192.3], [-494.2, 192.2]]),
         height: 9, roof: { shape: 'flat', parapet: 0.6, color: '#3c3f44', rooftopUnits: 1 },
         windows: { type: 'ribbon', floors: 2, floorHeight: 4.2 } },
     ],
     features: [
-      { type: 'entrance', edge: 'N', part: 0, at: 0.35, width: 6, height: 3.2, canopy: true, steps: 0, color: '#c9bfae' },
+      { type: 'custom', name: 'architectureStudios' },
+      { type: 'custom', name: 'architectureBridge' },
+      { type: 'entrance', edge: 'N', part: 0, at: 0.35, width: 6, height: 3.2, canopy: false, steps: 0, color: '#403c38' },
     ],
-    notes: 'Monopitch roofs approximated by a sawtooth (ridges N-S); the real sheds vary in height and direction. Entrance bridge from Campus Drive approximate.',
+    notes: 'A pair of long opaque end sheds flanks six studio roof lights, arranged in three pairs. The low brick approach walls follow the north-facing entrance. Roof pitches and approach length are estimated.',
   },
 
   // ── Knight Hall (Merrill College of Journalism, 2010) ──
@@ -101,11 +110,13 @@ export default {
     roof: { shape: 'flat', parapet: 1.2, rooftopUnits: 3 },
     features: [
       { type: 'glassBox', edge: 'W', at: 0.45, width: 7, depth: 1.5, height: 13 },
-      { type: 'sign', edge: 'W', at: 0.45, text: 'KNIGHT HALL', y: 10.5, width: 6, font: 'serif' },
+      { type: 'pediment', edge: 'W', at: 0.45, width: 8.8, depth: 1.4, height: 2.7, color: '#a65d44' },
+      { type: 'custom', name: 'knightPortal' },
+      { type: 'sign', edge: 'W', at: 0.45, text: 'KNIGHT HALL', y: 10.5, offset: 1.6, width: 6, font: 'serif' },
       { type: 'entrance', edge: 'W', at: 0.45, width: 5, height: 3.4, canopy: false, steps: 2 },
       { type: 'band', y: 4.6, height: 0.35, color: '#d9d4c6' },
     ],
-    notes: 'Gabled brick parapets over the entrance bay and corners not modelled. Entrance facade side (W, Alumni Drive) inferred.',
+    notes: 'The entrance glazing is bracketed by brick jambs under a shaped brick parapet. External horizontal blades stop below the name panel.',
   },
 
   // ── Benjamin Building (College of Education, 1940s Georgian) ──
@@ -120,8 +131,9 @@ export default {
       { type: 'portico', edge: 'E', at: 0.5, columns: 4, order: 'doric', pediment: false, width: 6, depth: 2.2, height: 3.6, steps: 4 },
       { type: 'sign', edge: 'E', at: 0.5, text: 'BENJAMIN BUILDING', y: 4.4, width: 5.5, font: 'serif' },
       { type: 'pediment', edge: 'E', at: 0.5, width: 11, depth: 0.6 },
+      { type: 'custom', name: 'gableWindow', edge: 'E', y: 13.0, radius: 0.48, offset: 0.68 },
     ],
-    notes: 'Real roof: low slate hips around a flat centre with a light well; mansard approximates it. Centre pavilion pediment drawn (oculus not modelled). Front side (E, Campus Drive) inferred.',
+    notes: 'The pediment carries a small framed oculus above the four-column entrance porch. The courtyard roof is approximated by a low mansard.',
   },
 
   // ── Queen Anne's Hall (1950s Georgian) ──
@@ -140,10 +152,11 @@ export default {
     ],
     features: [
       { type: 'portico', edge: 'facing:-389,30', part: 0, at: 0.5, columns: 4, order: 'ionic', pediment: false, width: 9, depth: 3.2, height: 8, steps: 6 },
-      { type: 'sign', edge: 'facing:-389,30', part: 0, at: 0.5, text: "QUEEN ANNE'S HALL", y: 9.6, width: 7, font: 'serif' },
+      { type: 'pediment', edge: 'facing:-389,30', part: 0, width: 10.4, depth: 0.36, height: 3.7, color: '#9e4b35' },
+      { type: 'sign', edge: 'facing:-389,30', part: 0, at: 0.5, text: "QUEEN ANNE'S HALL", y: 9.45, offset: 3.43, width: 7, font: 'serif' },
       { type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 4.5, width: 1.5 },
     ],
-    notes: 'Portico sits under a brick front gable as tall as the main ridge (not expressible: drawn without pediment). Portico side (north bump) inferred from aerial.',
+    notes: 'The tall central brick gable rises behind the flat-roofed white portico. The gable is on the north projection of the main range.',
   },
 
   // ── Somerset Hall (1950s Georgian, giant portico) ──
@@ -164,11 +177,12 @@ export default {
     ],
     features: [
       { type: 'portico', edge: 'facing:-322,70', part: 0, at: 0.5, columns: 4, order: 'ionic', pediment: true, width: 11, depth: 3, height: 11.2, steps: 3 },
-      { type: 'sign', edge: 'facing:-322,70', part: 0, at: 0.5, text: 'SOMERSET HALL', y: 11.8, width: 6, font: 'serif' },
+      { type: 'custom', name: 'gableWindow', edge: 'facing:-322,70', part: 0, half: true, porch: true, y: 12.85, radius: 0.95, offset: 3.32 },
+      { type: 'sign', edge: 'facing:-322,70', part: 0, at: 0.5, text: 'SOMERSET HALL', y: 12.1, offset: 3.23, width: 6, font: 'serif' },
       { type: 'dormers', edges: ['N', 'S'], spacing: 5, width: 1.5 },
       { type: 'chimneys', count: 2 },
     ],
-    notes: 'Columns are Corinthian-ish in reality; fanlight in the pediment not modelled. Front (north) inferred from the north bump in OSM.',
+    notes: 'The central portico has four full-height columns and a small semicircular fanlight. The lower wings turn back from the lawn.',
   },
 
   // ── Anne Arundel Hall (Georgian, white portico + domed cupola) ──
@@ -182,6 +196,7 @@ export default {
     features: [
       { type: 'portico', edge: 'facing:-380,5', at: 0.5, columns: 4, order: 'doric', pediment: true, width: 11, depth: 2.5, height: 11, steps: 2 },
       { type: 'sign', edge: 'facing:-380,5', at: 0.5, text: 'ANNE ARUNDEL HALL', y: 11.6, width: 6.5, font: 'serif' },
+      { type: 'custom', name: 'gableWindow', edge: 'facing:-380,5', half: true, porch: true, y: 12.6, radius: 0.9, offset: 2.83 },
       { type: 'cupola', at: 'center', size: 4, height: 9, color: TRIM },
       { type: 'dormers', edges: ['E', 'W'], spacing: 5, width: 1.5 },
       { type: 'chimneys', count: 2 },
@@ -201,15 +216,17 @@ export default {
       { name: 'front gable pavilion', ring: LL([[-397.3, -67.7], [-383.6, -68.2], [-383.9, -84.9], [-397.9, -84.5]]),
         height: 11.5, roof: { shape: 'gable', pitch: 42, ridge: 'long', overhang: 0.3 }, windows: GEORGIAN(3, 3.7) },
       // the L split into two near-rectangles so both get real hips (one L ring fell back to a flat roof, dropping the dormers)
-      { name: 'range', ring: LL([[-383.6, -68.2], [-383.7, -72], [-382.3, -72], [-361.7, -72.8], [-355.1, -73], [-355.3, -79.1], [-355.5, -85.7], [-368.7, -85.5], [-383.9, -84.9]]),
+      { name: 'range', ring: LL([[-383.7,-72],[-355.1,-73],[-355.5,-85.7],[-383.9,-84.9]]),
         height: 11.5, roof: { shape: 'hip', pitch: 35, ridge: 'long', overhang: 0.3 }, windows: GEORGIAN(3, 3.7) },
-      { name: 'north wing', ring: LL([[-368.7, -85.5], [-355.5, -85.7], [-356.4, -109.1], [-360.7, -108.9], [-369.6, -108.6]]),
+      { name: 'north wing', ring: LL([[-368.7,-85.4],[-355.5,-85.7],[-356.4,-109.1],[-369.6,-108.6]]),
         height: 11.5, roof: { shape: 'hip', pitch: 35, ridge: 'long', overhang: 0.3 }, windows: GEORGIAN(3, 3.7) },
     ],
     features: [
       { type: 'entrance', edge: 'S', part: 0, at: 0.5, width: 3, height: 4.5, canopy: false, steps: 5, color: TRIM },
       { type: 'sign', edge: 'S', part: 0, at: 0.5, text: 'DORCHESTER HALL', y: 4.0, width: 4, font: 'serif' },
-      { type: 'dormers', edges: ['S', 'E', 'W'], spacing: 4.5, width: 1.5 },
+      { type: 'custom', name: 'gableWindow', edge: 'S', part: 0, half: true, y: 14.05, radius: 0.9, offset: 0.07 },
+      { type: 'dormers', part: 1, edges: ['S'], spacing: 4.5, width: 1.5 },
+      { type: 'dormers', part: 2, edges: ['W','E'], spacing: 4.5, width: 1.5 },
       { type: 'chimneys', count: 1 },
     ],
   },
@@ -232,6 +249,7 @@ export default {
     ],
     features: [
       { type: 'entrance', edge: 'S', part: 0, at: 0.5, width: 2.8, height: 4.2, canopy: false, steps: 1, color: TRIM },
+      { type: 'custom', name: 'quadBays' },
       { type: 'sign', edge: 'S', part: 0, at: 0.5, text: "ST. MARY'S HALL", y: 7.2, width: 2.6, font: 'serif' },
       { type: 'dormers', edges: ['N', 'S'], spacing: 4.5, width: 1.5 },
       { type: 'chimneys', count: 2 },

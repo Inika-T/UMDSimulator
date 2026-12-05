@@ -8,6 +8,21 @@ const $ = (s) => document.querySelector(s);
 
 export function makeUI() {
   const ui = {};
+  // Timers run even while gameplay is paused. Reusing a popup gives the new message its full time.
+  const expiry = new WeakMap();
+  function showPopup(el, duration, remove = false) {
+    clearTimeout(expiry.get(el));
+    el.classList.remove('out');
+    el.hidden = false;
+    expiry.set(el, setTimeout(() => {
+      el.classList.add('out');
+      expiry.set(el, setTimeout(() => {
+        if (remove) el.remove();
+        else el.hidden = true;
+        expiry.delete(el);
+      }, 400));
+    }, duration));
+  }
   const toasts = $('#toasts');
   ui.toast = (title, text = '', kind = '') => {
     const d = document.createElement('div');
@@ -16,7 +31,7 @@ export function makeUI() {
     d.querySelector('b').textContent = title; d.querySelector('span').textContent = text;
     toasts.prepend(d);
     while (toasts.children.length > 4) toasts.lastChild.remove();
-    setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 450); }, kind === 'bad' ? 7000 : 4800);
+    showPopup(d, kind === 'bad' ? 6000 : 4500, true);
   };
   ui.flash = (kind) => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = kind; };
   ui.splash = () => ui.flash('splash');
@@ -26,8 +41,12 @@ export function makeUI() {
     if (!q) { a.hidden = true; return; }
     a.hidden = false; a.querySelector('span').textContent = `${q.title}: stay for the game`; a.querySelector('i').style.width = (f * 100).toFixed(0) + '%';
   };
-  let bannerT = 0;
-  ui.banner = (small, big) => { const b = $('#banner'); b.querySelector('small').textContent = small; b.querySelector('b').textContent = big; b.classList.add('show'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), 3200); };
+  ui.banner = (small, big) => {
+    const b = $('#banner');
+    b.querySelector('small').textContent = small;
+    b.querySelector('b').textContent = big;
+    showPopup(b, 3200);
+  };
 
   // modes bar: which one you're on, and how to get on each (E for anything you ride, J for the jetpack)
   const modeKeys = { walk: '', skate: 'E', scooter: 'E', bike: 'E', jetpack: 'J' };
@@ -42,24 +61,23 @@ export function makeUI() {
 
   // the first time you use each way of getting around, a see-through card explains it
   const TIPS = {
-    huss: ['Press R to huss', ['Spam <b>R</b> to run faster on foot, push your skateboard or pedal a bike.'], 'Tip'],
-    skate: ['Skateboard', ['Spam <b>R</b> to push. Every push adds speed up to the top; stop and you slow down.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>E</b> picks your board back up.']],
+    huss: ['Hold R to huss', ['While moving on foot, hold <b>R</b> to build up to a run. Hold it on any ride to speed up.'], 'Tip'],
+    skate: ['Skateboard', ['Hold <b>R</b> to keep pushing, or tap for one push. Release to coast.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>E</b> picks your board back up.']],
     scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>E</b> parks it.']],
-    bike: ['Bike', ['Spam or hold <b>R</b> to pedal. The fastest way around campus.', '<b>S</b> brakes.', '<b>E</b> gets off.']],
-    jetpack: ['Jetpack', ['Hold <b>Space</b> to thrust, let go to drop.', '<b>R</b> booms you forward.', 'Unlimited fuel. Land and you are back on foot, or press <b>J</b> to take it off.']],
+    bike: ['Bike', ['Hold <b>R</b> to keep pedaling, or tap for one stroke. Release to coast.', '<b>S</b> brakes.', '<b>E</b> gets off.']],
+    jetpack: ['Jetpack', ['Hold <b>Space</b> to thrust, let go to drop.', 'Tap <b>R</b> to boom forward once, or hold it to repeat.', 'Unlimited fuel. Land and you are back on foot, or press <b>J</b> to take it off.']],
   };
   let seen = {};
   try { seen = JSON.parse(localStorage.getItem('umdsim.tips') || '{}'); } catch { /* private mode */ }
-  let tipT = 0;
   ui.firstTime = firstTime;
   function firstTime(m) {
-    if (!TIPS[m] || seen[m]) return;
-    seen[m] = true;
+    const tipKey = m === 'scooter' ? m : m + '-hold-r';
+    if (!TIPS[m] || seen[tipKey]) return;
+    seen[tipKey] = true;
     try { localStorage.setItem('umdsim.tips', JSON.stringify(seen)); } catch { /* private mode */ }
     const [title, lines, kicker = 'New ride'] = TIPS[m], el = $('#tip');
     el.innerHTML = `<small>${kicker}</small><b>${title}</b>${lines.map((l) => `<p>${l}</p>`).join('')}`;
-    el.classList.remove('out'); el.hidden = false;
-    clearTimeout(tipT); tipT = setTimeout(() => { el.classList.add('out'); tipT = setTimeout(() => (el.hidden = true), 600); }, 16000);
+    showPopup(el, 7500);
   }
 
   // "Huss!" popups at the rider's screen position, flung in a random direction (kept small, capped in number)
@@ -72,7 +90,7 @@ export function makeUI() {
     el.style.setProperty('--dy', (Math.sin(a) * d).toFixed(0) + 'px');
     el.style.setProperty('--r', ((Math.random() - 0.5) * 30).toFixed(0) + 'deg');
     const sp = document.createElement('span'); sp.textContent = text; el.append(sp);
-    el.addEventListener('animationend', () => el.remove());
+    setTimeout(() => el.remove(), 900);
     hussLayer.append(el);
     while (hussLayer.children.length > 12) hussLayer.firstChild.remove();
   };
@@ -96,12 +114,15 @@ export function makeUI() {
     $('#clock').textContent = `${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} · ${ui.month || 'Oct'}`;
     $('#fuel i').style.width = (player.st.fuel * 100).toFixed(0) + '%';
   };
+  let lastPrompt = '';
   ui.prompt = (o) => {
     const p = $('#prompt');
-    if (!o) { p.hidden = true; return; }
-    p.hidden = false;
+    if (!o) { lastPrompt = ''; p.hidden = true; return; }
     const html = `<span><span class="key">E</span>${esc(o.label)}</span>${o.alt ? `<span><span class="key">O</span>${esc(o.alt)}</span>` : ''}`;
-    if (p.innerHTML !== html) p.innerHTML = html;
+    if (html === lastPrompt) return;
+    lastPrompt = html;
+    p.innerHTML = html;
+    showPopup(p, 5000);
   };
 
   // ------------------------------------------------------------------ minimap
@@ -192,7 +213,7 @@ export function makeUI() {
     <span>W A S D</span><span>Move (camera-relative)</span>
     <span>Mouse</span><span>Look (click the game to capture the mouse)</span>
     <span>Shift</span><span>Sprint / go faster</span>
-    <span>R</span><span>Huss: run faster on foot, push a skateboard (spam it to hold top speed), pedal a bike (spam or hold). Hold it to throttle an e-scooter. Jetpack: boom forward</span>
+    <span>Hold R</span><span>Huss while moving on foot, push a skateboard, pedal a bike, throttle an e-scooter, or repeatedly boom forward with the jetpack. Release to stop boosting.</span>
     <span>S</span><span>Skateboard, e-scooter or bike: brake</span>
     <span>Space</span><span>Jump · ollie · jetpack thrust</span>
     <span>E</span><span>Interact · rub Testudo's nose · ride the nearest bike or e-scooter, or get off · with nothing nearby, ride your skateboard</span>
@@ -252,15 +273,16 @@ export function makeUI() {
       <p>${entry.semesters} semesters${late > 0 ? ` (${late} late${S.cursed ? `, ${S.cursed} from the Circle of Failure` : ''})` : ''}. Testudos found: ${S.statues.length}/7. Offerings left: ${S.offerings.length}.</p>
       <label style="opacity:.7;font-size:14px">Name for the leaderboard</label>
       <input type="text" maxlength="24" placeholder="Anonymous Terp" value="${esc(localStorage.getItem('umdsim.name') || '')}">
-      <div class="actions"><button class="primary" data-save>Save to leaderboard</button><button data-again>New run</button></div>`, () => ui.onNewRun?.());
+      <div class="actions"><button class="primary" data-save>Save to leaderboard</button><button data-again>New run</button></div>`);
     b.querySelector('[data-save]').onclick = () => {
       const name = b.querySelector('input').value.trim().slice(0, 24);
       localStorage.setItem('umdsim.name', name);
       const saved = addScore({ ...entry, name });
       submitRemote(saved);
-      ui.leaderboard(saved.id, () => ui.onNewRun?.());
+      ui.onNewRun?.();
+      ui.leaderboard(saved.id);
     };
-    b.querySelector('[data-again]').onclick = () => ui.closeModal();
+    b.querySelector('[data-again]').onclick = () => { ui.closeModal(); ui.onNewRun?.(); };
   };
 
   return ui;

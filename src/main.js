@@ -196,6 +196,7 @@ async function boot() {
     if (e.code === 'Space') e.preventDefault();
   });
   addEventListener('keyup', (e) => { keys[e.code] = false; });
+  addEventListener('blur', () => { for (const key in keys) keys[key] = false; input.push = false; });
   function setMode(m) { if (game.riding && game.riding.kind !== m) game.park(); player.setMode(m); ui.setMode(m); }
   function toggleMap() {
     mapOpen = !mapOpen; $('#bigmap').hidden = !mapOpen;
@@ -243,6 +244,7 @@ async function boot() {
   }
   function onSettings() { saveSettings(); applyCrowd(); quality = settings.quality === 'auto' ? quality : settings.quality; renderScale = 1; applyQuality(); }
   ui.onNewRun = () => { game.reset(); spawn(); setMode('walk'); toTitle(); };
+  ui.onGraduate = toTitle;
 
   // ------------------------------------------------------------------ title screen
   const title = $('#title'), menu = $('#menu');
@@ -252,11 +254,14 @@ async function boot() {
   let tourT = 0;
   function toTitle() {
     mode = 'title'; document.exitPointerLock?.();
+    mapOpen = false; $('#bigmap').hidden = true;
     $('#hud').hidden = true; title.classList.remove('out', 'loading'); menu.hidden = false;
-    menu.querySelector('[data-act=play]').textContent = game.S.started ? 'Continue' : 'Play';
+    $('#toasts').hidden = !game.S.finished;
+    menu.querySelector('[data-act=play]').textContent = game.S.finished ? 'Graduation results' : game.S.started ? 'Continue' : 'Play';
   }
   function startPlay() {
-    mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; ui.setMode(player.st.mode);
+    if (game.S.finished) { game.showGraduation(); return; }
+    mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
     canvas.requestPointerLock?.()?.catch?.(() => {});
     ui.firstTime('huss');
     if (!game.S.started) ui.toast('Welcome to UMD', 'Click the game to look around. WASD to move, E to interact, M for the map.');
@@ -386,7 +391,15 @@ async function boot() {
   window.sim = {
     THREE, scene, camera, renderer, world, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
-    goto: (key) => { const l = world.landmarks[key] || lm.testudos.find((t) => t.name.toLowerCase().includes(key)); if (l) { const x = l.x > 1000 || l.x < -1000 ? l.x / 10 : l.x; const z = l.z > 1000 || l.z < -1000 ? l.z / 10 : l.z; player.teleport(x + 12, z + 12); } return l; },
+    goto: (key) => {
+      const landmark = world.landmarks[key], l = landmark || lm.testudos.find(t => t.name.toLowerCase().includes(key));
+      if (l) {
+        const x = (landmark ? l.x / 10 : l.x) + 12, z = (landmark ? l.z / 10 : l.z) + 12;
+        const entry = col.solidAt(x, z) && lm.interact.find(p => p.key === key && !col.solidAt(p.x, p.z));
+        player.teleport(entry ? entry.x : x, entry ? entry.z : z);
+      }
+      return l;
+    },
     hour: (h) => { hour = h; },
     look: (yaw, pitch) => { player.cam.yaw = yaw; if (pitch !== undefined) player.cam.pitch = pitch; },
     play: () => startPlay(),
