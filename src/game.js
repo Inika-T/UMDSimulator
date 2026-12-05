@@ -151,7 +151,10 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     g.add(m);
     if (!quiet) { S.offerings.push([ti, kind]); save(); }
     void t;
+    return m;
   }
+  // an offering takes a few seconds to set down; until then a squirrel can snatch it (placed ones are safe)
+  let settling = null;
   for (const [ti, kind] of S.offerings) if (lm.testudos[ti]) placeOffering(ti, kind, true);
   if (!S.quests.length) dealQuests();
   else if (S.obstacles) spawnObstacles(Math.min(6, S.obstacles));
@@ -193,6 +196,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
 
   // ------------------------------------------------------------------ actions from input
   let onRub = null; // set by the nose-rub animation
+  let onOffer = null; // set by the squirrels
   function interact(alt) {
     const p = player.st.pos;
     const o = nearestInteract(p.x, p.z);
@@ -201,8 +205,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       const t = lm.testudos[o.i];
       if (alt) {
         const kind = nextOffering++ % OFFERINGS.length;
-        placeOffering(o.i, kind);
+        settling = { ti: o.i, kind, mesh: placeOffering(o.i, kind), t: 10 };
         S.blessing = Math.min(2, S.blessing + 1);
+        onOffer?.(t.x, t.z);
         ui.toast('Offering left', `You left ${OFFERINGS[kind].name} for Testudo (${t.name}). Testudo's blessing protects you from the Circle of Failure.`);
         progress((q) => q.kind === 'offer' && (!q.statue || t.name.includes(q.statue)));
       } else {
@@ -291,6 +296,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (!S.started) { if (lastPos && Math.hypot(p.x - lastPos.x, p.z - lastPos.z) > 0.05) S.started = true; lastPos = p.clone(); }
     if (S.started) { S.runTime += dt; S.semTime += dt; }
     if (S.snack && (S.snack.t -= dt) <= 0) S.snack = null; // eaten
+    if (settling && (settling.t -= dt) <= 0) settling = null; // set down: safe now
     if (S.semTime > SEMESTER_SECONDS) failSemester();
     lm.mck?.tick(p, dt, ui);
 
@@ -373,6 +379,17 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     get ridingScooter() { return ridingScooter; },
     set onRub(f) { onRub = f; },
     get snack() { return S.snack || null; },
+    set onOffer(f) { onOffer = f; },
+    get freshOffering() { return settling; },
+    takeOffering() {
+      if (!settling) return null;
+      const f = settling; settling = null;
+      offeringGroups[f.ti].remove(f.mesh);
+      for (let i = S.offerings.length - 1; i >= 0; i--) if (S.offerings[i][0] === f.ti && S.offerings[i][1] === f.kind) { S.offerings.splice(i, 1); break; }
+      S.blessing = Math.max(0, S.blessing - 1); // Testudo never got it
+      S.squirrelThefts = (S.squirrelThefts || 0) + 1; save();
+      return OFFERINGS[f.kind].name;
+    },
     stealSnack() { const s = S.snack; if (!s) return null; S.snack = null; S.squirrelThefts = (S.squirrelThefts || 0) + 1; save(); return s.name; },
   };
 }

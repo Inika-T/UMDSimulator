@@ -146,6 +146,12 @@ off with a snack for about two and a half minutes. A squirrel that notices you w
 charges; if it reaches you the snack is gone ("Squirrel!") and the theft is counted in the save. Without food they
 only stare and creep, so they are a nuisance, not a hazard. Running at one makes it flee.
 
+**Testudo offerings.** Leaving an offering at a Testudo takes ten seconds to set down. The nearest squirrels (up to
+two, within 45 m) charge at you, and one that reaches you in time snatches that offering: it disappears from the
+statue, the blessing it gave is lost and the theft is counted. Once it is set down it is safe, and offerings
+already on a statue are never taken. Run at a squirrel to scare it off. Squirrels only ever go after the player,
+never the students.
+
 **Performance**, McKeldin Mall at ground level with 24 squirrels: 3.73 ms with and 3.73 ms without (GPU), +2 draw
 calls, about 23 k triangles. Their update costs 0.05 ms a frame.
 
@@ -175,7 +181,8 @@ since September 2026, passenger service planned for December 2027. So the track 
   1/26/27): Campus Drive between Union Drive and the M, Baltimore Avenue between Hotel Drive and Fraternity Row,
   and Campus Drive between Rossborough Lane and River Road. Each has jersey walls, orange safety fence, a drum
   taper at both ends, cones, ROAD WORK and SIDEWALK CLOSED signs, a gravel pile and a light tower whose lamps and
-  ground pool light up at night. The walls and tower block the player.
+  ground pool light up at night. The walls and tower block the player, and students keep out: footpath pieces
+  through a fenced strip are closed, so walkers turn back, and nobody stands or sits inside one.
 - **Steam** rises from the campus heating network where OSM tags it: two steam manholes off Campus Drive east of
   Route 1, and two pairs of short vent stacks beside heat manholes north of the mall. Puffs grow, fade and drift
   with the shared wind; strongest in winter (1.0), then fall (0.6), spring (0.4) and summer (0.2).

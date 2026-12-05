@@ -146,10 +146,15 @@ export function buildPurpleLine({ scene, height, col }) {
   for (const st of STATIONS) signMesh(signs.filter((s) => s.text === st.name), 3.2, 0.5, signMaterial(st.name, { bg: PURPLE, fg: '#ffffff', font: '600 64px Arial, sans-serif', glow: true }), 'purple-line-sign');
 
   // ---- work zones
-  const glow = new Kit(), zoneSigns = [], pools = [];
+  const glow = new Kit(), zoneSigns = [], pools = [], bands = [];
   for (const zn of ZONES) {
     const S = sample(zn.path, 1), at = (s, o) => ({ x: s.x + s.nx * o, z: s.z + s.nz * o });
     const ok = (p) => !col?.solidAt(p.x, p.z);
+    // the fenced-off strip, from just inside the jersey walls to just past the fence, for keeping walkers out
+    const sg = Math.sign(zn.off), lo = Math.min(zn.off, zn.off + sg * 1.4) - 0.7, hi = Math.max(zn.off, zn.off + sg * 1.4) + 0.7;
+    const xs = S.map((q) => q.x), zs = S.map((q) => q.z);
+    const pad = Math.max(Math.abs(lo), Math.abs(hi)) + 1;
+    bands.push({ S, lo, hi, bb: [Math.min(...xs) - pad, Math.min(...zs) - pad, Math.max(...xs) + pad, Math.max(...zs) + pad] });
     S.forEach((s, i) => {
       const ry = Math.atan2(s.tx, s.tz), w = at(s, zn.off), f = at(s, zn.off + Math.sign(zn.off) * 1.4);
       if (i % 3 === 0 && i < S.length - 2 && ok(w)) { // jersey walls, 3 m each
@@ -199,6 +204,18 @@ export function buildPurpleLine({ scene, height, col }) {
     const list = zoneSigns.filter((s) => s.text === text);
     if (list.length) signMesh(list, w, h, signMaterial(text, { bg, fg: '#111111', font: '700 64px Arial, sans-serif', w: 512, h: Math.round(512 * h / w) }), 'work-zone-sign');
   }
+  // is (x, z) inside a work zone's fenced strip?
+  out.closedAt = (x, z) => {
+    for (const b of bands) {
+      if (x < b.bb[0] || x > b.bb[2] || z < b.bb[1] || z > b.bb[3]) continue;
+      for (const q of b.S) {
+        const dx = x - q.x, dz = z - q.z, along = dx * q.tx + dz * q.tz;
+        if (Math.abs(along) > 0.6) continue;
+        const lat = dx * q.nx + dz * q.nz; if (lat >= b.lo && lat <= b.hi) return true;
+      }
+    }
+    return false;
+  };
   add(k.mesh('purple-line'));
   const lamps = glow.mesh('work-lights', false);
   if (lamps) { lamps.material = litMaterial({ vertexColors: true, unlit: true, noShadow: true, albedo: 'mix(vec3(0.55, 0.56, 0.52), vec3(2.6, 2.5, 2.1), uNight)' }); add(lamps); }

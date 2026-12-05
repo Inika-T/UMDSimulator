@@ -102,10 +102,12 @@ async function boot() {
   applyCrowd();
   const weather = makeWeather({ scene, trees, height });
   const purpleLine = buildPurpleLine({ scene, height, col });
+  npcs.block(purpleLine.closedAt); // students keep out of the fenced work zones
   const steam = makeSteam({ scene, height });
   const seasons = makeSeasons({ world, trees, npcs, weather, ui, steam });
   seasons.update(settings.season, game, SEMESTER_SECONDS);
   const squirrels = makeSquirrels({ scene, trees, height, col, game, ui });
+  game.onOffer = squirrels.raid;
   ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
 
   // sun with a shadow box that follows the player
