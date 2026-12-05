@@ -621,8 +621,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     // the fountain
     const f = lm.fountain;
     if (f) {
-      const dx = p.x - f.cx, dz = p.z - f.cz, u = dx * f.lx + dz * f.lz, v = -dx * f.lz + dz * f.lx;
-      const inPool = Math.abs(u) < f.len / 2 && Math.abs(v) < f.wid / 2 && p.y < f.waterY + 0.4;
+      // anywhere in the pool's footprint, at or below the water line there (the pool follows the slope of the Mall)
+      const w = f.waterAt(p.x, p.z);
+      const inPool = w != null && p.y < w + 0.4;
       if (inPool && !player.st.inWater) { ui.splash(); ui.toast('SPLASH', 'You jumped in the McKeldin fountain.'); progress((q) => q.kind === 'fountain'); }
       player.st.inWater = inPool;
     }

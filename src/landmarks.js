@@ -198,29 +198,46 @@ export function buildLandmarks({ world, height, col, scene, buildingsById }) {
     let lx = 0, lz = 0, len = 0;
     for (let i = 0; i < r.length; i++) { const a = r[i], c = r[(i + 1) % r.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > len) { len = l; lx = (c[0] - a[0]) / l; lz = (c[1] - a[1]) / l; } }
     const ry = Math.atan2(lx, lz);
-    const wid = 4.2, y = Math.min(...r.map(([x, z]) => height(x, z)));
+    const wid = 4.2;
+    // the Mall slopes ~2.6 m along the pool, so the pool follows it: floor, water and curb lie on a straight line
+    // fitted to the ground (lowered so the floor never sits above the grass). One flat level at the low end left
+    // most of the pool under the lawn.
+    const pt = (u, v) => [cx + lx * u - lz * v, cz + lz * u + lx * v];
+    const sm = [];
+    for (let u = -len / 2; u <= len / 2 + 0.01; u += len / 24) for (const v of [-wid / 2, 0, wid / 2]) sm.push([u, height(...pt(u, v))]);
+    const mu = sm.reduce((a, s) => a + s[0], 0) / sm.length, mh = sm.reduce((a, s) => a + s[1], 0) / sm.length;
+    const slope = sm.reduce((a, s) => a + (s[0] - mu) * (s[1] - mh), 0) / (sm.reduce((a, s) => a + (s[0] - mu) ** 2, 0) || 1);
+    const base0 = mh - slope * mu + Math.min(0, ...sm.map(([u, h]) => h - (mh + slope * (u - mu))));
+    const baseAt = (u) => base0 + slope * Math.max(-len / 2, Math.min(len / 2, u)); // pool floor under u
+    const y = baseAt(0), tilt = -Math.atan(slope); // box pitch about its local x so its length climbs with the ground
     // granite curb as a frame around the pool, plus a pale pool floor
     for (const sd of [-1, 1]) {
-      k.box(0.6, 0.45, len + 1.2, '#cfc9be', cx + Math.cos(ry) * sd * (wid / 2 + 0.3), y + 0.22, cz - Math.sin(ry) * sd * (wid / 2 + 0.3), ry);
-      k.box(wid, 0.45, 0.6, '#cfc9be', cx + lx * sd * (len / 2 + 0.3), y + 0.22, cz + lz * sd * (len / 2 + 0.3), ry);
+      const [sx, sz] = pt(0, sd * (wid / 2 + 0.3));
+      k.box(0.6, 0.45, Math.hypot(len + 1.2, slope * (len + 1.2)), '#cfc9be', sx, y + 0.22, sz, ry, tilt);
+      const [ex, ez] = pt(sd * (len / 2 + 0.3), 0);
+      k.box(wid, 0.45, 0.6, '#cfc9be', ex, baseAt(sd * len / 2) + 0.22, ez, ry, tilt);
     }
-    k.box(wid, 0.1, len, '#7fa3a8', cx, y + 0.05, cz, ry);
-    const water = new THREE.Mesh(new THREE.BoxGeometry(wid, 0.1, len), waterMaterial());
-    water.position.set(cx, y + 0.38, cz); water.rotation.y = ry; water.name = 'fountain-water'; scene.add(water);
+    k.box(wid, 0.1, Math.hypot(len, slope * len), '#7fa3a8', cx, y + 0.05, cz, ry, tilt);
+    const water = new THREE.Mesh(new THREE.BoxGeometry(wid, 0.1, Math.hypot(len, slope * len)), waterMaterial());
+    water.position.set(cx, y + 0.38, cz); water.rotation.set(tilt, ry, 0, 'YXZ'); water.name = 'fountain-water'; scene.add(water);
     const jetMat = new THREE.MeshBasicMaterial({ color: 0xe8f3f5, transparent: true, opacity: 0.38, depthWrite: false });
     const jets = new THREE.Group(); jets.name = 'jets';
     for (let s = -len / 2 + 3; s <= len / 2 - 3; s += 4.5) {
       const j = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.28, 1.4, 10, 1, true), jetMat);
-      j.position.set(cx + lx * s, y + 1.05, cz + lz * s); jets.add(j);
+      j.position.set(cx + lx * s, baseAt(s) + 1.05, cz + lz * s); jets.add(j);
     }
     scene.add(jets);
-    out.fountain = { cx, cz, lx, lz, len, wid, y, waterY: y + 0.38, jets };
+    // local coordinates of a point: u along the pool, v across it
+    const local = (x, z) => { const dx = x - cx, dz = z - cz; return [dx * lx + dz * lz, -dx * lz + dz * lx]; };
+    // water surface height over (x,z), or null outside the pool. The quests use this, so all of the pool is water.
+    const waterAt = (x, z) => { const [u, v] = local(x, z); return Math.abs(u) < len / 2 && Math.abs(v) < wid / 2 ? baseAt(u) + 0.38 : null; };
+    out.fountain = { cx, cz, lx, lz, len, wid, y, waterY: y + 0.38, waterAt, jets };
     // the curb is a low step (you can hop in)
     col.addSurface({ bb: [cx - len, cz - len, cx + len, cz + len], at: (x, z) => {
-      const dx = x - cx, dz = z - cz, u = dx * lx + dz * lz, v = -dx * lz + dz * lx;
+      const [u, v] = local(x, z);
       if (Math.abs(u) > len / 2 + 0.6 || Math.abs(v) > wid / 2 + 0.6) return null;
-      if (Math.abs(u) > len / 2 || Math.abs(v) > wid / 2) return y + 0.45;
-      return y + 0.05;
+      if (Math.abs(u) > len / 2 || Math.abs(v) > wid / 2) return baseAt(u) + 0.45;
+      return baseAt(u) + 0.05;
     } });
   }
 
