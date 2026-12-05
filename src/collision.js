@@ -9,16 +9,31 @@ export function makeCollision(height) {
   const circles = new Map(); // cell -> [{x,z,r,top}]
   const surfaces = [];       // {bb:[x0,z0,x1,z1], at(x,z) -> y | null}: stands, fountain, field
   const hollows = [];        // walkable interiors: {y0, y1, contains(x,z)}; their solids are open between y0 and y1
-  function addSurface(s) { surfaces.push(s); }
+  const surfCells = new Map(); // cell -> surfaces whose bb touches it (hundreds of spec'd steps and roofs)
+  const pits = [];           // {bb, at(x,z) -> floor y | null}: ground BELOW the terrain (pools)
+  const key = (gx, gz) => gx * 100003 + gz;
+  function addSurface(s) {
+    surfaces.push(s);
+    for (let gx = Math.floor(s.bb[0] / CELL); gx <= Math.floor(s.bb[2] / CELL); gx++)
+      for (let gz = Math.floor(s.bb[1] / CELL); gz <= Math.floor(s.bb[3] / CELL); gz++) {
+        const k = key(gx, gz); if (!surfCells.has(k)) surfCells.set(k, []); surfCells.get(k).push(s);
+      }
+    return s;
+  }
   function surfaceAt(x, z) {
     let best = null;
-    for (const s of surfaces) {
+    const list = surfCells.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
+    if (list) for (const s of list) {
       if (x < s.bb[0] || x > s.bb[2] || z < s.bb[1] || z > s.bb[3]) continue;
       const y = s.at(x, z); if (y != null && (best == null || y > best)) best = y;
     }
     return best;
   }
-  const key = (gx, gz) => gx * 100003 + gz;
+  function addPit(p) { pits.push(p); return p; }
+  function pitAt(x, z) {
+    for (const p of pits) if (x >= p.bb[0] && x <= p.bb[2] && z >= p.bb[1] && z <= p.bb[3]) { const y = p.at(x, z); if (y != null) return y; }
+    return null;
+  }
 
   function addSolid(s) {
     const bi = solids.length; solids.push(s);
@@ -75,6 +90,7 @@ export function makeCollision(height) {
   // floor under (x,z) for something at height y: terrain, or a roof/deck we are above
   function groundAt(x, z, y = 1e9) {
     let g = height(x, z);
+    if (pits.length) { const pt = pitAt(x, z); if (pt != null) g = pt; }
     const sf = surfaceAt(x, z);
     if (sf != null && y >= sf - 0.75) g = Math.max(g, sf);
     const s = solidAt(x, z, y);
@@ -137,9 +153,9 @@ export function makeCollision(height) {
   // ceiling over (x,z) for something standing at y inside an interior, or null
   function ceilingAt(x, z, y) { const H = hollowAt(x, z, y); return H ? H.y1 : null; }
 
-  return { addSolid, addCircle, addSurface, addHollow, surfaceAt, solidAt, groundAt, ceilingAt, hollowAt, resolve, blocked, solids };
+  return { addSolid, addCircle, addSurface, addHollow, addPit, surfaceAt, pitAt, solidAt, groundAt, ceilingAt, hollowAt, resolve, blocked, solids };
 }
 
 export function loadBuildingSolids(col, list) {
-  for (const s of list) { s.bottomY = s.base - 3; col.addSolid(s); }
+  for (const s of list) { if (s.bottomY == null) s.bottomY = s.base - 3; col.addSolid(s); } // spec'd archway spans keep theirs
 }

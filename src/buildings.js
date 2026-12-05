@@ -3,10 +3,14 @@ import * as THREE from 'three';
 import { litMaterial, lin, PAL } from './gfx.js';
 import { decodeRing } from './data.js';
 import { MCK_ID, MCK, mckeldinShape } from './mckeldin.js';
+import { specBuilding, specExtras } from './bldg/render.js';
 
 // window types: 0 none (roof), 1 Georgian punched windows w/ white frames, 2 modern ribbon, 3 curtain wall, 4 house,
-// 5 garage openings, 6 storefront (glass ground floor + punched above), 7 McKeldin (stone bands, tall piano nobile)
-const STYLE = {
+// 5 garage openings, 6 storefront (glass ground floor + punched above), 7 McKeldin (stone bands, tall piano nobile),
+// 8 slit, 9 arched, 10 blank wall (base + cornice, no windows). aP.w packs type + 16 * groundFloorType + 256 * shutters
+// (groundFloorType 15 = blank). Specs (src/bldg/) also set aF (window frame colour) and aB (base course colour);
+// -1 means "use the trim / darkened wall" so generic buildings look exactly as before.
+export const STYLE = {
   georgian: { wall: PAL.brick, trim: PAL.trim, roof: PAL.slate, type: 1, floor: 4.0, win: 1.25, sp: 3.8, pitch: true },
   modernBrick: { wall: '#9a5a44', trim: '#d8d2c8', roof: '#7b7d80', type: 2, floor: 4.2, win: 2.6, sp: 3.0 },
   glass: { wall: '#c3c9cc', trim: '#e9ecee', roof: '#8a8d90', type: 3, floor: 4.2, win: 1.4, sp: 1.6 },
@@ -37,7 +41,7 @@ export const OVERRIDES = {
 
 function hash(n) { n = Math.imul(n ^ 0x5bd1e995, 0x27d4eb2d); n ^= n >>> 15; return (n >>> 0) / 4294967296; }
 
-function pickStyle(b, a) {
+export function pickStyle(b, a) {
   const o = OVERRIDES[b.id] || {};
   let s;
   if (o.s) s = STYLE[o.s];
@@ -68,10 +72,10 @@ export function pip(x, z, r) {
   }
   return inside;
 }
-const signedArea = (r) => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += r[j][0] * r[i][1] - r[i][0] * r[j][1]; return a / 2; };
+export const signedArea = (r) => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += r[j][0] * r[i][1] - r[i][0] * r[j][1]; return a / 2; };
 
 // oriented bounding box via edge directions of the ring (good enough for building footprints)
-function obb(r) {
+export function obb(r) {
   let best = null;
   for (let i = 0; i < r.length; i++) {
     const a = r[i], b = r[(i + 1) % r.length];
@@ -86,7 +90,7 @@ function obb(r) {
 }
 
 // inward offset of a ring by d metres (miter, clamped). Returns null if the result is not a clean shrink.
-function insetRing(r, d) {
+export function insetRing(r, d) {
   const n = r.length, sa = signedArea(r), out = [];
   const inward = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; return sa > 0 ? [-dz / L, dx / L] : [dz / L, -dx / L]; };
   for (let i = 0; i < n; i++) {
@@ -111,11 +115,15 @@ function insetRing(r, d) {
   return out;
 }
 
-class Batch {
-  constructor() { this.pos = []; this.nrm = []; this.col = []; this.trim = []; this.uv = []; this.e = []; this.p = []; }
+const NOCOL = { r: -1, g: -1, b: -1 };
+export class Batch {
+  constructor() { this.pos = []; this.nrm = []; this.col = []; this.trim = []; this.uv = []; this.e = []; this.p = []; this.f = []; this.bc = []; this.F = NOCOL; this.BC = NOCOL; }
+  // frame / base-course colours for the following verts (null = default look)
+  extra(frame, base) { this.F = frame || NOCOL; this.BC = base || NOCOL; }
   vert(x, y, z, nx, ny, nz, col, trim, u, v, len, H, s, type) {
     this.pos.push(x, y, z); this.nrm.push(nx, ny, nz); this.col.push(col.r, col.g, col.b); this.trim.push(trim.r, trim.g, trim.b);
     this.uv.push(u, v); this.e.push(len, H); this.p.push(s.floor, s.win, s.sp, type);
+    this.f.push(this.F.r, this.F.g, this.F.b); this.bc.push(this.BC.r, this.BC.g, this.BC.b);
   }
   geometry() {
     const g = new THREE.BufferGeometry();
@@ -126,6 +134,8 @@ class Batch {
     g.setAttribute('aUV', new THREE.Float32BufferAttribute(this.uv, 2));
     g.setAttribute('aE', new THREE.Float32BufferAttribute(this.e, 2));
     g.setAttribute('aP', new THREE.Float32BufferAttribute(this.p, 4));
+    g.setAttribute('aF', new THREE.Float32BufferAttribute(this.f, 3));
+    g.setAttribute('aB', new THREE.Float32BufferAttribute(this.bc, 3));
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   }
@@ -239,12 +249,22 @@ function addBuilding(B, b, ring, holes, s, collide, extra = null) {
   collide.push({ ring, holes, base, top: roof === 'flat' ? roofY : eave + roofH * 0.5, id: b.id, name: b.n, ...(extra?.solid || {}) });
 }
 
-export function buildBuildings(world, scene, skipIds) {
+// specs (src/bldg/index.js loadSpecs) + col + height are optional: without them every building is generic
+export function buildBuildings(world, scene, skipIds, { specs = null, col = null, height = null } = {}) {
   const CH = 250;
   const batches = new Map();
   const collide = [];
+  const chunkOf = (ring, far) => {
+    let cx = 0, cz = 0; for (const [x, z] of ring) { cx += x; cz += z; } cx /= ring.length; cz /= ring.length;
+    const key = Math.floor(cx / CH) + ',' + Math.floor(cz / CH) + (far ? 'f' : '');
+    if (!batches.has(key)) batches.set(key, new Batch());
+    return key;
+  };
+  const dupParts = duplicateParts(world, specs);
+  const S = specs && col && height ? { specs, col, height, scene, world, batches, chunkOf, collide, kits: new Map() } : null;
   for (const b of world.buildings) {
-    if (skipIds.has(b.id)) continue;
+    if (skipIds.has(b.id) || dupParts.has(b.id)) continue;
+    if (S && b.id !== MCK_ID && specs.byId.has(b.id)) { try { specBuilding(S, b, specs.byId.get(b.id)); continue; } catch (e) { console.error('[bldg] spec for', b.id, 'failed, generic fallback:', e); } }
     let ring = decodeRing(b.p);
     const holes = (b.hl || []).map(decodeRing);
     const a = Math.abs(signedArea(ring));
@@ -258,6 +278,7 @@ export function buildBuildings(world, scene, skipIds) {
     if (!batches.has(key)) batches.set(key, new Batch());
     addBuilding(batches.get(key), b, ring, holes, s, collide, extra);
   }
+  const detail = S ? specExtras(S) : null; // extra buildings, pools, courts, features' kits, signs
   const mat = facadeMaterial();
   const group = new THREE.Group(); group.name = 'buildings';
   let tris = 0;
@@ -269,24 +290,46 @@ export function buildBuildings(world, scene, skipIds) {
     group.add(m);
   }
   scene.add(group);
-  return { group, collide, tris, material: mat };
+  return { group, collide, tris, material: mat, detail };
+}
+
+// OSM building:part ways (b.part) that sit inside another building's outline and are no taller: drawn twice they
+// z-fight (the Iribe inner-entrance glitch). Parts that rise above their host (towers) and spec'd ones are kept.
+function duplicateParts(world, specs) {
+  const out = new Set(), parts = world.buildings.filter((b) => b.part && !b.far && !specs?.byId.has(b.id));
+  if (!parts.length) return out;
+  const near = (r, x, z) => { for (let i = 0; i < r.length; i++) { const a = r[i], c = r[(i + 1) % r.length], dx = c[0] - a[0], dz = c[1] - a[1], l = dx * dx + dz * dz; let t = l ? ((x - a[0]) * dx + (z - a[1]) * dz) / l : 0; t = Math.max(0, Math.min(1, t)); if (Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz) < 0.6) return true; } return false; };
+  for (const p of parts) {
+    const pr = decodeRing(p.p), top = p.b / 100 + p.h / 10;
+    for (const h of world.buildings) {
+      if (h === p || h.far || h.part || Math.abs(h.p[0] / 10 - pr[0][0]) > 400 || Math.abs(h.p[1] / 10 - pr[0][1]) > 400) continue;
+      const hr = decodeRing(h.p);
+      if (!pr.every(([x, z]) => pip(x, z, hr) || near(hr, x, z))) continue;
+      if (top <= h.b / 100 + h.h / 10 + 0.5) { out.add(p.id); break; }
+    }
+  }
+  return out;
 }
 
 export function facadeMaterial() {
   return litMaterial({
     vertexColors: true,
     uniforms: { uGlass: { value: lin(PAL.glass) } },
-    vPars: /* glsl */ `attribute vec3 aTrim; attribute vec2 aUV; attribute vec2 aE; attribute vec4 aP;
-      varying vec3 vTrim; varying vec2 vUV; varying vec2 vE; varying vec4 vP;`,
-    vMain: /* glsl */ `vTrim = aTrim; vUV = aUV; vE = aE; vP = aP;`,
-    fPars: /* glsl */ `uniform vec3 uGlass; varying vec3 vTrim; varying vec2 vUV; varying vec2 vE; varying vec4 vP;
+    vPars: /* glsl */ `attribute vec3 aTrim; attribute vec2 aUV; attribute vec2 aE; attribute vec4 aP; attribute vec3 aF; attribute vec3 aB;
+      varying vec3 vTrim; varying vec2 vUV; varying vec2 vE; varying vec4 vP; varying vec3 vF; varying vec3 vB;`,
+    vMain: /* glsl */ `vTrim = aTrim; vUV = aUV; vE = aE; vP = aP; vF = aF; vB = aB;`,
+    fPars: /* glsl */ `uniform vec3 uGlass; varying vec3 vTrim; varying vec2 vUV; varying vec2 vE; varying vec4 vP; varying vec3 vF; varying vec3 vB;
       float boxm(vec2 p, vec2 h) { vec2 d = abs(p) - h; return step(max(d.x, d.y), 0.0); }`,
     fPre: /* glsl */ `
       vec3 wall = vCol;
       vec3 em = vec3(0.0);
-      float type = vP.w;
+      float code = vP.w + 0.01;
+      float shut = step(256.0, code); code -= shut * 256.0;
+      float gft = floor(code / 16.0); float type = floor(code - gft * 16.0);
       float isWall = 1.0 - step(0.5, abs(n.y));
-      if (type > 0.5 && isWall > 0.5) {
+      vec3 fr = vF.r < -0.5 ? vTrim : vF;
+      if (type < 0.5 && gft < 0.5 && vE.x > 0.5 && vWorld.y < vE.y) wall *= 0.74; // roof: darker slate band at the eave
+      if ((type > 0.5 || gft > 0.5) && isWall > 0.5) {
         float u = vUV.x, v = vUV.y, L = vE.x, H = vE.y;
         float fl = vP.x, ww = vP.y, sp = vP.z;
         // painterly brick/value break-up in world space
@@ -302,7 +345,26 @@ export function facadeMaterial() {
         vec3 glass = uGlass * (0.85 + 0.3 * noiseT(vec2(floor(cell) * 7.0 + floorI * 13.0, floorI * 3.0)));
         float lightOn = step(0.45, noiseT(vec2(floor(cell) * 5.0 + vWorld.x * 0.01, floorI * 11.0 + vWorld.z * 0.01)));
         vec3 warm = vec3(1.0, 0.72, 0.38) * 0.9;
-        if (type > 6.5) { // McKeldin: stone plinth, string course, two tall floors, entablature band, attic, cornice
+        if (gft > 0.5 && v < 1.0 + fl) type = gft > 14.5 ? 10.0 : gft; // a different ground floor
+        float hwm = ww * 0.5; vec2 cm = vec2(fx * sp, fy * fl); // window cell in metres (spec types)
+        if (type > 9.5) { // blank wall
+        } else if (type > 8.5) { // arched: round-headed openings
+          float top = fl * 0.82, bot = fl * 0.18, sprg = top - hwm;
+          float rect = step(abs(cm.x), hwm) * step(bot, cm.y) * step(cm.y, sprg);
+          float arc = step(length(vec2(cm.x, cm.y - sprg)), hwm) * step(sprg, cm.y);
+          float win = max(rect, arc) * inBody;
+          float frm = max(step(abs(cm.x), hwm + 0.12) * step(bot - 0.1, cm.y) * step(cm.y, sprg), step(length(vec2(cm.x, cm.y - sprg)), hwm + 0.12) * step(sprg, cm.y)) * inBody;
+          float mull = (step(abs(cm.x), 0.04) + step(abs(cm.y - sprg), 0.04)) * win;
+          wall = mix(wall, fr, frm - win);
+          wall = mix(wall, mix(glass, fr, min(mull, 1.0)), win);
+          em += warm * win * (1.0 - min(mull, 1.0)) * lightOn;
+        } else if (type > 7.5) { // slit: tall narrow windows
+          float win = boxm(vec2(cm.x, cm.y - fl * 0.5), vec2(hwm, fl * 0.38)) * inBody;
+          float frm = boxm(vec2(cm.x, cm.y - fl * 0.5), vec2(hwm + 0.08, fl * 0.38 + 0.08)) * inBody;
+          wall = mix(wall, fr, frm - win);
+          wall = mix(wall, glass, win);
+          em += warm * win * lightOn * 0.8;
+        } else if (type > 6.5) { // McKeldin: stone plinth, string course, two tall floors, entablature band, attic, cornice
           float hw = ww * 0.5 / sp;
           float wy = 0.0, wh = 0.0;
           if (v > 0.9 && v < 5.3) { wy = 3.0; wh = 1.15; }
@@ -327,8 +389,9 @@ export function facadeMaterial() {
           float frame = boxm(vec2(fx, fy - 0.52), vec2(hw + 0.07 / sp, 0.34)) * inBody;
           float mull = (step(abs(fx), 0.012) + step(abs(fract((fy - 0.22) / 0.2) - 0.5), 0.035)) * win;
           float sill = boxm(vec2(fx, fy - 0.17), vec2(hw + 0.12 / sp, 0.025)) * inBody;
-          wall = mix(wall, vTrim, max(frame - win, sill));
-          wall = mix(wall, mix(glass, vTrim, min(mull, 1.0)), win);
+          if (shut > 0.5) wall = mix(wall, vec3(0.05, 0.09, 0.07), boxm(vec2(abs(cm.x) - hwm - 0.36, cm.y - 0.52 * fl), vec2(0.26, 0.3 * fl)) * inBody);
+          wall = mix(wall, fr, max(frame - win, sill));
+          wall = mix(wall, mix(glass, fr, min(mull, 1.0)), win);
           em += warm * win * (1.0 - min(mull, 1.0)) * lightOn;
         } else if (type < 2.5) { // modern ribbon windows
           float win = step(abs(fy - 0.5), 0.27) * step(abs(fx), (ww * 0.5) / sp) * inBody;
@@ -339,13 +402,14 @@ export function facadeMaterial() {
           float spand = step(abs(fy - 0.06), 0.06);
           float mull = step(0.47, abs(fx));
           float g = (1.0 - spand) * (1.0 - mull) * step(0.3, v) * step(v, H - 0.4);
-          wall = mix(wall, glass * 1.15, g);
+          wall = mix(wall, vF.r < -0.5 ? glass * 1.15 : vF * (0.9 + 0.2 * noiseT(vec2(floor(cell) * 7.0, floorI * 3.0))), g);
           em += warm * g * lightOn * 0.7;
         } else if (type < 4.5) { // house: siding lines, shuttered windows
           wall *= 0.96 + 0.04 * step(0.5, fract(v * 4.0));
           float win = boxm(vec2(fx, fy - 0.5), vec2(0.5 * ww / sp, 0.26)) * step(0.6, v) * step(1.2, u) * step(u, L - 1.2) * step(v, H - 0.4);
           float frame = boxm(vec2(fx, fy - 0.5), vec2(0.5 * ww / sp + 0.03, 0.3)) * step(0.6, v) * step(1.2, u) * step(u, L - 1.2) * step(v, H - 0.4);
-          wall = mix(wall, vTrim, frame - win);
+          if (shut > 0.5) wall = mix(wall, vec3(0.05, 0.09, 0.07), boxm(vec2(abs(cm.x) - hwm - 0.3, cm.y - 0.5 * fl), vec2(0.22, 0.26 * fl)) * step(0.6, v) * step(v, H - 0.4));
+          wall = mix(wall, fr, frame - win);
           wall = mix(wall, glass, win);
           em += warm * win * lightOn;
         } else if (type < 5.5) { // parking garage: open slots
@@ -359,7 +423,7 @@ export function facadeMaterial() {
           wall = mix(wall, glass * 1.2, max(shop, upper));
           em += warm * (shop * 1.2 + upper * lightOn);
         }
-        if (type < 6.5) { wall = mix(wall, wall * 0.78, baseC); wall = mix(wall, vTrim, corn); }
+        if (type < 6.5 || type > 7.5) { wall = mix(wall, vB.r < -0.5 ? wall * 0.78 : vB, baseC); wall = mix(wall, vTrim, corn); }
       }
       em *= uNight;`,
     albedo: 'wall',

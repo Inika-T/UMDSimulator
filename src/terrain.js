@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { litMaterial, PAL } from './gfx.js';
 import { decodeRing } from './data.js';
+import { walkways, crossings } from './paths.js';
 
 const AREA_COL = {
   grass: '#7f9a4c', wood: '#6b7c3e', pitch: '#5e9a45', court: '#4f7a6a', track: '#a6503c', parking: '#62666a',
@@ -78,7 +79,7 @@ function paintInto(cv, world, box, far, patches, lawn) {
   ctx.strokeStyle = '#bfb5a4'; ctx.lineWidth = 2.2 * sx; ctx.lineJoin = 'round';
   for (const b of world.buildings) { if (b.far && !far) continue; if (!far && b.t === 'house') continue; if (!hits(b.p)) continue; path(b.p); ctx.closePath(); ctx.stroke(); }
   // roads, widest first so footpaths draw over road shoulders
-  const ways = world.ways.filter((w) => (far || !w.far) && hits(w.p, m + w.w / 20)).sort((a, b) => b.w - a.w);
+  const ways = walkways(world).filter((w) => (far || !w.far) && hits(w.p, m + w.w / 20)).sort((a, b) => b.w - a.w);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const w of ways) {
     if (w.c === 'r' || w.c === 's') { // curbs
@@ -95,6 +96,38 @@ function paintInto(cv, world, box, far, patches, lawn) {
     ctx.setLineDash([3 * sx, 4 * sx]); ctx.strokeStyle = 'rgba(232,196,80,0.9)'; ctx.lineWidth = Math.max(1, 0.18 * sx);
     for (const w of ways) if (w.c === 'r' && w.w >= 80) { path(w.p); ctx.stroke(); }
     ctx.setLineDash([]);
+  }
+  paintCrossings(ctx, world, box, far, X, Z, sx);
+}
+
+// Zebra crossings: the band over the road is set back to asphalt (the footway was painted across it), then white
+// bars 0.6 m wide with 0.6 m gaps, running along the road, fill the road width; a stop line before each approach on
+// two-lane roads. The band follows the footway direction, so skewed crossings are parallelograms. Under 3 px a
+// metre the bars would alias, so coarse canvases get a pale patch instead.
+function paintCrossings(ctx, world, box, far, X, Z, sx) {
+  for (const c of crossings(world)) {
+    if ((c.far && !far) || c.x < box.x0 - 12 || c.x > box.x1 + 12 || c.z < box.z0 - 12 || c.z > box.z1 + 12) continue;
+    const dx = c.dirx, dz = c.dirz, nx = -dz, nz = dx, k = c.crx * nx + c.crz * nz;
+    const fx = c.crx / k, fz = c.crz / k; // one metre across the road, along the footway
+    const A = c.width / 2 / k, L = c.length / 2;
+    // quad in (a along the road, b across it); skew: b steps along the footway (true) or the road normal (false)
+    const quad = (a0, a1, b0, b1, skew) => {
+      const px = skew ? fx : nx, pz = skew ? fz : nz;
+      ctx.beginPath();
+      for (const [a, b] of [[a0, b0], [a1, b0], [a1, b1], [a0, b1]]) ctx.lineTo(X(c.x + dx * a + px * b), Z(c.z + dz * a + pz * b));
+      ctx.closePath(); ctx.fill();
+    };
+    ctx.fillStyle = WAY_COL[c.road];
+    quad(-A - 0.15, A + 0.15, -L, L, true);
+    if (sx < 3) { ctx.fillStyle = 'rgba(226,226,220,0.6)'; quad(-A, A, -L + 0.3, L - 0.3, true); continue; }
+    ctx.fillStyle = '#e6e6df';
+    const n = Math.floor((c.length + 0.6) / 1.2 - 0.3), b0 = -(n * 1.2 - 0.6) / 2;
+    for (let i = 0; i < n; i++) quad(-A, A, b0 + i * 1.2, b0 + i * 1.2 + 0.6, true);
+    if (c.road === 'r' && c.length >= 6) { // traffic keeps right: +d traffic is on the +n half and stops on the -d side
+      const ks = (fx * dx + fz * dz) * L, a0 = -A + Math.min(0, ks) - 1.2, a1 = A + Math.max(0, -ks) + 1.2;
+      quad(a0 - 0.45, a0, 0.15, L - 0.25, false);
+      quad(a1, a1 + 0.45, -L + 0.25, -0.15, false);
+    }
   }
 }
 

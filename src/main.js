@@ -23,6 +23,7 @@ import { makeSteam } from './steam.js';
 import { SEMESTER_SECONDS } from './game.js';
 import { makeEvents } from './events.js';
 import { makeUI } from './ui.js';
+import { loadSpecs } from './bldg/index.js';
 
 const $ = (s) => document.querySelector(s);
 const loadBar = $('#loadbar b'), loadMsg = $('#loadmsg');
@@ -75,9 +76,10 @@ async function boot() {
   scene.add(makeSky());
 
   setLoad(0.72, 'Raising buildings…'); await frame();
+  const specs = await loadSpecs(); // researched building specs (src/bldg/specs); a broken zone file only logs an error
   const skip = new Set(SKIP_IDS);
-  const B = buildBuildings(world, scene, skip);
   const col = makeCollision(height);
+  const B = buildBuildings(world, scene, skip, { specs, col, height });
   loadBuildingSolids(col, B.collide);
   const buildingsById = new Map(world.buildings.map((b) => [b.id, b]));
 
@@ -86,7 +88,7 @@ async function boot() {
   for (let i = 0; i < trees.count; i++) { const x = trees.trunks.xs[i], z = trees.trunks.zs[i]; if (Math.abs(x) < 1500 && Math.abs(z) < 1500) col.addCircle(x, z, 0.4); }
 
   setLoad(0.86, 'Placing Testudos…'); await frame();
-  const lm = buildLandmarks({ world, height, col, scene, buildingsById });
+  const lm = buildLandmarks({ world, height, col, scene, buildingsById, specs });
   const props = buildProps({ world, height, col, scene });
 
   setLoad(0.92, 'Waking up students…'); await frame();
@@ -264,6 +266,7 @@ async function boot() {
   let lastPush = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [];
   const say = (text) => { saying = text; }; // popped off the player after the camera moves this frame
   const bumps = makeBumps({ player, npcs, traffic, game, col, height, say });
+  let camOverride = null;
 
   function step(dt) {
     simTime += dt;
@@ -282,6 +285,7 @@ async function boot() {
         bumps.update();
         rub.update(dt, input);
         game.update(dt, true);
+        B.detail?.tick(player, ui); // spec'd pools: swim + splash
         game.S.pos = [player.st.pos.x, player.st.pos.z, player.st.facing];
       }
       input.push = false; // one push per R press
@@ -303,6 +307,7 @@ async function boot() {
       camera.lookAt(p.x + Math.cos(fwd) * 0.6, p.y + 1.15, p.z - Math.sin(fwd) * 0.6);
       camera.fov = 45; camera.updateProjectionMatrix();
     }
+    if (camOverride) { const c = camOverride; camera.position.set(c[0], c[1], c[2]); camera.lookAt(c[3], c[4], c[5]); camera.fov = c[6]; camera.updateProjectionMatrix(); } // sim.camAt (screenshots)
 
     // game days: crowds whenever a game quest is active
     const S = game.S;
@@ -368,7 +373,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
-    THREE, scene, camera, renderer, world, height, col, lm, props, game, player, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
+    THREE, scene, camera, renderer, world, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => { const l = world.landmarks[key] || lm.testudos.find((t) => t.name.toLowerCase().includes(key)); if (l) { const x = l.x > 1000 || l.x < -1000 ? l.x / 10 : l.x; const z = l.z > 1000 || l.z < -1000 ? l.z / 10 : l.z; player.teleport(x + 12, z + 12); } return l; },
     hour: (h) => { hour = h; },
@@ -385,6 +390,7 @@ async function boot() {
       const ms = (performance.now() - t0) / n;
       return { ms: +ms.toFixed(2), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, glError: gl.getError(), quality, dpr: renderer.getPixelRatio() };
     },
+    camAt: (x, y, z, tx, ty, tz, fov = 50) => { camOverride = x == null ? null : [x, y, z, tx, ty, tz, fov]; },
     setQuality: (q) => { settings.quality = q; quality = q === 'auto' ? 'high' : q; renderScale = 1; applyQuality(); },
     stats: () => ({ buildings: world.buildings.length, buildingTris: B.tris, trees: trees.count, lamps: props.lamps, scooters: props.scooters.length }),
   };

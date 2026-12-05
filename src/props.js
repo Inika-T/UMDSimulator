@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Kit, kitMaterial } from './kit.js';
 import { litMaterial, PAL } from './gfx.js';
+import { walkways } from './paths.js';
 
 // Draw only the instances within R of the focus point; rebuilt every ~15 m of travel.
 function nearInstanced(geo, material, list, name, R, shadow) {
@@ -70,21 +71,102 @@ export function buildProps({ world, height, col, scene }) {
     }
     return false;
   }
-  // street furniture: off roads (street lamps may stand in parking lots, everything else may not)
   const offRoad = (x, z, r) => !onRoad(x, z, r);
-  const lampOK = (x, z) => !onRoad(x, z, 0.2, false);
+  // ---- walkways (footways, mall, steps, roads, service drives): a segment grid for nearest-path queries
+  const PG = 10, pathGrid = new Map(), REACH = 8; // REACH: farthest anyone searches past a path's edge
+  for (const w of walkways(world)) {
+    if (w.far || !'fmtrs'.includes(w.c)) continue;
+    for (let i = 0; i + 3 < w.p.length; i += 2) {
+      const ax = w.p[i] / 10, az = w.p[i + 1] / 10, bx = w.p[i + 2] / 10, bz = w.p[i + 3] / 10, L = Math.hypot(bx - ax, bz - az);
+      if (L < 0.05) continue;
+      const sg = { ax, az, bx, bz, ux: (bx - ax) / L, uz: (bz - az) / L, L, hw: w.w / 20, c: w.c }, r = sg.hw + REACH;
+      for (let cx = Math.floor((Math.min(ax, bx) - r) / PG); cx <= Math.floor((Math.max(ax, bx) + r) / PG); cx++)
+        for (let cz = Math.floor((Math.min(az, bz) - r) / PG); cz <= Math.floor((Math.max(az, bz) + r) / PG); cz++) {
+          const k = cx + ',' + cz; if (!pathGrid.has(k)) pathGrid.set(k, []); pathGrid.get(k).push(sg);
+        }
+    }
+  }
+  // nearest path by distance past its edge e (< 0: on it), within REACH: foot point (px, pz), side s (+1: left of its direction)
+  function nearPath(x, z, skip = '') {
+    let best = null;
+    for (const sg of pathGrid.get(Math.floor(x / PG) + ',' + Math.floor(z / PG)) || []) {
+      if (skip.includes(sg.c)) continue;
+      const t = Math.max(0, Math.min(sg.L, (x - sg.ax) * sg.ux + (z - sg.az) * sg.uz)), px = sg.ax + sg.ux * t, pz = sg.az + sg.uz * t;
+      const e = Math.hypot(x - px, z - pz) - sg.hw;
+      if (!best || e < best.e) best = { e, sg, px, pz, s: (x - px) * -sg.uz + (z - pz) * sg.ux >= 0 ? 1 : -1 };
+    }
+    return best && best.e < REACH ? best : null;
+  }
+  const onPath = (x, z, m, skip) => { const n = nearPath(x, z, skip); return !!n && n.e < m; };
+  const inPoly = (L, x, z) => { if (x < L.x0 || x > L.x1 || z < L.z0 || z > L.z1) return false; let ins = false; for (let i = 0, j = L.xs.length - 1; i < L.xs.length; j = i++) if ((L.zs[i] > z) !== (L.zs[j] > z) && x < ((L.xs[j] - L.xs[i]) * (z - L.zs[i])) / (L.zs[j] - L.zs[i]) + L.xs[i]) ins = !ins; return ins; };
+  const inLot = (x, z) => lots.some((L) => inPoly(L, x, z));
+  const plazas = world.areas.filter((a) => a.t === 'plaza' && !a.far).map((a) => {
+    const xs = [], zs = []; for (let i = 0; i < a.p.length; i += 2) { xs.push(a.p[i] / 10); zs.push(a.p[i + 1] / 10); }
+    return { xs, zs, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
+  });
+  // open paving (plaza areas, the pedestrian mall): furniture may stand on it
+  const paved = (x, z) => onPath(x, z, 0, 'ftrs') || plazas.some((L) => inPoly(L, x, z));
 
+  // ---- footprints: oriented boxes (centre, ry, half-extents along local x / z); local x -> (cos ry, -sin ry), z -> (sin ry, cos ry)
+  const taken = []; // boxes already placed: [x, z, ry, hx, hz]
+  const pts = (x, z, ry, hx, hz) => { const c = Math.cos(ry), s = Math.sin(ry), o = []; for (const a of [-1, -0.5, 0, 0.5, 1]) for (const b of [-1, 0, 1]) o.push([x + c * hx * a + s * hz * b, z - s * hx * a + c * hz * b]); return o; };
+  const inBox = ([x, z, ry, hx, hz], px, pz) => { const dx = px - x, dz = pz - z, c = Math.cos(ry), s = Math.sin(ry); return Math.abs(dx * c - dz * s) < hx && Math.abs(dx * s + dz * c) < hz; };
+  // fits: off every path (by m; mall paving allowed when mall), off buildings and parking lots, clear of placed boxes
+  function fits(x, z, ry, hx, hz, m, mall) {
+    const P = pts(x, z, ry, hx, hz), box = [x, z, ry, hx, hz];
+    for (const [px, pz] of P) if (col.solidAt(px, pz) || onPath(px, pz, m, mall ? 'm' : '') || inLot(px, pz)) return false;
+    for (const b of taken) if (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(b[3], b[4]) + Math.hypot(hx, hz) && (P.some(([px, pz]) => inBox(b, px, pz)) || pts(...b).some(([px, pz]) => inBox(box, px, pz)))) return false;
+    return true;
+  }
+  // Put a hx x hz footprint beside the path nearest (x, z): long side (local x) along it, `gaps` m off its edge, on the side
+  // it is already on (either if it sits on the path), sliding along the path if that spot is blocked. rot(ux, uz, nx, nz)
+  // gives ry from the path direction and the normal pointing away from it. Null if nothing fits.
+  function beside(x, z, hx, hz, gaps, rot, slide = [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.2, -3.2, 4.4, -4.4]) {
+    const mall = paved(x, z), n = nearPath(x, z, mall ? 'm' : '');
+    if (!n) return null;
+    const { sg } = n, sides = n.e < 0 ? [n.s, -n.s] : [n.s];
+    for (const sd of sides) {
+      const nx = -sg.uz * sd, nz = sg.ux * sd, ry = rot(sg.ux, sg.uz, nx, nz);
+      for (const g of gaps) for (const a of slide) {
+        const px = n.px + sg.ux * a + nx * (sg.hw + g + hz), pz = n.pz + sg.uz * a + nz * (sg.hw + g + hz);
+        if (fits(px, pz, ry, hx, hz, 0.15, mall)) return [px, pz, ry];
+      }
+    }
+    return null;
+  }
+  // stay put, only turning to the nearest path (open paving, or no path within reach)
+  function inPlace(x, z, hx, hz, rot) {
+    const mall = paved(x, z), n = nearPath(x, z, mall ? 'm' : ''), ry = n ? rot(n.sg.ux, n.sg.uz, -n.sg.uz * n.s, n.sg.ux * n.s) : rnd() * 6.28;
+    return fits(x, z, ry, hx, hz, 0.15, mall) ? [x, z, ry] : null;
+  }
+  const dropped = []; // real racks / benches with nowhere to stand (audit)
+  const RACK = [1.8, 0.85], BENCH = [0.85, 0.3]; // half-extents: a rack with its bikes, a bench
+  const rackRot = (ux, uz) => Math.atan2(-uz, ux) + (rnd() < 0.5 ? Math.PI : 0); // hoops (local x) along the path
+  const benchRot = (ux, uz, nx, nz) => Math.atan2(-nx, -nz); // seat (local +z) faces the path, so the bench runs along it
+  const put = (list, [x, z, ry], [hx, hz]) => { taken.push([x, z, ry, hx, hz]); list.push([x, height(x, z), z, ry]); };
+  // real (OSM) racks and benches: on open paving (or out of reach of any path) stay put, else snap beside the nearest path
+  function placeReal(list, x, z, size, gaps, rot) {
+    const n = nearPath(x, z, paved(x, z) ? 'm' : '');
+    const r = (!n || (paved(x, z) && n.e > 0.15) ? inPlace(x, z, ...size, rot) : null) || beside(x, z, ...size, gaps, rot) || inPlace(x, z, ...size, rot);
+    if (r) put(list, r, size); else dropped.push([x, z, list === racks ? 'rack' : 'bench']);
+  }
+
+  // lamps: never on a path (street lamps may stand in parking lots); real ones standing on a path step off its edge
+  const lampOK = (x, z) => !onRoad(x, z, 0.2, false) && !onPath(x, z, 0.1, 'm');
   const lamps = [], benches = [], racks = [], bins = [], scooters = [], bikes = [];
   const lampKey = new Set();
   const addLamp = (x, z, ry) => { if (!lampOK(x, z)) return; const k = Math.floor(x / 24) + ',' + Math.floor(z / 24); if (lampKey.has(k)) return; lampKey.add(k); lamps.push([x, height(x, z), z, ry]); };
   for (const p of world.points) {
-    const x = p.x / 10, z = p.z / 10;
-    if (p.k === 'lamp') addLamp(x, z, 0);
-    else if (p.k === 'bench' && free(x, z, 0.6) && offRoad(x, z, 0.9)) benches.push([x, height(x, z), z, rnd() * 6.28]);
-    else if (p.k === 'rack' && free(x, z, 0.8) && offRoad(x, z, 1.0)) racks.push([x, height(x, z), z, rnd() * 6.28]);
+    let x = p.x / 10, z = p.z / 10;
+    if (p.k === 'lamp') {
+      const n = nearPath(x, z, 'm');
+      if (n && n.e < 0.1) { const d = n.sg.hw + 0.4, px = n.px - n.sg.uz * n.s * d, pz = n.pz + n.sg.ux * n.s * d; if (!col.solidAt(px, pz)) x = px, z = pz; }
+      addLamp(x, z, 0);
+    } else if (p.k === 'bench' && free(x, z, 0.6)) placeReal(benches, x, z, BENCH, [0.35, 0.6, 0.9, 0.2], benchRot);
+    else if (p.k === 'rack' && free(x, z, 0.8)) placeReal(racks, x, z, RACK, [0.5, 0.35, 0.8, 1.0], rackRot);
     else if (p.k === 'bin' && free(x, z, 0.3) && offRoad(x, z, 0.4)) bins.push([x, height(x, z), z, 0]);
   }
-  // lamps and benches along footpaths
+  // lamps along footpaths and roads, benches along footpaths (beside the nearest path, facing it)
   for (const w of world.ways) {
     if (w.far || !['f', 'm', 'r', 's'].includes(w.c)) continue;
     let acc = rnd() * 20;
@@ -96,24 +178,30 @@ export function buildProps({ world, height, col, scene }) {
         const off = w.w / 20 + 0.9;
         const x = ax + ((bx - ax) * s) / L + nx * off, z = az + ((bz - az) * s) / L + nz * off;
         if (free(x, z, 0.8)) addLamp(x, z, ry);
-        if (w.c !== 'r' && rnd() < 0.12) { const bxp = x + (bx - ax) / L * 4, bzp = z + (bz - az) / L * 4; if (free(bxp, bzp, 1) && offRoad(bxp, bzp, 0.9)) benches.push([bxp, height(bxp, bzp), bzp, ry + Math.PI]); }
+        if ((w.c === 'f' || w.c === 'm') && rnd() < 0.12) {
+          const bxp = x + (bx - ax) / L * 4, bzp = z + (bz - az) / L * 4, r = free(bxp, bzp, 1) && beside(bxp, bzp, ...BENCH, [0.35, 0.6], benchRot, [0, 1, -1, 2, -2]);
+          if (r) put(benches, r, BENCH);
+        }
       }
       acc = (acc - L % 30 + 30) % 30;
     }
   }
 
-  // ---- rideable bikes and e-scooters: parked at and around bike racks, never on a road, service drive or parking lot
-  const parkedAt = [];
-  const roomy = (x, z) => free(x, z, 0.5) && !onRoad(x, z, 0.8) && parkedAt.every(([px, pz]) => (px - x) ** 2 + (pz - z) ** 2 > 1.0);
-  const park = (list, x, z, ry) => { parkedAt.push([x, z]); list.push([x, height(x, z), z, ry]); };
-  // a free spot 1.6 to 5 m from a rack
-  const near = (cx, cz) => { for (let t = 0; t < 10; t++) { const a = rnd() * 6.28, d = 1.6 + rnd() * 3.4, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (roomy(x, z)) return [x, z]; } return null; };
+  // ---- rideable bikes and e-scooters: one in each rack's empty slot, more lined up past its ends in the same row
+  // (perpendicular to the path, like the racked ones); never on a path, building, lot or each other
+  const BIKE = [0.3, 0.86], SCOOT = [0.25, 0.46];
+  const park = (list, x, z, ry, size) => { if (size) taken.push([x, z, ry, ...size]); list.push([x, height(x, z), z, ry]); };
   for (const [x, , z, ry] of racks) {
-    // one in the rack's empty slot (local x = -0.8), facing along the rack's local +z
-    const bx = x - 0.8 * Math.cos(ry), bz = z + 0.8 * Math.sin(ry);
-    if (rnd() < 0.75 && roomy(bx, bz)) park(bikes, bx, bz, ry);
-    if (rnd() < 0.3) { const q = near(x, z); if (q) park(bikes, q[0], q[1], ry + (rnd() - 0.5) * 0.6); }
-    for (let n = rnd() < 0.5 ? 1 : 2; n > 0; n--) { const q = near(x, z); if (q) park(scooters, q[0], q[1], rnd() * 6.28); }
+    const c = Math.cos(ry), s = Math.sin(ry), at = (lx) => [x + c * lx, z - s * lx]; // a spot along the rack's row
+    // the empty slot (local x = -0.8), facing along the rack's local +z
+    if (rnd() < 0.75) { const [bx, bz] = at(-0.8); if (free(bx, bz, 0.3)) park(bikes, bx, bz, ry); }
+    const want = [];
+    if (rnd() < 0.3) want.push([bikes, BIKE]);
+    for (let n = rnd() < 0.5 ? 1 : 2; n > 0; n--) want.push([scooters, SCOOT]);
+    for (const [list, size] of want) for (const lx of [2.5, -2.5, 3.2, -3.2, 3.9, -3.9, 4.6, -4.6]) {
+      const [px, pz] = at(lx), f = ry + (rnd() < 0.5 ? Math.PI : 0); // either way round
+      if (fits(px, pz, f, ...size, 0.15, paved(px, pz))) { park(list, px, pz, f, size); break; }
+    }
   }
 
   // ---- prototypes
@@ -173,5 +261,5 @@ export function buildProps({ world, height, col, scene }) {
     s.im.instanceMatrix.needsUpdate = true;
   }
   const update = (px, pz, force) => { for (const im of nearSets) im.updateNear(px, pz, force); };
-  return { lamps: lamps.length, benches: benches.length, placed: { lamps, benches, racks, bins }, scooters: scooterList, bikes: bikeList, rides: { scooter: scooterList, bike: bikeList }, setRide, update };
+  return { lamps: lamps.length, benches: benches.length, placed: { lamps, benches, racks, bins, dropped }, scooters: scooterList, bikes: bikeList, rides: { scooter: scooterList, bike: bikeList }, setRide, update };
 }
