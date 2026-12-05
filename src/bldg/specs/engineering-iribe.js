@@ -1,3 +1,366 @@
 // Building specs for the engineering-iribe zone. Format: docs/buildings/SPEC.md
+// Research notes: docs/buildings/research/engineering-iribe.md
+// Includes the Brendan Iribe Center (684949095) and its duplicate vestibule part (698370196), which the inventory
+// lists under east-campus but which belong to this zone by agreement.
+
+const HDR = 'https://hdrinc.com/node/2393';
+const IRIBE_SRC = [
+  HDR,
+  'https://commons.wikimedia.org/wiki/File:Iribe_Center_UMD_College_Park_MD.jpg',
+  'https://www.hdrinc.com/sites/default/files/styles/carousel_image/public/2021-03/university-maryland-brendan-iribe-science-engineering-auditorium-building.jpg',
+  'https://www.hdrinc.com/sites/default/files/styles/carousel_image/public/2021-03/university-maryland-brendan-iribe-science-engineering-cantilever.jpg',
+  'https://www.hdrinc.com/sites/default/files/styles/carousel_image/public/2019-05/brendan-iribe-center-computer-science-engineering-corner.jpg',
+  'https://www.hdrinc.com/sites/default/files/styles/carousel_image/public/2021-03/university-maryland-brendan-iribe-science-engineering-elevation.jpg',
+  'https://www.metalarchitecture.com/projects/brendan-iribe-center-for-computer-science-and-engineering-college-park-md/print/',
+  'https://www.glengery.com/design-channel/podcasts/design-vault-ep-31-brendan-iribe-center-simon-trumble',
+  'https://en.wikipedia.org/wiki/Iribe_Center',
+  'https://www.openstreetmap.org/way/684949095',
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer (z19/z20 around 38.9893,-76.9362)',
+];
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer';
+const osm = (id) => `https://www.openstreetmap.org/${String(id).startsWith('r') ? 'relation/' + String(id).slice(1).split('_')[0] : 'way/' + id}`;
+
+// Iribe palette
+const IR_GLASS = '#8fa9b8';   // blue-grey reflective curtain wall
+const IR_COPPER = '#c0622f';  // copper/orange sunshade bands and end panels
+const IR_SILVER = '#b7bdc1';  // aluminium louvre screen, soffit, V-columns
+const IR_BRICK = '#a8553a';   // Glen-Gery molded brick of the auditorium drum
+const IR_ROOFCU = '#9c5a35';  // copper-brown standing-seam auditorium roof
+
+// UMD north-campus science buildings (1940s to 1960s): red brick, limestone trim, flat roofs
+const BRICK = '#a5523a', BRICK2 = '#9c5a44', LIME = '#d9d1c1', TRIM = '#efe6d6', FLAT = '#7b7d80';
+
 export default {
+  // ------------------------------------------------------------------ Iribe Center
+  684949095: {
+    name: 'Brendan Iribe Center for Computer Science and Engineering',
+    sources: IRIBE_SRC,
+    wall: IR_GLASS, trim: '#d6dde1', roof: '#c9cccd', base: '#6f7a80',
+    height: 30,
+    windows: { type: 'curtain', floors: 6, floorHeight: 4.4, width: 1.5, spacing: 1.6, frame: '#dfe5e8' },
+    roof: { shape: 'flat', parapet: 0.3, rooftopUnits: 4 },
+    // Massing: 6-storey curved glass tower (boomerang: south bar on Campus Dr + NW wing on Paint Branch Dr),
+    // its east end cantilevered two storeys over the plaza on V-shaped silver columns; a low glass lobby on the
+    // courtyard (north) side; and the elliptical brick Antonoff Auditorium drum with a sloping copper roof.
+    // Rings are the OSM outline (way 684949095) split along chords; see the research note.
+    parts: [
+      { // tower, west + middle (solid to the ground)
+        ring: [[38.989245, -76.9363361], [38.9891689, -76.9359177], [38.9891625, -76.9358568], [38.9891579, -76.9358133],
+          [38.9891731, -76.935758], [38.9889789, -76.935758], [38.9889585, -76.9359213], [38.9889556, -76.9359737],
+          [38.9889583, -76.9360728], [38.9889573, -76.9360973], [38.9889687, -76.9364468], [38.9889813, -76.9365232],
+          [38.9890126, -76.9365896], [38.9890534, -76.9366436], [38.9891059, -76.9366814], [38.9893487, -76.9368699],
+          [38.9894485, -76.9367516], [38.98949, -76.936701], [38.9894148, -76.9365971], [38.9893774, -76.9365454],
+          [38.9892859, -76.936419]],
+        height: 30, wall: IR_GLASS,
+        windows: { type: 'curtain', floors: 6, floorHeight: 4.4, width: 1.5, spacing: 1.6, frame: '#dfe5e8' },
+        roof: { shape: 'flat', parapet: 0.3, rooftopUnits: 4 },
+      },
+      { // tower, east end: cantilevered 2 storeys over the plaza (V-columns underneath)
+        ring: [[38.9891731, -76.935758], [38.9891293, -76.9355415], [38.988989, -76.9355674], [38.9889589, -76.935573],
+          [38.9889789, -76.935758]],
+        height: 30, minHeight: 9, wall: IR_GLASS,
+        windows: { type: 'curtain', floors: 6, floorHeight: 4.4, width: 1.5, spacing: 1.6, frame: '#dfe5e8' },
+        roof: { shape: 'flat', parapet: 1.1 }, // rooftop garden terrace with glass rail
+      },
+      { // low glass lobby / connector on the courtyard side, incl. the NW entrance vestibule
+        ring: [[38.989245, -76.9363361], [38.9892887, -76.9362447], [38.9893067, -76.9362621], [38.9893246, -76.9362315],
+          [38.9893427, -76.9362006], [38.9893221, -76.9361808], [38.9893383, -76.9361454], [38.9893687, -76.9361025],
+          [38.9893948, -76.936134], [38.9894176, -76.9358366], [38.9891689, -76.9359177]],
+        height: 9, wall: '#9fb8c6',
+        windows: { type: 'curtain', floors: 2, floorHeight: 4.5, width: 1.6, spacing: 1.7, frame: '#e4e8ea' },
+        roof: { shape: 'flat', parapet: 0.6, color: IR_SILVER },
+      },
+      { // Antonoff Auditorium: elliptical brick drum, sloping copper roof (higher towards the tower)
+        ring: [[38.9893948, -76.936134], [38.9894282, -76.9361427], [38.9894917, -76.9361427], [38.9895439, -76.9361367],
+          [38.989557, -76.9361315], [38.9895725, -76.9361253], [38.989597, -76.9361072], [38.98962, -76.9360562],
+          [38.98962, -76.9360106], [38.9896158, -76.9359577], [38.9896145, -76.9359486], [38.9896109, -76.9359244],
+          [38.9895927, -76.9358862], [38.9895746, -76.9358685], [38.9895449, -76.935863], [38.9895411, -76.9358259],
+          [38.9895368, -76.9357853], [38.9894176, -76.9358366]],
+        height: 13, wall: IR_BRICK,
+        windows: { type: 'none' },
+        roof: { shape: 'shed', pitch: 14, color: IR_ROOFCU, overhang: 0.4 },
+      },
+    ],
+    features: [
+      // copper sunshade bands at every floor line (south/curved facades); silver louvre screen as the top band
+      { type: 'band', y: 4.7, height: 0.55, color: IR_COPPER },
+      { type: 'band', y: 9.1, height: 0.55, color: IR_COPPER },
+      { type: 'band', y: 13.5, height: 0.55, color: IR_COPPER },
+      { type: 'band', y: 17.9, height: 0.55, color: IR_COPPER },
+      { type: 'band', y: 22.3, height: 0.55, color: IR_COPPER },
+      { type: 'band', y: 26.7, height: 0.55, color: IR_COPPER },
+      { type: 'band', y: 27.4, height: 2.6, color: IR_SILVER },
+      // main entrance on Campus Drive (OSM entrance node 6417808817), glass doors under a canopy
+      { type: 'entrance', edge: 'S', at: 0.4, width: 6, height: 4.2, canopy: true, color: '#5d6d76' },
+      // courtyard-side entrance: glass vestibule next to the auditorium, facing the north lawn/plaza
+      { type: 'entrance', edge: 'facing:470,-400', at: 0.85, width: 4, height: 4, canopy: false, color: '#5d6d76' },
+      { type: 'sign', edge: 'S', at: 0.25, text: 'IRIBE CENTER', y: 3.2, width: 12 },
+    ],
+    notes: 'Real look: 6 storeys of blue-grey glass with copper-orange sunshade bands, vertical glass/white fins on ' +
+      'the west and east ends, silver louvred rooftop screen; east end cantilevers ~2 storeys over the plaza on ' +
+      'splayed silver V-columns (part uses minHeight: 9, which SPEC.md parts do not define yet, so a renderer ' +
+      'that ignores it draws a solid block; the V-columns would need a custom builder). The brick auditorium drum ' +
+      'is really an ellipse with brick that "falls out" of the wall; its roof is a curved copper surface. The ' +
+      'OSM outline traces the upper floors. Floor height 4.4 m is estimated from photos.',
+  },
+  698370196: {
+    name: 'Iribe Center courtyard-entrance vestibule (duplicate OSM building:part)',
+    sources: ['https://www.openstreetmap.org/way/698370196', 'https://www.openstreetmap.org/way/684949095', HDR],
+    hide: true,
+    notes: 'The "glitched building at the Iribe inner entrance". OSM way 698370196 is a 17 m2, 4.8 m building:part ' +
+      '(also tagged building=yes, entrance node 6417812294) whose 4 nodes are shared with the Iribe outline: Iribe\'s ' +
+      'own ring already detours around it, so the bake extrudes it a second time inside Iribe. Three of its walls ' +
+      'are coplanar with Iribe walls (z-fighting, two facade styles flickering) and its roof is buried in Iribe. ' +
+      'Hidden; the vestibule is kept as part of the Iribe lobby part.',
+  },
+
+  // ------------------------------------------------------------------ engineering quad
+  23546641: {
+    name: 'Glenn L. Martin Hall',
+    sources: ['https://commons.wikimedia.org/wiki/File:Glenn_L_Martin_Hall.jpg', osm(23546641), ESRI],
+    wall: BRICK, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    height: 17,
+    windows: { type: 'georgian', floors: 4, floorHeight: 4.0, width: 1.3, spacing: 3.5 },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 3 },
+    features: [
+      // limestone entrance pavilion on the south (quad) side, rising a little above the brick wings
+      { type: 'tower', at: [292, -309], width: 15, height: 19.5, roof: 'flat', wall: '#d6cfbf' },
+      { type: 'entrance', edge: 'S', at: 0.22, width: 6, height: 6.5, canopy: false, steps: 4, color: '#d6cfbf' },
+      { type: 'sign', edge: 'S', at: 0.22, text: 'GLENN L. MARTIN HALL', y: 16.2, width: 11 },
+      { type: 'band', y: 16.6, height: 0.4, color: LIME },
+    ],
+    notes: 'Photo shows 3 brick storeys above a raised basement plus the limestone entrance block; OSM levels=5 ' +
+      'probably counts basement and penthouse. Pavilion position (about a fifth of the way from the west end) ' +
+      'estimated from the photo.',
+  },
+  23546680: {
+    name: 'Engineering Laboratory Building (C.D. Mote Jr. Engineering Laboratory)',
+    sources: [osm(23546680), ESRI, 'https://api.umd.io/v1/map/buildings'],
+    wall: BRICK2, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    height: 14,
+    windows: { type: 'georgian', floors: 3, floorHeight: 4.4, width: 1.4, spacing: 3.6 },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 5 },
+    features: [{ type: 'band', y: 13.4, height: 0.5, color: LIME }],
+    notes: 'Large 1950s brick lab block with high-bay labs; no usable photo found, judged from aerial (flat roof ' +
+      'cluttered with mechanical units, shorter shadow than Martin Hall). Height reduced from the generic 19 m.',
+  },
+  23546738: {
+    name: 'Satellite Central Utilities Building (DTP-4)',
+    sources: [osm(23546738), ESRI],
+    wall: '#a35a43', trim: '#cfc8bb', roof: '#6e7276',
+    height: 12,
+    windows: { type: 'slit', floors: 2, floorHeight: 6, width: 0.9, spacing: 6 },
+    roof: { shape: 'flat', parapet: 1.2, rooftopUnits: 6 },
+    notes: 'Utility plant (chillers/cooling towers on the roof in the aerial). OSM says roof:shape=gabled and ' +
+      'height 18.6 m but the aerial shows a flat roof full of cooling equipment; height lowered (uncertain).',
+  },
+  // E.A. Fernandez IDEA Factory (opened 2022) and the M-NCPPC building shapes that make up the complex
+  964454799: {
+    name: 'E.A. Fernandez IDEA Factory',
+    sources: ['https://commons.wikimedia.org/wiki/File:IDEA_Factory_UMD_College_Park_MD.jpg', osm(964454799)],
+    wall: '#dcd9d1', trim: '#efedea', roof: '#a9abad', base: '#5b5150',
+    height: 22,
+    windows: { type: 'storefront', floors: 5, floorHeight: 4.4, width: 1.0, spacing: 5.5, groundFloor: 'curtain' },
+    roof: { shape: 'flat', parapet: 1.1 },
+    features: [
+      { type: 'glassBox', edge: 'S', at: 0.25, width: 16, depth: 5, height: 5 },
+      { type: 'stairs', edge: 'S', at: 0.55, width: 4, rise: 4.5, run: 8, landing: 2 },
+    ],
+    notes: 'Real: offset white precast-panel cube with a big bright-green glazed window bay framed by a white ' +
+      'hood, dark grey brick bases and stair walls, glass-walled ground floor and glass bridge to its neighbours. ' +
+      'The green glass bay cannot be coloured with glassBox. Esri imagery predates the building, so the split of ' +
+      'the complex between this way and the unnamed 1499355xxx shapes is uncertain.',
+  },
+  1499355517: {
+    name: 'IDEA Factory, tall block (unnamed OSM shape)',
+    sources: [osm(1499355517), 'https://commons.wikimedia.org/wiki/File:IDEA_Factory_UMD_College_Park_MD.jpg'],
+    wall: '#dcd9d1', trim: '#efedea', roof: '#a9abad', base: '#5b5150',
+    windows: { type: 'slit', floors: 6, floorHeight: 4.4, width: 0.8, spacing: 7 },
+    roof: { shape: 'flat', parapet: 0.6 },
+    notes: 'M-NCPPC shape, height 26.95 m; matches the white precast tower of the IDEA Factory in the photo.',
+  },
+  1499355424: {
+    name: 'IDEA Factory, stair/connector (unnamed OSM shape)',
+    sources: [osm(1499355424)],
+    wall: '#4f4a4b', trim: '#d9d6d0', roof: '#8d8f91',
+    windows: { type: 'curtain', floors: 5, floorHeight: 4.4 },
+    roof: { shape: 'flat' },
+  },
+  1499355426: {
+    name: 'IDEA Factory, east block (unnamed OSM shape)',
+    sources: [osm(1499355426)],
+    wall: '#dcd9d1', trim: '#efedea', roof: '#a9abad', base: '#5b5150',
+    windows: { type: 'storefront', floors: 4, floorHeight: 4.4, width: 1.2, spacing: 3.5, groundFloor: 'curtain' },
+    roof: { shape: 'flat', parapet: 0.6 },
+  },
+  1499355425: {
+    name: 'IDEA Factory, low east pavilion / terrace (unnamed OSM shape)',
+    sources: [osm(1499355425), ESRI],
+    wall: '#5b5150', trim: '#d9d6d0', roof: '#8d8f91',
+    windows: { type: 'curtain', floors: 1, floorHeight: 5 },
+    roof: { shape: 'flat', parapet: 1.0 },
+    notes: 'Low glass/dark-brick pavilion with a roof terrace; uncertain.',
+  },
+  1499355423: {
+    name: 'IDEA Factory, glass bridge stair (unnamed OSM shape)',
+    sources: [osm(1499355423)],
+    wall: '#8fa9b8', trim: '#e3e6e8', roof: '#8d8f91',
+    windows: { type: 'curtain', floors: 2, floorHeight: 4.3 },
+    roof: { shape: 'flat' },
+  },
+
+  // ------------------------------------------------------------------ science buildings along Regents/Campus Dr
+  23580263: {
+    name: 'Hornbake Library',
+    sources: [
+      'https://commons.wikimedia.org/wiki/File:UMD_Hornbake_Library.JPG',
+      'https://commons.wikimedia.org/wiki/File:Hornbake_Library,_main_entrance,_August_21,_2006.jpg',
+      osm(23580263), ESRI,
+    ],
+    wall: '#a85a3e', trim: '#e8e2d4', roof: FLAT, base: '#d2cab9',
+    height: 20,
+    windows: { type: 'georgian', floors: 5, floorHeight: 3.8, width: 1.2, spacing: 4.2 },
+    roof: { shape: 'flat', parapet: 1.0 },
+    features: [
+      // giant Tuscan colonnade in antis, flat entablature with balustrade and "R. LEE HORNBAKE LIBRARY"
+      { type: 'portico', edge: 'S', at: 0.5, columns: 6, width: 24, depth: 4, height: 14, order: 'doric', pediment: false, steps: 3 },
+      { type: 'sign', edge: 'S', at: 0.5, text: 'R. LEE HORNBAKE LIBRARY', y: 14.6, width: 16 },
+      { type: 'band', y: 4.2, height: 0.5, color: '#d9d1c1' },
+      { type: 'band', y: 15.6, height: 0.8, color: '#d9d1c1' },
+    ],
+    notes: 'Opened 1972 (OSM start_date). Brick with limestone cornice and ground-floor band; above the cornice ' +
+      'a recessed attic storey. Sunken plaza in front of the south entrance is not modelled.',
+  },
+  24305537: {
+    name: 'Plant Science Building',
+    sources: [osm(24305537), ESRI],
+    wall: BRICK2, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    height: 17,
+    windows: { type: 'ribbon', floors: 4, floorHeight: 4.0, width: 1.6, spacing: 2.4 },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 6 },
+    notes: 'Late-1960s brick lab building (flat roof full of fume-hood stacks in the aerial); the teal-roofed ' +
+      'block at its east end looks like a glazed greenhouse/atrium but could not be confirmed.',
+  },
+  23887405: {
+    name: 'Geology Building',
+    sources: [osm(23887405), ESRI],
+    wall: BRICK, trim: TRIM, roof: '#4e5560', base: '#7d3a2a',
+    height: 13,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.9, width: 1.2, spacing: 3.6 },
+    roof: { shape: 'gable', pitch: 32, ridge: 'long', overhang: 0.3 },
+    notes: 'Narrow N-S Georgian brick block with a dark pitched roof in the aerial; OSM levels=4 likely includes ' +
+      'the basement.',
+  },
+  613049694: {
+    name: 'Shed by Geology Building',
+    sources: [osm(613049694), ESRI],
+    wall: '#b8b0a2', height: 3.2,
+    roof: { shape: 'gable', pitch: 25, color: '#5b5e62' },
+  },
+  23888747: {
+    name: 'John S. Toll Physics Building',
+    sources: [osm(23888747), 'https://sites.google.com/umd.edu/umd-campus-history-map/home/john-s-toll-physics-building', ESRI],
+    wall: BRICK, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    height: 17,
+    windows: { type: 'georgian', floors: 4, floorHeight: 4.0, width: 1.3, spacing: 3.4 },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
+    features: [{ type: 'band', y: 16.3, height: 0.5, color: LIME }],
+    notes: 'Built 1952 (Hall, Borden & Donaldson); a cluster of brick wings with a curved lecture-hall wing on ' +
+      'its east side (seen in aerial). No usable exterior photo found.',
+  },
+  612768392: {
+    name: 'The University of Maryland Physics Vortex',
+    sources: [osm(612768392), ESRI],
+    wall: '#b8b0a2', height: 4.3,
+    roof: { shape: 'gable', pitch: 20, color: '#6a6d70' },
+    notes: 'Small single-storey shed-like structure between Physics and Chemistry; nature unclear.',
+  },
+  23546586: {
+    name: 'William E. Kirwan Hall (Mathematics Building)',
+    sources: [osm(23546586), 'https://api.umd.io/v1/map/buildings', ESRI],
+    wall: BRICK, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    height: 17,
+    windows: { type: 'georgian', floors: 4, floorHeight: 4.0, width: 1.3, spacing: 3.4 },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 2 },
+    notes: 'Brick, flat roof, judged from aerial; a small glazed rotunda at the south end (aerial) is not ' +
+      'modelled. No photo found.',
+  },
+  'r2063641_1723': {
+    name: 'Chemistry Building',
+    sources: [osm('r2063641_1723'), 'https://chem.umd.edu/news/new-chemistry-building-dedicated', 'https://today.umd.edu/new-chemistry-building-dedicated', ESRI],
+    wall: BRICK, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    height: 18,
+    windows: { type: 'ribbon', floors: 4, floorHeight: 4.2, width: 1.6, spacing: 2.6 },
+    roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 8 },
+    notes: 'Multi-wing brick complex around a planted courtyard (OSM inner ring). Wing One (1968, along ' +
+      'Chemistry Lane) was replaced by the new 105,000 sq ft Chemistry Building (Ballinger, dedicated 2024); ' +
+      'Esri imagery is older, so wing heights are uncertain. One long N-S wing on the east side casts a much ' +
+      'longer shadow than the others and is probably 6 to 7 storeys; not split into parts.',
+  },
+  23937504: {
+    name: 'J.M. Patterson Building',
+    sources: [osm(23937504), ESRI],
+    wall: BRICK, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    height: 15,
+    windows: { type: 'georgian', floors: 3, floorHeight: 4.2, width: 1.3, spacing: 3.6 },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
+  },
+  'r20447085_1738': {
+    name: 'Chemical and Nuclear Engineering Building',
+    sources: [osm('r20447085_1738'), 'https://api.umd.io/v1/map/buildings', ESRI],
+    wall: BRICK2, trim: TRIM, roof: FLAT, base: '#7d3a2a',
+    height: 12,
+    windows: { type: 'ribbon', floors: 3, floorHeight: 3.9, width: 1.6, spacing: 2.6 },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
+    notes: 'Unnamed in OSM; identified as CHE from the UMD building list (38.99061,-76.93954). U-shaped around a ' +
+      'parking court open to the north; recessed entrance court on the south (OSM inner ring).',
+  },
+  23544624: {
+    name: 'Regents Drive Parking Garage',
+    sources: [osm(23544624), ESRI],
+    wall: '#bdb6aa', trim: '#d3cdc2', roof: '#3e4650',
+    height: 15,
+    windows: { type: 'garage', floors: 5, floorHeight: 3.0, width: 6, spacing: 7 },
+    roof: { shape: 'flat', parapet: 1.1 },
+    notes: 'Concrete multi-storey garage; the top deck is covered with dark solar-panel canopies (aerial), ' +
+      'hence the dark roof colour.',
+  },
+
+  // ------------------------------------------------------------------ west end (Biosciences, Microbiology)
+  'r9681971_1730': {
+    name: 'Biosciences Research Building',
+    sources: [osm('r9681971_1730'), ESRI],
+    wall: '#a65a40', trim: TRIM, roof: '#5a6068', base: '#c9c0b0',
+    height: 19,
+    windows: { type: 'georgian', floors: 4, floorHeight: 4.4, width: 1.4, spacing: 3.4 },
+    roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 6 },
+    notes: 'Neo-Georgian brick research building; the west wing has a long pitched metal roof with a row of ' +
+      'skylights and the south entrance a round rotunda/terrace (aerial). Not split into parts.',
+  },
+  24942368: {
+    name: 'Microbiology Building',
+    sources: [osm(24942368), ESRI],
+    wall: BRICK, trim: TRIM, roof: '#4e5560', base: '#7d3a2a',
+    height: 13,
+    windows: { type: 'georgian', floors: 3, floorHeight: 4.0, width: 1.2, spacing: 3.6 },
+    roof: { shape: 'hip', pitch: 30, overhang: 0.3 },
+    features: [{ type: 'dormers', edges: ['E', 'W'], spacing: 6, width: 1.4 }],
+    notes: 'Older Georgian brick block with slate roofs and dormer/skylight rows (aerial). The real roof is a ' +
+      'set of wings; a single hip over the whole footprint is an approximation.',
+  },
+  23958004: {
+    name: 'Patuxent Building',
+    sources: [osm(23958004), ESRI],
+    wall: BRICK, trim: TRIM, roof: '#4e5560', base: '#7d3a2a',
+    height: 11,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.6, width: 1.2, spacing: 3.4, shutters: false },
+    roof: { shape: 'gable', pitch: 32, ridge: 'long', overhang: 0.3 },
+    notes: 'OSM height 16.5 m probably includes the gable; eave set to 11 m.',
+  },
+  612768247: {
+    name: 'Shed near Biosciences Research Building',
+    sources: [osm(612768247), ESRI],
+    wall: '#b8b0a2', height: 3.0,
+    roof: { shape: 'gable', pitch: 22, color: '#5b5e62' },
+  },
 };
