@@ -1,3 +1,255 @@
 // Building specs for the east-mall-clarice zone. Format: docs/buildings/SPEC.md
+// Research notes: docs/buildings/research/east-mall-clarice.md
+// Area: both sides of Route 1 (Baltimore Ave) at the east end of campus: Turner Hall + Rossborough Inn (west side),
+// the Discovery District (The Hotel, CHP plant, Service Building, WeWork, Hall CP) and Fraternity Row + Leonardtown.
+// Route 1 runs NNE (bearing ~27 deg), so most buildings here are rotated ~27 deg off the grid.
+// Parts were cut from the OSM outlines (game metres -> lat/lon) so they tile the footprint exactly.
+const FAC = (n) => `https://facilities.umd.edu/sites/default/files/UMDBuildings/${n}.jpg`;
+const OSM = (id) => `https://www.openstreetmap.org/way/${id}`;
+const UMDIO = 'https://api.umd.io/v1/map/buildings';
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer';
+
+const BRICK = '#a5523a', OLDBRICK = '#9a4a36', TRIM = '#efe6d6', SLATE = '#4e5560', LIME = '#c9c0b0';
+const GLASS = '#4a6079', DKFRAME = '#2c3440';
+
+// ---- Fraternity Row: seven near-identical 1950s Georgian Revival houses (3 storeys, red brick, slate hip roof with
+// dormers, a full-height portico of 6 white columns with a flat entablature, central door up a short flight of steps).
+const FRAT = (name, id, fac, edge, at, extra = {}) => ({
+  name,
+  sources: [FAC(fac), OSM(id), UMDIO, `${ESRI} (z19 around 38.9846,-76.9355)`],
+  wall: '#9e4b36', trim: TRIM, roof: '#5d6168', base: '#7d3a2a',
+  height: 10.5,
+  windows: { type: 'georgian', floors: 3, floorHeight: 3.4, width: 1.2, spacing: 3.2 },
+  roof: { shape: 'hip', pitch: 30, overhang: 0.35 },
+  features: [
+    { type: 'portico', edge, at, columns: 6, width: 11, depth: 3, height: 8.2, order: 'ionic', pediment: false, steps: 4 },
+    { type: 'dormers', spacing: 4.5 },
+    { type: 'chimneys', count: 1 },
+  ],
+  notes: 'Front edge inferred from the 11 m porch bump in the OSM outline (porch columns stand in front of it). Current chapter names differ from OSM (e.g. the house OSM calls Phi Sigma Kappa is signed Zeta Beta Tau on the UMD photo).',
+  ...extra,
+});
+
 export default {
+  // ── The Hotel at the University of Maryland (2017): 10-storey glass hotel with a red-brick podium and brick end
+  // piers along Route 1, plus the 850-car brick parking garage behind it (both in the one OSM way).
+  571025620: {
+    name: 'The Hotel',
+    sources: [
+      'https://commons.wikimedia.org/wiki/File:Hotel_UMD_College_Park_MD.jpg',
+      'https://commons.wikimedia.org/wiki/File:The_Hotel_at_the_University_of_Maryland_01.jpg',
+      'https://commons.wikimedia.org/wiki/File:The_Hotel_at_the_University_of_Maryland_02.jpg',
+      'https://thebluebook.com/iProView/1191271/building-envelope-consulting-llc/engineers//construction-projects/the-hotel-at-university-of-maryland-415510',
+      OSM(571025620), `${ESRI} (z19 around 38.9868,-76.9350)`,
+    ],
+    wall: GLASS, trim: '#d9dde0', roof: '#8d9296', base: '#7d3a2a',
+    height: 36,
+    windows: { type: 'curtain', floors: 10, floorHeight: 3.5, frame: DKFRAME },
+    roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 4 },
+    parts: [
+      { // hotel tower: slab along Route 1 + the blocks behind it, ~5500 m2
+        name: 'hotel',
+        ring: [[38.9868423,-76.9359933],[38.9874622,-76.9355718],[38.9875517,-76.9355124],[38.9872718,-76.9348071],[38.9864671,-76.9352800],[38.9866683,-76.9351631],[38.9867257,-76.9353079],[38.9868004,-76.9355043],[38.9868049,-76.9355192],[38.9868737,-76.9356959],[38.9867746,-76.9357541],[38.9867976,-76.9358128],[38.9867747,-76.9358303]],
+        height: 36, wall: GLASS,
+        roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 4, color: '#8d9296' },
+        windows: { type: 'curtain', floors: 10, floorHeight: 3.5, frame: DKFRAME } },
+      { // parking garage (east), ~3400 m2, 8 levels, red brick with open bays
+        name: 'garage',
+        ring: [[38.9872718,-76.9348071],[38.9871222,-76.9344302],[38.9870870,-76.9344526],[38.9863440,-76.9349264],[38.9864324,-76.9351850],[38.9864671,-76.9352800]],
+        height: 23, wall: '#b0543a',
+        roof: { shape: 'flat', parapet: 1.1, color: '#9b9993' },
+        windows: { type: 'garage', floors: 8, floorHeight: 2.9 } },
+    ],
+    features: [
+      { type: 'band', y: 3.5, height: 7, color: '#a24d37' }, // two-storey brick podium (retail/lobby) under the glass
+      { type: 'tower', edge: 'W', at: 0.04, width: 8, height: 37, wall: '#a95239', roof: 'flat',
+        windows: { type: 'georgian', floorHeight: 3.5, width: 1.6, spacing: 3 } }, // brick pier at the Paint Branch corner
+      { type: 'sign', edge: 'W', at: 0.15, text: 'THE HOTEL', y: 8.5, font: 'sans', color: '#f2ede2' },
+      { type: 'canopy', edge: 'W', at: 0.5, width: 30, depth: 2.5, height: 4.2, color: '#3d4247' },
+    ],
+    notes: 'Hotel/garage split and heights from aerial shadows + photos; the north block behind the slab may be a storey or two lower. Brick piers at both ends of the Route 1 front simplified to one.',
+  },
+  // porte-cochere roof (glass canopy) in front of the hotel lobby on the south side: lifted slab you can walk under
+  1184228653: {
+    name: 'The Hotel porte-cochere',
+    sources: ['https://commons.wikimedia.org/wiki/File:The_Hotel_at_the_University_of_Maryland_02.jpg', OSM(1184228653)],
+    wall: '#3a4350', trim: '#3a4350', roof: '#c9ced2',
+    minHeight: 5.8, height: 6.7,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.1 },
+    notes: 'OSM building:part=roof; real canopy has thin steel posts that are not modelled.',
+  },
+
+  // ── CHP Energy Plant (2003, Trigen; gas combined heat and power, decommissioned 2025): two tall red-brick boxes with
+  // a light precast base, tall vertical glazed bays and louvres, and two steel stacks, joined by a lower middle block.
+  24941232: {
+    name: 'CHP Energy Plant',
+    sources: [FAC('001'), OSM(24941232), UMDIO, `${ESRI} (z19 around 38.9859,-76.9356)`],
+    wall: '#b05a3e', trim: '#d8d2c4', roof: '#6d6f70', base: '#d2cbbb',
+    height: 20,
+    windows: { type: 'slit', floors: 1, floorHeight: 12, width: 2.6, spacing: 8 },
+    roof: { shape: 'flat', parapet: 0.6 },
+    parts: [
+      { // west box ~450 m2
+        name: 'west',
+        ring: [[38.9859790,-76.9357040],[38.9859871,-76.9357249],[38.9860262,-76.9357000],[38.9860871,-76.9358578],[38.9858717,-76.9359956],[38.9858017,-76.9358145]],
+        height: 20, roof: { shape: 'flat', parapet: 0.6, color: '#7a6a5c' },
+        windows: { type: 'slit', floors: 1, floorHeight: 12, width: 1.6, spacing: 6 } },
+      { // lower middle block ~490 m2
+        name: 'middle',
+        ring: [[38.9858893,-76.9354720],[38.9859790,-76.9357040],[38.9858017,-76.9358145],[38.9857120,-76.9355823]],
+        height: 11, roof: { shape: 'flat', parapet: 0.5, color: '#55585b' },
+        windows: { type: 'none' } },
+      { // east (main) box with the stacks ~550 m2
+        name: 'east',
+        ring: [[38.9856212,-76.9353473],[38.9857803,-76.9352456],[38.9858100,-76.9353224],[38.9858631,-76.9352884],[38.9859243,-76.9354467],[38.9858884,-76.9354696],[38.9858893,-76.9354720],[38.9857120,-76.9355823]],
+        height: 24, roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2, color: '#6d6f70' },
+        windows: { type: 'slit', floors: 1, floorHeight: 13, width: 2.8, spacing: 7.5 } },
+    ],
+    features: [
+      { type: 'band', y: 2.6, height: 5.2, color: '#d2cbbb' }, // precast base storey with roll-up doors
+      { type: 'tower', at: [556, 24], width: 2.2, height: 31, wall: '#a9adb0', roof: 'flat', windows: { type: 'none' } },
+      { type: 'tower', at: [561, 27], width: 2.2, height: 31, wall: '#a9adb0', roof: 'flat', windows: { type: 'none' } },
+    ],
+    notes: 'Which box is tallest is judged from aerial shadows + one street photo; stack positions approximate.',
+  },
+
+  // ── Turner Hall (1920s dairy; now the Visitor Center + Maryland Dairy): 3-storey red-brick Georgian block with
+  // a slate gable roof whose north gable end is a stepped brick parapet with two tall chimney stacks and a big "M",
+  // a white pergola/colonnade along the north entrance front, and a one-storey east wing with arched windows.
+  23989098: {
+    name: 'Turner Hall Visitor Center',
+    sources: [FAC('079'), OSM(23989098), UMDIO, `${ESRI} (z20 around 38.9861,-76.9373)`],
+    wall: BRICK, trim: TRIM, roof: SLATE, base: '#7d3a2a',
+    height: 11.5,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.7, width: 1.4, spacing: 3.2 },
+    roof: { shape: 'gable', pitch: 35, ridge: 'long', overhang: 0.2 },
+    parts: [
+      { // main gabled block ~650 m2, ridge NNE-SSW, gable end on the parking-lot (north) side
+        name: 'main',
+        ring: [[38.9863491,-76.9374071],[38.9863100,-76.9373073],[38.9863295,-76.9372948],[38.9862887,-76.9371906],[38.9860000,-76.9373786],[38.9860429,-76.9374908],[38.9860687,-76.9374745],[38.9860932,-76.9375367],[38.9861503,-76.9375000],[38.9861590,-76.9375224],[38.9862024,-76.9374945],[38.9862090,-76.9375112],[38.9863246,-76.9374369],[38.9863202,-76.9374256]],
+        height: 11.5, roof: { shape: 'gable', pitch: 35, ridge: 'long', overhang: 0.2, color: SLATE },
+        windows: { type: 'georgian', floors: 3, floorHeight: 3.7, width: 1.4, spacing: 3.2 } },
+      { // one-storey east wing ~390 m2: arched windows, white cornice, flat roof
+        name: 'east wing',
+        ring: [[38.9862887,-76.9371906],[38.9862765,-76.9371594],[38.9862266,-76.9371908],[38.9862210,-76.9371765],[38.9861991,-76.9371903],[38.9861631,-76.9370962],[38.9861103,-76.9371293],[38.9861048,-76.9371149],[38.9860483,-76.9371497],[38.9860147,-76.9371715],[38.9860210,-76.9371879],[38.9859684,-76.9372208],[38.9859852,-76.9372653],[38.9860053,-76.9373172],[38.9859821,-76.9373317],[38.9860000,-76.9373786]],
+        height: 5.5, roof: { shape: 'flat', parapet: 0.7, color: '#8b8f93' },
+        windows: { type: 'arched', floors: 1, floorHeight: 5, width: 1.6, spacing: 3.6 } },
+    ],
+    features: [
+      // stepped parapet gable: two brick stacks flanking the peak rise above the ridge
+      { type: 'tower', at: [390.0, -36.4], width: 2.4, height: 21, wall: BRICK, roof: 'flat', windows: { type: 'none' } },
+      { type: 'tower', at: [396.3, -33.2], width: 2.4, height: 21, wall: BRICK, roof: 'flat', windows: { type: 'none' } },
+      { type: 'sign', edge: 'N', part: 0, text: 'M', y: 14, width: 1.6, color: '#7a1f1a', font: 'serif' },
+      { type: 'colonnade', edge: 'N', part: 0, columns: 6, height: 4.2, depth: 4 }, // white pergola entrance
+      { type: 'sign', edge: 'N', part: 0, text: 'VISITOR CENTER', y: 4.6, width: 6, font: 'sans' },
+      { type: 'band', y: 5.2, height: 0.5, color: TRIM },
+    ],
+    notes: 'Gable end orientation (north, toward Lot C1) inferred from aerial; the pergola actually wraps east past the wing. Stepped-gable outline approximated by two stacks.',
+  },
+
+  // ── Rossborough Inn (1798-1812, Federal style; oldest building on campus): 2.5-storey Flemish-bond brick, black
+  // shutters, slate gable roof with pedimented dormers and end chimneys, arched fanlight door on the Route 1 front.
+  23988920: {
+    name: 'Rossborough Inn',
+    sources: [
+      FAC('080'),
+      'https://commons.wikimedia.org/wiki/File:UMD_Rossborough_Inn.JPG',
+      'https://en.wikipedia.org/wiki/Rossborough_Inn',
+      OSM(23988920), `${ESRI} (z19 around 38.9853,-76.9376)`,
+    ],
+    wall: OLDBRICK, trim: TRIM, roof: '#55595e', base: '#6e3426',
+    height: 7,
+    windows: { type: 'georgian', floors: 2, floorHeight: 3.3, width: 1.1, spacing: 2.9, shutters: true },
+    roof: { shape: 'gable', pitch: 42, ridge: 'long', overhang: 0.25 },
+    features: [
+      { type: 'entrance', edge: 'E', at: 0.5, width: 1.6, height: 3.0, steps: 4 },
+      { type: 'dormers', edges: ['E', 'W'], spacing: 4, width: 1.2 },
+      { type: 'chimneys', count: 2, color: '#8a3f2c' },
+    ],
+    notes: 'One ridge over the whole OSM outline; really the centre block is taller than its 1.5-storey side wings.',
+  },
+  1499355407: {
+    name: 'Rossborough Inn (west wing)',
+    sources: [FAC('080'), OSM(1499355407)],
+    wall: OLDBRICK, trim: TRIM, roof: '#55595e', base: '#6e3426',
+    height: 5,
+    windows: { type: 'georgian', floors: 1, floorHeight: 3.3, width: 1.1, spacing: 3, shutters: true },
+    roof: { shape: 'gable', pitch: 42, ridge: 'long', overhang: 0.25 },
+    features: [{ type: 'dormers', spacing: 4.5, width: 1.2 }, { type: 'chimneys', count: 1 }],
+  },
+
+  // ── Service Building (University Police, 1940s): 2-storey red-brick Georgian, low slate hip roof with a flat top,
+  // end chimneys, and a tetrastyle pedimented portico (in antis) facing Route 1. "SERVICE BUILDING" on the frieze.
+  1499355523: {
+    name: 'Service Building',
+    sources: [FAC('003'), OSM(1499355523), UMDIO, `${ESRI} (z19 around 38.9861,-76.9362)`],
+    wall: '#9c4a35', trim: TRIM, roof: '#5a5f66', base: '#7d3a2a',
+    height: 8,
+    windows: { type: 'georgian', floors: 2, floorHeight: 3.6, width: 1.3, spacing: 3.3 },
+    roof: { shape: 'mansard', rise: 2.2 },
+    features: [
+      { type: 'portico', edge: 'W', at: 0.5, columns: 4, width: 11, depth: 3, order: 'doric', pediment: true, steps: 2 },
+      { type: 'chimneys', count: 2 },
+    ],
+    notes: 'Low hip roof with flat top modelled as a mansard; portico is really recessed between the wall ends.',
+  },
+
+  // ── WeWork (former Plant Operations shops, building 006, rebuilt 2018 in the Discovery District): 2-storey red brick,
+  // flat roof, large dark-framed windows, glass ground-floor entrances, a 2-storey glazed bay, rooftop units.
+  25725637: {
+    name: 'WeWork',
+    sources: [FAC('006'), OSM(25725637), UMDIO],
+    wall: '#a04a34', trim: '#2b2b2b', roof: '#6e7174', base: '#8a3d2c',
+    height: 8.9,
+    windows: { type: 'storefront', floors: 2, floorHeight: 4.2, width: 2.2, spacing: 4.6, frame: '#2b2b2b' },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 4 },
+    features: [
+      { type: 'sign', edge: 'N', at: 0.2, text: 'wework', y: 5.4, font: 'sans', color: '#f2ede2' },
+      { type: 'glassBox', edge: 'S', at: 0.55, width: 5, depth: 0.6, height: 8.4 },
+      { type: 'canopy', edge: 'N', at: 0.45, width: 4, depth: 1.6, height: 3.4, color: '#d9d6cf' },
+    ],
+  },
+
+  // ── Building 011 (Hall CP restaurant/beer garden, in the former Motor Transportation Facility): 1-storey, white-grey
+  // stucco/panel box with flat roof, dark storefronts screened by vertical cedar slats, beer garden alongside.
+  24941329: {
+    name: 'Building 011 (Hall CP)',
+    sources: [FAC('011'), OSM(24941329), UMDIO],
+    wall: '#d9d9d5', trim: '#2b2b2b', roof: '#bdbdb8', base: '#c2c2bd',
+    height: 5.2,
+    windows: { type: 'storefront', floors: 1, floorHeight: 4.5, width: 2.4, spacing: 7, frame: '#2b2b2b' },
+    roof: { shape: 'flat', parapet: 0.4, rooftopUnits: 2 },
+    features: [{ type: 'sign', edge: 'W', at: 0.6, text: 'hall', y: 4.0, font: 'sans', color: '#2a2623' }],
+    notes: 'Entrance side uncertain; the wood screen walls are not modelled.',
+  },
+
+  // ── Fraternity Row ──
+  23988562: FRAT('Kappa Alpha Fraternity House', 23988562, '126', 'SW', 0.93, { height: 11 }),
+  23988121: FRAT('Phi Sigma Kappa Fraternity House', 23988121, '127', 'S', 0.97),
+  23988113: FRAT('Tau Kappa Epsilon Fraternity House', 23988113, '128', 'S', 0.5),
+  23988166: FRAT('Alpha Epsilon Pi Fraternity House', 23988166, '129', 'S', 0.97),
+  23988082: FRAT('Phi Kappa Tau Fraternity House', 23988082, '130', 'S', 1),
+  23988058: FRAT('Beta Theta Pi Fraternity House', 23988058, '131', 'facing:648,196', 0.08),
+
+  // ── Leonardtown apartments (1970s): 3-storey buff-orange brick walk-ups with recessed balconies (white rails) in
+  // a saw-tooth plan, dark fascia roof edge.
+  23988742: { name: 'Leonardtown Housing12', sources: [FAC('244'), OSM(23988742), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roof: '#5d6064', height: 9.8,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#e9e4d8' }, roof: { shape: 'mansard', rise: 1.0 } },
+  23988743: { name: 'Leonardtown Housing6', sources: [FAC('245'), OSM(23988743), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roof: '#5d6064', height: 9.8,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#e9e4d8' }, roof: { shape: 'mansard', rise: 1.0 } },
+  23988744: { name: 'Leonardtown Housing5', sources: [FAC('246'), OSM(23988744), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roof: '#5d6064', height: 9.8,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#e9e4d8' }, roof: { shape: 'mansard', rise: 1.0 } },
+  23988745: { name: 'Leonardtown Housing4', sources: [FAC('247'), OSM(23988745), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roof: '#5d6064', height: 9.8,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#e9e4d8' }, roof: { shape: 'mansard', rise: 1.0 } },
+
+  // ── small service structures ──
+  25726010: {
+    name: 'Motorcycle Storage Building',
+    sources: [FAC('020'), OSM(25726010)],
+    wall: '#9ea3a6', trim: '#d9dcde', roof: '#8e9396', height: 3.2,
+    windows: { type: 'none' },
+    roof: { shape: 'gable', pitch: 20, ridge: 'long', overhang: 0.2 },
+    notes: 'Corrugated galvanised steel shed with one roll-up door.',
+  },
 };
