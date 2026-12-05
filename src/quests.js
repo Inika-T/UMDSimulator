@@ -28,6 +28,7 @@ export const POOLS = [
     { id: 's-251', filler: true, title: 'Late-night food at 251 North', kind: 'interact', at: 'y251' },
     { id: 's-south', filler: true, title: 'Eat at South Campus Dining Hall', kind: 'interact', at: 'south' },
     // back from main
+    { id: 's-rush', filler: true, title: 'Rush week: walk down Fraternity Row', kind: 'visit', at: 'fratrow', r: 35 },
     { id: 's-bike', filler: true, title: 'Bike 800 m across campus', kind: 'ride', mode: 'bike', dist: 800, hint: 'E next to a parked bike.' },
   ],
   [ // junior
