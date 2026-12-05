@@ -153,6 +153,7 @@ async function boot() {
   const keys = {};
   const input = { f: false, b: false, l: false, r: false, run: false, jump: false, push: false, throttle: false };
   let mode = 'title', hour = 9.0, mapOpen = false, questsHidden = false;
+  // the clock is the game's: one day per semester (8 AM to 2 AM), unless the settings hold it at morning
   const spawn = () => { player.teleport(42, -6, -Math.PI / 2); player.cam.yaw = -Math.PI / 2; player.cam.pitch = 0.18; };
   spawn();
   // every session starts on McKeldin Mall, the middle of campus (quest progress is kept)
@@ -269,8 +270,8 @@ async function boot() {
     simTime += dt;
     U.uTime.value = simTime;
     const run = running();
-    if (run && settings.timeMode === 'cycle') hour = (hour + dt / 75) % 24; // one game hour per 75 s
-    if (settings.timeMode === 'hold') hour = 9.0;
+    game.clockHeld = settings.timeMode === 'hold';
+    hour = game.clockHeld ? 9.0 : game.hour;
     applyTimeOfDay(hour);
 
     if (mode === 'play') {
@@ -371,7 +372,7 @@ async function boot() {
     THREE, scene, camera, renderer, world, height, col, lm, props, game, player, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => { const l = world.landmarks[key] || lm.testudos.find((t) => t.name.toLowerCase().includes(key)); if (l) { const x = l.x > 1000 || l.x < -1000 ? l.x / 10 : l.x; const z = l.z > 1000 || l.z < -1000 ? l.z / 10 : l.z; player.teleport(x + 12, z + 12); } return l; },
-    hour: (h) => { hour = h; },
+    hour: (h) => game.debug.hour(h), // sets the semester clock (8 AM start .. 2 AM end)
     look: (yaw, pitch) => { player.cam.yaw = yaw; if (pitch !== undefined) player.cam.pitch = pitch; },
     play: () => startPlay(),
     step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt); },

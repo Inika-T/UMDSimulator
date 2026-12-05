@@ -42,7 +42,10 @@ The baked map data is checked in under `data/`, so you don't need to bake before
 
 - A semester lasts 12 minutes of play. Finish all its quests in time to pass it; run out of time and you repeat it, which pushes graduation back a semester. Graduating on time means 8 semesters.
 - Quests are dealt by year (freshman to senior): visiting landmarks, riding distances, finding statues, flying over McKeldin, the fountain, game days.
-- **Circle of Failure** (south of South Campus Dining): come within 14 m and you get an extra quest and obstacles. Step on the middle and you need one more semester to graduate, plus a curse quest. Testudo's blessing (rub the nose or leave an offering) absorbs one hit.
+- **Circle of Failure** (south of South Campus Dining): come within 14 m and you get an extra quest and obstacles. Step on the middle and you need one more semester to graduate, plus a curse quest. Testudo's blessing no longer shields you from it.
+- **One day per semester:** the clock runs from 8 AM to 2 AM over the semester's 12 minutes. With *Hold morning* on, quests that need a time of day can't be done.
+- **Luck and rolls:** some quests roll the dice (🎲). Each luck point adds 3% (max 10 luck, +30%). The first 3 nose rubs each semester give +1 luck each (rubs are shared by all seven statues). After 10 rubs, Testudo is overstimulated. Only 1 luck carries into the next semester. Each of Testudo's blessings (max 2, one per offering) adds 5%, and a failed roll spends one for a reroll. Rolls cap at 95%.
+- **Bag:** you carry up to 4 items. Pick them up near quest spots (E), at the McKeldin free shelf, Footnotes Café (which also gives you a coffee boost) and the Diamondback rack. An offering at Testudo (O) uses up your oldest item.
 - **Leaderboard:** the clock starts at your first step and stops at graduation. Each run's time, semester count and on-time status are saved in this browser. To collect scores online, set `LEADERBOARD_URL` in `src/leaderboard.js` to an endpoint that accepts `POST {name, time, semesters, onTime, date}` (time in seconds). Showing a shared board back in the game still needs to be built.
 
 ## Project layout

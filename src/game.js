@@ -2,9 +2,24 @@
 // the Circle of Failure, and the run timer that feeds the leaderboard.
 import * as THREE from 'three';
 import { Kit } from './kit.js';
+import { ITEMS, itemId, itemMesh, makePickups } from './items.js';
 
-export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks)
+export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
+
+// one day per semester: the clock runs 8:00 AM -> 2:00 AM over the semester's real minutes
+export const CLOCK = { START: 8, SPAN: 18 };
+export const hourAt = (semTime) => (CLOCK.START + CLOCK.SPAN * Math.min(1, Math.max(0, semTime / SEMESTER_SECONDS))) % 24;
+export const semTimeAt = (h) => { let x = h < CLOCK.START ? h + 24 : h; x = Math.min(CLOCK.START + CLOCK.SPAN - 0.01, x); return ((x - CLOCK.START) / CLOCK.SPAN) * SEMESTER_SECONDS; };
+
+// luck and rolls. Each luck point is +3%, capped at 10 (+30%); only 1 point carries into the next semester.
+// Each of Testudo's blessings (max 2) adds +5% more, and a failed roll spends one blessing on a reroll.
+export const LUCK = { PER: 0.03, CAP: 10, CARRY: 1, BLESS: 0.05, MAX_BLESS: 2, MAX_CHANCE: 0.95, RUB_LUCK: 3, RUB_MAX: 10, SLOTS: 4 };
+export const rollChance = (base, luck, blessing) => Math.min(LUCK.MAX_CHANCE, Math.max(0, base + Math.min(luck, LUCK.CAP) * LUCK.PER + Math.min(blessing, LUCK.MAX_BLESS) * LUCK.BLESS));
+// what the n-th nose rub of the semester (1-based, shared by all seven statues) does
+export const rubResult = (n) => (n <= LUCK.RUB_LUCK ? 'luck' : n <= LUCK.RUB_MAX ? 'plain' : 'over');
+// a quest as it stands now: a multi-step quest looks like its current step (kind, at, ...), keeping its own id and title
+export const questView = (q) => (q.steps ? { ...q, ...q.steps[Math.min(q.prog, q.steps.length - 1)], id: q.id, title: q.title, stepTitle: q.steps[Math.min(q.prog, q.steps.length - 1)].title } : q);
 
 const YEARS = ['Freshman', 'Sophomore', 'Junior', 'Senior'];
 
@@ -61,14 +76,6 @@ const CURSE_QUESTS = [
 const FOOD = new Set(['y', 'south', 'y251', 'stamp', 'cornerstone', 'turf', 'looneys']);
 const SNACKS = ['a bagel', 'a slice of pizza', 'a bag of chips', 'a granola bar', 'half a sandwich', 'a cookie', 'a soft pretzel'];
 
-const OFFERINGS = [
-  { name: 'flowers', build: (k) => { k.cyl(0.03, 0.03, 0.3, 5, '#3f6a3c', 0, 0.15, 0); for (let i = 0; i < 5; i++) k.sphere(0.06, ['#e21833', '#ffd200', '#f4f1ea', '#d4702a', '#b8402e'][i], Math.cos(i) * 0.06, 0.32, Math.sin(i) * 0.06); } },
-  { name: 'a candle', build: (k) => { k.cyl(0.05, 0.05, 0.16, 8, '#f4efe4', 0, 0.08, 0); k.cone(0.02, 0.05, 6, '#ffb040', 0, 0.19, 0); } },
-  { name: 'an apple', build: (k) => { k.sphere(0.07, '#b8202e', 0, 0.07, 0); k.cyl(0.006, 0.006, 0.04, 4, '#3b2a1e', 0, 0.15, 0); } },
-  { name: 'a study note', build: (k) => { k.box(0.2, 0.01, 0.26, '#f7f3ea', 0, 0.01, 0, 0.3); } },
-  { name: 'a coffee', build: (k) => { k.cyl(0.05, 0.04, 0.14, 10, '#f4efe4', 0, 0.07, 0); k.cyl(0.052, 0.052, 0.02, 10, '#1c1c1c', 0, 0.15, 0); } },
-  { name: 'a pen', build: (k) => { k.cyl(0.008, 0.008, 0.14, 5, '#2d5a8a', 0, 0.01, 0, 0, Math.PI / 2); } },
-];
 
 export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   const L = world.landmarks;
@@ -84,11 +91,13 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // ------------------------------------------------------------------ state (saved to localStorage)
   const fresh = () => ({
     v: 1, sem: 0, required: ON_TIME, semTime: 0, runTime: 0, started: false, finished: false,
-    quests: [], used: [], statues: [], rubbedThisSem: false, blessing: 0, offerings: [], cursed: 0, extra: 0,
+    quests: [], used: [], statues: [], rubsSem: 0, blessing: 0, offerings: [], cursed: 0, extra: 0,
     semTimes: [], circleNearSem: -1, failedSems: 0, rideDist: { scooter: 0, bike: 0, skate: 0 },
+    luck: 0, inv: [], slots: LUCK.SLOTS,
   });
   let S = load() || fresh();
-  function load() { try { const s = JSON.parse(localStorage.getItem('umdsim.run')); return s && s.v === 1 && !s.finished ? s : null; } catch { return null; } }
+  // older saves lack the newer fields: fill them in from a fresh run
+  function load() { try { const s = JSON.parse(localStorage.getItem('umdsim.run')); return s && s.v === 1 && !s.finished ? Object.assign(fresh(), s) : null; } catch { return null; } }
   function save() { try { localStorage.setItem('umdsim.run', JSON.stringify(S)); } catch { /* private mode */ } }
 
   const yearOf = (sem) => Math.min(3, Math.floor(sem / 2));
@@ -102,9 +111,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     while (pick.length < n && pool.length) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     // reuse if the pool ran dry (extra semesters)
     while (pick.length < n) { const all = POOLS[y].filter((q) => !pick.includes(q) && (fall || !q.fallOnly)); pick.push(all[Math.floor(Math.random() * all.length)]); }
-    S.quests = pick.map((q) => ({ ...q, done: false, prog: 0 }));
+    S.quests = pick.map((q) => newQuest(q));
     S.used.push(...pick.map((q) => q.id));
-    S.semTime = 0; S.rubbedThisSem = false; S.rideDist = { scooter: 0, bike: 0, skate: 0 };
+    S.semTime = 0; S.rubsSem = 0; S.luck = Math.min(S.luck, LUCK.CARRY); S.rideDist = { scooter: 0, bike: 0, skate: 0 };
     clearObstacles();
     ui.toast(`${semName(S.sem)} begins`, `${S.quests.length} quests this semester. Finish them before finals.`);
     save();
@@ -120,7 +129,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     obstacleGroup.clear();
   }
   function spawnObstacles(count) {
-    const targets = S.quests.filter((q) => !q.done).map((q) => q.at && spot(q.at)).filter(Boolean);
+    const targets = S.quests.filter((q) => !q.done).map((q) => { const v = questView(q); return v.at && spot(v.at); }).filter(Boolean);
     if (!targets.length) return;
     for (let i = 0; i < count; i++) {
       const t = targets[i % targets.length];
@@ -140,8 +149,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   const offeringGroups = lm.testudos.map((t) => t.offerings);
   function placeOffering(ti, kind, quiet) {
     const t = lm.testudos[ti], g = offeringGroups[ti];
-    const k = new Kit(); OFFERINGS[kind].build(k);
-    const m = k.mesh('offering', false);
+    kind = itemId(kind);
+    const m = itemMesh(kind, 'offering');
     const n = g.children.length;
     const a = n * 0.9 + 0.4, r = 0.9 + (n % 3) * 0.18;
     const lx = Math.cos(a) * r, lz = 1.05 + Math.sin(a) * 0.15 + (n > 8 ? -2.1 : 0);
@@ -158,7 +167,42 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   for (const [ti, kind] of S.offerings) if (lm.testudos[ti]) placeOffering(ti, kind, true);
   if (!S.quests.length) dealQuests();
   else if (S.obstacles) spawnObstacles(Math.min(6, S.obstacles));
-  let nextOffering = 0;
+
+  // ------------------------------------------------------------------ inventory and pickups
+  const has = (id) => S.inv.includes(id);
+  // put an item in the bag; with no room it stays where it is
+  function give(id, quiet = false) {
+    const it = ITEMS[id]; if (!it) return false;
+    if (S.inv.length >= S.slots) { ui.toast('Your bag is full', `No room for ${it.a}. Offer something to a Testudo to free a slot (${S.inv.length}/${S.slots}).`, 'warn'); return false; }
+    S.inv.push(id); save();
+    if (!quiet) ui.toast(`${it.icon} Picked up ${it.name}`, `Bag ${S.inv.length}/${S.slots}.`);
+    return true;
+  }
+  function takeItem(id) { const i = id ? S.inv.indexOf(id) : 0; if (i < 0 || !S.inv.length) return null; const [x] = S.inv.splice(i, 1); save(); return x; }
+  // pickups near quest spots: fairly obvious, so the bag fills up as you play
+  const at = (key, dx = 0, dz = 0) => { const s = spot(key); return s ? { x: s.x + dx, z: s.z + dz } : null; };
+  const placeList = [
+    ['fries', at('y', 5, 3)], ['apple', at('south', -5, 4)], ['coffee', at('stamp', 5, -4)], ['pen', at('iribe', 4, 4)],
+    ['note', at('clark', -4, 4)], ['candle', at('clarice', 5, 3)], ['oldbay', at('y251', -4, 3)],
+    ['diamondback', lm.mckeldinDoor ? { x: lm.mckeldinDoor.x + 6, z: lm.mckeldinDoor.z + 5 } : null],
+    ['flower', lm.fountain ? { x: lm.fountain.cx - lm.fountain.lz * 7, z: lm.fountain.cz + lm.fountain.lx * 7 } : null],
+  ].filter(([, p]) => p).map(([item, p]) => ({ item, ...p }));
+  const pickups = makePickups({ scene, col, height, places: placeList });
+
+  // ------------------------------------------------------------------ luck rolls
+  let forced = null; // debug: the next roll's result
+  // roll against a base chance (0..1); luck and blessings raise it. Every roll shows its odds and result.
+  function roll(base, label = 'Roll') {
+    const p = rollChance(base, S.luck, S.blessing), pct = Math.round(p * 100);
+    let ok = forced ?? Math.random() < p, text = `${pct}% → ${ok ? 'success' : 'fail'}`;
+    if (!ok && forced === null && S.blessing > 0) {
+      S.blessing--; ok = Math.random() < p;
+      text += `. Testudo's blessing rerolls → ${ok ? 'success' : 'fail'}`;
+    }
+    forced = null; save();
+    ui.toast(`🎲 ${label}: ${pct}%`, text, ok ? 'good' : 'bad');
+    return ok;
+  }
 
   // ------------------------------------------------------------------ interaction targets
   function nearestInteract(px, pz) {
@@ -167,6 +211,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     for (const it of lm.interact) { const d = Math.hypot(px - it.x, pz - it.z); if (d < it.r) opts.push({ d, type: 'place', it, label: interactLabel(it) }); }
     // McKeldin's first floor is walkable: its desks, cafe, pods and shelves are the things to use inside
     if (lm.mck && lm.mck.inside(player.st.pos)) for (const sp of lm.mck.spots) { const d = Math.hypot(px - sp.x, pz - sp.z); if (d < sp.r) opts.push({ d, type: 'spot', sp, label: sp.label }); }
+    const pk = pickups.near(px, pz); if (pk) opts.push({ d: pk.d, type: 'pickup', p: pk.p, label: `Pick up ${ITEMS[pk.p.item].a}` });
     if (!riding) for (const s of [...props.scooters, ...props.bikes]) { if (s.taken) continue; const d = Math.hypot(px - s.x, pz - s.z); if (d < 4.4) opts.push({ d, type: 'ride', s, label: s.kind === 'bike' ? 'Ride the bike' : 'Ride the e-scooter' }); }
     opts.sort((a, b) => a.d - b.d);
     return opts[0] || null;
@@ -204,18 +249,33 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (o.type === 'testudo') {
       const t = lm.testudos[o.i];
       if (alt) {
-        const kind = nextOffering++ % OFFERINGS.length;
+        // an offering uses up exactly one item from the bag: the oldest one
+        const kind = takeItem();
+        if (!kind) { ui.toast('Testudo is not impressed', 'You have nothing to offer, brokie. Testudo spits in your face.', 'bad'); return true; }
         settling = { ti: o.i, kind, mesh: placeOffering(o.i, kind), t: 10 };
-        S.blessing = Math.min(2, S.blessing + 1);
+        const was = S.blessing; S.blessing = Math.min(LUCK.MAX_BLESS, S.blessing + 1);
         onOffer?.(t.x, t.z);
-        ui.toast('Offering left', `You left ${OFFERINGS[kind].name} for Testudo (${t.name}). Testudo's blessing protects you from the Circle of Failure.`);
+        ui.toast('Offering left', `You left ${ITEMS[kind].a} for Testudo (${t.name}). ${S.blessing > was ? `Testudo's blessing: +${LUCK.BLESS * 100}% on your rolls.` : 'Testudo already blesses you as much as it can.'}`);
         progress((q) => q.kind === 'offer' && (!q.statue || t.name.includes(q.statue)));
       } else {
+        // rubs are counted per semester across all seven statues: the first few bring luck, then Testudo has had enough
+        const n = S.rubsSem + 1, r = rubResult(n);
+        if (r === 'over') {
+          // no animation and no luck, but it still counts for quests and for finding the statue
+          ui.toast('Testudo is overstimulated', 'You need to stop. (No more luck from rubs until next semester.)', 'warn');
+          if (!S.statues.includes(t.name)) S.statues.push(t.name);
+          progress((q) => q.kind === 'rub' && (!q.statue || t.name.includes(q.statue)));
+          checkStatues(); save();
+          return true;
+        }
+        S.rubsSem = n;
         ui.flash('rub');
         onRub?.(o.i);
         if (!S.statues.includes(t.name)) S.statues.push(t.name);
-        if (!S.rubbedThisSem) { S.rubbedThisSem = true; S.blessing = Math.min(2, S.blessing + 1); }
-        ui.toast('You rub Testudo\'s nose', `${t.name}. It's shiny from a hundred years of hope. Statues found: ${S.statues.length}/7.`);
+        if (r === 'luck') S.luck = Math.min(LUCK.CAP, S.luck + 1);
+        const luckLine = r === 'luck' ? (S.luck >= LUCK.CAP ? `Luck ${S.luck} (maxed out).` : `+1 luck (luck ${S.luck}).`) : `No more luck in it this semester (rub ${n}/${LUCK.RUB_MAX}).`;
+        ui.toast('You rub Testudo\'s nose', `${t.name}. ${luckLine} Statues found: ${S.statues.length}/7.`);
+        if (n === LUCK.RUB_MAX) ui.toast('Testudo is overstimulated', 'You need to stop.', 'warn');
         progress((q) => q.kind === 'rub' && (!q.statue || t.name.includes(q.statue)));
         checkStatues();
       }
@@ -223,10 +283,13 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       return true;
     }
     if (o.type === 'ride') { takeRide(o.s); return true; }
+    if (o.type === 'pickup') { if (give(o.p.item)) pickups.take(o.p); return true; }
     if (o.type === 'spot') {
       const r = o.sp.use();
       ui.toast(r.title, r.text);
-      if (r.bless) S.blessing = Math.min(2, S.blessing + 1);
+      if (r.bless) S.blessing = Math.min(LUCK.MAX_BLESS, S.blessing + 1);
+      if (r.boost) { player.st.caffeine = 60; ui.toast('☕ Caffeinated', 'You walk faster for the next minute.', 'good'); }
+      if (r.item) give(r.item);
       if (r.q) progress((q) => r.q.includes(q.id));
       save();
       return true;
@@ -257,16 +320,30 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
 
   function checkStatues() { progress((q) => q.kind === 'statues' && S.statues.length >= q.n); }
 
-  function progress(match, amount = 1) {
+  // a quest dealt from a pool: its own copy (steps included), not started
+  function newQuest(q, extra = {}) { return { ...q, steps: q.steps?.map((s) => ({ ...s })), done: false, prog: 0, ...extra }; }
+  // match(view) sees each open quest as it stands now (a multi-step quest as its current step). A match finishes a
+  // one-step quest, or moves a multi-step one to its next step and finishes it after the last.
+  function progress(match) {
     let any = false;
     for (const q of S.quests) {
-      if (q.done || !match(q)) continue;
-      q.done = true; any = true;
+      if (q.done || !match(questView(q))) continue;
+      any = true;
+      if (q.steps && q.prog < q.steps.length - 1) {
+        q.prog++;
+        ui.toast(`Step ${q.prog}/${q.steps.length} done`, `${q.title}. Next: ${q.steps[q.prog].title}`, 'good');
+        continue;
+      }
+      q.done = true;
       ui.toast('Quest complete', q.title, 'good');
     }
     if (any) { save(); if (S.quests.every((q) => q.done)) finishSemester(); }
-    void amount;
     return any;
+  }
+  // add a step to the end of an open quest (a one-step quest becomes step 1 of 2)
+  function addStep(q, step) {
+    if (!q.steps) q.steps = [{ title: q.title, kind: q.kind, at: q.at }];
+    q.steps.push({ ...step }); save();
   }
 
   function finishSemester() {
@@ -300,6 +377,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (settling && (settling.t -= dt) <= 0) settling = null; // set down: safe now
     if (S.semTime > SEMESTER_SECONDS) failSemester();
     lm.mck?.tick(p, dt, ui);
+    pickups.update(dt, S.runTime);
 
     // ride distances
     const m = player.st.mode;
@@ -326,11 +404,11 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       player.st.inWater = inPool;
     }
     // games: be in the stands or on the field while a game quest is active
-    const g = S.quests.find((q) => q.kind === 'game' && !q.done);
+    const g = S.quests.map(questView).find((q) => q.kind === 'game' && !q.done);
     if (g) {
       const s = lm.stands[g.at];
       const inside = s && (s.st.at(p.x, p.z) != null || Math.hypot(p.x - s.cx, p.z - s.cz) < 55);
-      if (inside) { attend += t4; ui.setAttend(g, Math.min(1, attend / g.secs)); if (attend >= g.secs) { attend = 0; progress((q) => q === g); ui.setAttend(null); } }
+      if (inside) { attend += t4; ui.setAttend(g, Math.min(1, attend / g.secs)); if (attend >= g.secs) { attend = 0; progress((q) => q.id === g.id); ui.setAttend(null); } }
       else if (attend > 0) { ui.setAttend(null); attend = 0; }
     }
     // the Circle of Failure
@@ -338,19 +416,16 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (c) {
       const d = Math.hypot(p.x - c.x, p.z - c.z);
       if (d < 1.3 && S.cursedSem !== S.sem) {
+        // Testudo's blessing no longer shields you here: it only helps your rolls
         S.cursedSem = S.sem;
-        if (S.blessing > 0) { S.blessing--; ui.toast("Testudo's blessing", 'You stepped in the middle of the Circle of Failure, but Testudo protected you this time.', 'good'); }
-        else {
-          S.required++; S.cursed++;
-          ui.toast('You stepped in the Circle of Failure', 'You will not graduate on time. One extra semester added.', 'bad');
-          ui.flash('curse');
-          addCurseQuest(); spawnObstacles(3);
-        }
+        S.required++; S.cursed++;
+        ui.toast('You stepped in the Circle of Failure', 'You will not graduate on time. One extra semester added.', 'bad');
+        ui.flash('curse');
+        addCurseQuest(); spawnObstacles(3);
         save();
       } else if (d < 14 && S.circleNearSem !== S.sem && d >= 1.3) {
         S.circleNearSem = S.sem;
-        if (S.blessing > 0) { S.blessing--; ui.toast('A chill runs down your spine', "You're near the Circle of Failure. Testudo's blessing absorbed it. Don't step in the middle.", 'warn'); }
-        else { addCurseQuest(); spawnObstacles(2); ui.toast('A chill runs down your spine', "You're near the Circle of Failure. An extra quest was added and construction just popped up on campus.", 'bad'); }
+        addCurseQuest(); spawnObstacles(2); ui.toast('A chill runs down your spine', "You're near the Circle of Failure. An extra quest was added and construction just popped up on campus.", 'bad');
         save();
       }
       ui.setCircleWarning(d < 22 ? 1 - d / 22 : 0);
@@ -359,12 +434,12 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   function addCurseQuest() {
     const options = CURSE_QUESTS.filter((q) => !S.quests.some((x) => x.id === q.id));
     const q = options[Math.floor(Math.random() * options.length)] || CURSE_QUESTS[0];
-    S.quests.push({ ...q, id: q.id + '-' + S.sem + '-' + S.quests.length, done: false, prog: 0, curse: true });
+    S.quests.push(newQuest(q, { id: q.id + '-' + S.sem + '-' + S.quests.length, curse: true }));
   }
 
   function hint(px, pz) { return nearestInteract(px, pz); }
   function questTargets() {
-    return S.quests.filter((q) => !q.done).map((q) => {
+    return S.quests.filter((q) => !q.done).map(questView).map((q) => {
       if (q.at) return { q, ...spot(q.at) };
       if (q.kind === 'fountain' && lm.fountain) return { q, x: lm.fountain.cx, z: lm.fountain.cz };
       if ((q.kind === 'rub' || q.kind === 'offer') && q.statue) { const t = lm.testudos.find((t) => t.name.includes(q.statue)); return t ? { q, x: t.x, z: t.z } : { q }; }
@@ -374,9 +449,20 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   function reset() { localStorage.removeItem('umdsim.run'); S = fresh(); for (const g of offeringGroups) g.clear(); dealQuests(); }
 
   // debug handles (agent / testing)
-  const debug = { complete: () => { for (const q of S.quests) q.done = true; finishSemester(); }, state: () => S, circle: () => { player.teleport(lm.circle.x, lm.circle.z); } };
+  const debug = {
+    complete: () => { for (const q of S.quests) q.done = true; finishSemester(); }, state: () => S, circle: () => { player.teleport(lm.circle.x, lm.circle.z); },
+    hour: (h) => { S.semTime = semTimeAt(h); return hourAt(S.semTime); }, // jumps the semester clock: the day is the semester
+    give: (id) => give(id), luck: (n) => { S.luck = n; save(); return S.luck; }, rubs: (n) => { S.rubsSem = n; save(); return n; },
+    bless: (n) => { S.blessing = n; save(); return n; }, slots: (n) => { S.slots = n; save(); return n; },
+    forceRoll: (ok) => { forced = ok === undefined || ok === null ? null : !!ok; return forced; }, roll: (base, label) => roll(base, label),
+    step: (id) => progress((q) => !id || q.id === id), // complete one step of a quest (or of every open quest)
+    pickups: () => pickups.list.map((p) => ({ item: p.item, x: +p.x.toFixed(1), z: +p.z.toFixed(1), away: p.away })),
+  };
   return {
     get S() { return S; }, update, interact, takeRide, park, hint, questTargets, semName, yearOf, reset, save, debug,
+    roll, give, has, takeItem, addStep, progress, pickups,
+    get hour() { return hourAt(S.semTime); },
+    clockHeld: false, // true while "Hold morning" is on: quests marked timed need the running clock
     get riding() { return riding; },
     set onRub(f) { onRub = f; },
     get snack() { return S.snack || null; },
@@ -389,7 +475,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       for (let i = S.offerings.length - 1; i >= 0; i--) if (S.offerings[i][0] === f.ti && S.offerings[i][1] === f.kind) { S.offerings.splice(i, 1); break; }
       S.blessing = Math.max(0, S.blessing - 1); // Testudo never got it
       S.squirrelThefts = (S.squirrelThefts || 0) + 1; save();
-      return OFFERINGS[f.kind].name;
+      return ITEMS[itemId(f.kind)].a;
     },
     stealSnack() { const s = S.snack; if (!s) return null; S.snack = null; S.squirrelThefts = (S.squirrelThefts || 0) + 1; save(); return s.name; },
   };

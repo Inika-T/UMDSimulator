@@ -25,6 +25,9 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #semcard .row.small { font-size: 13px; opacity: .75; margin: 8px 0 0; }
 #semcard b { font-size: 17px; }
 #semcard #week { font-size: 13px; opacity: .7; }
+#semcard #luck { font-size: 13px; }
+#semcard #bag span { margin-left: 3px; font-size: 15px; }
+#semcard #bag .empty { opacity: .45; }
 #runtime { font-variant-numeric: tabular-nums; font-weight: 700; opacity: 1; }
 #outlook.late { color: var(--ink); opacity: 1; }
 #outlook.late::before { content: '● '; color: var(--red); }
