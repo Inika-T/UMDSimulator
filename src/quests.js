@@ -15,6 +15,8 @@ export const POOLS = [
     { id: 'f-rub', filler: true, title: "Rub the McKeldin Testudo's nose for luck", kind: 'rub', statue: 'McKeldin' },
     { id: 'f-y', filler: true, title: 'Grab a meal at The Y', kind: 'interact', at: 'y' },
     { id: 'f-stamp', filler: true, title: 'Find your way to Stamp', kind: 'visit', at: 'stamp', r: 25 },
+    // back from main
+    { id: 'f-scoot', filler: true, title: 'Ride an e-scooter 400 m', kind: 'ride', mode: 'scooter', dist: 400, hint: 'E next to a parked e-scooter.' },
   ],
   [ // sophomore
     { id: 's-thief', title: 'Catch a squirrel thief', kind: 'thief', speed: 4.4, hint: 'Carry something in your bag near the trees. When a squirrel grabs it, chase it down.' },
@@ -25,6 +27,8 @@ export const POOLS = [
     { id: 's-dairy', title: 'Maryland Dairy ice cream run', kind: 'dairy' },
     { id: 's-251', filler: true, title: 'Late-night food at 251 North', kind: 'interact', at: 'y251' },
     { id: 's-south', filler: true, title: 'Eat at South Campus Dining Hall', kind: 'interact', at: 'south' },
+    // back from main
+    { id: 's-bike', filler: true, title: 'Bike 800 m across campus', kind: 'ride', mode: 'bike', dist: 800, hint: 'E next to a parked bike.' },
   ],
   [ // junior
     { id: 'j-turtle', title: 'FEAR THE TURTLE at Ludwig Field, again', kind: 'turtle', hint: 'Press E right after the Terps score.' },
@@ -35,6 +39,8 @@ export const POOLS = [
     { id: 'j-library', title: 'Library crawl: McKeldin, Hornbake and the Michelle Smith library, before midnight', kind: 'crawl' },
     { id: 'j-fair', filler: true, title: 'Career fair at Xfinity Center', kind: 'interact', at: 'xfinity' },
     { id: 'j-clark', filler: true, title: 'Group project meeting at Clark Hall', kind: 'interact', at: 'clark' },
+    // back from main
+    { id: 'j-skate', filler: true, title: 'Skate 500 m', kind: 'ride', mode: 'skate', dist: 500, hint: 'E with nothing nearby drops your board.' },
   ],
   [ // senior (the trivia final is added to the last semester on its own)
     { id: 'n-t7', title: 'Rub all 7 Testudos', kind: 'rubbed7' },
@@ -46,6 +52,7 @@ export const POOLS = [
     { id: 'n-fight', title: 'Fight the biggest squirrel on campus', kind: 'fight', base: 0.4 },
     { id: 'n-corner', filler: true, title: 'Celebrate 21 at Cornerstone', kind: 'interact', at: 'cornerstone' },
     { id: 'n-looneys', filler: true, title: 'Last call on Route 1', kind: 'interact', at: 'looneys' },
+    // back from main
   ],
 ];
 // Freshman Fall always opens with these: your first offering (which a squirrel snatches), then the chase.
