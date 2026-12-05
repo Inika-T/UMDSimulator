@@ -8,12 +8,12 @@ missing or wrong footprints are patched in specs.
 Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`node tools/inventory.mjs`).
 
 ## User's list (must be covered)
-- [ ] Johnson-Whittle Hall, Pyon-Chen Hall, Yahentamitsi Dining Hall: real designs, walkable stairs up
-- [ ] Pyon-Chen Hall archway through to La Plata Beach (walkable)
-- [ ] Edward St. John Learning and Teaching Center (ESJ)
-- [~] Eppley Recreation Center outdoor pool (swimmable): specced (lap pool + leisure pool, deck, fence, canopy, pool-house archway) — pools don't render yet (renderer bug; render-check agent fixing)
-- [ ] Sand volleyball court at La Plata Beach
-- [ ] The Clarice
+- [x] Johnson-Whittle Hall, Pyon-Chen Hall, Yahentamitsi Dining Hall: real designs, walkable stairs up (render-checked ee65782)
+- [x] Pyon-Chen Hall archway through to La Plata Beach (walk test both ways passed)
+- [x] ESJ (9 parts, west portal, walkable terrace + 21-step flight)
+- [x] Eppley outdoor pool: lap + leisure pools render with water (renderer fixed ee65782), deck, fence, canopy
+- [x] Sand volleyball at La Plata Beach (two courts, as in the aerial)
+- [x] The Clarice (14 parts; roughly like the real building, windows generic)
 - [x] Shed next to the baseball field: the whole Shipley Field seating bowl (612768251) was a 14.5 m block + a duplicate concourse roof (1499355469) z-fighting with stray roof triangles; hidden/replaced with a custom grandstand. Also two overlapping outfield-shed copies fixed in stamp-hornbake.
 - [x] Glitched building at the Iribe Center inner entrance: fix (way 698370196, a building:part vestibule built twice; hidden) — needs render check
 
@@ -75,3 +75,4 @@ State at 56cfc02 (all files pass node --check; WIP not render-verified):
 - south-hill-west done (16). South Campus Dining Hall has no real cupola (1974 modern), so the old hand-built one is gone on purpose. Aspen Heights 1301797596 OSM height 0.49 fixed to 30 m.
 - south-east done (131: Frat Row south, Pocomoke/police, Landmark, Discovery House, City Hall, Route 1, Old Town, St Andrew's). Render-pass TODO: Frat Row north row (east-mall-clarice, 10.5 m eave, 3 floors) vs south row (8.6 m, 2 storeys over raised basement per UMD photos) - reconcile.
 - a54eca5 north-edge follow-up (+13). RESEARCH PHASE COMPLETE: 420 buildings specced in 12 zones, 0 errors. Remaining: render-check agent (pool bug, collinear edges, user's named buildings) in progress; then per-zone render checks one at a time (memory), Frat Row height reconcile.
+- ee65782 render-check of the user's named buildings; e80f4f4 fixed roof colours lost to duplicate `roof` keys (~210 specs; now roofColor). Final render pass over all remaining zones started (one browser at a time); it appends a line here per zone.
