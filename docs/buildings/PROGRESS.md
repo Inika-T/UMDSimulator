@@ -24,13 +24,13 @@ Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`n
 
 | zone | buildings | research + spec | rendered + checked | committed |
 |---|---|---|---|---|
-| mckeldin-mall | 24 | | | |
-| stamp-hornbake | 37 | | | |
-| north-campus-east | 75 | | | |
+| mckeldin-mall | 24 | done 6be3545 | | yes |
+| stamp-hornbake | 37 (+Clarice) | done 6be3545 | | yes |
+| north-campus-east | 75 (+7 NC-west dorms) | done 6be3545 | | yes |
 | engineering-iribe | 24 (+Iribe, vestibule) | done 3ca4541 | | yes |
 | east-mall-clarice | 27 | | | |
 | west-campus | 36 | | | |
-| athletics | 8 | | | |
+| athletics | 8 | CUT OFF (restart) | | |
 | south-campus | 56 | | | |
 | north-campus-west | 19 | | | |
 | east-campus | 33 | | | |
@@ -50,3 +50,17 @@ Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`n
 - Next batches: east-mall-clarice, west-campus, athletics (Eppley outdoor pool, baseball-field shed glitch), south-campus; then north-campus-west, east-campus (skip Iribe), south-hill-west, south-east. Then render-check passes per zone with tools/shoot.mjs.
 - engineering-iribe done (3ca4541). Notes for later agents: east-campus must skip 684949095 (Iribe) and 698370196 (vestibule); A.V. Williams 23502735 stays in east-campus; Clark 363185813 and Kim 23937556 are in north-campus-east. r20447085 = Chemical and Nuclear Engineering. Spec additions requested from framework: parts[].minHeight, glassBox.color, building:part duplicate handling.
 - athletics agent started (Eppley outdoor pool, baseball-field shed glitch).
+
+## STOPPED 2026-12-04 ~22:00: account usage limit (resets 10:50pm ET); system low on memory killed the dev servers
+State at 56cfc02 (all files pass node --check; WIP not render-verified):
+- Framework (src/bldg/index.js, schema.js, render.js, README, _test.js, tools/shoot.mjs; edits in buildings.js, collision.js, landmarks.js, main.js): cut off while checking screenshots. TODO when resuming:
+  * schema.js validateZone rejects relation ids like 'r9660599_1727' (Clarice + 6 north-campus-east specs dropped): accept /^r\d+_\d+$/ and look up by string id.
+  * requested: parts[].minHeight (cantilevers), glassBox.color, building:part duplicate handling, tools/checkspecs.mjs, custom-builder ctx docs.
+  * features on multi-part buildings: confirm 'facing:x,z' picks the nearest edge; volleyball rotation convention; stairs from=bottom to=top.
+  * spec gaps raised by agents: walkable terraces/plinths, hip roof with flat deck, mansard tower cap, columnless pediment gable.
+- Sidewalk merge + zebra crossings (src/paths.js, src/terrain.js, tools/pathcheck.mjs): merge logic written; crossings/painting state unknown. Resume and verify.
+- Bench/rack placement (src/props.js, tools/propcheck.mjs): agent was mid-rewrite of the placement section. Resume and verify.
+- athletics research: cut off early; restart. Shipley shed: stamp-hornbake specced 612767795 hide + 612768245 merged outline (likely the baseball-shed glitch) -> athletics agent must not duplicate those ids.
+- Ownership notes: north-campus-east specced La Plata 23543912, Ellicott 23502767, Hagerstown 23502732, Denton 23545038, Elkton 23502736, Easton 23545068, Oakland 120379719 (north-campus-west must skip). Clark 363185813/1499355421 and Kim 23937556 done in north-campus-east.
+- Load time measured (headless software GL): main 28.9 s, working tree 30.8 s; 'Raising buildings' 12 s -> 18 s with specs. The earlier "won't load" was render.js being imported before it existed (404), fixed once the file was written.
+- Remaining zones not started: east-mall-clarice, west-campus, south-campus, north-campus-west, east-campus (skip Iribe 684949095 + 698370196), south-hill-west, south-east. Then render-check passes per zone.
