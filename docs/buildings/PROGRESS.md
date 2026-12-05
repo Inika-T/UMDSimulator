@@ -40,8 +40,8 @@ Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`n
 ## Also requested (street level)
 - [ ] Bike racks: beside a sidewalk/road, parallel to it, close, never on it (props.js) — agent running
 - [ ] Benches: parallel to the nearest path, just off it, facing it (props.js) — same agent
-- [ ] Parallel sidewalks merged into one wide sidewalk (src/paths.js + terrain.js) — agent running
-- [ ] Zebra crossings where sidewalks cross roads (src/paths.js + terrain.js) — same agent
+- [x] Parallel sidewalks merged into one wide sidewalk (src/paths.js + terrain.js): 53 pairs, ~1.57 km, in 56cfc02, verified
+- [x] Zebra crossings where sidewalks cross roads: 726 (382 road, 344 service), bars + stop lines on the near ground; verified. Possible follow-up: fewer zebras on parking-lot aisles; one-way roads get an extra stop line
 
 ## Log
 - Branch created from main at c83a29a.
