@@ -15,7 +15,7 @@ Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`n
 - [ ] Sand volleyball court at La Plata Beach
 - [ ] The Clarice
 - [ ] Shed next to the baseball field is glitched: fix
-- [ ] Glitched building at the Iribe Center inner entrance: fix
+- [x] Glitched building at the Iribe Center inner entrance: fix (way 698370196, a building:part vestibule built twice; hidden) — needs render check
 
 ## Steps
 - [x] Inventory, spec format, per-zone stub files
@@ -27,7 +27,7 @@ Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`n
 | mckeldin-mall | 24 | | | |
 | stamp-hornbake | 37 | | | |
 | north-campus-east | 75 | | | |
-| engineering-iribe | 24 | | | |
+| engineering-iribe | 24 (+Iribe, vestibule) | done 3ca4541 | | yes |
 | east-mall-clarice | 27 | | | |
 | west-campus | 36 | | | |
 | athletics | 8 | | | |
@@ -48,3 +48,5 @@ Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`n
 - 87342af: tree limbs fixed (also asked by Kerry): main limbs now grow up and out from the trunk.
 - Batch 1 started: framework agent; research agents for mckeldin-mall, north-campus-east, stamp-hornbake (+ Clarice), engineering-iribe (+ Iribe 684949095 and the Iribe inner-entrance glitch).
 - Next batches: east-mall-clarice, west-campus, athletics (Eppley outdoor pool, baseball-field shed glitch), south-campus; then north-campus-west, east-campus (skip Iribe), south-hill-west, south-east. Then render-check passes per zone with tools/shoot.mjs.
+- engineering-iribe done (3ca4541). Notes for later agents: east-campus must skip 684949095 (Iribe) and 698370196 (vestibule); A.V. Williams 23502735 stays in east-campus; Clark 363185813 and Kim 23937556 are in north-campus-east. r20447085 = Chemical and Nuclear Engineering. Spec additions requested from framework: parts[].minHeight, glassBox.color, building:part duplicate handling.
+- athletics agent started (Eppley outdoor pool, baseball-field shed glitch).
