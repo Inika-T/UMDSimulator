@@ -17,6 +17,7 @@ export const POOLS = [
     { id: 'f-stamp', filler: true, title: 'Find your way to Stamp', kind: 'visit', at: 'stamp', r: 25 },
     // back from main
     { id: 'f-football', title: 'Go to a football game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Game day! Scan in at the student gate (E) and stay in the student section for the game.' },
+    { id: 'f-waitlist', title: 'Waitlist Warrior: get into CMSC131', kind: 'waitlist', at: 'stamp', course: 'CMSC131', start: 47, hint: 'Mash T to refresh Testudo (any refresh might get you in), or have your advisor at Stamp sign you in (E).' },
     { id: 'f-scoot', filler: true, title: 'Ride an e-scooter 400 m', kind: 'ride', mode: 'scooter', dist: 400, hint: 'E next to a parked e-scooter.' },
   ],
   [ // sophomore
@@ -30,6 +31,7 @@ export const POOLS = [
     { id: 's-south', filler: true, title: 'Eat at South Campus Dining Hall', kind: 'interact', at: 'south' },
     // back from main
     { id: 's-football', title: 'Homecoming game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Scan in at the student gate (E) and stay in the student section.' },
+    { id: 's-waitlist', title: 'Waitlist Warrior: get into STAT400', kind: 'waitlist', at: 'stamp', course: 'STAT400', start: 63, hint: 'Mash T to refresh Testudo, or get your advisor at Stamp to sign you in (E).' },
     { id: 's-rush', filler: true, title: 'Rush week: walk down Fraternity Row', kind: 'visit', at: 'fratrow', r: 35 },
     { id: 's-bike', filler: true, title: 'Bike 800 m across campus', kind: 'ride', mode: 'bike', dist: 800, hint: 'E next to a parked bike.' },
   ],
@@ -80,6 +82,14 @@ export const ADVISOR_LINES = [
   'Your advisor leans back. "Honestly? Everyone steps in it once. You are going to be fine."',
   '"An extra semester is not the end of the world. Have you considered a minor in something fun?"',
   'Your advisor shows you a four-year plan that somehow still works. You leave feeling lighter.',
+];
+// Waitlist Warrior: each refresh (T) moves your number by one of STEPS, and has a LUCKY chance (+LUCK_PER per luck
+// point) of someone dropping the class right then. Reaching #0 gets you in too, but the walk drifts upward.
+export const WAITLIST = { STEPS: [-3, -2, -2, -1, -1, -1, 0, 1, 2, 3, 6], LUCKY: 0.02, LUCK_PER: 0.003 };
+export const WAITLIST_JUMPS = [
+  'Someone with priority registration just cut the line. You hate seniors.',
+  'The page logs you out mid-refresh. You log back in. The number went up.',
+  'Testudo shows a spinning turtle for ten seconds. When it stops, you are further back.',
 ];
 export const RETAKE = { base: 0.7, beg: 0.5 };
 export const BEG_LINES = {

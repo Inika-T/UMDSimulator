@@ -6,7 +6,7 @@ import { decodeRing } from './data.js';
 import { ITEMS, itemId, itemMesh, makePickups } from './items.js';
 import { friendMesh } from './henson.js';
 import { STAMINA } from './player.js';
-import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -402,6 +402,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (here('retake')) { retake(here('retake')); return true; }
       if (here('beg')) { beg(here('beg')); return true; }
       if (here('buy')) { buyIceCream(here('buy')); return true; }
+      if (here('waitlist')) { const q = here('waitlist'); hideWaitMeter(); ui.toast('Your advisor', `One phone call and a signature. You're in ${q.course}. "Next time, just come see me first."`, 'good'); progress((v) => v.id === q.id); return true; }
       if (key === 'clarice') crawlVisit('Michelle Smith');
       if (here('answer')) { ui.toast('Crossword solved', `${o.it.name}. That's the answer. You fill in the last squares.`, 'good'); progress((q) => q.kind === 'answer' && q.at === key); return true; }
       const lines = S.quests.some((q) => !q.done && q.advising && q.at === key) ? ADVISOR_LINES : FLAVOR[key] || [`You visit ${o.it.name}.`];
@@ -514,6 +515,28 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (q.libs.length >= 3) progress((v) => v.id === q.id);
     save();
   }
+  // ---- Waitlist Warrior: mash T to refresh Testudo. The number wanders (mostly up); any refresh might be the one where
+  // someone drops the class. Or walk to Stamp and have your advisor sign you in.
+  let waitShown = 0, jumpCool = 0;
+  function hideWaitMeter() { if (waitShown > 0 && !dairy) ui.setMeter(null); waitShown = 0; }
+  function refresh() {
+    const q = openQ('waitlist');
+    if (!q) { ui.toast('Testudo', 'Registration is closed. Nothing to refresh.'); return false; }
+    if (q.n == null) q.n = q.start;
+    const d = WAITLIST.STEPS[Math.floor(Math.random() * WAITLIST.STEPS.length)];
+    q.n = Math.max(0, q.n + d); q.refreshes = (q.refreshes || 0) + 1;
+    const lucky = Math.random() < WAITLIST.LUCKY + Math.min(S.luck, LUCK.CAP) * WAITLIST.LUCK_PER;
+    if (q.n <= 0 || lucky) {
+      hideWaitMeter();
+      ui.toast('ENROLLED', `${lucky ? 'Someone dropped the class right as you refreshed.' : 'Waitlist #0. The page finally says ENROLLED.'} ${q.course}, after ${q.refreshes} refreshes.`, 'good');
+      progress((v) => v.id === q.id); return true;
+    }
+    ui.setMeter(`Testudo: ${q.course} waitlist #${q.n} ${d > 0 ? '▲' : d < 0 ? '▼' : '='}  (mash T)`, Math.max(0.03, 1 - q.n / (q.start * 1.6)));
+    waitShown = 3;
+    if (d >= 5 && jumpCool <= 0) { jumpCool = 6; ui.toast(`Waitlist #${q.n}`, pickLine(WAITLIST_JUMPS), 'warn'); }
+    save(); return true;
+  }
+
   // ---- Terrapin's Turf trivia night with James and Leeann: a roll for the win, the quest counts either way
   const TURF_WIN = 0.55;
   function turfTrivia() {
@@ -770,6 +793,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
   // checks for the new quests, a few times a second (t: seconds since the last check)
   function questTick(p, t) {
+    if (waitShown > 0 && (waitShown -= t) <= 0) { waitShown = 0; if (!dairy) ui.setMeter(null); }
+    jumpCool = Math.max(0, jumpCool - t);
     actCool = Math.max(0, actCool - t); fightCool = Math.max(0, fightCool - t); thiefCool = Math.max(0, thiefCool - t); goalWindow = Math.max(0, goalWindow - t);
     const mode = player.st.mode;
     // midnight in the fountain (needs the running clock)
@@ -890,7 +915,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   };
   const game = {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, debug,
-    roll, give, has, takeItem, eat, addStep, progress, pickups, onScore,
+    roll, give, has, takeItem, eat, refresh, addStep, progress, pickups, onScore,
     attach(o) { Object.assign(ext, o); },
     get onBus() { return onBus; }, leaveBus,
     get busPrompt() { const b = ext.shuttle?.st; return b ? (b.waiting ? { label: `Get off at ${b.stop.name}` } : { label: `Next stop: ${b.next.name}`, key: '…' }) : null; },
