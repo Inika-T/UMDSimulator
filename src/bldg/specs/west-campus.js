@@ -200,8 +200,11 @@ export default {
     parts: [
       { name: 'front gable pavilion', ring: LL([[-397.3, -67.7], [-383.6, -68.2], [-383.9, -84.9], [-397.9, -84.5]]),
         height: 11.5, roof: { shape: 'gable', pitch: 42, ridge: 'long', overhang: 0.3 }, windows: GEORGIAN(3, 3.7) },
-      { name: 'range + north wing', ring: LL([[-383.6, -68.2], [-383.7, -72], [-382.3, -72], [-361.7, -72.8], [-355.1, -73], [-355.3, -79.1], [-356.4, -109.1], [-360.7, -108.9], [-369.6, -108.6], [-368.7, -85.5], [-383.9, -84.9]]),
-        height: 11.5, roof: { shape: 'hip', pitch: 35, overhang: 0.3 }, windows: GEORGIAN(3, 3.7) },
+      // the L split into two near-rectangles so both get real hips (one L ring fell back to a flat roof, dropping the dormers)
+      { name: 'range', ring: LL([[-383.6, -68.2], [-383.7, -72], [-382.3, -72], [-361.7, -72.8], [-355.1, -73], [-355.3, -79.1], [-355.5, -85.7], [-368.7, -85.5], [-383.9, -84.9]]),
+        height: 11.5, roof: { shape: 'hip', pitch: 35, ridge: 'long', overhang: 0.3 }, windows: GEORGIAN(3, 3.7) },
+      { name: 'north wing', ring: LL([[-368.7, -85.5], [-355.5, -85.7], [-356.4, -109.1], [-360.7, -108.9], [-369.6, -108.6]]),
+        height: 11.5, roof: { shape: 'hip', pitch: 35, ridge: 'long', overhang: 0.3 }, windows: GEORGIAN(3, 3.7) },
     ],
     features: [
       { type: 'entrance', edge: 'S', part: 0, at: 0.5, width: 3, height: 4.5, canopy: false, steps: 5, color: TRIM },

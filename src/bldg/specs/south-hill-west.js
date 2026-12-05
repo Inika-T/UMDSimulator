@@ -128,7 +128,7 @@ export default {
     ],
     features: [
       { type: 'cupola', at: [-451, 254], size: 3.2, height: 4.5, color: TRIM },
-      { type: 'band', y: 0, height: 4.2, color: LIME },
+      { type: 'band', y: 2.1, height: 4.2, color: LIME }, // limestone ground floor (band y is its centre),
       { type: 'band', y: 8.2, height: 0.4, color: LIME },
       { type: 'band', y: 12.2, height: 0.4, color: LIME },
       { type: 'band', y: 16.1, height: 1.4, color: LIME },

@@ -265,7 +265,7 @@ export default {
     wall: '#9e4b37', trim: '#ebe3cf', roofColor: '#5b5f64', base: '#c9bfa8',
     height: 16.5,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
-    roof: { shape: 'hip', pitch: 30, overhang: 0.4, color: '#5b5f64' },
+    roof: { shape: 'mansard', pitch: 32, rise: 3.2, color: '#5b5f64' }, // 94-point outline: a hip fell back to flat
     features: [{ type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', spacing: 9, width: 1.4 }],
   },
   23987842: {
