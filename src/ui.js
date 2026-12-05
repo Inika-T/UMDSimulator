@@ -98,7 +98,8 @@ export function makeUI() {
     $('#blessrow').hidden = !S.blessing; $('#bless').textContent = `${'✦'.repeat(S.blessing)} +${Math.round(S.blessing * LUCK.BLESS * 100)}% rolls`;
     $('#luck').textContent = `${S.luck}${S.luck >= LUCK.CAP ? ' (max)' : ''} · Testudos rubbed ${S.rubbed.length}/7`;
     $('#rubs').textContent = S.rubsSem >= LUCK.RUB_MAX ? 'Testudo needs a break' : `Rubs ${S.rubsSem}/${LUCK.RUB_MAX}`;
-    const bag = S.inv.map((id) => `<span title="${esc(ITEMS[id]?.name || id)}">${ITEMS[id]?.icon || '?'}</span>`).join('') + '<span class="empty">·</span>'.repeat(Math.max(0, S.slots - S.inv.length));
+    const snack = S.snack ? `<span class="snack" title="${esc(S.snack.name)} (F to eat)">${ITEMS.snack.icon}</span>` : '';
+    const bag = snack + S.inv.map((id) => `<span title="${esc(ITEMS[id]?.name || id)}">${ITEMS[id]?.icon || '?'}</span>`).join('') + '<span class="empty">·</span>'.repeat(Math.max(0, S.slots - S.inv.length));
     if ($('#bag').innerHTML !== bag) $('#bag').innerHTML = bag;
     const list = $('#questlist');
     const html = S.quests.map((q) => {
@@ -249,11 +250,12 @@ export function makeUI() {
     <span>Space</span><span>Jump · ollie · jetpack thrust</span>
     <span>E</span><span>Interact · rub Testudo's nose · pick things up · get off what you're riding</span>
     <span>1 – 5</span><span>Walk · skateboard (anywhere) · e-scooter · bike (both: stand next to a parked one) · jetpack (it comes off by itself when you land). The key of the mode you're in puts you back on foot</span>
-    <span>O</span><span>Leave an offering at a Testudo</span>
+    <span>O</span><span>Leave an offering at a Testudo (your snack first, else the oldest thing in your bag)</span>
+    <span>F</span><span>Eat your snack (or food from your bag): stamina back</span>
     <span>Q</span><span>Show or hide quests</span>
     <span>M</span><span>Campus map</span>
     <span>Esc</span><span>Pause</span></div>
-    <p>Each semester is one long day, 8 AM to 2 AM. Rub a Testudo's nose for luck (the first 3 rubs each semester count), which raises the odds of every 🎲 roll. Offerings use up an item from your bag and earn Testudo's blessing. Finish every quest before the semester runs out. Eight semesters means graduating on time. Stay away from the middle of the Circle of Failure by South Campus Dining Hall.</p>`, close);
+    <p>Each semester is one long day, 8 AM to 2 AM. Rub a Testudo's nose for luck (the first 3 rubs each semester count), which raises the odds of every 🎲 roll. Offerings use up an item from your bag and earn Testudo's blessing; make 3 in one semester and Testudo shields you from the Circle of Failure once. Shift and R use stamina; eat a snack (F) or take it easy to get it back. Finish every quest before the semester runs out. Eight semesters means graduating on time. Stay away from the middle of the Circle of Failure by South Campus Dining Hall.</p>`, close);
 
   ui.settings = (settings, apply, close) => {
     const seg = (name, opts, cur) => `<div class="seg" data-k="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;

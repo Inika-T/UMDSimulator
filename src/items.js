@@ -7,12 +7,14 @@ import { Kit } from './kit.js';
 export const ITEMS = {
   flower: { name: 'Flower', a: 'a flower', icon: '🌼', build: (k) => flower(k, 'susan', 0, 0, 0, 1.6, 0.3, () => 0.5) }, // a black-eyed Susan, Maryland's state flower
   candle: { name: 'Candle', a: 'a candle', icon: '🕯️', build: (k) => { k.cyl(0.05, 0.05, 0.16, 8, '#f4efe4', 0, 0.08, 0); k.cone(0.02, 0.05, 6, '#ffb040', 0, 0.19, 0); } },
-  apple: { name: 'Apple', a: 'an apple', icon: '🍎', build: (k) => { k.sphere(0.07, '#b8202e', 0, 0.07, 0); k.cyl(0.006, 0.006, 0.04, 4, '#3b2a1e', 0, 0.15, 0); } },
+  apple: { name: 'Apple', a: 'an apple', icon: '🍎', food: true, build: (k) => { k.sphere(0.07, '#b8202e', 0, 0.07, 0); k.cyl(0.006, 0.006, 0.04, 4, '#3b2a1e', 0, 0.15, 0); } },
   note: { name: 'Study notes', a: 'a page of study notes', icon: '📝', build: (k) => { k.box(0.2, 0.01, 0.26, '#f7f3ea', 0, 0.01, 0, 0.3); k.box(0.14, 0.011, 0.01, '#2d4a6a', 0, 0.011, -0.05, 0.3); k.box(0.14, 0.011, 0.01, '#2d4a6a', 0, 0.011, 0.02, 0.3); } },
   coffee: { name: 'Coffee', a: 'a coffee', icon: '☕', build: (k) => { k.cyl(0.05, 0.04, 0.14, 10, '#f4efe4', 0, 0.07, 0); k.cyl(0.052, 0.052, 0.02, 10, '#1c1c1c', 0, 0.15, 0); k.cyl(0.051, 0.046, 0.05, 10, '#14361f', 0, 0.07, 0); } },
   pen: { name: 'Pen', a: 'a pen', icon: '🖊️', build: (k) => { k.cyl(0.008, 0.008, 0.14, 5, '#2d5a8a', 0, 0.01, 0, 0, Math.PI / 2); } },
-  fries: { name: 'Old Bay fries', a: 'some Old Bay fries', icon: '🍟', build: (k) => { k.box(0.12, 0.1, 0.08, '#e21833', 0, 0.05, 0); for (let i = 0; i < 6; i++) k.box(0.014, 0.09, 0.014, '#f2c14e', -0.04 + (i % 3) * 0.04, 0.12, -0.015 + Math.floor(i / 3) * 0.03, 0, 0, (i - 2.5) * 0.08); } },
+  fries: { name: 'Old Bay fries', a: 'some Old Bay fries', icon: '🍟', food: true, build: (k) => { k.box(0.12, 0.1, 0.08, '#e21833', 0, 0.05, 0); for (let i = 0; i < 6; i++) k.box(0.014, 0.09, 0.014, '#f2c14e', -0.04 + (i % 3) * 0.04, 0.12, -0.015 + Math.floor(i / 3) * 0.03, 0, 0, (i - 2.5) * 0.08); } },
   diamondback: { name: 'The Diamondback', a: 'a copy of The Diamondback', icon: '📰', build: (k) => { k.box(0.24, 0.02, 0.32, '#efeae0', 0, 0.01, 0, 0.2); k.box(0.24, 0.022, 0.05, '#b8202e', Math.sin(0.2) * -0.12, 0.011, Math.cos(0.2) * -0.12, 0.2); } },
+  // a snack to go from a dining hall or bar (eaten with F, or left for Testudo): a little paper bag
+  snack: { name: 'Snack', a: 'a snack', icon: '🥯', food: true, build: (k) => { k.box(0.12, 0.14, 0.08, '#c8a676', 0, 0.07, 0); k.box(0.12, 0.03, 0.08, '#b2905f', 0, 0.155, 0, 0, 0.3); } },
   oldbay: { name: 'Can of Old Bay', a: 'a can of Old Bay', icon: '🧂', build: (k) => { k.cyl(0.045, 0.045, 0.13, 10, '#f2c230', 0, 0.065, 0); k.cyl(0.046, 0.046, 0.05, 10, '#1f4e9a', 0, 0.07, 0); k.cyl(0.04, 0.045, 0.02, 10, '#e21833', 0, 0.14, 0); } },
 };
 // offerings saved before items existed were stored by index into this list
