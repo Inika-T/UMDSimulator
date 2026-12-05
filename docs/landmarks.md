@@ -134,3 +134,26 @@ differences are within run-to-run noise). Leaves and snow are two point clouds a
   modelled tree within 40 to 45 m of those buildings flowers.
 - Whether the ODK Fountain runs in winter (it is drawn with water in every season).
 - Day length still follows October (sunrise and sunset times do not change with the season).
+
+## Campus squirrels
+
+Eastern gray squirrels forage around the trees near you (up to 24 at once, within 70 m, pooled, one instanced mesh
+plus a point cloud for their eyes). They notice you inside about 11 m, rear up on their hind legs and stare, creep
+closer, and bolt for their tree and up the trunk if you run at them. At night their eyes catch the light.
+
+**Mechanic.** Visiting a food spot (Yahentamitsi, South Campus Dining, 251 North, Stamp) or a bar (Cornerstone, Terrapin's Turf, Looney's) now sends you
+off with a snack for about two and a half minutes. A squirrel that notices you while you carry it stops staring and
+charges; if it reaches you the snack is gone ("Squirrel!") and the theft is counted in the save. Without food they
+only stare and creep, so they are a nuisance, not a hazard. Running at one makes it flee.
+
+**Performance**, McKeldin Mall at ground level with 24 squirrels: 3.73 ms with and 3.73 ms without (GPU), +2 draw
+calls, about 23 k triangles. Their update costs 0.05 ms a frame.
+
+**Sources**
+- Maryland DNR, Eastern Gray Squirrel: https://dnr.maryland.gov/wildlife/pages/plants_wildlife/easterngraysquirrel.aspx
+  (16 to 20 in long, grey with a flattened bushy tail).
+- Maryland Biodiversity Project, Eastern Gray Squirrel: https://www.marylandbiodiversity.com/species/787 (head and
+  body 23 to 30 cm, tail 19 to 25 cm), used for the model's proportions.
+
+**Needs verification**
+- Gray squirrels' eyeshine is weak in real life; the glow is a game effect, exaggerated on purpose.

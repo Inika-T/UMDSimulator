@@ -9,6 +9,7 @@ import { makeTraffic, oneWay } from '../src/traffic.js';
 import { SEASONS, seasonFor, cherrySpots, makeSeasons } from '../src/seasons.js';
 import { buildTrees } from '../src/trees.js';
 import { U, SKY } from '../src/gfx.js';
+import { makeSquirrels, SQ } from '../src/squirrels.js';
 
 const set = (tiles) => { const s = new Set(tiles.map(([i, j]) => i + ',' + j)); return (i, j) => s.has(i + ',' + j); };
 const all = (wx, wz, n) => { const t = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) t.push([wx + i, wz + j]); return t; };
@@ -139,5 +140,31 @@ for (let h = 7; h < 12; h++) assert.ok(Math.abs(hourAngle(h) + hourAngle(24 - h)
   assert.equal(S.apply('summer', null), false, 'same season twice is a no-op');
   S.apply('fall', 'Oct');
   assert.equal(SKY.decl, -9, 'mid-October sun'); assert.equal(trees.mid[0].material.uniforms.uBare.value, 0);
+}
+{ // squirrels: capped, only steal food you are carrying, run from a player who charges them
+  const grid = new Map(), xs = [], zs = [];
+  for (let x = -90; x <= 90; x += 9) for (let z = -90; z <= 90; z += 9) {
+    const i = xs.length; xs.push(x); zs.push(z); const k = Math.floor(x / 20) + ',' + Math.floor(z / 20);
+    if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i);
+  }
+  let snack = null, stolen = 0; const toasts = [];
+  const game = { get snack() { return snack; }, stealSnack() { const n = snack && snack.name; if (n) { snack = null; stolen++; } return n; } };
+  const Q = makeSquirrels({ scene: new THREE.Scene(), trees: { trunks: { grid, xs, zs } }, height: () => 0, col: { solidAt: () => false }, game, ui: { toast: (...a) => toasts.push(a) } });
+  for (let i = 0; i < 60 * 90; i++) { Q.update(1 / 60, 0, 0, 0); assert.ok(Q.count <= SQ.MAX, 'never more than the cap'); }
+  assert.ok(Q.count > SQ.MAX / 2, 'squirrels fill in around the player');
+  assert.equal(stolen, 0, 'nothing to steal without a snack');
+  // walk up to within 6 m of a squirrel, then stand still holding a bagel
+  const q = Q.list[0], px = q.x + 6, pz = q.z;
+  for (let i = 0; i < 60 * 5; i++) Q.update(1 / 60, px, pz, 0);
+  assert.equal(stolen, 0, 'still nothing to steal');
+  snack = { name: 'a bagel', t: 150 };
+  let t = 0; while (snack && t < 60) { Q.update(1 / 60, px, pz, 0); t += 1 / 60; }
+  assert.equal(stolen, 1, 'a squirrel steals the snack from a player standing still'); assert.equal(toasts.length, 1);
+  const s = Q.list[0]; s.mode = 'stare'; s.calm = 0; s.x = 1.5; s.z = 0;
+  Q.update(1 / 60, 0, 0, 4);
+  assert.equal(s.mode, 'flee', 'a squirrel bolts when you run at it');
+  Q.update(1 / 60, 0, 0, 0, 0);
+  for (let i = 0; i < 60 * 30; i++) Q.update(1 / 60, 500, 500, 0, 0);
+  assert.equal(Q.count, 0, 'density 0 and far away: all gone');
 }
 console.log('tools/test.mjs: all checks passed');
