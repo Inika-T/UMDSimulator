@@ -226,7 +226,8 @@ export function buildTerrain(world, terrain, height, scene) {
       float mid = fbm2(wp * 0.35);
       float fine = noiseT(wp * 3.1);
       vec3 lawnVar = g * (0.86 + 0.28 * mid) * (0.93 + 0.14 * fine);
-      lawnVar = mix(lawnVar, lawnVar * vec3(1.12, 1.02, 0.78), smoothstep(0.55, 0.8, fbm2(wp * 0.06 + 9.0)) * 0.6); // dry fall patches
+      lawnVar *= uLawn; // season: fresh spring green, dormant winter straw
+      lawnVar = mix(lawnVar, lawnVar * vec3(1.12, 1.02, 0.78), smoothstep(0.55, 0.8, fbm2(wp * 0.06 + 9.0)) * uDry); // dry patches
       float blades = noiseT(wp * 9.0) * 0.5 + noiseT(wp * 23.0 + 5.0) * 0.5;
       lawnVar *= mix(1.0, 0.8 + 0.4 * blades, detail(fw, 0.12));
       vec3 paveVar = g * (0.95 + 0.08 * fine);
@@ -239,8 +240,12 @@ export function buildTerrain(world, terrain, height, scene) {
       paveVar = mix(paveVar, paveVar * (0.9 + 0.2 * fbm2(wp * 0.8)) * mix(1.0, 0.84 + 0.32 * grain, detail(fw, 0.05)), asphalt);
       paveVar = mix(paveVar, paveVar * (0.95 + 0.1 * fbm2(wp * 0.5)) * mix(1.0, 0.93 + 0.14 * noiseT(wp * 41.0), detail(fw, 0.04)), concrete);
       paveVar = mix(paveVar, mix(paveVar, herring(paveVar, wp), detail(fw, 0.1)), brickW);
-      vec3 gcol = mix(paveVar, lawnVar, green);`,
-    albedo: 'gcol',
+      vec3 gcol = mix(paveVar, lawnVar, green);
+      // snow lies on lawns and unpaved ground; walks and roads are cleared, with a little left along their edges
+      float drift = smoothstep(0.3, 0.55, fbm2(wp * 0.12) * 0.6 + uSnow * 0.55);
+      float cover = uSnow * mix(drift * (1.0 - 0.4 * asphalt) * 0.25 * (1.0 - concrete), drift, green);
+      gcol = mix(gcol, vec3(0.8, 0.82, 0.86) * (0.95 + 0.05 * fine), cover);`,
+    albedo: 'gcol', noSnow: true,
   });
 
   // core mesh

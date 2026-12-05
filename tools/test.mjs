@@ -6,6 +6,9 @@ import { rubPose } from '../src/noserub.js';
 import * as THREE from 'three';
 import { makeNPCs, footGraph, busyness } from '../src/npcs.js';
 import { makeTraffic, oneWay } from '../src/traffic.js';
+import { SEASONS, seasonFor, cherrySpots, makeSeasons } from '../src/seasons.js';
+import { buildTrees } from '../src/trees.js';
+import { U, SKY } from '../src/gfx.js';
 
 const set = (tiles) => { const s = new Set(tiles.map(([i, j]) => i + ',' + j)); return (i, j) => s.has(i + ',' + j); };
 const all = (wx, wz, n) => { const t = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) t.push([wx + i, wz + j]); return t; };
@@ -102,5 +105,39 @@ for (let h = 7; h < 12; h++) assert.ok(Math.abs(hourAngle(h) + hourAngle(24 - h)
     for (const c of T.cars) { const ahead = (150 - c.x) * c.ux + (1.8 - c.z) * c.uz; if (ahead > 0 && Math.abs(-(150 - c.x) * c.uz + (1.8 - c.z) * c.ux) < 1.5) closest = Math.min(closest, ahead); }
   }
   assert.ok(closest > 3 && closest < 30, `cars queue up short of the player (${closest.toFixed(1)} m)`);
+}
+// seasons: the semester calendar picks the season, every season is complete, switching drives every system
+{
+  assert.deepEqual(seasonFor(false, 0.02), { season: 'summer', month: 'Aug' }, 'fall semester opens in late summer');
+  assert.deepEqual(seasonFor(false, 0.4), { season: 'fall', month: 'Oct' }, 'mid fall semester is October');
+  assert.equal(seasonFor(false, 0.95).season, 'winter', 'finals in December');
+  assert.deepEqual(seasonFor(true, 0.05), { season: 'winter', month: 'Jan' }, 'spring semester starts in winter');
+  assert.equal(seasonFor(true, 0.5).month, 'Mar'); assert.equal(seasonFor(true, 0.5).season, 'spring');
+  assert.equal(seasonFor(true, 1.5).month, 'May', 'clamped past the end');
+  for (const [name, c] of Object.entries(SEASONS)) {
+    for (const k of ['trees', 'lawn', 'dry', 'snow', 'sky', 'crowd']) assert.ok(c[k] !== undefined, `${name}.${k}`);
+    assert.ok(c.trees.leaf.length && c.trees.conifer.length, `${name} tree colours`);
+    assert.ok(Math.abs(c.trees.leaf.reduce((a, [, w]) => a + w, 0) - 1) < 1e-6, `${name} leaf weights sum to 1`);
+  }
+  const world = { buildings: [{ n: 'Reckord Armory', p: [0, 0, 200, 0, 200, 200, 0, 200] }], trees: [100, 100, 0, 100, 2000, 2000, 0, 100, 150, 150, 1, 100] };
+  assert.deepEqual(cherrySpots(world).map((s) => [s.kind, s.x, s.z]), [['Yoshino', 10, 10]], 'cherry spot at the armory centroid');
+  const trees = buildTrees(world, () => 0, new THREE.Scene());
+  const npcLog = [], wLog = [], ui = {};
+  const S = makeSeasons({ world, trees, npcs: { setSeason: (c) => npcLog.push(c) }, weather: { setSeason: (c) => wLog.push(c) }, ui });
+  S.apply('spring', 'Mar');
+  assert.equal(trees.cherry[0], 0, 'tree beside the armory flowers'); assert.equal(trees.cherry[1], -1, 'far tree does not');
+  assert.equal(trees.cherry[2], -1, 'conifers never flower');
+  assert.equal(ui.month, 'Mar'); assert.equal(wLog.at(-1).fall, 'petals');
+  S.apply('spring', 'May');
+  assert.equal(trees.cherry[0], -1, 'blossom is over by May'); assert.equal(wLog.at(-1).fall, null);
+  S.apply('winter', null);
+  assert.equal(trees.mid[0].material.uniforms.uBare.value, 1, 'deciduous trees bare in winter');
+  assert.equal(trees.mid[1].material.uniforms.uBare.value, 0, 'conifers keep their needles');
+  assert.ok(U.uSnow.value > 0.5 && SKY.decl < -15, 'snow and a low winter sun'); assert.equal(wLog.at(-1).fall, 'snow');
+  S.apply('summer', null);
+  assert.equal(U.uSnow.value, 0); assert.ok(npcLog.at(-1).crowd < 0.6, 'fewer students in summer');
+  assert.equal(S.apply('summer', null), false, 'same season twice is a no-op');
+  S.apply('fall', 'Oct');
+  assert.equal(SKY.decl, -9, 'mid-October sun'); assert.equal(trees.mid[0].material.uniforms.uBare.value, 0);
 }
 console.log('tools/test.mjs: all checks passed');

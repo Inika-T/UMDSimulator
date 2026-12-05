@@ -1,4 +1,5 @@
-// Instanced trees: three species prototypes near the player, one cheap blob far away. Mid-October colours.
+// Instanced trees: three species prototypes near the player, one cheap blob far away. Colours by season
+// (setSeason); mid-October by default.
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { litMaterial, lin } from './gfx.js';
@@ -42,6 +43,12 @@ function broadleaf() {
     const l = new THREE.CylinderGeometry(0.08, 0.16, 3, 5, 1, true); l.rotateZ(rz * 1.4); l.rotateX(z * 0.3); l.translate(x * 0.5, y, z * 0.5);
     parts.push(prep(l, 0));
   }
+  // finer limbs inside the crown: hidden by leaves, they are what you see of the tree in winter
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4, tilt = 0.55 + (i % 3) * 0.18, len = 2.6 + (i % 2) * 0.9;
+    const l = new THREE.CylinderGeometry(0.035, 0.09, len, 4, 1, true); l.translate(0, len / 2, 0); l.rotateZ(tilt); l.rotateY(a); l.translate(0, 6.6 + (i % 4) * 0.7, 0);
+    parts.push(prep(l, 0));
+  }
   const blobs = [[0, 9.6, 0, 4.2], [2.2, 8.6, 0.9, 3.0], [-2.1, 8.9, -0.7, 3.1], [0.4, 8.3, -2.2, 2.9], [-0.6, 11.4, 0.8, 2.8], [1.0, 8.0, 2.1, 2.6]];
   for (const [x, y, z, r] of blobs) {
     const b = new THREE.IcosahedronGeometry(r, r > 3.5 ? 1 : 0);
@@ -63,6 +70,7 @@ function conifer() {
 function ornamental() {
   const parts = [];
   const trunk = new THREE.CylinderGeometry(0.12, 0.2, 3, 5, 1, true); trunk.translate(0, 1.5, 0); parts.push(prep(trunk, 0));
+  for (let i = 0; i < 5; i++) { const l = new THREE.CylinderGeometry(0.03, 0.07, 2.2, 4, 1, true); l.translate(0, 1.1, 0); l.rotateZ(0.7); l.rotateY(i * 1.26); l.translate(0, 2.8, 0); parts.push(prep(l, 0)); }
   const blobs = [[0, 4.4, 0, 2.3], [1.1, 3.8, 0.4, 1.6], [-0.9, 4.0, -0.5, 1.7]];
   for (const [x, y, z, r] of blobs) { const b = new THREE.IcosahedronGeometry(r, 1); b.scale(1, 0.85, 1); b.translate(x, y, z); parts.push(prep(b, 1, [0, 4.2, 0, 3])); }
   return mergeGeometries(parts);
@@ -76,9 +84,11 @@ function farBlob() {
 
 function treeMaterial() {
   return litMaterial({
-    vPars: /* glsl */ `attribute float aLeaf; attribute float aAO; varying float vLeaf; varying float vAO;`,
+    uniforms: { uBare: { value: 0 } },
+    vPars: /* glsl */ `attribute float aLeaf; attribute float aAO; varying float vLeaf; varying float vAO; uniform float uBare;`,
     vPre: /* glsl */ `
       vLeaf = aLeaf; vAO = aAO;
+      if (aLeaf > 0.5 && uBare > 0.5) transformed = vec3(0.0); // leaves have fallen: drop the crown
       #ifdef USE_INSTANCING
       vec3 ip = instanceMatrix[3].xyz;
       #else
@@ -107,13 +117,12 @@ export function buildTrees(world, height, scene) {
   const mats = new Float32Array(count * 16);
   const cols = new Float32Array(count * 3);
   const kinds = new Uint8Array(count);
+  const pickR = new Float32Array(count), ornR = new Float32Array(count), jitR = new Float32Array(count), jitB = new Float32Array(count);
   const xs = new Float32Array(count), zs = new Float32Array(count);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   let seed = 77;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const fallCols = FALL.map(([h, w]) => [lin(h), w]);
-  const conCols = CONIFER.map(lin);
   const c = new THREE.Color();
   for (let i = 0; i < count; i++) {
     const x = T[i * 4] / 10, z = T[i * 4 + 1] / 10, kind = T[i * 4 + 2], sc = T[i * 4 + 3] / 100;
@@ -123,32 +132,55 @@ export function buildTrees(world, height, scene) {
     const sv = sc * (kind === 2 ? 1 : 1.0);
     s.set(sv * (0.9 + rnd() * 0.2), sv, sv * (0.9 + rnd() * 0.2));
     m.compose(p, q, s).toArray(mats, i * 16);
-    if (kind === 1) c.copy(conCols[Math.floor(rnd() * conCols.length)]);
-    else {
-      let r = rnd(), k = 0; while (k < fallCols.length - 1 && (r -= fallCols[k][1]) > 0) k++;
-      c.copy(fallCols[k][0]);
-      if (kind === 2 && rnd() < 0.5) c.copy(lin('#c8442e'));
-    }
-    const jit = 0.88 + rnd() * 0.24;
-    cols[i * 3] = c.r * jit; cols[i * 3 + 1] = c.g * jit; cols[i * 3 + 2] = c.b * jit * (0.95 + rnd() * 0.1);
+    pickR[i] = rnd();
+    if (kind === 2) ornR[i] = rnd();
+    jitR[i] = rnd(); jitB[i] = rnd();
   }
+  // colours for a season: {leaf: [[hex, weight]...], conifer: [hex...], ornamental: hex (half the small trees), blossoms: [{x, z, r, hex}]}
+  const cherry = new Int16Array(count).fill(-1);
+  function paint(cfg) {
+    const leaf = cfg.leaf.map(([h, w]) => [lin(h), w]), con = cfg.conifer.map(lin), orn = cfg.ornamental ? lin(cfg.ornamental) : null;
+    const bl = (cfg.blossoms || []).map((b) => ({ ...b, c: lin(b.hex) }));
+    cherry.fill(-1);
+    for (let i = 0; i < count; i++) {
+      if (kinds[i] === 1) c.copy(con[Math.floor(pickR[i] * con.length)]);
+      else {
+        let r = pickR[i], k = 0; while (k < leaf.length - 1 && (r -= leaf[k][1]) > 0) k++;
+        c.copy(leaf[k][0]);
+        if (kinds[i] === 2 && orn && ornR[i] < 0.5) c.copy(orn);
+        for (let b = 0; b < bl.length; b++) if ((xs[i] - bl[b].x) ** 2 + (zs[i] - bl[b].z) ** 2 < bl[b].r ** 2) { c.copy(bl[b].c); cherry[i] = b; break; }
+      }
+      const jit = 0.88 + jitR[i] * 0.24;
+      cols[i * 3] = c.r * jit; cols[i * 3 + 1] = c.g * jit; cols[i * 3 + 2] = c.b * jit * (0.95 + jitB[i] * 0.1);
+    }
+  }
+  paint({ leaf: FALL, conifer: CONIFER, ornamental: '#c8442e' });
 
-  const mat = treeMaterial();
+  const mat = treeMaterial(), keep = treeMaterial(); // keep: evergreens and the far blobs never drop their crowns
+  // shadows of bare trees: the shadow pass drops the crown too
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  depth.onBeforeCompile = (sh) => {
+    sh.uniforms.uBare = mat.uniforms.uBare;
+    sh.vertexShader = `attribute float aLeaf; uniform float uBare;
+${sh.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
+      if (aLeaf > 0.5 && uBare > 0.5) transformed = vec3(0.0);`);
+  };
   const protos = [broadleaf(), conifer(), ornamental()];
   const near = protos.map((g, k) => {
-    const im = new THREE.InstancedMesh(g, mat, count);
+    const im = new THREE.InstancedMesh(g, k === 1 ? keep : mat, count);
     im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
     im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.name = 'trees-near-' + k;
+    if (k !== 1) im.customDepthMaterial = depth;
     scene.add(im); return im;
   });
   // mid tier: same prototypes, no shadow casting (the shadow box only covers ~95 m around the player)
   const mid = protos.map((g, k) => {
-    const im = new THREE.InstancedMesh(g, mat, count);
+    const im = new THREE.InstancedMesh(g, k === 1 ? keep : mat, count);
     im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
     im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.name = 'trees-mid-' + k;
     scene.add(im); return im;
   });
-  const far = new THREE.InstancedMesh(farBlob(), mat, count);
+  const far = new THREE.InstancedMesh(farBlob(), keep, count);
   far.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
   far.frustumCulled = false; far.count = 0; far.name = 'trees-far';
   scene.add(far);
@@ -183,5 +215,6 @@ export function buildTrees(world, height, scene) {
     const k = Math.floor(xs[i] / 20) + ',' + Math.floor(zs[i] / 20);
     if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i);
   }
-  return { update, near, mid, far, NEAR, count, trunks: { grid, xs, zs } };
+  function setSeason(cfg) { paint(cfg); mat.uniforms.uBare.value = cfg.bare ? 1 : 0; update(lastX, lastZ, true); }
+  return { update, near, mid, far, NEAR, count, trunks: { grid, xs, zs }, kinds, cherry, setSeason, FALL, CONIFER };
 }
