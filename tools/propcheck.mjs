@@ -1,7 +1,8 @@
 // Street-furniture audit: boots the game headlessly and checks racks, benches, parked bikes/scooters (and lamps, bins)
 // against the walkways: footprints on a path, gap to the nearest path edge, alignment with it, benches facing it.
-// Usage: node tools/propcheck.mjs [--url http://localhost:5173/] [--shots x,z,yaw[,dist] ...] [--out dir] [--json]
-//   --shots: one 960x540 image per target, camera `dist` m (default 9) from x,z looking along yaw (deg, 0 = north).
+// Usage: node tools/propcheck.mjs [--url http://localhost:5173/] [--shots [rack@|bench@]x,z[,yaw[,dist]] ...] [--out dir] [--json]
+//   --shots: one 640x360 image per target, camera `dist` m (default 9) from x,z looking along yaw (deg, 0 = north);
+//   rack@ / bench@ frame the nearest placed rack / bench, looking across it at its path (yaw ignored).
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -13,7 +14,7 @@ const opt = (k, d) => { const i = args.indexOf('--' + k); if (i < 0) return d; c
 const url = opt('url', 'http://localhost:5173/');
 const out = path.resolve(opt('out', path.join(SCRATCH, 'props')));
 const json = args.includes('--json');
-const si = args.indexOf('--shots'), shots = si < 0 ? [] : args.slice(si + 1).filter((a) => !a.startsWith('--')).map((a) => a.split(',').map(Number));
+const si = args.indexOf('--shots'), shots = si < 0 ? [] : args.slice(si + 1).filter((a) => !a.startsWith('--')).map((a) => { const [k, v] = a.includes('@') ? a.split('@') : ['', a]; return [k, ...v.split(',').map(Number)]; });
 
 let chromium;
 try { ({ chromium } = await import('playwright')); } catch {
@@ -25,7 +26,7 @@ let exe = process.env.CHROME;
 if (!exe && fs.existsSync(pwDir)) for (const d of fs.readdirSync(pwDir).filter((d) => d.startsWith('chromium-')).sort().reverse())
   for (const sub of ['chrome-win64', 'chrome-win']) { const p = path.join(pwDir, d, sub, 'chrome.exe'); if (!exe && fs.existsSync(p)) exe = p; }
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
 const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(e.message));
@@ -110,14 +111,16 @@ else {
 if (shots.length) {
   fs.mkdirSync(out, { recursive: true });
   await page.evaluate(() => { const s = window.sim; s.setQuality('low'); s.player.ch.root.visible = false; s.hour(13); window.__r = s.renderer.render.bind(s.renderer); s.renderer.render = () => {}; });
-  for (const [x, z, yaw = 0, d = 9] of shots) {
-    const u = await page.evaluate(([x, z, yaw, d]) => {
-      const s = window.sim, a = (yaw * Math.PI) / 180, g = s.height(x, z);
+  for (const [kind, x, z, yaw = 0, d = 9] of shots) {
+    const [u, x2, z2] = await page.evaluate(([kind, x, z, yaw, d]) => {
+      const s = window.sim; let a = (yaw * Math.PI) / 180;
+      if (kind) { let b = null; for (const p of s.props.placed[kind === 'rack' ? 'racks' : 'benches']) if (!b || Math.hypot(p[0] - x, p[2] - z) < Math.hypot(b[0] - x, b[2] - z)) b = p; x = b[0]; z = b[2]; a = Math.PI - b[3] + 0.5; }
+      const g = s.height(x, z);
       s.teleport(x, z); s.step(3); s.props.update(x, z, true);
       s.camAt(x - Math.sin(a) * d, g + d * 0.8, z + Math.cos(a) * d, x, g, z, 50); s.step(2);
-      s.renderer.render = window.__r; const u = s.snap(960, 540); s.renderer.render = () => {}; return u;
-    }, [x, z, yaw, d]);
-    const f = path.join(out, `p_${Math.round(x)}_${Math.round(z)}_${yaw}.jpg`);
+      s.renderer.render = window.__r; const u = s.snap(640, 360); s.renderer.render = () => {}; return [u, x, z];
+    }, [kind, x, z, yaw, d]);
+    const f = path.join(out, `p_${kind}${Math.round(x2)}_${Math.round(z2)}.jpg`);
     fs.writeFileSync(f, Buffer.from(u.split(',')[1], 'base64')); console.log('shot', f);
   }
 }
