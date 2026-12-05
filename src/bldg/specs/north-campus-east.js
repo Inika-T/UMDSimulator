@@ -1,3 +1,689 @@
 // Building specs for the north-campus-east zone. Format: docs/buildings/SPEC.md
+// Research notes: docs/buildings/research/north-campus-east.md
+// Also covers the North Campus dorms just west of the zone line that the task assigned here (La Plata Hall etc.).
+
+// Heritage Community (2021-22, Ayers Saint Gross / Holder): shared palette
+const HC_WHITE = '#ecebe5';   // off-white fibre-cement / metal panel cladding
+const HC_DARK = '#33373c';    // charcoal window frames, fascias, canopies
+const HC_BRICK = '#9a4a36';   // red-brown brick base course on the ground floor
+const ASG = 'https://ayerssaintgross.com/work/project/university-of-maryland-college-park-residence-halls';
+
+// 1960s North Campus brick dorms
+const BRICK = '#a5583f';
+const LIME = '#d6cfc0';
+const TRIM = '#efe6d6';
+
 export default {
+  // ---------------------------------------------------------------- Heritage Community
+  981881553: {
+    name: 'Yahentamitsi Dining Hall',
+    sources: [
+      'https://www.openstreetmap.org/way/981881553',
+      'https://today.umd.edu/a-new-recipe-for-success',
+      'https://today.umd.edu/umd-honors-piscataway-heritage-at-yahentamitsi-dining-hall-dedication',
+      'https://today.umd.edu/what-you-need-to-know-in-fall-2022-dining-services',
+      ASG,
+    ],
+    // Two-storey glass pavilion under a heavy charcoal roof slab. Lower floor (Honors Commons, servery) opens to
+    // Stadium Drive; upper floor (dining) opens north onto the Heritage Community plaza.
+    wall: '#3a3e43', trim: HC_DARK, roof: '#d9d9d6', base: '#2e3236',
+    height: 11.5,
+    windows: { type: 'curtain', floors: 2, floorHeight: 5.2, width: 1.6, spacing: 1.8, frame: '#2b2f33' },
+    roof: { shape: 'flat', parapet: 1.4, overhang: 1.6, color: '#d9d9d6', rooftopUnits: 4 },
+    features: [
+      { type: 'band', y: 5.0, height: 0.7, color: '#34383d' },            // dark sloped fascia between the floors
+      { type: 'band', y: 10.3, height: 1.6, color: '#2f3337' },           // thick roof-slab fascia
+      { type: 'entrance', edge: 'S', at: 0.25, width: 6, height: 4.2, canopy: true, steps: 2, color: HC_DARK },
+      { type: 'entrance', edge: 'N', at: 0.6, width: 6, height: 4.0, canopy: true, steps: 3, color: HC_DARK },
+      { type: 'entrance', edge: 'facing:-300,-545', at: 0.5, width: 4, height: 3.6, canopy: true, steps: 2, color: HC_DARK },
+      // grand stair from Stadium Drive up to the plaza in the gap between the dining hall and Johnson-Whittle
+      // (real flight OSM 1056440490; placed where the game terrain actually climbs, z -511..-531)
+      { type: 'stairs', from: [-274.5, -511], to: [-274.5, -531], width: 12, rise: 2.4, landing: 2.5 },
+      { type: 'sign', edge: 'S', at: 0.7, text: 'YAHENTAMITSI DINING HALL', y: 9.2, width: 16 },
+    ],
+    notes: 'Height measured from Stadium Drive; plaza (north) side shows mostly the upper floor. Upper-floor SW corner is a recessed covered patio with wood soffit (not modelled: roof slab continues over it). Footprint L/T shape from OSM is good. OSM height 8.24 m is from the plaza side.',
+  },
+
+  964453319: {
+    name: 'Pyon-Chen Hall',
+    sources: [
+      'https://www.openstreetmap.org/way/964453319',
+      'https://www.openstreetmap.org/way/981881555',
+      'https://reslife.umd.edu/explore-halls/residence-halls/heritage-community',
+      'https://today.umd.edu/peek-inside-pyon-chen-hall-f6cfd131-39ef-460e-87dc-02bbd5a81ca0',
+      'https://today.umd.edu/a-groundbreaking-naming',
+      ASG,
+    ],
+    // Six-storey U opening south onto the Heritage plaza; the north bar faces La Plata Beach. Off-white panels with
+    // recessed grey strips, tall dark-framed windows in pairs, glazed corner bays, a glass ground floor on a
+    // brick base, and the covered archway through the north bar from the plaza to La Plata Beach.
+    wall: HC_WHITE, trim: HC_DARK, roof: '#d6d6d2', base: HC_BRICK,
+    height: 21.4,
+    windows: { type: 'georgian', floors: 6, floorHeight: 3.4, width: 1.0, spacing: 2.6, frame: HC_DARK, groundFloor: 'storefront' },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 3 },
+    features: [
+      // walk-through passage under the north bar: courtyard (z -652.7) -> La Plata Beach (z -666.5), OSM way 981881555
+      { type: 'archway', from: [-271.6, -648], to: [-271.8, -670], width: 7, height: 4.6 },
+      { type: 'canopy', edge: 'facing:-271.6,-630', at: 0.9, width: 12, depth: 3.5, height: 4.8, color: HC_DARK },
+      { type: 'sign', edge: 'facing:-271.6,-630', at: 0.9, text: 'Pyon-Chen Hall', y: 5.4, width: 5 },
+      { type: 'band', y: 4.6, height: 0.35, color: '#b9bab6' },
+      { type: 'glassBox', edge: 'facing:-271.6,-630', at: 0.55, width: 14, depth: 0.6, height: 4.6 },   // lounge glazing beside the arch
+      // entrance at the south end of the west leg, onto the plaza
+      { type: 'entrance', edge: 'facing:-306,-600', at: 0.5, width: 4, height: 3.6, canopy: true, steps: 2, color: HC_DARK },
+      // steps from the beach side of the north bar down to La Plata Beach (OSM way 623184244)
+      { type: 'stairs', from: [-290.3, -682], to: [-290.3, -668.5], width: 4, rise: 1.2, landing: 1.5 },
+    ],
+    notes: 'Archway position from OSM building_passage way 981881555 and the reslife photo (dark canopy with "Pyon-Chen Hall" lettering). Arch about 7 m wide, one tall storey high. Edge "facing:" picks the courtyard face of the north bar; at=0.9 assumes the segment runs x -295 (left) to -269 (right).',
+  },
+
+  964453320: {
+    name: 'Johnson-Whittle Hall',
+    sources: [
+      'https://www.openstreetmap.org/way/964453320',
+      'https://reslife.umd.edu/explore-halls/residence-halls/heritage-community',
+      'https://today.umd.edu/trailblazers-honored-at-dedication-of-johnson-whittle-hall',
+      ASG,
+    ],
+    // Six-storey L (long wing N-S along the west, short wing E-W toward Stadium Drive). Same cladding as Pyon-Chen.
+    wall: HC_WHITE, trim: HC_DARK, roof: '#d6d6d2', base: HC_BRICK,
+    height: 21.4,
+    windows: { type: 'georgian', floors: 6, floorHeight: 3.4, width: 1.0, spacing: 2.6, frame: HC_DARK, groundFloor: 'storefront' },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 3 },
+    features: [
+      { type: 'band', y: 4.6, height: 0.35, color: '#b9bab6' },
+      // main entrance in the inner corner facing the plaza / grand stair, under the lettered canopy
+      { type: 'canopy', edge: 'facing:-280,-590', at: 0.5, width: 12, depth: 4, height: 4.6, color: HC_DARK },
+      { type: 'sign', edge: 'facing:-280,-590', at: 0.5, text: 'JOHNSON-WHITTLE HALL', y: 5.2, width: 10 },
+      { type: 'entrance', edge: 'facing:-280,-590', at: 0.5, width: 5, height: 3.8, steps: 3, color: HC_DARK },
+      // Stadium Drive (south) end and east-side entrances
+      { type: 'entrance', edge: 'S', at: 0.5, width: 3.5, height: 3.4, canopy: true, steps: 4, color: HC_DARK },
+      { type: 'entrance', edge: 'facing:-270,-540', at: 0.4, width: 3.5, height: 3.4, canopy: true, steps: 3, color: HC_DARK },
+      { type: 'entrance', edge: 'W', at: 0.2, width: 3.5, height: 3.4, canopy: true, steps: 2, color: HC_DARK },
+    ],
+    notes: 'OSM has no height/levels; six storeys per UMD (2022). Main canopy position (inner corner of the L facing the plaza stair) inferred from OSM entrance node at (-295,-563) and the reslife photo.',
+  },
+
+  // ---------------------------------------------------------------- La Plata Beach and La Plata Hall
+  23543912: {
+    name: 'La Plata Hall',
+    sources: [
+      'https://www.openstreetmap.org/way/23543912',
+      'https://reslife.umd.edu/explore-halls/residence-halls/ellicott-community',
+    ],
+    // 1960s high-rise: red brick slab, white 6-over-6 windows, one-storey limestone-clad ground floor, entrance
+    // pavilions on east (beach) and west faces with stairs.
+    wall: BRICK, trim: TRIM, roof: '#55595e', base: '#7d3a2a',
+    height: 32.5,
+    windows: { type: 'georgian', floors: 10, floorHeight: 3.05, width: 1.1, spacing: 3.0 },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2 },
+    features: [
+      { type: 'band', y: 0, height: 3.8, color: LIME },
+      { type: 'entrance', edge: 'E', at: 0.5, width: 4, height: 3.2, steps: 6, color: LIME },
+      { type: 'entrance', edge: 'W', at: 0.5, width: 4, height: 3.2, steps: 4, color: LIME },
+      { type: 'sign', edge: 'E', at: 0.7, text: 'LAPLATA HALL', y: 3.0, width: 6 },
+    ],
+    notes: 'Named "LaPlata Hall" in OSM (zone north-campus-west in inventory, specced here per task). East face looks onto La Plata Beach; OSM steps ways 695521146/7 lead down from the east entrances.',
+  },
+
+  // ---------------------------------------------------------------- Ellicott and Denton communities (high-rises)
+  // Inventory zone north-campus-west; specced here because the task assigned the North Campus dorms to this file.
+  23502767: {
+    name: 'Ellicott Hall',
+    sources: ['https://www.openstreetmap.org/way/23502767', 'https://reslife.umd.edu/explore-halls/residence-halls/ellicott-community'],
+    wall: BRICK, trim: TRIM, roof: '#55595e', base: '#7d3a2a',
+    height: 32.5,
+    windows: { type: 'georgian', floors: 10, floorHeight: 3.05, width: 1.1, spacing: 3.0 },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2 },
+    features: [
+      { type: 'band', y: 0, height: 3.8, color: LIME },                 // limestone-clad ground floor
+      { type: 'entrance', edge: 'S', at: 0.5, width: 4, height: 3.2, steps: 3, color: LIME },
+      { type: 'entrance', edge: 'N', at: 0.5, width: 4, height: 3.2, steps: 2, color: LIME },
+      { type: 'sign', edge: 'S', at: 0.5, text: 'ELLICOTT HALL', y: 3.0, width: 6 },
+    ],
+    notes: 'E-W slab, sister of La Plata and Hagerstown (late 1960s). Floor count from photos (OSM says 9 levels).',
+  },
+  23502732: {
+    name: 'Hagerstown Hall',
+    sources: ['https://www.openstreetmap.org/way/23502732', 'https://reslife.umd.edu/explore-halls/residence-halls/ellicott-community'],
+    wall: BRICK, trim: TRIM, roof: '#55595e', base: '#7d3a2a',
+    height: 32.5,
+    windows: { type: 'georgian', floors: 10, floorHeight: 3.05, width: 1.1, spacing: 3.0 },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2 },
+    features: [
+      { type: 'band', y: 0, height: 3.8, color: LIME },
+      { type: 'entrance', edge: 'E', at: 0.4, width: 4, height: 3.2, steps: 3, color: LIME },
+      { type: 'entrance', edge: 'E', at: 0.65, width: 4, height: 3.2, steps: 3, color: LIME },
+      { type: 'sign', edge: 'E', at: 0.52, text: 'HAGERSTOWN HALL', y: 3.0, width: 7 },
+    ],
+    notes: 'OSM levels=6 is wrong: the photo shows a limestone ground floor and 9+ brick floors, same design as La Plata.',
+  },
+  23545038: {
+    name: 'Denton Hall',
+    sources: ['https://www.openstreetmap.org/way/23545038', 'https://reslife.umd.edu/explore-halls/residence-halls/denton-community'],
+    wall: BRICK, trim: TRIM, roof: '#55595e', base: '#7d3a2a',
+    height: 26.5,
+    windows: { type: 'georgian', floors: 8, floorHeight: 3.1, width: 1.1, spacing: 3.0, groundFloor: 'arched' },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 1 },
+    features: [
+      // one-storey limestone entrance pavilion with arched windows and pedimented doors, reached by brick-walled steps
+      { type: 'glassBox', edge: 'S', at: 0.5, width: 16, depth: 4, height: 4.2 },
+      { type: 'entrance', edge: 'S', at: 0.4, width: 2.4, height: 3.2, steps: 5, color: LIME },
+      { type: 'entrance', edge: 'S', at: 0.6, width: 2.4, height: 3.2, steps: 5, color: LIME },
+      { type: 'quoins', color: '#b5654a' },
+    ],
+    notes: 'glassBox stands in for the limestone entrance pavilion (ideally solid limestone #d6cfc0 with arched windows).',
+  },
+  23502736: {
+    name: 'Elkton Hall',
+    sources: ['https://www.openstreetmap.org/way/23502736', 'https://reslife.umd.edu/explore-halls/residence-halls/denton-community'],
+    wall: BRICK, trim: TRIM, roof: '#55595e', base: '#7d3a2a',
+    height: 26.5,
+    windows: { type: 'georgian', floors: 8, floorHeight: 3.1, width: 1.1, spacing: 3.0, groundFloor: 'arched' },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 1 },
+    features: [
+      { type: 'entrance', edge: 'E', at: 0.5, width: 3, height: 3.6, steps: 3, color: LIME },
+      { type: 'sign', edge: 'E', at: 0.5, text: 'ELKTON HALL', y: 4.4, width: 5 },
+    ],
+    notes: 'Tall round-arched ground-floor windows with limestone surrounds; entrance side assumed east (toward Denton/Easton walk).',
+  },
+  23545068: {
+    name: 'Easton Hall',
+    sources: ['https://www.openstreetmap.org/way/23545068', 'https://reslife.umd.edu/explore-halls/residence-halls/denton-community'],
+    wall: BRICK, trim: TRIM, roof: '#55595e', base: '#7d3a2a',
+    height: 29.5,
+    windows: { type: 'georgian', floors: 9, floorHeight: 3.1, width: 1.1, spacing: 3.0 },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 1 },
+    features: [
+      { type: 'band', y: 0, height: 4.0, color: LIME },
+      { type: 'entrance', edge: 'E', at: 0.5, width: 3, height: 3.4, steps: 4, color: LIME },
+      { type: 'sign', edge: 'E', at: 0.65, text: 'EASTON HALL', y: 3.2, width: 5 },
+    ],
+    notes: 'Limestone ground-floor band with a small pedimented door; reached by brick-walled ramps/steps.',
+  },
+  120379719: {
+    name: 'Oakland Hall',
+    sources: ['https://www.openstreetmap.org/way/120379719', 'https://reslife.umd.edu/explore-halls/residence-halls/oakland-community'],
+    // 2011: brick upper floors over a two-storey cream precast base, a cream precast + glass entrance tower,
+    // glazed corner bays and a metal-clad penthouse.
+    wall: '#a4573c', trim: '#e9e3d4', roof: '#9a9ea3', base: '#cfc8b6',
+    height: 31,
+    windows: { type: 'georgian', floors: 9, floorHeight: 3.2, width: 1.2, spacing: 3.0, frame: '#e9e3d4' },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 2 },
+    features: [
+      { type: 'band', y: 0, height: 7.0, color: '#ddd5c3' },
+      { type: 'tower', at: 'center', width: 12, height: 35, roof: 'flat', wall: '#ddd5c3' },
+      { type: 'glassBox', edge: 'S', at: 0.5, width: 8, depth: 1, height: 26 },
+      { type: 'entrance', edge: 'S', at: 0.5, width: 6, height: 4.2, canopy: true, steps: 2, color: '#ddd5c3' },
+    ],
+    notes: 'Newest of the North Campus dorms (2011). Entrance side and tower position approximate.',
+  },
+
+  // ---------------------------------------------------------------- Cambridge Community
+  23543927: {
+    name: 'Cumberland Hall',
+    sources: ['https://www.openstreetmap.org/way/23543927', 'https://reslife.umd.edu/explore-halls/residence-halls/cambridge-community'],
+    wall: BRICK, trim: TRIM, roof: '#55595e', base: '#7d3a2a',
+    height: 25.5,
+    windows: { type: 'georgian', floors: 8, floorHeight: 3.05, width: 1.1, spacing: 3.0 },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2 },
+    features: [
+      { type: 'band', y: 24.3, height: 0.5, color: TRIM },
+      // small limestone portico (paired columns, flat entablature) up a flight of steps
+      { type: 'portico', edge: 'W', at: 0.45, columns: 4, width: 6, depth: 3, height: 4.2, order: 'ionic', pediment: false, steps: 6 },
+      { type: 'portico', edge: 'E', at: 0.45, columns: 4, width: 6, depth: 3, height: 4.2, order: 'ionic', pediment: false, steps: 4 },
+      { type: 'entrance', edge: 'W', at: 0.15, width: 2.4, height: 3, steps: 3 },
+      { type: 'entrance', edge: 'W', at: 0.85, width: 2.4, height: 3, steps: 3 },
+    ],
+    notes: 'N-S slab beside Farm Drive. OSM entrances on both long faces; portico on the west (Farm Drive) face per photo, east one assumed.',
+  },
+  23543957: {
+    name: 'Centreville Hall',
+    sources: ['https://www.openstreetmap.org/way/23543957', 'https://reslife.umd.edu/explore-halls/residence-halls/cambridge-community'],
+    wall: BRICK, trim: TRIM, roof: '#55595e', base: '#7d3a2a',
+    height: 28.5,
+    windows: { type: 'georgian', floors: 9, floorHeight: 3.05, width: 1.1, spacing: 3.0 },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2 },
+    features: [
+      { type: 'band', y: 27.3, height: 0.5, color: TRIM },
+      { type: 'portico', edge: 'W', at: 0.5, columns: 4, width: 6, depth: 3, height: 4.2, order: 'ionic', pediment: false, steps: 5 },
+      { type: 'entrance', edge: 'E', at: 0.5, width: 2.6, height: 3, steps: 3 },
+    ],
+    notes: 'Same family as Cumberland; a small mechanical penthouse with an antenna on the roof.',
+  },
+  23543940: {
+    name: 'Cambridge Hall',
+    sources: ['https://www.openstreetmap.org/way/23543940', 'https://reslife.umd.edu/explore-halls/residence-halls/cambridge-community'],
+    wall: BRICK, trim: TRIM, roof: '#55595e', base: '#7d3a2a',
+    height: 14.5,
+    windows: { type: 'georgian', floors: 4, floorHeight: 3.3, width: 1.1, spacing: 3.0 },
+    roof: { shape: 'flat', parapet: 0.8 },
+    features: [
+      { type: 'band', y: 13.4, height: 0.6, color: TRIM },
+      // full-height colonnaded portico with a flat entablature lettered CAMBRIDGE HALL, facing the road (south)
+      { type: 'portico', edge: 'S', at: 0.5, columns: 6, width: 16, depth: 4, height: 11.5, order: 'doric', pediment: false, steps: 4 },
+      { type: 'sign', edge: 'S', at: 0.5, text: 'CAMBRIDGE HALL', y: 11.8, width: 9 },
+      { type: 'entrance', edge: 'N', at: 0.5, width: 3, height: 3, steps: 3 },
+    ],
+    notes: 'Portico position from the bump in the aerial at the middle of the south face.',
+  },
+  23543980: {
+    name: 'Chestertown Hall',
+    sources: ['https://www.openstreetmap.org/way/23543980', 'https://reslife.umd.edu/explore-halls/residence-halls/cambridge-community'],
+    wall: BRICK, trim: TRIM, roof: '#55595e', base: '#7d3a2a',
+    height: 16,
+    windows: { type: 'georgian', floors: 5, floorHeight: 3.05, width: 1.2, spacing: 3.2 },
+    roof: { shape: 'flat', parapet: 0.6 },
+    features: [
+      { type: 'entrance', edge: 'S', at: 0.5, width: 3, height: 3.2, steps: 2, color: TRIM },
+      { type: 'entrance', edge: 'S', at: 0.85, width: 2, height: 2.8, steps: 1, color: TRIM },
+    ],
+  },
+  23543989: {
+    name: 'Bel Air Hall',
+    sources: ['https://www.openstreetmap.org/way/23543989', 'https://reslife.umd.edu/explore-halls/residence-halls/cambridge-community'],
+    wall: BRICK, trim: TRIM, roof: '#55595e', base: '#7d3a2a',
+    height: 16,
+    windows: { type: 'georgian', floors: 5, floorHeight: 3.05, width: 1.2, spacing: 3.2 },
+    roof: { shape: 'flat', parapet: 0.6 },
+    features: [
+      { type: 'entrance', edge: 'S', at: 0.5, width: 3, height: 3.2, steps: 2, color: TRIM },
+    ],
+  },
+  23547135: {
+    name: 'Cambridge Community Center',
+    sources: ['https://www.openstreetmap.org/way/23547135'],
+    // two-storey Georgian brick block in a cross plan under low slate hip roofs; centre block a little taller
+    wall: BRICK, trim: TRIM, roof: '#55595e', base: '#7d3a2a',
+    height: 8.5,
+    windows: { type: 'georgian', floors: 2, floorHeight: 3.8, width: 1.3, spacing: 3.4 },
+    roof: { shape: 'hip', pitch: 22, overhang: 0.4 },
+    features: [
+      { type: 'entrance', edge: 'N', at: 0.5, width: 3.5, height: 3.4, canopy: true, steps: 2, color: TRIM },
+      { type: 'entrance', edge: 'S', at: 0.5, width: 3.5, height: 3.4, steps: 2, color: TRIM },
+      { type: 'cupola', at: 'center', size: 3, height: 4, color: TRIM },
+    ],
+    notes: 'Roof form read from aerial only (grey hips, flat-topped centre). Cupola is a guess; drop if renders oddly.',
+  },
+
+  // ---------------------------------------------------------------- Stadium Drive / Regents Drive academic
+  23544006: {
+    name: 'Jull Hall',
+    sources: ['https://www.openstreetmap.org/way/23544006'],
+    wall: BRICK, trim: TRIM, roof: '#4e5560', base: '#7d3a2a',
+    height: 8,
+    windows: { type: 'georgian', floors: 2, floorHeight: 3.6, width: 1.2, spacing: 3.2 },
+    roof: { shape: 'gable', pitch: 38, ridge: 'long', overhang: 0.3 },
+    features: [
+      { type: 'dormers', edges: ['N', 'S'], spacing: 4, width: 1.6 },
+      { type: 'chimneys', count: 2 },
+      { type: 'entrance', edge: 'N', at: 0.5, width: 2.6, height: 3, steps: 2, color: TRIM },
+    ],
+    notes: 'Slate gable with dormers visible in the aerial; no photo found.',
+  },
+  23579495: {
+    name: 'Atlantic Building',
+    sources: ['https://www.openstreetmap.org/way/23579495', 'https://api.umd.io/v1/map/buildings'],
+    // former Computer and Space Sciences Building: 1960s-80s brick, mostly four storeys, flat roofs
+    wall: '#a35a40', trim: '#e8e1d2', roof: '#6e7277', base: '#7d3a2a',
+    height: 16.5,
+    windows: { type: 'ribbon', floors: 4, floorHeight: 3.8 },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
+    features: [
+      { type: 'entrance', edge: 'S', at: 0.6, width: 5, height: 3.6, canopy: true, steps: 3 },
+      { type: 'entrance', edge: 'N', at: 0.5, width: 4, height: 3.4, steps: 2 },
+    ],
+    notes: 'Renamed from CSS. West wing reads as a pitched slate roof with a south pediment in the aerial; kept flat (would need parts). No good photo found.',
+  },
+  'r2909990_1724': {
+    name: 'Physical Sciences Complex',
+    sources: ['https://www.openstreetmap.org/relation/2909990'],
+    // 2013: red brick with large glass curtain walls; glazed elliptical atrium/entrance on the west
+    wall: '#a3573d', trim: '#d9d4c9', roof: '#8d9196', base: '#c9c0b0',
+    height: 21,
+    windows: { type: 'ribbon', floors: 5, floorHeight: 4.0, groundFloor: 'storefront' },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
+    features: [
+      { type: 'glassBox', edge: 'W', at: 0.5, width: 22, depth: 4, height: 18 },
+      { type: 'entrance', edge: 'W', at: 0.5, width: 6, height: 4, canopy: true, steps: 2 },
+    ],
+    notes: 'Footprint is the outer ring of the relation; the oval atrium is approximated by a glassBox.',
+  },
+  23580194: {
+    name: 'Institute for Physical Science & Technology',
+    sources: ['https://www.openstreetmap.org/way/23580194'],
+    wall: '#a5583f', trim: TRIM, roof: '#6e7277', base: '#7d3a2a',
+    height: 12.5,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.8, width: 1.2, spacing: 3.0 },
+    roof: { shape: 'flat', parapet: 0.6 },
+  },
+  23545670: {
+    name: 'School of Public Health',
+    sources: ['https://www.openstreetmap.org/way/23545670', 'https://api.umd.io/v1/map/buildings'],
+    // 1970s brick complex (former Health and Human Performance building) with flat roofs
+    wall: '#a0583f', trim: '#d9d2c4', roof: '#6c7075', base: '#7d3a2a',
+    height: 14,
+    windows: { type: 'ribbon', floors: 3, floorHeight: 4.2 },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 5 },
+    features: [
+      { type: 'entrance', edge: 'S', at: 0.6, width: 6, height: 3.8, canopy: true, steps: 2 },
+    ],
+    notes: 'Aerial only. OSM height 19 looked too tall for three floors.',
+  },
+  23502762: {
+    name: 'Terrapin Trail Parking Garage',
+    sources: ['https://www.openstreetmap.org/way/23502762'],
+    wall: '#cdc8bc', trim: '#b8b2a5', roof: '#4a5560',
+    height: 15,
+    windows: { type: 'garage', floors: 5, floorHeight: 3.0 },
+    roof: { shape: 'flat', parapet: 1.1, color: '#34465a' },    // top deck covered by solar-panel canopies
+    notes: 'Aerial shows the roof deck covered by solar canopies (dark blue).',
+  },
+
+  // ---------------------------------------------------------------- Engineering / agriculture north of Regents Drive
+  23937556: {
+    name: 'Jeong H. Kim Engineering Building',
+    sources: ['https://www.openstreetmap.org/way/23937556', 'https://commons.wikimedia.org/wiki/File:2010_02_03_-_0866-0868_-_College_Park_-_Jeong_H_Kim_Engineering_Bldg_(4342883632).jpg'],
+    // 2005: red brick wings with glass curtain-wall bays, cast-stone trim; four-storey white glazed rotunda on the
+    // plaza at the south-west of the courtyard
+    wall: '#a3573d', trim: '#ece7dc', roof: '#7a7e83', base: '#c9c0b0',
+    height: 20.7,
+    windows: { type: 'georgian', floors: 4, floorHeight: 4.6, width: 1.6, spacing: 3.4, frame: '#ece7dc' },
+    roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 5 },
+    features: [
+      { type: 'custom', name: 'kimRotunda', at: [339, -548], height: 19 },
+      { type: 'glassBox', edge: 'S', at: 0.25, width: 22, depth: 1.5, height: 16 },
+      { type: 'band', y: 19.6, height: 1.1, color: '#ece7dc' },
+      { type: 'entrance', edge: 'facing:339,-520', at: 0.5, width: 6, height: 4.2, canopy: true, steps: 3 },
+    ],
+    notes: 'Rotunda centre/radius read from the aerial (OSM ring has its curved edge at x 331-352, z -546..-535); built by custom kimRotunda.',
+  },
+  1499355421: {
+    name: 'A. James Clark Hall',
+    sources: ['https://www.openstreetmap.org/way/1499355421', 'https://www.openstreetmap.org/way/363185813', 'https://commons.wikimedia.org/wiki/File:A._James_Clark_Hall_at_street_level.jpg'],
+    // 2017: brick piers and base, a huge glass curtain wall with copper-coloured vertical fins, white metal-panel
+    // upper storey/penthouse; five storeys
+    footprint: [[38.991489, -76.938023], [38.991498, -76.937827], [38.991525, -76.937572], [38.991724, -76.937526], [38.992194, -76.937526], [38.992303, -76.937515], [38.992284, -76.937757], [38.992275, -76.937908], [38.991823, -76.937919]],
+    wall: '#b0603f', trim: '#cfd2d4', roof: '#d6d7d6', base: '#8f4a33',
+    height: 27,
+    windows: { type: 'curtain', floors: 5, floorHeight: 4.8, width: 1.5, spacing: 1.6, frame: '#9a5a3a', groundFloor: 'storefront' },
+    roof: { shape: 'flat', parapet: 1.2, rooftopUnits: 3 },
+    features: [
+      { type: 'band', y: 22, height: 5, color: '#dfe1e1' },          // white metal-panel top storey
+      { type: 'band', y: 4.6, height: 1.6, color: '#a85a3d' },        // brick sign band "A. JAMES CLARK HALL"
+      { type: 'entrance', edge: 'S', at: 0.5, width: 8, height: 4.4, canopy: true, steps: 2 },
+      { type: 'sign', edge: 'S', at: 0.5, text: 'A. JAMES CLARK HALL', y: 5.0, width: 12 },
+    ],
+    notes: 'OSM splits Clark Hall into this M-NCPPC outline and a self-overlapping sliver (363185813); this spec uses the union outline and 363185813 is hidden.',
+  },
+  363185813: { name: 'A. James Clark Hall (sliver)', sources: ['https://www.openstreetmap.org/way/363185813'], hide: true, notes: 'self-intersecting east sliver, merged into 1499355421' },
+  1499355420: {
+    name: 'A. James Clark Hall north wing',
+    sources: ['https://www.openstreetmap.org/way/1499355420'],
+    wall: '#b0603f', trim: '#cfd2d4', roof: '#9a9ea2', base: '#8f4a33',
+    height: 11.2,
+    windows: { type: 'curtain', floors: 2, floorHeight: 5 },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 2 },
+  },
+  'r20447083_1736': {
+    name: 'Animal Science / Agricultural Engineering Building',
+    sources: ['https://www.openstreetmap.org/relation/20447083', 'https://api.umd.io/v1/map/buildings'],
+    // 1960s brick quadrangle around a lawn courtyard
+    wall: '#a5583f', trim: TRIM, roof: '#6e7277', base: '#7d3a2a',
+    height: 11,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.5, width: 1.3, spacing: 3.0 },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 4 },
+    features: [
+      { type: 'entrance', edge: 'S', at: 0.5, width: 4, height: 3.4, canopy: true, steps: 2 },
+    ],
+    notes: 'Name from umd.io coordinates (ANS). M-NCPPC height 7.4 seems an average; three storeys used.',
+  },
+  24303490: {
+    name: 'Energy Research Facility',
+    sources: ['https://www.openstreetmap.org/way/24303490'],
+    wall: '#a8664c', trim: '#d8d1c2', roof: '#6a6e73', base: '#7d3a2a',
+    height: 11,
+    windows: { type: 'ribbon', floors: 2, floorHeight: 5 },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 4 },
+  },
+  24303349: {
+    name: 'Biomolecular Sciences Building',
+    sources: ['https://www.openstreetmap.org/way/24303349'],
+    wall: '#a5583f', trim: TRIM, roof: '#6e7277', base: '#7d3a2a',
+    height: 11.8,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.7, width: 1.3, spacing: 3.0 },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 3 },
+  },
+  24303398: {
+    name: 'Technology Advancement Building',
+    sources: ['https://www.openstreetmap.org/way/24303398'],
+    wall: '#b7a58c', trim: '#e2dccf', roof: '#6e7277',
+    height: 12,
+    windows: { type: 'ribbon', floors: 3, floorHeight: 3.8 },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
+  },
+  24303373: {
+    name: 'Manufacturing Building',
+    sources: ['https://www.openstreetmap.org/way/24303373'],
+    wall: '#a8664c', trim: '#d8d1c2', roof: '#6a6e73',
+    height: 10,
+    windows: { type: 'ribbon', floors: 2, floorHeight: 4.5 },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2 },
+  },
+  24303369: {
+    name: 'Neutral Buoyancy Research Facility',
+    sources: ['https://www.openstreetmap.org/way/24303369'],
+    // tall windowless high bay around the 50 ft buoyancy tank
+    wall: '#c5bfb2', trim: '#a9a396', roof: '#6a6e73',
+    height: 15,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.5 },
+  },
+  24303442: {
+    name: 'Central Animal Resources Facility',
+    sources: ['https://www.openstreetmap.org/way/24303442'],
+    wall: '#a5583f', trim: '#d8d1c2', roof: '#6a6e73', base: '#7d3a2a',
+    height: 10,
+    windows: { type: 'slit', floors: 2, floorHeight: 4.5, width: 0.8, spacing: 4 },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 3 },
+  },
+  368483988: {
+    name: 'Animal Care Storage Facility',
+    sources: ['https://www.openstreetmap.org/way/368483988'],
+    wall: '#c5bfb2', height: 4, windows: { type: 'none' }, roof: { shape: 'flat', color: '#6a6e73' },
+  },
+  23591249: {
+    name: 'Engineering Annex',
+    sources: ['https://www.openstreetmap.org/way/23591249'],
+    wall: '#a5583f', trim: TRIM, roof: '#4e5560', base: '#7d3a2a',
+    height: 7.5,
+    windows: { type: 'georgian', floors: 2, floorHeight: 3.5, width: 1.2, spacing: 3.0 },
+    roof: { shape: 'hip', pitch: 25, overhang: 0.3 },
+    notes: 'Grey pitched roofs in the aerial around a small courtyard.',
+  },
+  24303317: {
+    name: 'Field Hockey and Lacrosse Complex',
+    sources: ['https://www.openstreetmap.org/way/24303317'],
+    wall: '#a5583f', trim: '#d8d1c2', roof: '#6a6e73',
+    height: 9,
+    windows: { type: 'ribbon', floors: 2, floorHeight: 4 },
+    roof: { shape: 'flat', parapet: 0.6 },
+  },
+
+  // agricultural barns along Regents Drive (white-trimmed farm buildings with gable roofs)
+  24924832: {
+    name: 'Sheep Barn',
+    sources: ['https://www.openstreetmap.org/way/24924832'],
+    wall: '#a5523a', trim: TRIM, roof: '#5a5f66',
+    height: 5,
+    windows: { type: 'house', floors: 1, floorHeight: 4 },
+    roof: { shape: 'gable', pitch: 40, ridge: 'long', overhang: 0.4 },
+    features: [{ type: 'cupola', at: 'center', size: 1.6, height: 2.2, color: TRIM }],
+  },
+  24924851: {
+    name: 'Horse Barn',
+    sources: ['https://www.openstreetmap.org/way/24924851'],
+    wall: '#a5523a', trim: TRIM, roof: '#5a5f66',
+    height: 5,
+    windows: { type: 'house', floors: 1, floorHeight: 4 },
+    roof: { shape: 'gambrel', pitch: 45, ridge: 'long', overhang: 0.4 },
+    features: [{ type: 'cupola', at: 'center', size: 1.6, height: 2.2, color: TRIM }],
+  },
+  24924849: {
+    name: 'Poultry Barn',
+    sources: ['https://www.openstreetmap.org/way/24924849'],
+    wall: '#a5523a', trim: TRIM, roof: '#5a5f66', height: 3.5,
+    windows: { type: 'house', floors: 1, floorHeight: 3 },
+    roof: { shape: 'gable', pitch: 35, ridge: 'long', overhang: 0.3 },
+  },
+  24924847: {
+    name: 'Agriculture Shed',
+    sources: ['https://www.openstreetmap.org/way/24924847'],
+    wall: '#b9ad97', roof: '#6b6f74', height: 3.5,
+    windows: { type: 'none' },
+    roof: { shape: 'gable', pitch: 20, ridge: 'long', overhang: 0.3 },
+  },
+  24924848: {
+    name: 'Animal Science Service Building',
+    sources: ['https://www.openstreetmap.org/way/24924848'],
+    wall: '#a5523a', trim: TRIM, roof: '#5a5f66', height: 4,
+    windows: { type: 'house', floors: 1, floorHeight: 3.5 },
+    roof: { shape: 'gable', pitch: 30, ridge: 'long', overhang: 0.3 },
+  },
+  1499355498: {
+    name: 'Cattle Barn',
+    sources: ['https://www.openstreetmap.org/way/1499355498', 'https://api.umd.io/v1/map/buildings'],
+    wall: '#a5523a', trim: TRIM, roof: '#5a5f66', height: 5,
+    windows: { type: 'house', floors: 1, floorHeight: 4 },
+    roof: { shape: 'gable', pitch: 38, ridge: 'long', overhang: 0.4 },
+    notes: 'Unnamed in OSM (gabled, 14 m incl. roof); umd.io lists the Cattle Barn here.',
+  },
+
+  // ---------------------------------------------------------------- Route 1 (off campus, brief)
+  'r8676516_1725': {
+    name: 'The Varsity',
+    sources: ['https://www.openstreetmap.org/relation/8676516'],
+    wall: '#cdbb9f', trim: '#efe9dd', roof: '#d0d0cc', base: '#8f5a44',
+    height: 22,
+    windows: { type: 'storefront', floors: 6, floorHeight: 3.5 },
+    roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 4 },
+  },
+  'r20447084_1737': {
+    name: 'University View',
+    sources: ['https://www.openstreetmap.org/relation/20447084', 'https://api.umd.io/v1/map/buildings'],
+    wall: '#c8b394', trim: '#ede6d8', roof: '#8a8d90', base: '#9b6a50',
+    height: 51.5,
+    windows: { type: 'georgian', floors: 16, floorHeight: 3.1, width: 1.2, spacing: 3.0 },
+    roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 3 },
+    notes: 'Student high-rise on Route 1; tan brick/precast. Name from umd.io coordinates.',
+  },
+  'r20447086_1739': {
+    name: 'University View II',
+    sources: ['https://www.openstreetmap.org/relation/20447086', 'https://api.umd.io/v1/map/buildings'],
+    wall: '#b98e6f', trim: '#ede6d8', roof: '#8a8d90', base: '#9b6a50',
+    height: 36.3,
+    windows: { type: 'georgian', floors: 11, floorHeight: 3.1, width: 1.2, spacing: 3.0 },
+    roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 2 },
+  },
+  'r9674475_1728': {
+    name: 'Alloy by Alta',
+    sources: ['https://www.openstreetmap.org/relation/9674475'],
+    wall: '#d9d6cf', trim: '#3d4146', roof: '#cfcfcb', base: '#5a5e63',
+    height: 25,
+    windows: { type: 'storefront', floors: 7, floorHeight: 3.3, frame: '#3d4146' },
+    roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 3 },
+  },
+  375608495: {
+    name: 'Spellman House Apartments',
+    sources: ['https://www.openstreetmap.org/way/375608495'],
+    wall: '#a8604a', trim: '#e6e0d4', roof: '#8a8d90',
+    height: 24,
+    windows: { type: 'georgian', floors: 7, floorHeight: 3.2, width: 1.2, spacing: 3.0 },
+    roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 2 },
+  },
+  696060578: {
+    name: 'Cambria Hotel',
+    sources: ['https://www.openstreetmap.org/way/696060578'],
+    wall: '#d3cbbd', trim: '#3d4146', roof: '#cfcfcb', base: '#6d6a66',
+    height: 22,
+    windows: { type: 'storefront', floors: 6, floorHeight: 3.4, frame: '#3d4146' },
+    roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 3 },
+  },
+  696060582: {
+    name: 'Route 1 parking garage',
+    sources: ['https://www.openstreetmap.org/way/696060582'],
+    wall: '#c9c4b8', roof: '#5a5e62', height: 17,
+    windows: { type: 'garage', floors: 5, floorHeight: 3.2 },
+    roof: { shape: 'flat', parapet: 1.1 },
+    notes: 'OSM amenity=parking, multi-storey.',
+  },
+  302528834: {
+    name: 'Best Western Plus',
+    sources: ['https://www.openstreetmap.org/way/302528834'],
+    wall: '#d8cbb3', trim: '#efe9dd', roof: '#8a8d90', height: 13,
+    windows: { type: 'georgian', floors: 4, floorHeight: 3.1, width: 1.4, spacing: 3.6 },
+    roof: { shape: 'flat', parapet: 0.8 },
+  },
+  302528827: {
+    name: 'Peter Chang Kitchen & Bar',
+    sources: ['https://www.openstreetmap.org/way/302528827'],
+    wall: '#b9a58a', trim: '#efe9dd', roof: '#7a7e83', height: 7,
+    windows: { type: 'storefront', floors: 1, floorHeight: 5 },
+    roof: { shape: 'flat', parapet: 0.8 },
+  },
+  339268623: {
+    name: "Denny's",
+    sources: ['https://www.openstreetmap.org/way/339268623'],
+    wall: '#c9b08c', trim: '#e9d9a8', roof: '#8a6a4a', height: 4.5,
+    windows: { type: 'storefront', floors: 1, floorHeight: 4.5 },
+    roof: { shape: 'flat', parapet: 1.0 },
+  },
+  339268622: {
+    name: 'Taco Bell',
+    sources: ['https://www.openstreetmap.org/way/339268622'],
+    wall: '#d9cfc0', trim: '#6b3fa0', roof: '#7a7e83', height: 5,
+    windows: { type: 'storefront', floors: 1, floorHeight: 5 },
+    roof: { shape: 'flat', parapet: 1.0 },
+  },
+  220410640: {
+    name: "McDonald's",
+    sources: ['https://www.openstreetmap.org/way/220410640'],
+    wall: '#c7beb1', trim: '#3d4146', roof: '#7a7e83', height: 5.5,
+    windows: { type: 'storefront', floors: 1, floorHeight: 5 },
+    roof: { shape: 'flat', parapet: 1.2 },
+  },
+  302528829: {
+    name: 'Tiger Mart',
+    sources: ['https://www.openstreetmap.org/way/302528829'],
+    wall: '#e3ddd2', trim: '#c23a2e', roof: '#7a7e83', height: 4.5,
+    windows: { type: 'storefront', floors: 1, floorHeight: 4.5 },
+    roof: { shape: 'flat', parapet: 0.6 },
+  },
+  607743129: {
+    name: 'CVS Pharmacy',
+    sources: ['https://www.openstreetmap.org/way/607743129'],
+    wall: '#a8604a', trim: '#e6e0d4', roof: '#7a7e83', height: 6.5,
+    windows: { type: 'storefront', floors: 1, floorHeight: 5.5 },
+    roof: { shape: 'flat', parapet: 1.0 },
+  },
+  207085455: {
+    name: 'Vigilante Coffee',
+    sources: ['https://www.openstreetmap.org/way/207085455'],
+    wall: '#a5583f', trim: '#2f3337', roof: '#7a7e83', height: 7,
+    windows: { type: 'storefront', floors: 2, floorHeight: 3.5 },
+    roof: { shape: 'flat', parapet: 0.6 },
+  },
+  227830303: {
+    name: 'Cypress Building',
+    sources: ['https://www.openstreetmap.org/way/227830303'],
+    wall: '#c9b79c', trim: '#efe9dd', roof: '#7a7e83', height: 5,
+    windows: { type: 'storefront', floors: 1, floorHeight: 4.5 },
+    roof: { shape: 'flat', parapet: 0.6 },
+  },
+
+  extra: [
+    // OSM pitch way 23579569 (x -262..-231, z -744..-720): one sand pit with two courts side by side, nets E-W,
+    // court long axis N-S.
+    { name: 'La Plata Beach volleyball (west court)', kind: 'volleyball', center: [38.992628, -76.944805], rotation: 0 },
+    { name: 'La Plata Beach volleyball (east court)', kind: 'volleyball', center: [38.992628, -76.944635], rotation: 0 },
+  ],
 };
