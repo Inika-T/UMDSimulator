@@ -53,12 +53,11 @@ export function flower(k, kind, x, y, z, s, h, rnd) {
   for (let i = 0; i < F.n; i++) petal(k, i % 2 ? col : F.petals[0], x, top, z, a0 + (i / F.n) * 6.283, 0.15 + rnd() * 0.12, 0.035 * s, 0.013 * s, 0.012 * s);
   _m.makeTranslation(x, top + 0.006 * s, z).multiply(_s.makeScale(0.017 * s, 0.012 * s, 0.017 * s)); k.add(OCT, F.center, _m);
 }
-// a flower bed: an oval of mulch, rx by rz metres (long side along local x), packed with one or two kinds
+// a flower bed: an oval of slightly darker grass, rx by rz metres (long side along local x), packed with one or two kinds
 export function flowerBed(kinds, rx, rz, seed = 1) {
   let t = seed * 9301 + 49297; const rnd = () => ((t = (t * 9301 + 49297) % 233280) / 233280);
   const k = new Kit();
-  k.add(new THREE.CylinderGeometry(1, 1, 0.08, 20).scale(rx + 0.25, 1, rz + 0.25), '#4a3426', _m.makeTranslation(0, 0.03, 0)); // mulch
-  for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.283; k.box(0.32, 0.1, 0.16, i % 2 ? '#a39b8f' : '#8f887e', Math.cos(a) * (rx + 0.32), 0.05, Math.sin(a) * (rz + 0.32), -a + Math.PI / 2); } // stone edging
+  k.add(new THREE.CylinderGeometry(1, 1, 0.04, 20).scale(rx + 0.4, 1, rz + 0.4), '#3f6a2e', _m.makeTranslation(0, 0.02, 0)); // a patch of slightly darker green
   const n = Math.round(rx * rz * 11);
   for (let i = 0; i < n; i++) {
     const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 0.92, x = Math.cos(a) * r * rx, z = Math.sin(a) * r * rz;
