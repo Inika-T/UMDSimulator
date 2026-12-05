@@ -147,7 +147,8 @@ export function buildProps({ world, height, col, scene }) {
   // real (OSM) racks and benches: on open paving (or out of reach of any path) stay put, else snap beside the nearest path
   function placeReal(list, x, z, size, gaps, rot) {
     const n = nearPath(x, z, paved(x, z) ? 'm' : '');
-    const r = (!n || (paved(x, z) && n.e > 0.15) ? inPlace(x, z, ...size, rot) : null) || beside(x, z, ...size, gaps, rot) || inPlace(x, z, ...size, rot);
+    const r = (!n || (paved(x, z) && n.e > 0.15) ? inPlace(x, z, ...size, rot) : null) || beside(x, z, ...size, gaps, rot) || inPlace(x, z, ...size, rot)
+      || beside(x, z, ...size, [...gaps, 1.4, 2], rot, [-8, -7, -6, -5, 5, 6, 7, 8]); // last resort: farther along / off the path
     if (r) put(list, r, size); else dropped.push([x, z, list === racks ? 'rack' : 'bench']);
   }
 
