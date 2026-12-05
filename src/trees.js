@@ -38,9 +38,14 @@ function broadleaf() {
   const parts = [];
   const trunk = new THREE.CylinderGeometry(0.22, 0.38, 7, 6, 1, true); trunk.translate(0, 3.5, 0);
   parts.push(prep(trunk, 0));
-  const limbs = [[1.6, 6.2, 0.4, 0.5], [-1.3, 6.6, -0.9, -0.4], [0.2, 7.0, 1.4, 0.3]];
-  for (const [x, y, z, rz] of limbs) {
-    const l = new THREE.CylinderGeometry(0.08, 0.16, 3, 5, 1, true); l.rotateZ(rz * 1.4); l.rotateX(z * 0.3); l.translate(x * 0.5, y, z * 0.5);
+  // main limbs: thick end on the trunk, leaning out and up toward a crown lobe [direction x, z, start height, length]
+  const limbs = [[1.6, 0.4, 5.0, 3.4], [-1.3, -0.9, 5.4, 3.2], [0.2, 1.4, 5.8, 3.0]];
+  for (const [dx, dz, y, len] of limbs) {
+    const l = new THREE.CylinderGeometry(0.08, 0.16, len, 5, 1, true);
+    l.translate(0, len / 2, 0); // base at the origin
+    l.rotateZ(-0.8); // lean the tip toward +x, about 46 degrees off vertical
+    l.rotateY(Math.atan2(-dz, dx)); // then swing +x round to the limb's direction
+    l.translate(0, y, 0);
     parts.push(prep(l, 0));
   }
   // finer limbs inside the crown: hidden by leaves, they are what you see of the tree in winter
