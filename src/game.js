@@ -268,6 +268,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const bus = ext.shuttle?.st;
     if (bus && bus.waiting && !onBus) { const d = Math.hypot(px - bus.x, pz - bus.z); if (d < 7) opts.push({ d: d - 2, type: 'board', label: `Board the Shuttle-UM (next stop: ${bus.next.name})` }); }
     if (ext.turfFriends) { const d = Math.hypot(px - ext.turfFriends.x, pz - ext.turfFriends.z); if (d < 3.5) opts.push({ d, type: 'turf', label: open('turf') ? 'Join James and Leeann for trivia (🎲)' : 'Say hi to James and Leeann' }); }
+    const sec = lm.stands.secu;
+    if (sec && gameDay() && !rush && sec.inBowl(px, pz) && sec.inStudent(px, pz)) opts.push({ d: 9, type: 'leave-secu', label: 'Leave the stadium' });
     if (open('turtle') && atLudwig(px, pz)) opts.push({ d: 10, type: 'turtle', label: 'FEAR THE TURTLE! (right after a Terps goal)' });
     opts.sort((a, b) => a.d - b.d);
     return opts[0] || null;
@@ -287,7 +289,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     takeRide(s); return true;
   }
   function interactLabel(it) {
-    const verbs = { y: 'Grab food at The Y', south: 'Grab food at South Campus Dining', y251: 'Grab food at 251 North', stamp: 'Go into Stamp', iribe: 'Head into Iribe', clark: 'Head into Clark Hall', vanmunching: 'Head into Van Munching', clarice: 'Head into The Clarice', xfinity: 'Head into Xfinity Center', mitchell: 'Go into the Mitchell Building' };
+    const verbs = { y: 'Grab food at The Y', south: 'Grab food at South Campus Dining', y251: 'Grab food at 251 North', stamp: 'Go into Stamp', iribe: 'Head into Iribe', clark: 'Head into Clark Hall', vanmunching: 'Head into Van Munching', clarice: 'Head into The Clarice', xfinity: 'Head into Xfinity Center', mitchell: 'Go into the Mitchell Building', secu: 'Scan your ID at the student gate' };
     if (it.bar) return `Go into ${it.name.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase())}`;
     if (it.greek) return `Knock at ${it.name}`;
     return verbs[it.key] || `Go into ${it.name}`;
@@ -379,6 +381,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (o.type === 'henson') { ui.flash('rub'); ui.toast('📸 Photo with Jim Henson and Kermit', pickLine(['Kermit is right: it\'s not easy being green. It is easy being a Terp.', 'You sit, smile, and the photo comes out great. Henson was a Terp too.']), 'good'); progress((q) => q.kind === 'henson'); return true; }
     if (o.type === 'deliver') { deliver(); return true; }
     if (o.type === 'turf') { turfTrivia(); return true; }
+    if (o.type === 'leave-secu') { const g = lm.stands.secu.gate; player.teleport(g.x, g.z); ui.toast('SECU Stadium', 'You squeeze down the row and out the student gate.'); return true; }
     if (o.type === 'board') { board(); return true; }
     if (o.type === 'spot') {
       const r = o.sp.use();
@@ -395,6 +398,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       const key = o.it.key;
       const here = (kind) => S.quests.find((q) => { const v = questView(q); return !q.done && v.kind === kind && v.at === key; });
       // quest business at this door comes first
+      if (key === 'secu') { studentGate(); return true; }
       if (here('retake')) { retake(here('retake')); return true; }
       if (here('beg')) { beg(here('beg')); return true; }
       if (here('buy')) { buyIceCream(here('buy')); return true; }
@@ -524,6 +528,60 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     progress((v) => v.id === q.id);
   }
 
+  // ---- SECU Stadium: locked except on game days (a football quest is open). On game days you scan in at the
+  // student gate and must stay in the student section; run onto the field and you join the game, briefly.
+  const RUSH = { TACKLE: 2.8, ESCORT: 6.5 }; // seconds into a field rush: the tackle, then security walks you back
+  let rush = null; // { t, tackled }
+  const gameDay = () => !!ext.events?.events?.secu?.on;
+  function toSeat(text) {
+    const s = lm.stands.secu.seat;
+    player.teleport(s.x, s.z, s.ry); player.st.pos.y = s.y; player.cam.yaw = s.ry;
+    if (text) ui.toast('Student section', text);
+  }
+  function studentGate() {
+    if (!gameDay()) { ui.toast('SECU Stadium: locked', 'No game today. The gates open on game days (when you have a football quest).', 'warn'); return; }
+    if (riding || player.st.mode !== 'walk') { park(); player.setMode('walk'); ui.setMode('walk'); }
+    toSeat('You scan your ID and squeeze into the student section. It is LOUD. Stay for the game.');
+  }
+  function stadiumTick(p) {
+    const sec = lm.stands.secu; if (!sec) return;
+    if (rush) return; // the field rush runs every frame in update()
+    if (Math.hypot(p.x - sec.cx, p.z - sec.cz) > 220 || !sec.inBowl(p.x, p.z)) return;
+    const st = player.st;
+    if (st.mode === 'jetpack' && !st.onGround) return; // flying over is fine
+    if (!gameDay()) {
+      const g = sec.gate; player.teleport(g.x, g.z);
+      ui.toast('SECU Stadium: locked', 'Security finds you inside on a day with no game and walks you out.', 'bad');
+      return;
+    }
+    const seatY = sec.st.at(p.x, p.z);
+    if (sec.onField(p.x, p.z) && p.y < sec.base + 1.5 && st.onGround) { startRush(); return; }
+    if (seatY != null && p.y < seatY - 1.5) { toSeat('An usher finds you under the stands and sends you back to your seat.'); return; }
+    if (!sec.inStudent(p.x, p.z) && st.onGround) toSeat(pickLine(['An usher checks your ticket. "Student section is that way, bud."', 'Those are season-ticket seats. An usher walks you back to the student section.']));
+  }
+  function startRush() {
+    rush = { t: 0, tackled: false };
+    ext.events?.rushAt?.('secu', player.st.pos);
+    ui.flash('rub');
+    ui.toast('YOU RUSH THE FIELD', 'Somebody hands you the ball. The crowd loses its mind. RUN!', 'good');
+    // joining the game counts as going to it
+    const g = S.quests.find((q) => !q.done && questView(q).kind === 'game' && questView(q).at === 'secu');
+    if (g) { ui.toast('Honorary walk-on', 'That counts as going to the game. Technically.', 'good'); progress((v) => v.id === g.id); }
+  }
+  function rushTick(dt) {
+    rush.t += dt;
+    if (!rush.tackled && rush.t >= RUSH.TACKLE) {
+      rush.tackled = true; ext.events?.rushAt?.('secu', null);
+      const f = player.st.facing;
+      player.crash(Math.sin(f) * 7, 4.5, Math.cos(f) * 7, 2.2); // the linebacker gets you
+      ui.toast('TACKLED', pickLine(['A linebacker hits you like a freight train. The ref throws a flag on you, personally.', 'You make it eleven yards. Not bad. The defense disagrees.']), 'bad');
+    }
+    if (rush.tackled && rush.t >= RUSH.ESCORT && !player.st.rag) {
+      rush = null;
+      toSeat('Security walks you back to the student section to a standing ovation.');
+    }
+  }
+
   // ---- Shuttle-UM: ride between stops
   let onBus = false;
   function board() {
@@ -641,6 +699,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       const sq = ext.squirrels?.spawnSnatcher(t.x + Math.sin(a) * 10, t.z + Math.cos(a) * 10, w.x, w.z);
       if (!sq) onSnatch(); // no squirrel to spare: it still vanishes, and the chase starts from the statue
     }
+    if (rush) rushTick(dt);
     if (S.semTime > SEMESTER_SECONDS) failSemester();
     lm.mck?.tick(p, dt, ui);
     pickups.update(dt, S.runTime);
@@ -679,6 +738,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       else if (attend > 0) { ui.setAttend(null); attend = 0; }
     }
     questTick(p, t4);
+    stadiumTick(p);
     // the Circle of Failure
     const c = lm.circle;
     if (c) {
