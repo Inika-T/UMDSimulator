@@ -220,11 +220,17 @@ export function makeUI() {
       }
       const q = qs[i], right = q.a[0], opts = [...q.a].sort(() => Math.random() - 0.5);
       const b = ui.openModal(`<h2>Question ${i + 1} of ${qs.length}</h2><p>${esc(q.q)}</p>
-        <div class="actions" style="flex-direction:column;align-items:stretch">${opts.map((o) => `<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`, () => {});
-      b.addEventListener('click', (e) => {
-        const o = e.target.dataset.o; if (o === undefined) return;
-        if (o === right) score++;
-        i++; onClose = null; show();
+        <div class="actions" style="flex-direction:column;align-items:stretch">${opts.map((o, k) => `<button data-k="${k}">${esc(o)}</button>`).join('')}</div>`, () => {});
+      // one answer per question: each question's buttons get their own handler (the old one listened on the shared
+      // modal body, so every question added another listener and one click was scored against earlier questions too)
+      let answered = false;
+      b.querySelectorAll('[data-k]').forEach((btn) => {
+        btn.onclick = (e) => {
+          if (answered || e.detail > 1) return; // a double click doesn't answer the next question too
+          answered = true;
+          if (opts[+btn.dataset.k] === right) score++;
+          i++; onClose = null; show();
+        };
       });
     };
     show();
