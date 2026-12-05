@@ -36,7 +36,7 @@ export function makeUI() {
   ui.setMode = (m) => {
     ui.mode = m;
     for (const d of document.querySelectorAll('#modes div')) d.classList.toggle('on', d.dataset.m === m);
-    $('#fuel').hidden = m !== 'jetpack';
+    $('#fuel').hidden = true; // the jetpack has unlimited fuel
     firstTime(m);
   };
 
@@ -46,7 +46,7 @@ export function makeUI() {
     skate: ['Skateboard', ['Spam <b>R</b> to push. Every push adds speed up to the top; stop and you slow down.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>E</b> picks your board back up.']],
     scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>E</b> parks it.']],
     bike: ['Bike', ['Spam or hold <b>R</b> to pedal. The fastest way around campus.', '<b>S</b> brakes.', '<b>E</b> gets off.']],
-    jetpack: ['Jetpack', ['Hold <b>Space</b> to thrust, let go to drop.', '<b>R</b> booms you forward.', 'Fuel refills on the ground. Land and you are back on foot, or press <b>J</b> to take it off.']],
+    jetpack: ['Jetpack', ['Hold <b>Space</b> to thrust, let go to drop.', '<b>R</b> booms you forward.', 'Unlimited fuel. Land and you are back on foot, or press <b>J</b> to take it off.']],
   };
   let seen = {};
   try { seen = JSON.parse(localStorage.getItem('umdsim.tips') || '{}'); } catch { /* private mode */ }

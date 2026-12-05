@@ -344,8 +344,8 @@ export function makePlayer(scene, col, height) {
     st.boomCd -= dt; st.boomT = Math.max(0, st.boomT - dt / 0.35);
     if (st.mode === 'jetpack' && input.push && st.boomCd <= 0 && st.fuel > 0.05 && !st.frozen) {
       const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
-      st.dashX += fx * 26; st.dashZ += fz * 26; st.facing = camYaw;
-      st.fuel = Math.max(0, st.fuel - 0.06); st.boomCd = 0.5; st.boomT = 1; st.shake += 0.5; st.boomN++;
+      st.dashX += fx * 52; st.dashZ += fz * 52; st.facing = camYaw;
+      st.boomCd = 0.5; st.boomT = 1; st.shake += 0.5; st.boomN++;
       boom(fx, fz);
     }
     if (st.mode !== 'jetpack') st.dashX = st.dashZ = 0;
@@ -361,7 +361,7 @@ export function makePlayer(scene, col, height) {
     const ground = col.groundAt(st.pos.x, st.pos.z, st.pos.y);
     if (st.mode === 'jetpack') {
       const thrust = input.jump && st.fuel > 0;
-      if (thrust) { st.vel.y += 22 * dt; st.fuel = Math.max(0, st.fuel - dt * 0.06); }
+      if (thrust) st.vel.y += 22 * dt; // unlimited fuel
       if (st.fuel <= 0 && !st.onGround) {
         // out of fuel: nothing holding you up, drop like a rock
         st.vel.y -= 9.8 * 2.2 * dt;
