@@ -27,6 +27,7 @@ import { makeTour } from './tour.js';
 import { buildHuey } from './huey.js';
 import { makeShuttle } from './shuttle.js';
 import { buildHenson } from './henson.js';
+import { buildTurfFriends } from './friends.js';
 
 const $ = (s) => document.querySelector(s);
 const loadBar = $('#loadbar b'), loadMsg = $('#loadmsg');
@@ -119,7 +120,8 @@ async function boot() {
   const shuttle = makeShuttle({ world, scene, height, stops: [stopAt('stamp', 'Stamp Student Union'), stopAt('xfinity', 'Xfinity Center'), stopAt('iribe', 'Iribe Center')].filter(Boolean) });
   const henson = buildHenson({ world, scene, col, height });
   const busPeople = [];
-  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson });
+  const turfFriends = buildTurfFriends({ scene, col, height, lm });
+  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends });
   events.onScore = game.onScore;
   ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
 

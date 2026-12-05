@@ -57,6 +57,7 @@ export const POOLS = [
     { id: 'n-looneys', filler: true, title: 'Last call on Route 1', kind: 'interact', at: 'looneys' },
     // back from main
     { id: 'n-fly', title: 'Fly the jetpack over McKeldin Library', kind: 'fly', at: 'mckeldin', hint: 'J for the jetpack, Space to climb. Get well above the roof.' },
+    { id: 'n-turf', title: "Trivia night at Terrapin's Turf with James and Leeann", kind: 'turf', hint: "They're on the patio out front. Press E to join their team (🎲)." },
   ],
 ];
 // Freshman Fall always opens with these: your first offering (which a squirrel snatches), then the chase.

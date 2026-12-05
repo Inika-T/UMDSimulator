@@ -267,6 +267,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (dairy && friend.visible) { const d = Math.hypot(px - friend.position.x, pz - friend.position.z); if (d < 3) opts.push({ d: d - 5, type: 'deliver', label: 'Hand over the ice cream' }); }
     const bus = ext.shuttle?.st;
     if (bus && bus.waiting && !onBus) { const d = Math.hypot(px - bus.x, pz - bus.z); if (d < 7) opts.push({ d: d - 2, type: 'board', label: `Board the Shuttle-UM (next stop: ${bus.next.name})` }); }
+    if (ext.turfFriends) { const d = Math.hypot(px - ext.turfFriends.x, pz - ext.turfFriends.z); if (d < 3.5) opts.push({ d, type: 'turf', label: open('turf') ? 'Join James and Leeann for trivia (🎲)' : 'Say hi to James and Leeann' }); }
     if (open('turtle') && atLudwig(px, pz)) opts.push({ d: 10, type: 'turtle', label: 'FEAR THE TURTLE! (right after a Terps goal)' });
     opts.sort((a, b) => a.d - b.d);
     return opts[0] || null;
@@ -377,6 +378,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (o.type === 'turtle') { cheer(); return true; }
     if (o.type === 'henson') { ui.flash('rub'); ui.toast('📸 Photo with Jim Henson and Kermit', pickLine(['Kermit is right: it\'s not easy being green. It is easy being a Terp.', 'You sit, smile, and the photo comes out great. Henson was a Terp too.']), 'good'); progress((q) => q.kind === 'henson'); return true; }
     if (o.type === 'deliver') { deliver(); return true; }
+    if (o.type === 'turf') { turfTrivia(); return true; }
     if (o.type === 'board') { board(); return true; }
     if (o.type === 'spot') {
       const r = o.sp.use();
@@ -508,6 +510,20 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (q.libs.length >= 3) progress((v) => v.id === q.id);
     save();
   }
+  // ---- Terrapin's Turf trivia night with James and Leeann: a roll for the win, the quest counts either way
+  const TURF_WIN = 0.55;
+  function turfTrivia() {
+    const q = openQ('turf');
+    if (!q) { ui.toast('James and Leeann', pickLine(['"Trivia is Tuesday. Be here. We need someone who knows sports."', 'Leeann waves her cup at you. James is arguing about the Big Ten.'])); return; }
+    if (actCool > 0) { ui.toast('Trivia night', 'The host is still reading the question. Hang on.'); return; }
+    actCool = 4;
+    if (roll(TURF_WIN, 'Turf trivia')) {
+      S.luck = Math.min(LUCK.CAP, S.luck + 1);
+      ui.toast('Your team wins', `Team "Testudon't" takes first place. James does a victory lap of the patio. +1 luck (luck ${S.luck}).`, 'good');
+    } else ui.toast('Second place', pickLine(['You lose on the tiebreaker: "How many bricks are in McKeldin?" Leeann still buys a round.', 'James was sure the answer was "Gary Williams". It was not. Still a great night.']), 'warn');
+    progress((v) => v.id === q.id);
+  }
+
   // ---- Shuttle-UM: ride between stops
   let onBus = false;
   function board() {
@@ -789,6 +805,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (q.kind === 'dare' && lm.circle) return { q, x: lm.circle.x, z: lm.circle.z };
       if (q.kind === 'turtle' && lm.stands.ludwig) return { q, x: lm.stands.ludwig.cx, z: lm.stands.ludwig.cz };
       if (q.kind === 'tour' && ext.tour) return { q, x: ext.tour.guide.x, z: ext.tour.guide.z };
+      if (q.kind === 'turf' && ext.turfFriends) return { q, x: ext.turfFriends.x, z: ext.turfFriends.z };
       if (q.kind === 'hueystart' && ext.huey) return { q, x: ext.huey.x, z: ext.huey.z };
       if (q.kind === 'trivia' && lm.mckeldinDoor) return { q, ...lm.mckeldinDoor };
       if ((q.kind === 'rub' || q.kind === 'offer') && q.statue) { const t = lm.testudos.find((t) => t.name.includes(q.statue)); return t ? { q, x: t.x, z: t.z } : { q }; }
