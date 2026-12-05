@@ -1,5 +1,6 @@
 // Hand-written builders for the north-campus-east zone, used by specs with features: [{ type: 'custom', name }].
 // Each export: (ctx) => void. See src/bldg/README.md for ctx.
+import { HERITAGE } from '../../grades.js';
 
 // Kim Engineering Building: the four-storey glazed rotunda on the plaza at the south-west of the courtyard.
 // feature fields: at [x, z] (game metres), radius, height.
@@ -24,4 +25,20 @@ function kimRotunda(ctx) {
   if (ctx.addCircle) ctx.addCircle(x, z, r + 0.3, y0 + h, y0);
 }
 
-export default { kimRotunda };
+// Heritage Community stair between Yahentamitsi and Johnson-Whittle (see src/grades.js, which cuts the walk down to
+// street level): brick retaining blocks with a stone cap fill the walk on both sides of the flight, level with the
+// plaza, and run north to the first terrain grid row so the plaza edge is crisp. The flight itself is the spec's
+// `stairs` feature. Both blocks can be walked on.
+function heritageStair(ctx) {
+  const H = HERITAGE, k = ctx.kit, brick = '#a04a34', cap = '#cfc8bb';
+  const z0 = H.zFoot, z1 = H.zCover - 0.3, zc = (z0 + z1) / 2, d = z0 - z1, base = H.L1 - 0.8;
+  const sides = [[H.x0, H.stairX - H.stairW / 2], [H.stairX + H.stairW / 2, H.x1]];
+  for (const [a, b] of sides) {
+    const w = b - a, xc = (a + b) / 2;
+    k.box(w, H.U - 0.1 - base, d, brick, xc, (H.U - 0.1 + base) / 2, zc);
+    k.box(w + 0.1, 0.12, d + 0.15, cap, xc, H.U - 0.04, zc); // stone cap along the plaza edge
+    ctx.addSolid({ ring: [[a, z1], [b, z1], [b, z0], [a, z0]], holes: [], base, top: H.U, bottomY: base - 1, name: 'Heritage stair wall' });
+  }
+}
+
+export default { kimRotunda, heritageStair };
