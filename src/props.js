@@ -38,15 +38,51 @@ export function buildProps({ world, height, col, scene }) {
   let seed = 4242;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   const free = (x, z, r = 1.2) => !col.solidAt(x, z) && !col.solidAt(x + r, z) && !col.solidAt(x - r, z) && !col.solidAt(x, z + r) && !col.solidAt(x, z - r);
+  // ---- roads (incl. service drives) and parking lots: nothing gets placed on them
+  const RG = 20, roadGrid = new Map(), MAXM = 1; // MAXM: the widest margin any caller asks for
+  for (const w of world.ways) {
+    if (w.far || (w.c !== 'r' && w.c !== 's')) continue;
+    const hw = w.w / 20; // half the road's width
+    for (let i = 0; i + 3 < w.p.length; i += 2) {
+      const seg = [w.p[i] / 10, w.p[i + 1] / 10, w.p[i + 2] / 10, w.p[i + 3] / 10, hw], r = hw + MAXM;
+      for (let cx = Math.floor((Math.min(seg[0], seg[2]) - r) / RG); cx <= Math.floor((Math.max(seg[0], seg[2]) + r) / RG); cx++)
+        for (let cz = Math.floor((Math.min(seg[1], seg[3]) - r) / RG); cz <= Math.floor((Math.max(seg[1], seg[3]) + r) / RG); cz++) {
+          const k = cx + ',' + cz; if (!roadGrid.has(k)) roadGrid.set(k, []); roadGrid.get(k).push(seg);
+        }
+    }
+  }
+  const lots = world.areas.filter((a) => a.t === 'parking' && !a.far).map((a) => {
+    const xs = [], zs = []; for (let i = 0; i < a.p.length; i += 2) { xs.push(a.p[i] / 10); zs.push(a.p[i + 1] / 10); }
+    return { xs, zs, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
+  });
+  // on (or within margin m of) a road; lot: also count parking lots
+  function onRoad(x, z, m = 0.3, lot = true) {
+    for (const [ax, az, bx, bz, hw] of roadGrid.get(Math.floor(x / RG) + ',' + Math.floor(z / RG)) || []) {
+      const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+      if (Math.hypot(x - ax - dx * t, z - az - dz * t) < hw + m) return true;
+    }
+    if (lot) for (const L of lots) {
+      if (x < L.x0 || x > L.x1 || z < L.z0 || z > L.z1) continue;
+      let inside = false;
+      for (let i = 0, j = L.xs.length - 1; i < L.xs.length; j = i++)
+        if ((L.zs[i] > z) !== (L.zs[j] > z) && x < ((L.xs[j] - L.xs[i]) * (z - L.zs[i])) / (L.zs[j] - L.zs[i]) + L.xs[i]) inside = !inside;
+      if (inside) return true;
+    }
+    return false;
+  }
+  // street furniture: off roads (street lamps may stand in parking lots, everything else may not)
+  const offRoad = (x, z, r) => !onRoad(x, z, r);
+  const lampOK = (x, z) => !onRoad(x, z, 0.2, false);
+
   const lamps = [], benches = [], racks = [], bins = [], scooters = [], bikes = [];
   const lampKey = new Set();
-  const addLamp = (x, z, ry) => { const k = Math.floor(x / 24) + ',' + Math.floor(z / 24); if (lampKey.has(k)) return; lampKey.add(k); lamps.push([x, height(x, z), z, ry]); };
+  const addLamp = (x, z, ry) => { if (!lampOK(x, z)) return; const k = Math.floor(x / 24) + ',' + Math.floor(z / 24); if (lampKey.has(k)) return; lampKey.add(k); lamps.push([x, height(x, z), z, ry]); };
   for (const p of world.points) {
     const x = p.x / 10, z = p.z / 10;
     if (p.k === 'lamp') addLamp(x, z, 0);
-    else if (p.k === 'bench' && free(x, z, 0.6)) benches.push([x, height(x, z), z, rnd() * 6.28]);
-    else if (p.k === 'rack' && free(x, z, 0.8)) racks.push([x, height(x, z), z, rnd() * 6.28]);
-    else if (p.k === 'bin' && free(x, z, 0.3)) bins.push([x, height(x, z), z, 0]);
+    else if (p.k === 'bench' && free(x, z, 0.6) && offRoad(x, z, 0.9)) benches.push([x, height(x, z), z, rnd() * 6.28]);
+    else if (p.k === 'rack' && free(x, z, 0.8) && offRoad(x, z, 1.0)) racks.push([x, height(x, z), z, rnd() * 6.28]);
+    else if (p.k === 'bin' && free(x, z, 0.3) && offRoad(x, z, 0.4)) bins.push([x, height(x, z), z, 0]);
   }
   // lamps and benches along footpaths
   for (const w of world.ways) {
@@ -60,45 +96,15 @@ export function buildProps({ world, height, col, scene }) {
         const off = w.w / 20 + 0.9;
         const x = ax + ((bx - ax) * s) / L + nx * off, z = az + ((bz - az) * s) / L + nz * off;
         if (free(x, z, 0.8)) addLamp(x, z, ry);
-        if (w.c !== 'r' && rnd() < 0.12) { const bxp = x + (bx - ax) / L * 4, bzp = z + (bz - az) / L * 4; if (free(bxp, bzp, 1)) benches.push([bxp, height(bxp, bzp), bzp, ry + Math.PI]); }
+        if (w.c !== 'r' && rnd() < 0.12) { const bxp = x + (bx - ax) / L * 4, bzp = z + (bz - az) / L * 4; if (free(bxp, bzp, 1) && offRoad(bxp, bzp, 0.9)) benches.push([bxp, height(bxp, bzp), bzp, ry + Math.PI]); }
       }
       acc = (acc - L % 30 + 30) % 30;
     }
   }
 
   // ---- rideable bikes and e-scooters: parked at and around bike racks, never on a road, service drive or parking lot
-  const RG = 20, roadGrid = new Map();
-  for (const w of world.ways) {
-    if (w.far || (w.c !== 'r' && w.c !== 's')) continue;
-    const hw = w.w / 20 + 0.8; // half the road's width plus a margin
-    for (let i = 0; i + 3 < w.p.length; i += 2) {
-      const seg = [w.p[i] / 10, w.p[i + 1] / 10, w.p[i + 2] / 10, w.p[i + 3] / 10, hw];
-      for (let cx = Math.floor((Math.min(seg[0], seg[2]) - hw) / RG); cx <= Math.floor((Math.max(seg[0], seg[2]) + hw) / RG); cx++)
-        for (let cz = Math.floor((Math.min(seg[1], seg[3]) - hw) / RG); cz <= Math.floor((Math.max(seg[1], seg[3]) + hw) / RG); cz++) {
-          const k = cx + ',' + cz; if (!roadGrid.has(k)) roadGrid.set(k, []); roadGrid.get(k).push(seg);
-        }
-    }
-  }
-  const lots = world.areas.filter((a) => a.t === 'parking' && !a.far).map((a) => {
-    const xs = [], zs = []; for (let i = 0; i < a.p.length; i += 2) { xs.push(a.p[i] / 10); zs.push(a.p[i + 1] / 10); }
-    return { xs, zs, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
-  });
-  function onRoad(x, z) {
-    for (const [ax, az, bx, bz, hw] of roadGrid.get(Math.floor(x / RG) + ',' + Math.floor(z / RG)) || []) {
-      const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-      if (Math.hypot(x - ax - dx * t, z - az - dz * t) < hw) return true;
-    }
-    for (const L of lots) {
-      if (x < L.x0 || x > L.x1 || z < L.z0 || z > L.z1) continue;
-      let inside = false;
-      for (let i = 0, j = L.xs.length - 1; i < L.xs.length; j = i++)
-        if ((L.zs[i] > z) !== (L.zs[j] > z) && x < ((L.xs[j] - L.xs[i]) * (z - L.zs[i])) / (L.zs[j] - L.zs[i]) + L.xs[i]) inside = !inside;
-      if (inside) return true;
-    }
-    return false;
-  }
   const parkedAt = [];
-  const roomy = (x, z) => free(x, z, 0.5) && !onRoad(x, z) && parkedAt.every(([px, pz]) => (px - x) ** 2 + (pz - z) ** 2 > 1.0);
+  const roomy = (x, z) => free(x, z, 0.5) && !onRoad(x, z, 0.8) && parkedAt.every(([px, pz]) => (px - x) ** 2 + (pz - z) ** 2 > 1.0);
   const park = (list, x, z, ry) => { parkedAt.push([x, z]); list.push([x, height(x, z), z, ry]); };
   // a free spot 1.6 to 5 m from a rack
   const near = (cx, cz) => { for (let t = 0; t < 10; t++) { const a = rnd() * 6.28, d = 1.6 + rnd() * 3.4, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (roomy(x, z)) return [x, z]; } return null; };
@@ -167,5 +173,5 @@ export function buildProps({ world, height, col, scene }) {
     s.im.instanceMatrix.needsUpdate = true;
   }
   const update = (px, pz, force) => { for (const im of nearSets) im.updateNear(px, pz, force); };
-  return { lamps: lamps.length, benches: benches.length, scooters: scooterList, bikes: bikeList, rides: { scooter: scooterList, bike: bikeList }, setRide, update };
+  return { lamps: lamps.length, benches: benches.length, placed: { lamps, benches, racks, bins }, scooters: scooterList, bikes: bikeList, rides: { scooter: scooterList, bike: bikeList }, setRide, update };
 }
