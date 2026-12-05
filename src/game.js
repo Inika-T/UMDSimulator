@@ -57,6 +57,10 @@ const CURSE_QUESTS = [
   { id: 'c-form', title: 'Circle of Failure: file a late form at Van Munching', kind: 'interact', at: 'vanmunching' },
 ];
 
+// food spots send you off with a snack, which the campus squirrels want
+const FOOD = new Set(['y', 'south', 'y251', 'stamp', 'cornerstone', 'turf', 'looneys']);
+const SNACKS = ['a bagel', 'a slice of pizza', 'a bag of chips', 'a granola bar', 'half a sandwich', 'a cookie', 'a soft pretzel'];
+
 const OFFERINGS = [
   { name: 'flowers', build: (k) => { k.cyl(0.03, 0.03, 0.3, 5, '#3f6a3c', 0, 0.15, 0); for (let i = 0; i < 5; i++) k.sphere(0.06, ['#e21833', '#ffd200', '#f4f1ea', '#d4702a', '#b8402e'][i], Math.cos(i) * 0.06, 0.32, Math.sin(i) * 0.06); } },
   { name: 'a candle', build: (k) => { k.cyl(0.05, 0.05, 0.16, 8, '#f4efe4', 0, 0.08, 0); k.cone(0.02, 0.05, 6, '#ffb040', 0, 0.19, 0); } },
@@ -229,7 +233,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (o.type === 'place') {
       const key = o.it.key;
       const lines = FLAVOR[key] || [`You visit ${o.it.name}.`];
-      ui.toast(o.it.name, lines[Math.floor(Math.random() * lines.length)]);
+      let line = lines[Math.floor(Math.random() * lines.length)];
+      if (FOOD.has(key) || o.it.bar) { S.snack = { name: SNACKS[Math.floor(Math.random() * SNACKS.length)], t: 150 }; line += ` You take ${S.snack.name} to go. Watch out for squirrels.`; }
+      ui.toast(o.it.name, line);
       progress((q) => q.kind === 'interact' && q.at === key);
       return true;
     }
@@ -284,6 +290,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const p = player.st.pos;
     if (!S.started) { if (lastPos && Math.hypot(p.x - lastPos.x, p.z - lastPos.z) > 0.05) S.started = true; lastPos = p.clone(); }
     if (S.started) { S.runTime += dt; S.semTime += dt; }
+    if (S.snack && (S.snack.t -= dt) <= 0) S.snack = null; // eaten
     if (S.semTime > SEMESTER_SECONDS) failSemester();
     lm.mck?.tick(p, dt, ui);
 
@@ -365,6 +372,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     get S() { return S; }, update, interact, parkScooter, hint, questTargets, semName, yearOf, reset, save, debug,
     get ridingScooter() { return ridingScooter; },
     set onRub(f) { onRub = f; },
+    get snack() { return S.snack || null; },
+    stealSnack() { const s = S.snack; if (!s) return null; S.snack = null; S.squirrelThefts = (S.squirrelThefts || 0) + 1; save(); return s.name; },
   };
 }
 
