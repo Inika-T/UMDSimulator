@@ -235,8 +235,14 @@ export default {
     height: 16.5,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
     roof: { shape: 'hip', pitch: 30, overhang: 0.4, color: '#5b5f64' },
-    features: [{ type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', spacing: 9, width: 1.4 }],
-    notes: 'Hollow square around a courtyard (OSM multipolygon).',
+    parts: [ // the courtyard square as four hipped bars (a ring with a courtyard can only take a flat roof)
+      { name: 'north bar', height: 16.5, ring: [[38.9824105,-76.9433115],[38.9824123,-76.9432029],[38.9823797,-76.9432017],[38.9823888,-76.9426932],[38.9824232,-76.9426944],[38.982425,-76.9425892],[38.9822528,-76.9425842],[38.9822477,-76.9427672],[38.9822378,-76.9431255],[38.9822327,-76.9433065]], roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 } },
+      { name: 'south bar', height: 16.5, ring: [[38.9819455,-76.9432971],[38.9819502,-76.9431128],[38.9819592,-76.9427545],[38.9819637,-76.9425758],[38.9819059,-76.9425742],[38.9819068,-76.9425303],[38.9818236,-76.942528],[38.9818091,-76.9433381],[38.9818869,-76.9433404],[38.9818878,-76.9432954]], roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 } },
+      { name: 'west bar', height: 16.5, ring: [[38.9822327,-76.9433065],[38.9822378,-76.9431255],[38.9819502,-76.9431128],[38.9819455,-76.9432971]], roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 } },
+      { name: 'east bar', height: 16.5, ring: [[38.9822477,-76.9427672],[38.9822528,-76.9425842],[38.9819637,-76.9425758],[38.9819592,-76.9427545]], roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 } },
+    ],
+    features: [{ type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 9, width: 1.4 }],
+    notes: 'Hollow square around a courtyard (OSM multipolygon), split into four hipped bars.',
   },
   // Duplicate M-NCPPC outline of South Campus Commons 1 (same footprint, 4250 Lehigh Rd)
   r20447092_1744: {

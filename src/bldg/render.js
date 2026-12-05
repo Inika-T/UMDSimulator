@@ -677,7 +677,8 @@ const FEAT = {
     E.col.addSolid({ ring: rectRing(e, P, -w / 2, w / 2, 0, dep), holes: [], base: y - 0.12, top: y + 0.12, bottomY: y - 0.13 });
   },
   band(E, f) {
-    for (const blk of E.blocks) {
+    for (const [i, blk] of E.blocks.entries()) {
+      if (blk.noBands || (f.parts && !f.parts.includes(i))) continue; // per-part opt-out / band only on listed parts
       const y = blk.base + (f.y ?? 1 + blk.st.floor), h = f.height ?? 0.35; if (y > blk.eave - 0.2 || y - h / 2 < blk.y0 - 0.01 && blk.y0 > blk.low + 0.7) continue;
       for (const e of ringEdges(blk.ring)) E.kit.box(e.L + 0.14, h, 0.16, f.color || E.trim, e.mx + e.nx * 0.05, y, e.mz + e.nz * 0.05, Math.atan2(e.nx, e.nz));
     }
@@ -724,7 +725,8 @@ const FEAT = {
     const e = E.edge(f.edge, f.part), P = e.at(f.at ?? 0.5), text = String(f.text);
     const wl = luma(E.wall) > 0.45;
     const y = E.base + (f.y ?? Math.min(4.4, E.blkOf(e).eave - E.base - 1.2));
-    E.S.signs.push({ text, x: P[0] + e.nx * 0.09, z: P[1] + e.nz * 0.09, nx: e.nx, nz: e.nz, rx: e.rx, rz: e.rz, y, w: f.width ?? Math.min(e.L * 0.8, 0.42 * text.length + 0.8), color: f.color || (wl ? '#2a2623' : '#f2ede2'), font: f.font || 'serif', panel: f.panel || null });
+    const off = 0.09 + (f.offset ?? 0); // offset: lettering on something standing proud of the wall (an attic, a portal)
+    E.S.signs.push({ text, x: P[0] + e.nx * off, z: P[1] + e.nz * off, nx: e.nx, nz: e.nz, rx: e.rx, rz: e.rz, y, w: f.width ?? Math.min(e.L * 0.8, 0.42 * text.length + 0.8), color: f.color || (wl ? '#2a2623' : '#f2ede2'), font: f.font || 'serif', panel: f.panel || null });
   },
   pediment(E, f) { // a gable pediment on the facade at the eave, no columns
     const e = E.edge(f.edge, f.part), P = e.at(f.at ?? 0.5), blk = E.blkOf(e), hex = f.color || E.trim, ry = Math.atan2(e.nx, e.nz);
@@ -788,8 +790,10 @@ function archFaces(E, blk, piece) {
       const [x, z] = W(e, P, 0, -0.35);
       E.kit.add(new THREE.ExtrudeGeometry(sh, { depth: 0.38, bevelEnabled: false, curveSegments: 10 }), E.wall, mat(x, y0, z, ry));
       const [kx, kz] = W(e, P, 0, 0.06); E.kit.box(0.6, 0.8, 0.14, E.trim, kx, y0 + h - 0.1, kz, ry);
+      // lintel band over the arch, exactly the opening's width, its face flush with the wall plane
+      const [lx, lz] = W(e, P, 0, -0.06); E.kit.box(e.L, 0.35, 0.14, E.trim, lx, y0 + h + 0.18, lz, ry);
     }
-    const [lx, lz] = W(e, P, 0, 0.05); E.kit.box(e.L + 0.4, 0.35, 0.14, E.trim, lx, y0 + h + 0.18, lz, ry);
+    // flat-topped openings (arched: false) are a clean rectangular cut: no frame, the facade above runs on flush
   }
 }
 
@@ -811,10 +815,12 @@ export function specBuilding(S, b, entry, ringOverride = null) {
   if (!R.shape) R.shape = b.rs ? OSM_ROOF[b.rs] || 'hip' : gen.pitch ? 'hip' : 'flat';
   const wall = spec.wall || gen.wall, trim = spec.trim || gen.trim;
   const osmH = OVERRIDES[b.id]?.h ?? b.h / 10;
-  const base = b.b / 100;
-  let low = Math.min(base, (b.lo ?? b.b) / 100);
+  let low = Math.min(b.b / 100, (b.lo ?? b.b) / 100);
   for (const [x, z] of ring) low = Math.min(low, S.height(x, z));
-  low -= 0.6;
+  // baseLevel: 'lowest' = start the facade (window grid, height) at the lowest ground under the footprint (a hall
+  // whose lower storey opens onto a lower street); a number = metres added to the OSM base level
+  const base = spec.baseLevel === 'lowest' ? low : b.b / 100 + (typeof spec.baseLevel === 'number' ? spec.baseLevel : 0);
+  low = Math.min(low, base) - 0.6;
   const key = S.chunkOf(ring, b.far);
   const kit = S.kitFor(key);
   const edges = facadeRuns(ring); // feature edges: collinear OSM pieces merged into whole facade runs
@@ -845,6 +851,7 @@ export function specBuilding(S, b, entry, ringOverride = null) {
     if (!pr.color && (p.roofColor || typeof p.roof === 'string')) pr.color = p.roofColor || p.roof;
     if (!pr.shape) pr.shape = R.shape;
     E.blocks.push(addBlock(S, key, { ...blockOpts, ring: partRings[i], height: p.height ?? spec.height, osmH, minHeight: p.minHeight, windows: p.windows || spec.windows, roof: pr, wall: p.wall || wall, trim: p.trim || trim, baseHex: p.base || spec.base }));
+    if (p.noBands) E.blocks[E.blocks.length - 1].noBands = true;
   });
   else E.blocks.push(addBlock(S, key, { ...blockOpts, ring, holes, height: spec.height, osmH, minHeight: spec.minHeight, windows: spec.windows, roof: R }));
   tick(S, 'mass', tm);

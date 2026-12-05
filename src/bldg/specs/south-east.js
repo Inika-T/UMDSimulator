@@ -18,7 +18,7 @@ const DKFRAME = '#2f353d';
 // red brick, slate hip roof with a flat deck, pedimented dormers, central chimney, two-storey porch of 6 white
 // columns with a flat entablature, central door up a short flight of steps. All face the central field.
 const FIELD = 'facing:520,215';
-const FRAT = (name, id, fac, extra = {}) => ({
+const FRAT = (name, id, fac, { front = FIELD, ...extra } = {}) => ({
   name,
   sources: [FAC(fac), OSM(id), UMDIO, AER(38.98325, -76.936)],
   wall: '#9e4b36', trim: '#f2eee6', base: BASE,
@@ -26,8 +26,8 @@ const FRAT = (name, id, fac, extra = {}) => ({
   windows: { type: 'georgian', floors: 2, floorHeight: 3.8, width: 1.2, spacing: 3.2 },
   roof: { shape: 'hip', pitch: 32, deck: 2.5, overhang: 0.35, color: '#565b63' },
   features: [
-    { type: 'portico', edge: FIELD, at: 0.5, columns: 6, width: 11.5, depth: 2.8, height: 7.8, order: 'doric', pediment: false, steps: 5 },
-    { type: 'dormers', edges: [FIELD], spacing: 4.2 },
+    { type: 'portico', edge: front, at: 0.5, columns: 6, width: 11.5, depth: 2.8, height: 7.8, order: 'doric', pediment: false, steps: 5 },
+    { type: 'dormers', edges: [front], spacing: 4.2 },
     { type: 'chimneys', count: 1 },
   ],
   notes: 'Front assumed to face the Fraternity Row field (UMD photo shows the porch over a lawn and sidewalk). Two full storeys over a raised basement plus dormered attic. Chapter names on the houses have changed since the OSM names (e.g. the ZBT house is signed Sigma Chi, the Alpha Sigma Phi house Gamma Phi Beta).',
@@ -92,14 +92,14 @@ const DH_UP = { minHeight: 4.4, height: 20.6, wall: '#e3e4e1', trim: '#c9ccce', 
 
 const spec = {
   // ───────────────────────────── Fraternity Row (south row) ─────────────────────────────
-  23987932: FRAT('Zeta Beta Tau Fraternity House', 23987932, '139'),
-  23987991: FRAT('Zeta Psi Fraternity House', 23987991, '138'),
-  23987992: FRAT('Zeta Tau Alpha Sorority House', 23987992, '137'),
-  23987994: FRAT('Alpha Epsilon Phi Sorority House', 23987994, '136'),
-  23987997: FRAT('Sigma Kappa Sorority House', 23987997, '135'),
-  23988364: FRAT('Alpha Sigma Phi Fraternity House', 23988364, '134'),
-  23988024: FRAT('Sigma Phi Epsilon Fraternity House', 23988024, '133'),
-  23988053: FRAT('Lambda Chi Alpha Fraternity House', 23988053, '132'),
+  23987932: FRAT('Zeta Beta Tau Fraternity House', 23987932, '139', { front: 'facing:387.9,288.2', footprint: [[38.9831937,-76.9373401],[38.9832271,-76.937287],[38.9832823,-76.9372014],[38.9833158,-76.9371471],[38.9832308,-76.9370593],[38.9831096,-76.9372535]] }),
+  23987991: FRAT('Zeta Psi Fraternity House', 23987991, '138', { front: 'facing:446.1,277.6', footprint: [[38.9833176,-76.9368328],[38.9833167,-76.9367692],[38.9833167,-76.9366409],[38.9833158,-76.9365808],[38.9832045,-76.936582],[38.9832054,-76.9368339]] }),
+  23987992: FRAT('Zeta Tau Alpha Sorority House', 23987992, '137', { front: 'facing:489,277.9', footprint: [[38.9833185,-76.9363231],[38.9833176,-76.93627],[38.9833185,-76.9361475],[38.9833176,-76.936092],[38.9832127,-76.9360943],[38.9832154,-76.9363254]] }),
+  23987994: FRAT('Alpha Epsilon Phi Sorority House', 23987994, '136', { front: 'facing:538.3,278.9', footprint: [[38.9833085,-76.9357557],[38.9833085,-76.9357025],[38.9833067,-76.9355766],[38.9833067,-76.9355269],[38.9832045,-76.9355269],[38.9832054,-76.9357557]] }),
+  23987997: FRAT('Sigma Kappa Sorority House', 23987997, '135', { front: 'facing:580.3,278.5', footprint: [[38.9833122,-76.9352668],[38.9833113,-76.935216],[38.9833113,-76.9350923],[38.9833113,-76.9350392],[38.9832072,-76.9350403],[38.9832091,-76.935268]] }),
+  23988364: FRAT('Alpha Sigma Phi Fraternity House', 23988364, '134', { front: 'facing:617.2,275.8', footprint: [[38.9833158,-76.9347687],[38.9833284,-76.934719],[38.9833592,-76.9346012],[38.9833727,-76.9345515],[38.9832733,-76.9345087],[38.9832163,-76.934726]] }),
+  23988024: FRAT('Sigma Phi Epsilon Fraternity House', 23988024, '133', { front: 'facing:644,255', footprint: [[38.9835265,-76.9343053],[38.9835563,-76.9342799],[38.9836368,-76.9342117],[38.9836685,-76.9341851],[38.9836133,-76.9340776],[38.9834713,-76.9341978]] }),
+  23988053: FRAT('Lambda Chi Alpha Fraternity House', 23988053, '132', { front: 'facing:652.3,226.8', footprint: [[38.9838475,-76.9341135],[38.9838919,-76.9341135],[38.983985,-76.9341158],[38.9840329,-76.9341158],[38.9840329,-76.9339817],[38.9838475,-76.9339817]] }),
 
   // ───────────────────────────── UMPD: Pocomoke Building (#007) ─────────────────────────────
   24844542: {
