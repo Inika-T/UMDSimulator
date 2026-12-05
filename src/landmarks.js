@@ -14,8 +14,10 @@ const BRONZE = '#8a6a40', PATINA = '#6f9a80', GRANITE = '#a19c95', NOSE = '#cfa8
 
 function centroid(r) { let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } return [x / r.length, z / r.length]; }
 // the footprint edge whose outward normal faces (tx,tz) best, weighted by length
-export function facingEdge(r, tx, tz) {
-  let best = null;
+export function facingEdge(r, tx, tz) { return edgesByFacing(r, tx, tz)[0] || null; }
+// every footprint edge (3 m or longer), best-facing first
+function edgesByFacing(r, tx, tz) {
+  const out = [];
   const [cx, cz] = centroid(r);
   for (let i = 0; i < r.length; i++) {
     const a = r[i], c = r[(i + 1) % r.length];
@@ -25,9 +27,9 @@ export function facingEdge(r, tx, tz) {
     if (pip(mx + nx * 0.1, mz + nz * 0.1, r)) { nx = -nx; nz = -nz; }
     const tdx = tx - mx, tdz = tz - mz, tl = Math.hypot(tdx, tdz) || 1;
     const score = (nx * tdx + nz * tdz) / tl * Math.min(L, 40) - Math.hypot(mx - tx, mz - tz) * 0.02;
-    if (!best || score > best.score) best = { score, mx, mz, nx, nz, L, ax: a[0], az: a[1], cx, cz };
+    out.push({ score, mx, mz, nx, nz, L, ax: a[0], az: a[1], cx, cz });
   }
-  return best;
+  return out.sort((a, b) => b.score - a.score);
 }
 
 function testudoKit(k) {
@@ -245,16 +247,29 @@ export function buildLandmarks({ world, height, col, scene, buildingsById }) {
     return best;
   };
   const SIGNS = { stamp: 'Adele H. Stamp Student Union', y: 'Yahentamitsi Dining Hall', iribe: 'Iribe Center', clark: 'A. James Clark Hall', vanmunching: 'Van Munching Hall', south: 'South Campus Dining Hall', clarice: 'The Clarice', xfinity: 'Xfinity Center', y251: '251 North' };
+  // where each sign looks for its front: Stamp's main entrance is the south front on Campus Drive (the portico),
+  // South Campus Dining faces the Mall side; the rest face their nearest street
+  const SIGN_TOWARD = { stamp: (cx) => [cx, -120], south: () => [0, 0] };
   for (const [key, text] of Object.entries(SIGNS)) {
     const id = L[key]?.id; const r = ring(id); if (!r) continue;
     const [cx, cz] = centroid(r);
-    const [tx, tz] = key === 'stamp' || key === 'south' ? [0, 0] : nearestRoad(cx, cz);
-    const e = facingEdge(r, tx, tz);
-    const sx = e.mx + e.nx * 7, sz = e.mz + e.nz * 7;
-    if (col.solidAt(sx, sz)) continue;
+    const [tx, tz] = SIGN_TOWARD[key] ? SIGN_TOWARD[key](cx, cz) : nearestRoad(cx, cz);
+    // best-facing edge first; if the spot in front of it is inside a wall (another building, a portico or stairs),
+    // step further out, then try the next edge. A sign is only skipped if no edge has room.
+    let spot = null;
+    for (const e of edgesByFacing(r, tx, tz).slice(0, 6)) {
+      if (e.score <= 0) break;
+      for (const d of [7, 9, 11]) {
+        const sx = e.mx + e.nx * d, sz = e.mz + e.nz * d, ix = e.mx + e.nx * (d - 4), iz = e.mz + e.nz * (d - 4);
+        if (!col.solidAt(sx, sz) && !col.solidAt(ix, iz)) { spot = { e, sx, sz, ix, iz }; break; }
+      }
+      if (spot) break;
+    }
+    if (!spot) { console.warn(`[landmarks] no room for the ${text} sign`); continue; }
+    const { e, sx, sz, ix, iz } = spot;
     monumentSign(k, scene, text, sx, sz, height(sx, sz), Math.atan2(e.nx, e.nz));
     col.addCircle(sx, sz, 1.2, height(sx, sz) + 1.2);
-    out.interact.push({ key, name: text, x: e.mx + e.nx * 3, z: e.mz + e.nz * 3, r: 9 });
+    out.interact.push({ key, name: text, x: ix, z: iz, r: 9 });
   }
 
   // ---- the Mitchell Building (registrar and student IDs): a sign and a door to use
