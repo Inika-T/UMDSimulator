@@ -35,7 +35,7 @@ Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`n
 | north-campus-west | 19 | done 95cb005 (8; 7 dorms in NCE) | | yes |
 | east-campus | 33 | done 095be20 (31 + skybridge) | | yes |
 | south-hill-west | 76 | done (16 named; rest generic) | | yes |
-| south-east | 142 | | | |
+| south-east | 142 | done (131) | | yes |
 
 ## Also requested (street level)
 - [x] Bike racks beside paths, parallel, 0.5 m gap (props.js): on-path 111 -> 0, misaligned 164 -> 2. 6 OSM racks had no legal spot and are dropped (props.placed.dropped)
@@ -73,3 +73,4 @@ State at 56cfc02 (all files pass node --check; WIP not render-verified):
 - 095be20 east-campus (custom builders piers/roofBoxes untested in renderer). south-east research started (last zone). Render-pass TODO: renderer should merge collinear consecutive footprint edges when resolving compass edges (OSM splits straight walls; several agents hit this).
 - south-campus done (40 incl. most South Hill dorms, SCC 1-4, Knox Rd). south-hill-west told to skip those ids (duplicate risk). Render pass: check portico sides of Harford, Baltimore, Howard, Kent, Montgomery against facilities photos.
 - south-hill-west done (16). South Campus Dining Hall has no real cupola (1974 modern), so the old hand-built one is gone on purpose. Aspen Heights 1301797596 OSM height 0.49 fixed to 30 m.
+- south-east done (131: Frat Row south, Pocomoke/police, Landmark, Discovery House, City Hall, Route 1, Old Town, St Andrew's). Render-pass TODO: Frat Row north row (east-mall-clarice, 10.5 m eave, 3 floors) vs south row (8.6 m, 2 storeys over raised basement per UMD photos) - reconcile.
