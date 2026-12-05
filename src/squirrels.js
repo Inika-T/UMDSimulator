@@ -1,0 +1,203 @@
+// Eastern gray squirrels: they forage around the trees, notice you, rear up and stare, and if you are carrying
+// food they come for it. Catch you and the snack is gone up a tree. Without food they creep closer and bolt if
+// you rush them. Eyes catch the light at night. Pooled and capped, one instanced mesh plus one point cloud.
+import * as THREE from 'three';
+import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
+import { Kit } from './kit.js';
+import { litMaterial, U } from './gfx.js';
+
+export const SQ = { MAX: 24, R: 70, NOTICE: 11, CHASE: 4.6, CREEP: 0.8, HOP: 2.2, FLEE: 5.5, GIVEUP: 7 };
+const FUR = '#8b857e', BELLY = '#e6dfd2', TAIL = '#9c968e', DARK = '#5e5650';
+
+function squirrelGeometry() {
+  const tagged = (k, eye, tail) => {
+    const g = k.mesh('sq', false).geometry, n = g.attributes.position.count;
+    g.setAttribute('aEye', new THREE.Float32BufferAttribute(new Float32Array(n).fill(eye), 1));
+    g.setAttribute('aTail', new THREE.Float32BufferAttribute(new Float32Array(n).fill(tail), 1));
+    return g;
+  };
+  const body = new Kit();
+  body.sphere(0.1, FUR, 0, 0.12, 0, 0.85, 0.8, 1.55, 10, 8); // ~25 cm body
+  body.sphere(0.08, BELLY, 0, 0.1, 0.04, 0.8, 0.8, 1.2, 8, 6);
+  body.sphere(0.058, FUR, 0, 0.2, 0.165, 1, 0.95, 1.1, 8, 6); // head
+  body.sphere(0.03, DARK, 0, 0.19, 0.22, 1, 0.9, 1, 6, 4); // snout
+  for (const x of [-0.03, 0.03]) body.cone(0.016, 0.045, 5, FUR, x, 0.262, 0.15);
+  for (const x of [-0.06, 0.06]) { body.sphere(0.05, FUR, x, 0.08, -0.07, 0.8, 1, 1.2, 6, 5); body.box(0.03, 0.03, 0.05, DARK, x * 0.7, 0.018, 0.12); }
+  const tail = new Kit(); // ~20 cm bushy tail curling up over the back
+  for (const [y, z, r] of [[0.13, -0.16, 0.05], [0.2, -0.21, 0.062], [0.29, -0.22, 0.07], [0.37, -0.18, 0.068], [0.41, -0.11, 0.058]]) tail.sphere(r, TAIL, 0, y, z, 0.85, 1, 1, 8, 6);
+  const eyes = new Kit();
+  for (const x of [-0.034, 0.034]) eyes.sphere(0.013, '#0d0a08', x, 0.215, 0.205, 1, 1, 1, 6, 4);
+  return mergeGeometries([tagged(body, 0, 0), tagged(tail, 0, 1), tagged(eyes, 1, 0)]);
+}
+
+export function makeSquirrels({ scene, trees, height, col, game, ui }) {
+  const geo = squirrelGeometry();
+  const stare = new THREE.InstancedBufferAttribute(new Float32Array(SQ.MAX), 1); stare.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('aStare', stare);
+  const mat = litMaterial({
+    vertexColors: true, noSnow: true,
+    vPars: 'attribute float aEye, aTail, aStare; varying float vEye;',
+    vPre: /* glsl */ `
+      vEye = aEye * (0.4 + 0.6 * aStare);
+      #ifdef USE_INSTANCING
+      float h = instanceMatrix[3].x * 3.1 + instanceMatrix[3].z * 1.7;
+      #else
+      float h = 0.0;
+      #endif
+      // nervous tail flicks
+      float flick = (sin(uTime * 9.0 + h) * 0.5 + 0.5) * step(0.7, fract(uTime * 0.35 + h * 0.1)) * 0.5 + sin(uTime * 1.3 + h) * 0.08;
+      if (aTail > 0.5) { vec3 p = transformed - vec3(0.0, 0.12, -0.14); float c = cos(flick), s = sin(flick);
+        transformed = vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z) + vec3(0.0, 0.12, -0.14); }`,
+    fPars: 'varying float vEye;',
+    albedo: 'vCol',
+    emission: 'vec3(1.5, 0.45, 0.12) * vEye * uNight', // eyeshine
+  });
+  const mesh = new THREE.InstancedMesh(geo, mat, SQ.MAX);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.count = 0; mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'squirrels';
+  scene.add(mesh);
+
+  // eyeshine as points, so it still reads from across the lawn at night
+  const eg = new THREE.BufferGeometry(), ep = new Float32Array(SQ.MAX * 2 * 3), ea = new Float32Array(SQ.MAX * 2);
+  eg.setAttribute('position', new THREE.BufferAttribute(ep, 3)); eg.setAttribute('aOn', new THREE.BufferAttribute(ea, 1));
+  const eyeMat = new THREE.ShaderMaterial({
+    uniforms: { uNight: U.uNight },
+    vertexShader: /* glsl */ `attribute float aOn; uniform float uNight; varying float vA;
+      void main() { vA = aOn * smoothstep(0.3, 0.8, uNight); vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = vA > 0.01 ? max(3.0, 0.08 * 900.0 / max(-mv.z, 0.3)) : 0.0; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: /* glsl */ `varying float vA;
+      void main() { float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard; gl_FragColor = vec4(vec3(1.0, 0.42, 0.12) * vA * pow(1.0 - d, 2.0), 1.0); }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const eyePts = new THREE.Points(eg, eyeMat); eyePts.frustumCulled = false; eyePts.name = 'squirrel-eyes';
+  scene.add(eyePts);
+
+  let seed = 31;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const T = trees.trunks, pool = Array.from({ length: SQ.MAX }, () => ({})), list = [];
+
+  function spawn(px, pz) {
+    const gx = Math.floor(px / 20) + Math.floor((rnd() * 2 - 1) * 3.5), gz = Math.floor(pz / 20) + Math.floor((rnd() * 2 - 1) * 3.5);
+    const cell = T.grid.get(gx + ',' + gz); if (!cell) return;
+    const i = cell[Math.floor(rnd() * cell.length)], a = rnd() * Math.PI * 2, r = 1 + rnd() * 4;
+    const x = T.xs[i] + Math.cos(a) * r, z = T.zs[i] + Math.sin(a) * r, d = Math.hypot(x - px, z - pz);
+    if (d < 22 || d > SQ.R || col.solidAt(x, z)) return;
+    const s = pool.pop(); if (!s) return;
+    Object.assign(s, { x, z, y: height(x, z), yaw: rnd() * 6.28, pitch: 0, mode: 'forage', bait: null, t: rnd() * 3, tree: i, tx: x, tz: z, phase: 0, calm: 0, stares: 0, loot: false });
+    list.push(s);
+  }
+  const face = (s, x, z) => { s.yaw = Math.atan2(x - s.x, z - s.z); };
+  function move(s, x, z, speed, dt) {
+    const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz); if (d < 1e-3) return 0;
+    const step = Math.min(d, speed * dt), nx = s.x + (dx / d) * step, nz = s.z + (dz / d) * step;
+    if (col.solidAt(nx, nz)) return -1; // a wall: stop
+    s.x = nx; s.z = nz; s.yaw = Math.atan2(dx, dz); s.phase += step * 9; // bounding gait
+    return d - step;
+  }
+
+  // someone is setting down an offering at a Testudo: the nearest squirrels charge them for it. Only that offering,
+  // and only until it is set down; offerings already on the statue are safe.
+  function raid(x, z) {
+    const near = list.filter((s) => s.mode !== 'climb' && s.mode !== 'flee' && (s.x - x) ** 2 + (s.z - z) ** 2 < 45 * 45)
+      .sort((a, b) => ((a.x - x) ** 2 + (a.z - z) ** 2) - ((b.x - x) ** 2 + (b.z - z) ** 2)).slice(0, 2);
+    for (const s of near) { s.mode = 'stare'; s.t = 0.3 + rnd() * 0.4; s.bait = true; s.calm = 0; }
+    return near.length;
+  }
+
+  function update(dt, px, pz, playerSpeed, density = 1) {
+    const want = Math.round(SQ.MAX * density);
+    for (let n = 0; n < 2 && list.length < want; n++) spawn(px, pz);
+    const snack = game.snack;
+    for (let k = list.length - 1; k >= 0; k--) {
+      const s = list[k], d = Math.hypot(px - s.x, pz - s.z);
+      let speed = 0, gone = false;
+      s.calm = Math.max(0, s.calm - dt);
+      const canNotice = s.calm <= 0 && d < SQ.NOTICE && (snack || rnd() < dt * 0.25);
+      const rushed = d < 2.4 && playerSpeed > 0.5 && s.mode !== 'chase';
+      if (rushed && s.mode !== 'flee' && s.mode !== 'climb') { s.mode = 'flee'; s.bait = null; } // run at it to save your offering
+      switch (s.mode) {
+        case 'forage': // nose to the ground, then hop on
+          s.pitch = 0.3; s.t -= dt;
+          if (canNotice) { s.mode = 'stare'; s.t = 1.2 + rnd() * 1.2; break; }
+          if (s.t <= 0) { const a = rnd() * 6.28, r = 1 + rnd() * 5; s.tx = T.xs[s.tree] + Math.cos(a) * r; s.tz = T.zs[s.tree] + Math.sin(a) * r; s.mode = 'roam'; }
+          break;
+        case 'roam':
+          s.pitch = 0; speed = SQ.HOP;
+          if (canNotice) { s.mode = 'stare'; s.t = 1.2 + rnd() * 1.2; break; }
+          if (move(s, s.tx, s.tz, speed, dt) <= 0.05) { s.mode = 'forage'; s.t = 1 + rnd() * 3; }
+          break;
+        case 'stare': // up on the hind legs, dead still, watching you
+          s.pitch = -1.05; face(s, px, pz); s.t -= dt;
+          if (s.t <= 0) {
+            s.stares++;
+            if (s.bait) { s.mode = 'raid'; s.t = 12; }
+            else if (snack) { s.mode = 'chase'; s.t = SQ.GIVEUP; }
+            else if (d > 3.5 && s.stares < 3) { s.mode = 'creep'; s.t = 2 + rnd() * 2; }
+            else { s.mode = 'roam'; s.calm = 12; s.stares = 0; }
+          }
+          break;
+        case 'creep': // low and slow toward you
+          s.pitch = 0.12; speed = SQ.CREEP; s.t -= dt;
+          move(s, px, pz, speed, dt);
+          if (snack) { s.mode = 'chase'; s.t = SQ.GIVEUP; }
+          else if (d < 3.2 || s.t <= 0) { s.mode = 'stare'; s.t = 0.8 + rnd(); }
+          break;
+        case 'raid': { // after the person setting down an offering, until it is down
+          s.pitch = 0; speed = SQ.CHASE; s.t -= dt;
+          const left = move(s, px, pz, speed, dt);
+          if (!game.freshOffering || s.t <= 0 || left < 0) { s.bait = null; s.mode = 'roam'; s.calm = 10; s.tx = T.xs[s.tree]; s.tz = T.zs[s.tree]; break; }
+          if (d < 0.6) {
+            const name = game.takeOffering?.();
+            if (name) { ui.toast('Squirrel!', `A squirrel snatched ${name} before you could set it down for Testudo.`, 'bad'); s.loot = true; }
+            s.bait = null; s.mode = 'flee';
+          }
+          break;
+        }
+        case 'chase': {
+          s.pitch = 0; speed = SQ.CHASE; s.t -= dt;
+          const left = move(s, px, pz, speed, dt);
+          if (!snack || s.t <= 0 || left < 0) { s.mode = 'roam'; s.calm = 10; s.stares = 0; s.tx = T.xs[s.tree]; s.tz = T.zs[s.tree]; break; }
+          if (d < 0.55) {
+            const name = game.stealSnack();
+            if (name) { ui.toast('Squirrel!', `A squirrel snatched ${name} right out of your hand and bolted for a tree.`, 'bad'); s.loot = true; }
+            s.mode = 'flee';
+          }
+          break;
+        }
+        case 'flee': // sprint for its tree, then up
+          s.pitch = 0; speed = SQ.FLEE;
+          if (move(s, T.xs[s.tree], T.zs[s.tree], speed, dt) <= 0.25) { s.mode = 'climb'; s.climb = 0; }
+          break;
+        case 'climb':
+          s.pitch = -1.5; s.climb += dt * 2.5; if (s.climb > 7) gone = true;
+          break;
+      }
+      if (d > SQ.R + 12 && s.mode !== 'chase' && s.mode !== 'raid') gone = true;
+      if (gone) { list[k] = list[list.length - 1]; list.pop(); pool.push(s); continue; }
+      s.y = height(s.x, s.z) + (speed > 0 ? Math.abs(Math.sin(s.phase)) * 0.09 : 0) + (s.mode === 'climb' ? s.climb : 0);
+    }
+    write();
+  }
+
+  const M = new THREE.Matrix4(), R = new THREE.Matrix4(), P = new THREE.Matrix4(), V = new THREE.Vector3(), PIV = new THREE.Vector3(0, 0.05, -0.1);
+  function write() {
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      // yaw, then pitch about the hind feet (rearing up), then place
+      M.makeRotationY(s.yaw).setPosition(s.x, s.y, s.z);
+      P.makeTranslation(PIV.x, PIV.y, PIV.z).multiply(R.makeRotationX(s.pitch)).multiply(R.makeTranslation(-PIV.x, -PIV.y, -PIV.z));
+      if (s.mode === 'climb') P.premultiply(R.makeTranslation(0, 0, -0.2)); // hug the trunk
+      M.multiply(P); mesh.setMatrixAt(i, M);
+      const st = s.mode === 'stare' || s.mode === 'creep' || s.mode === 'chase' ? 1 : 0;
+      stare.setX(i, st);
+      for (const [e, ex] of [[0, -0.034], [1, 0.034]]) {
+        V.set(ex, 0.215, 0.215).applyMatrix4(M); ep.set([V.x, V.y, V.z], (i * 2 + e) * 3); ea[i * 2 + e] = 0.5 + 0.5 * st;
+      }
+    }
+    for (let i = list.length * 2; i < SQ.MAX * 2; i++) ea[i] = 0;
+    mesh.count = list.length; mesh.instanceMatrix.needsUpdate = true; stare.needsUpdate = true;
+    eg.attributes.position.needsUpdate = true; eg.attributes.aOn.needsUpdate = true;
+  }
+
+  return { update, raid, mesh, list, get count() { return list.length; } };
+}
