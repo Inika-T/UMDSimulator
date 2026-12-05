@@ -37,7 +37,7 @@ export function makeUI() {
   ui.banner = (small, big) => { const b = $('#banner'); b.querySelector('small').textContent = small; b.querySelector('b').textContent = big; b.classList.add('show'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), 3200); };
 
   // modes bar: which one you're on, and how to get on each (E for anything you ride, J for the jetpack)
-  const modeKeys = { walk: '1', skate: '2', scooter: '3', bike: '4', jetpack: '5' };
+  const modeKeys = { walk: '', skate: 'E', scooter: 'E', bike: 'E', jetpack: 'J' };
   $('#modes').innerHTML = Object.entries(modeKeys).map(([m, k]) => `<div data-m="${m}">${k ? `<span class="key">${k}</span>` : ''}${MODES[m].label}</div>`).join('');
   ui.mode = 'walk';
   ui.setMode = (m) => {
@@ -50,10 +50,10 @@ export function makeUI() {
   // the first time you use each way of getting around, a see-through card explains it
   const TIPS = {
     huss: ['Press R to huss', ['Spam <b>R</b> to run faster on foot, push your skateboard or pedal a bike.'], 'Tip'],
-    skate: ['Skateboard', ['Spam <b>R</b> to push. Every push adds speed up to the top; stop and you slow down.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>1</b> or <b>E</b> picks your board back up.']],
-    scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>1</b> or <b>E</b> parks it. <b>3</b> hops on a parked one nearby.']],
-    bike: ['Bike', ['Spam or hold <b>R</b> to pedal. The fastest way around campus.', '<b>S</b> brakes.', '<b>1</b> or <b>E</b> gets off. <b>4</b> hops on a parked one nearby.']],
-    jetpack: ['Jetpack', ['Hold <b>Space</b> to thrust, let go to drop.', '<b>R</b> booms you forward.', 'Fuel refills on the ground. Land and you are back on foot, or press <b>1</b> to take it off.']],
+    skate: ['Skateboard', ['Spam <b>R</b> to push. Every push adds speed up to the top; stop and you slow down.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>E</b> picks your board back up.']],
+    scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>E</b> parks it. <b>E</b> next to a parked one hops on.']],
+    bike: ['Bike', ['Spam or hold <b>R</b> to pedal. The fastest way around campus.', '<b>S</b> brakes.', '<b>E</b> gets off. <b>E</b> next to a parked one hops on.']],
+    jetpack: ['Jetpack', ['Hold <b>Space</b> to thrust, let go to drop.', '<b>R</b> booms you forward.', 'Fuel refills on the ground. Land and you are back on foot, or press <b>J</b> to take it off.']],
   };
   let seen = {};
   try { seen = JSON.parse(localStorage.getItem('umdsim.tips') || '{}'); } catch { /* private mode */ }
@@ -248,8 +248,8 @@ export function makeUI() {
     <span>R</span><span>Huss: run faster on foot, push a skateboard (spam it to hold top speed), pedal a bike (spam or hold). Hold it to throttle an e-scooter. Jetpack: boom forward</span>
     <span>S</span><span>Skateboard, e-scooter or bike: brake</span>
     <span>Space</span><span>Jump · ollie · jetpack thrust</span>
-    <span>E</span><span>Interact · rub Testudo's nose · pick things up · get off what you're riding</span>
-    <span>1 – 5</span><span>Walk · skateboard (anywhere) · e-scooter · bike (both: stand next to a parked one) · jetpack (it comes off by itself when you land). The key of the mode you're in puts you back on foot</span>
+    <span>E</span><span>Interact · rub Testudo's nose · pick things up · ride the nearest bike or e-scooter, or get off · with nothing nearby, ride your skateboard</span>
+    <span>J</span><span>Jetpack on / off (it comes off by itself when you land)</span>
     <span>O</span><span>Leave an offering at a Testudo (your snack first, else the oldest thing in your bag)</span>
     <span>F</span><span>Eat your snack (or food from your bag): stamina back</span>
     <span>Q</span><span>Show or hide quests</span>
