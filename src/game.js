@@ -5,6 +5,7 @@ import { Kit } from './kit.js';
 import { decodeRing } from './data.js';
 import { ITEMS, itemId, itemMesh, makePickups } from './items.js';
 import { friendMesh } from './henson.js';
+import { STAMINA } from './player.js';
 import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
@@ -170,6 +171,16 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     progress((v) => v.kind === 'pickfirst');
     return true;
   }
+  // F: eat the snack in your hand, or else the first food in your bag: stamina back
+  function eat() {
+    let name = null;
+    if (S.snack) { name = S.snack.name; S.snack = null; }
+    else { const id = S.inv.find((x) => ITEMS[x]?.food); if (id) { takeItem(id); name = ITEMS[id].a; } }
+    if (!name) { ui.toast('Nothing to eat', 'Grab food at a dining hall or a bar on Route 1, or find something on the way.', 'warn'); return false; }
+    player.addStamina(STAMINA.SNACK);
+    ui.toast('Snack break', `You eat ${name}. +${STAMINA.SNACK} stamina.`, 'good');
+    save(); return true;
+  }
   function takeItem(id) { const i = id ? S.inv.indexOf(id) : 0; if (i < 0 || !S.inv.length) return null; const [x] = S.inv.splice(i, 1); save(); return x; }
   // pickups near quest spots: fairly obvious, so the bag fills up as you play
   const at = (key, dx = 0, dz = 0) => { const s = spot(key); return s ? { x: s.x + dx, z: s.z + dz } : null; };
@@ -300,8 +311,10 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (o.type === 'testudo') {
       const t = lm.testudos[o.i];
       if (alt) {
-        // an offering uses up exactly one item from the bag: the oldest one
-        const kind = takeItem();
+        // an offering uses up exactly one thing: the snack in your hand if you have one, else the oldest bag item
+        let kind = null, snackName = null;
+        if (S.snack) { kind = 'snack'; snackName = S.snack.name; S.snack = null; }
+        else kind = takeItem();
         if (!kind) { ui.toast('Testudo is not impressed', 'You have nothing to offer, brokie. Testudo spits in your face.', 'bad'); return true; }
         // the run's first offering at McKeldin never makes it: a squirrel snatches it and the chase is on
         const iq = S.quests.find((q) => !q.done && q.intro && questView(q).kind === 'offer');
@@ -315,7 +328,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
         settling = { ti: o.i, kind, mesh: placeOffering(o.i, kind), t: 10 };
         const was = S.blessing; S.blessing = Math.min(LUCK.MAX_BLESS, S.blessing + 1);
         onOffer?.(t.x, t.z);
-        ui.toast('Offering left', `You left ${ITEMS[kind].a} for Testudo (${t.name}). ${S.blessing > was ? `Testudo's blessing: +${LUCK.BLESS * 100}% on your rolls.` : 'Testudo already blesses you as much as it can.'}`);
+        ui.toast('Offering left', `You left ${snackName || ITEMS[kind].a} for Testudo (${t.name}). ${S.blessing > was ? `Testudo's blessing: +${LUCK.BLESS * 100}% on your rolls.` : 'Testudo already blesses you as much as it can.'}`);
         progress((q) => q.kind === 'offer' && (!q.statue || t.name.includes(q.statue)));
       } else {
         // rubs are counted per semester across all seven statues: the first few bring luck, then Testudo has had enough
@@ -374,7 +387,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (here('answer')) { ui.toast('Crossword solved', `${o.it.name}. That's the answer. You fill in the last squares.`, 'good'); progress((q) => q.kind === 'answer' && q.at === key); return true; }
       const lines = S.quests.some((q) => !q.done && q.advising && q.at === key) ? ADVISOR_LINES : FLAVOR[key] || [`You visit ${o.it.name}.`];
       let line = lines[Math.floor(Math.random() * lines.length)];
-      if (FOOD.has(key) || o.it.bar) { S.snack = { name: SNACKS[Math.floor(Math.random() * SNACKS.length)], t: 150 }; line += ` You take ${S.snack.name} to go. Watch out for squirrels.`; }
+      if (FOOD.has(key) || o.it.bar) { S.snack = { name: SNACKS[Math.floor(Math.random() * SNACKS.length)], t: 150 }; line += ` You take ${S.snack.name} to go (F to eat it, or leave it for Testudo). Watch out for squirrels.`; }
       ui.toast(o.it.name, line);
       progress((q) => q.kind === 'interact' && q.at === key);
       return true;
@@ -588,7 +601,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const p = player.st.pos;
     if (!S.started) { if (lastPos && Math.hypot(p.x - lastPos.x, p.z - lastPos.z) > 0.05) S.started = true; lastPos = p.clone(); }
     if (S.started) { S.runTime += dt; S.semTime += dt; }
-    if (S.snack && (S.snack.t -= dt) <= 0) S.snack = null; // eaten
+    if (S.snack && (S.snack.t -= dt) <= 0) { S.snack = null; player.addStamina?.(STAMINA.SNACK); } // you ate it on the way
     if (settling && (settling.t -= dt) <= 0) settling = null; // set down: safe now
     // the first offering: after a beat, a squirrel runs in from the nearest tree for it
     if (introSnatch && !introSnatch.sent && (introSnatch.t -= dt) <= 0) {
@@ -785,7 +798,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   };
   const game = {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, debug,
-    roll, give, has, takeItem, addStep, progress, pickups, onScore,
+    roll, give, has, takeItem, eat, addStep, progress, pickups, onScore,
     attach(o) { Object.assign(ext, o); },
     get onBus() { return onBus; }, leaveBus,
     get busPrompt() { const b = ext.shuttle?.st; return b ? (b.waiting ? { label: `Get off at ${b.stop.name}` } : { label: `Next stop: ${b.next.name}`, key: '…' }) : null; },

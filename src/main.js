@@ -197,6 +197,7 @@ async function boot() {
     }
     if (e.code === 'KeyR' && !e.repeat) input.push = true;
     if (e.code === 'KeyO') game.interact(true);
+    if (e.code === 'KeyF' && !e.repeat) game.eat();
     if (e.code === 'KeyQ') { questsHidden = !questsHidden; $('#quests').classList.toggle('hidden', questsHidden); }
     if (e.code === 'Space') e.preventDefault();
   });
