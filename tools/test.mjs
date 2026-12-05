@@ -10,7 +10,7 @@ import { SEASONS, seasonFor, cherrySpots, makeSeasons } from '../src/seasons.js'
 import { buildTrees } from '../src/trees.js';
 import { U, SKY } from '../src/gfx.js';
 import { makeSquirrels, SQ } from '../src/squirrels.js';
-import { TRACKS, STATIONS, ZONES, GAUGE, PLATFORM, unpack, sample, nearest } from '../src/purpleline.js';
+import { TRACKS, STATIONS, ZONES, GAUGE, PLATFORM, unpack, sample, nearest, buildPurpleLine } from '../src/purpleline.js';
 import { makeSteam, VENTS } from '../src/steam.js';
 
 const set = (tiles) => { const s = new Set(tiles.map(([i, j]) => i + ',' + j)); return (i, j) => s.has(i + ',' + j); };
@@ -192,5 +192,45 @@ for (let h = 7; h < 12; h++) assert.ok(Math.abs(hourAngle(h) + hourAngle(24 - h)
   steam.setSeason(SEASONS.winter); const w = steam.puffs.material.uniforms.uAmount.value;
   steam.setSeason(SEASONS.summer); assert.ok(w > steam.puffs.material.uniforms.uAmount.value, 'more steam in winter than summer');
   for (const name of Object.keys(SEASONS)) assert.ok(SEASONS[name].steam >= 0, `${name}.steam`);
+}
+{ // students stay out of work zones; squirrels snatch an offering only while the player is setting it down
+  // signs draw text on a canvas: a stand-in is enough here
+  globalThis.document ??= { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {}, measureText: () => ({ width: 10 }) }) }) };
+  const PL = buildPurpleLine({ scene: new THREE.Scene(), height: () => 0, col: null });
+  const z0 = ZONES[0], q = sample(z0.path, 1)[5];
+  assert.ok(PL.closedAt(q.x + q.nx * (z0.off + 0.7), q.z + q.nz * (z0.off + 0.7)), 'between the wall and the fence is closed');
+  assert.ok(!PL.closedAt(q.x, q.z), 'the road itself stays open');
+  // a footpath straight through the zone, and one beside it
+  const a = [q.x - q.nx * 4, q.z - q.nz * 4], b = [q.x + q.nx * 14, q.z + q.nz * 14], c = [q.x - q.nx * 4 + 60, q.z - q.nz * 4];
+  const ways = [{ c: 'f', w: 20, p: [a, b].flat().map((v) => Math.round(v * 10)) }, { c: 'f', w: 20, p: [a, c].flat().map((v) => Math.round(v * 10)) }];
+  const col = { solidAt: () => false, groundAt: (x, z, y) => y - 0.4 };
+  const npcs = makeNPCs({ world: { ways }, height: () => 0, col, scene: new THREE.Scene() });
+  npcs.block(PL.closedAt);
+  const G = npcs.graph, through = G.adj.some((ns, i) => ns.some((j) => PL.closedAt((G.nx[i] + G.nx[j]) / 2, (G.nz[i] + G.nz[j]) / 2) || (Math.hypot(G.nx[i] - a[0] / 1, G.nz[i] - a[1]) < 0.2 && Math.hypot(G.nx[j] - b[0], G.nz[j] - b[1]) < 0.2)));
+  assert.ok(!through, 'the path through the fence is cut');
+  for (let i = 0; i < 60 * 40; i++) { npcs.update(1 / 60, q.x, q.z); for (const n of npcs.people) assert.ok(!PL.closedAt(n.x, n.z), 'no student inside a work zone'); }
+  assert.ok(npcs.count > 0, 'students still walk the open path');
+
+  // squirrels and Testudo offerings: one fake tree, the player 25 m away at a statue
+  const grid = new Map([['0,0', [0]]]), trees = { trunks: { grid, xs: [5], zs: [5] } };
+  let fresh = null, taken = 0; const toasts = [];
+  const game = { snack: null, stealSnack: () => null, get freshOffering() { return fresh; }, takeOffering() { if (!fresh) return null; fresh = null; taken++; return 'a candle'; } };
+  const Q = makeSquirrels({ scene: new THREE.Scene(), trees, height: () => 0, col: { solidAt: () => false }, game, ui: { toast: (...x) => toasts.push(x) } });
+  for (let i = 0; i < 60 * 20 && Q.count < 1; i++) Q.update(1 / 60, 30, 5, 0);
+  assert.ok(Q.count > 0, 'a squirrel by the tree');
+  // offering already set down: a raid gets nothing
+  for (const s of Q.list) { s.mode = 'forage'; s.calm = 0; s.x = 5; s.z = 5; }
+  Q.raid(30, 5); for (let i = 0; i < 60 * 15; i++) Q.update(1 / 60, 30, 5, 0);
+  assert.equal(taken, 0, 'an offering that is already down is safe');
+  // offering being set down: the squirrel charges the player and snatches it
+  for (const s of Q.list) { s.mode = 'forage'; s.calm = 0; s.x = 5; s.z = 5; }
+  fresh = { ti: 0 }; Q.raid(30, 5);
+  for (let i = 0; i < 60 * 8 && fresh; i++) Q.update(1 / 60, 30, 5, 0);
+  assert.equal(taken, 1, 'a squirrel snatches the offering before it is set down');
+  // running at it saves the offering
+  for (const s of Q.list) { s.mode = 'forage'; s.calm = 0; s.x = 31.5; s.z = 5; }
+  fresh = { ti: 0 }; Q.raid(30, 5);
+  for (let i = 0; i < 60; i++) Q.update(1 / 60, 30, 5, 3);
+  assert.equal(taken, 1, 'rushing the squirrel scares it off'); 
 }
 console.log('tools/test.mjs: all checks passed');

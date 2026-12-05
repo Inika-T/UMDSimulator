@@ -134,6 +134,8 @@ export function makeNPCs({ world, height, col, scene }) {
   for (let i = 0; i < MAX; i++) pool.push({});
 
   let cache = null; // candidate edges near the player
+  let closedAt = () => false; // fenced-off areas (work zones), set by block()
+  const wall = (x, z) => col.solidAt(x, z) || closedAt(x, z);
   function candidates(px, pz) {
     const cx = Math.floor(px / CELL), cz = Math.floor(pz / CELL);
     if (cache && cache.cx === cx && cache.cz === cz) return cache;
@@ -168,11 +170,11 @@ export function makeNPCs({ world, height, col, scene }) {
     const kind = rnd(), side = rnd() < 0.5 ? 1 : -1;
     if (kind < 0.4 && e.busy > 0.45) {
       const o = e.w / 2 + 2.5 + rnd() * 4, sx = x - uz * o * side, sz = z + ux * o * side;
-      if (col.solidAt(sx, sz)) return 0;
+      if (wall(sx, sz)) return 0;
       return idler(sx, sz, rnd() * 6.3, POSE.sit);
     }
     const o = e.w / 2 + 0.5, gx = x - uz * o * side, gz = z + ux * o * side;
-    if (col.solidAt(gx, gz)) return 0;
+    if (wall(gx, gz)) return 0;
     if (kind < 0.7) return idler(gx, gz, rnd() * 6.3, POSE.phone);
     const k = 2 + (rnd() < 0.4 ? 1 : 0); let made = 0;
     for (let i = 0; i < k; i++) {
@@ -251,7 +253,7 @@ export function makeNPCs({ world, height, col, scene }) {
       n.t += n.speed * n.slow * step;
       let guard = 0; while (n.t > n.len && guard++ < 4) { advance(n); place(n); }
       place(n);
-      if (n.lat && (frame + (n.off * 10 | 0)) % 8 === 0 && col.solidAt(n.x, n.z)) { n.lat *= 0.5; place(n); } // never into a wall
+      if (n.lat && (frame + (n.off * 10 | 0)) % 8 === 0 && wall(n.x, n.z)) { n.lat *= 0.5; place(n); } // never into a wall or a fenced-off zone
     }
     // write instances
     let dirty = false;
@@ -277,6 +279,22 @@ export function makeNPCs({ world, height, col, scene }) {
   return {
     update, mesh, graph: G,
     get count() { return active.length; },
+    get people() { return active; },
+    // close off fenced areas: footpath pieces through them are dropped (walkers turn back at the gap), and nobody
+    // spawns, idles or sidesteps into them
+    block(fn) {
+      closedAt = fn;
+      const cut = (a, b) => { const k = G.adj[a].indexOf(b); if (k >= 0) { G.adj[a].splice(k, 1); G.adjW[a].splice(k, 1); } };
+      for (const [key, list] of cells) cells.set(key, list.filter((e) => {
+        const ax = G.nx[e.a], az = G.nz[e.a], dx = G.nx[e.b] - ax, dz = G.nz[e.b] - az, len = Math.hypot(dx, dz) || 1, steps = Math.ceil(len / 0.5);
+        for (let i = 0; i <= steps; i++) for (const o of [-e.w / 2, 0, e.w / 2]) {
+          const t = i / steps, x = ax + dx * t - (dz / len) * o, z = az + dz * t + (dx / len) * o;
+          if (fn(x, z)) { cut(e.a, e.b); cut(e.b, e.a); return false; }
+        }
+        return true;
+      }));
+      cache = null;
+    },
     setDensity(k) { density = DENSITY[k] ?? DENSITY.normal; },
     setSeason({ crowd = 1, wardrobe: w } = {}) { seasonMul = crowd; if (w) wardrobe = { ...WARDROBE, ...w }; for (const n of active) dress(n); },
   };

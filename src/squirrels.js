@@ -83,7 +83,7 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
     const x = T.xs[i] + Math.cos(a) * r, z = T.zs[i] + Math.sin(a) * r, d = Math.hypot(x - px, z - pz);
     if (d < 22 || d > SQ.R || col.solidAt(x, z)) return;
     const s = pool.pop(); if (!s) return;
-    Object.assign(s, { x, z, y: height(x, z), yaw: rnd() * 6.28, pitch: 0, mode: 'forage', t: rnd() * 3, tree: i, tx: x, tz: z, phase: 0, calm: 0, stares: 0, loot: false });
+    Object.assign(s, { x, z, y: height(x, z), yaw: rnd() * 6.28, pitch: 0, mode: 'forage', bait: null, t: rnd() * 3, tree: i, tx: x, tz: z, phase: 0, calm: 0, stares: 0, loot: false });
     list.push(s);
   }
   const face = (s, x, z) => { s.yaw = Math.atan2(x - s.x, z - s.z); };
@@ -95,6 +95,15 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
     return d - step;
   }
 
+  // someone is setting down an offering at a Testudo: the nearest squirrels charge them for it. Only that offering,
+  // and only until it is set down; offerings already on the statue are safe.
+  function raid(x, z) {
+    const near = list.filter((s) => s.mode !== 'climb' && s.mode !== 'flee' && (s.x - x) ** 2 + (s.z - z) ** 2 < 45 * 45)
+      .sort((a, b) => ((a.x - x) ** 2 + (a.z - z) ** 2) - ((b.x - x) ** 2 + (b.z - z) ** 2)).slice(0, 2);
+    for (const s of near) { s.mode = 'stare'; s.t = 0.3 + rnd() * 0.4; s.bait = true; s.calm = 0; }
+    return near.length;
+  }
+
   function update(dt, px, pz, playerSpeed, density = 1) {
     const want = Math.round(SQ.MAX * density);
     for (let n = 0; n < 2 && list.length < want; n++) spawn(px, pz);
@@ -104,8 +113,8 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
       let speed = 0, gone = false;
       s.calm = Math.max(0, s.calm - dt);
       const canNotice = s.calm <= 0 && d < SQ.NOTICE && (snack || rnd() < dt * 0.25);
-      const rushed = d < 2.4 && playerSpeed > 0.5 && !(s.mode === 'chase');
-      if (rushed && s.mode !== 'flee' && s.mode !== 'climb') { s.mode = 'flee'; }
+      const rushed = d < 2.4 && playerSpeed > 0.5 && s.mode !== 'chase';
+      if (rushed && s.mode !== 'flee' && s.mode !== 'climb') { s.mode = 'flee'; s.bait = null; } // run at it to save your offering
       switch (s.mode) {
         case 'forage': // nose to the ground, then hop on
           s.pitch = 0.3; s.t -= dt;
@@ -121,7 +130,8 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
           s.pitch = -1.05; face(s, px, pz); s.t -= dt;
           if (s.t <= 0) {
             s.stares++;
-            if (snack) { s.mode = 'chase'; s.t = SQ.GIVEUP; }
+            if (s.bait) { s.mode = 'raid'; s.t = 12; }
+            else if (snack) { s.mode = 'chase'; s.t = SQ.GIVEUP; }
             else if (d > 3.5 && s.stares < 3) { s.mode = 'creep'; s.t = 2 + rnd() * 2; }
             else { s.mode = 'roam'; s.calm = 12; s.stares = 0; }
           }
@@ -132,6 +142,17 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
           if (snack) { s.mode = 'chase'; s.t = SQ.GIVEUP; }
           else if (d < 3.2 || s.t <= 0) { s.mode = 'stare'; s.t = 0.8 + rnd(); }
           break;
+        case 'raid': { // after the person setting down an offering, until it is down
+          s.pitch = 0; speed = SQ.CHASE; s.t -= dt;
+          const left = move(s, px, pz, speed, dt);
+          if (!game.freshOffering || s.t <= 0 || left < 0) { s.bait = null; s.mode = 'roam'; s.calm = 10; s.tx = T.xs[s.tree]; s.tz = T.zs[s.tree]; break; }
+          if (d < 0.6) {
+            const name = game.takeOffering?.();
+            if (name) { ui.toast('Squirrel!', `A squirrel snatched ${name} before you could set it down for Testudo.`, 'bad'); s.loot = true; }
+            s.bait = null; s.mode = 'flee';
+          }
+          break;
+        }
         case 'chase': {
           s.pitch = 0; speed = SQ.CHASE; s.t -= dt;
           const left = move(s, px, pz, speed, dt);
@@ -151,7 +172,7 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
           s.pitch = -1.5; s.climb += dt * 2.5; if (s.climb > 7) gone = true;
           break;
       }
-      if (d > SQ.R + 12 && s.mode !== 'chase') gone = true;
+      if (d > SQ.R + 12 && s.mode !== 'chase' && s.mode !== 'raid') gone = true;
       if (gone) { list[k] = list[list.length - 1]; list.pop(); pool.push(s); continue; }
       s.y = height(s.x, s.z) + (speed > 0 ? Math.abs(Math.sin(s.phase)) * 0.09 : 0) + (s.mode === 'climb' ? s.climb : 0);
     }
@@ -178,5 +199,5 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
     eg.attributes.position.needsUpdate = true; eg.attributes.aOn.needsUpdate = true;
   }
 
-  return { update, mesh, list, get count() { return list.length; } };
+  return { update, raid, mesh, list, get count() { return list.length; } };
 }
