@@ -402,7 +402,9 @@ export function facadeMaterial() {
           float spand = step(abs(fy - 0.06), 0.06);
           float mull = step(0.47, abs(fx));
           float g = (1.0 - spand) * (1.0 - mull) * step(0.3, v) * step(v, H - 0.4);
-          wall = mix(wall, vF.r < -0.5 ? glass * 1.15 : vF * (0.9 + 0.2 * noiseT(vec2(floor(cell) * 7.0, floorI * 3.0))), g);
+          // spec: frame colours the mullions; the shutters bit (unused here) means "frame is a glass tint" (glassBox color)
+          if (vF.r > -0.5 && shut < 0.5) wall = mix(wall, vF, (1.0 - g) * step(0.3, v) * step(v, H - 0.4));
+          wall = mix(wall, shut > 0.5 ? vF * (0.9 + 0.2 * noiseT(vec2(floor(cell) * 7.0, floorI * 3.0))) : glass * 1.15, g);
           em += warm * g * lightOn * 0.7;
         } else if (type < 4.5) { // house: siding lines, shuttered windows
           wall *= 0.96 + 0.04 * step(0.5, fract(v * 4.0));

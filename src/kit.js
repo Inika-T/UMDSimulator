@@ -23,7 +23,7 @@ export class Kit {
     this.parts.push(geo);
     return this;
   }
-  box(w, h, d, hex, x, y, z, ry = 0, rx = 0, rz = 0) { return this.add(new THREE.BoxGeometry(w, h, d), hex, mat(x, y, z, ry, rx, rz)); }
+  box(w, h, d, hex, x, y, z, ry = 0, rx = 0, rz = 0) { return this.add(UNIT_BOX, hex, mat(x, y, z, ry, rx, rz).scale(_sc.set(w || 1e-4, h || 1e-4, d || 1e-4))); } // scaled shared unit box (fast)
   cyl(rt, rb, h, seg, hex, x, y, z, ry = 0, rx = 0, rz = 0) { return this.add(new THREE.CylinderGeometry(rt, rb, h, seg), hex, mat(x, y, z, ry, rx, rz)); }
   sphere(r, hex, x, y, z, sx = 1, sy = 1, sz = 1, ws = 10, hs = 8) { const g = new THREE.SphereGeometry(r, ws, hs); g.scale(sx, sy, sz); return this.add(g, hex, mat(x, y, z)); }
   cone(r, h, seg, hex, x, y, z, ry = 0, rx = 0) { return this.add(new THREE.ConeGeometry(r, h, seg), hex, mat(x, y, z, ry, rx)); }
@@ -36,6 +36,8 @@ export class Kit {
     return m;
   }
 }
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(); UNIT_BOX.deleteAttribute('uv');
+const _sc = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3();
 export function mat(x, y, z, ry = 0, rx = 0, rz = 0) {
   _e.set(rx, ry, rz, 'YXZ'); _q.setFromEuler(_e); _p.set(x, y, z);

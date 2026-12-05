@@ -79,7 +79,9 @@ async function boot() {
   const specs = await loadSpecs(); // researched building specs (src/bldg/specs); a broken zone file only logs an error
   const skip = new Set(SKIP_IDS);
   const col = makeCollision(height);
+  const tB = performance.now();
   const B = buildBuildings(world, scene, skip, { specs, col, height });
+  console.info(`[bldg] buildings built in ${(performance.now() - tB).toFixed(0)} ms`);
   loadBuildingSolids(col, B.collide);
   const buildingsById = new Map(world.buildings.map((b) => [b.id, b]));
 
