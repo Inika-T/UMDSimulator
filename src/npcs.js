@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { litMaterial, lin } from './gfx.js';
+import { makeCharacter } from './player.js';
 
 export const DENSITY = { off: 0, low: 0.45, normal: 1, high: 1.7 };
 const R = 120, MAX = 360, BASE = 230, CELL = 40, STRIDE = 1.25;
@@ -206,6 +207,75 @@ export function makeNPCs({ world, height, col, scene }) {
     n.lat = Math.max(-(n.w / 2 - 0.3), Math.min(n.w / 2 - 0.3, n.lat));
   }
 
+  // ---- knockdowns: a student hit by a ride, a crashing player or a jetpack boom leaves the crowd mesh and becomes a
+  // full character (pooled) that tumbles, lies on the ground, gets up and rejoins the crowd standing where they landed
+  const RAGS = 8, rigs = [], ragdolls = [];
+  const UPQ = new THREE.Quaternion(), _dq = new THREE.Quaternion(), _c = new THREE.Vector3(), _e = new THREE.Euler();
+  for (let i = 0; i < RAGS; i++) { // built up front so the first knockdown doesn't hitch
+    const ch = makeCharacter(); ch.applyLook({ skin: 0, hair: 0, top: 0, bottom: 0, hairStyle: 0 });
+    ch.root.visible = false; scene.add(ch.root); rigs.push(ch);
+  }
+  function knock(n, vx, vy, vz) {
+    const i = active.indexOf(n); if (i < 0) return false;
+    active[i] = active[active.length - 1]; active.pop();
+    if (!rigs.length) finish(ragdolls[0]); // all in use: the oldest one gets up early
+    const ch = rigs.pop(), m = ch.mats;
+    m.top.uniforms.uCol.value.copy(n.shirt); m.bottom.uniforms.uCol.value.copy(n.pants); m.skin.uniforms.uCol.value.copy(n.skin);
+    m.hair.uniforms.uCol.value.copy(n.hair); m.pack.uniforms.uCol.value.copy(n.pack);
+    const ax = Math.random() - 0.5, az = Math.random() - 0.5;
+    const r = { ch, n, x: n.x, y: n.y + 0.95, z: n.z, vx, vy, vz, yaw: n.yaw, q: new THREE.Quaternion(), w: new THREE.Vector3(ax, 0.2, az).normalize(),
+      spin: 6 + Math.hypot(vx, vz) * 0.7, phase: 'fly', t: 0, bounced: false, lieQ: new THREE.Quaternion() };
+    ch.root.visible = true; ragdolls.push(r);
+    return true;
+  }
+  function finish(r) {
+    ragdolls.splice(ragdolls.indexOf(r), 1);
+    r.ch.root.visible = false; rigs.push(r.ch);
+    const n = r.n; // back into the crowd: standing, a bit dazed, on their phone
+    Object.assign(n, { pose: POSE.phone, a: -1, x: r.x, z: r.z, y: col.groundAt(r.x, r.z, height(r.x, r.z) + 0.4), yaw: r.yaw, tyaw: r.yaw, speed: 0, life: 20 + rnd() * 30, slot: -1 });
+    active.push(n);
+  }
+  function updateRagdolls(dt) {
+    for (let k = ragdolls.length - 1; k >= 0; k--) {
+      const r = ragdolls[k], ch = r.ch, b = ch.body; r.t += dt;
+      const ground = col.groundAt(r.x, r.z, r.y + 0.3);
+      let cy = 0.95, flail = 0;
+      if (r.phase === 'fly') {
+        r.vy -= 9.8 * 1.6 * dt;
+        const nx = r.x + r.vx * dt, nz = r.z + r.vz * dt;
+        if (col.solidAt(nx, nz)) { r.vx *= -0.35; r.vz *= -0.35; } else { r.x = nx; r.z = nz; } // bounce off walls
+        r.y += r.vy * dt;
+        r.q.premultiply(_dq.setFromAxisAngle(r.w, r.spin * dt)); flail = 1;
+        if (r.y - 0.3 <= ground && r.vy < 0) {
+          if (!r.bounced && r.vy < -6) { r.bounced = true; r.vy *= -0.3; r.vx *= 0.5; r.vz *= 0.5; r.spin *= 0.5; r.y = ground + 0.3; }
+          else { r.phase = 'lie'; r.t = 0; r.yaw = _e.setFromQuaternion(r.q, 'YXZ').y; r.lieQ.setFromEuler(_e.set(-Math.PI / 2, r.yaw, 0, 'YXZ')); UPQ.setFromAxisAngle(_c.set(0, 1, 0), r.yaw); }
+        }
+        cy = r.y - ground;
+      } else if (r.phase === 'lie') {
+        r.q.slerp(r.lieQ, Math.min(1, dt * 12)); cy = 0.2; flail = Math.max(0, 0.4 - r.t);
+        if (r.t > 2.4) { r.phase = 'up'; r.t = 0; }
+      } else {
+        const f = Math.min(1, r.t / 0.7); r.q.slerp(UPQ.setFromAxisAngle(_c.set(0, 1, 0), r.yaw), Math.min(1, dt * 8)); cy = 0.2 + 0.75 * f;
+        if (f >= 1) { finish(r); continue; }
+      }
+      // the rig's root sits on the ground under the body's centre; the body turns about its middle
+      ch.root.position.set(r.x, ground, r.z); ch.root.quaternion.identity();
+      b.quaternion.copy(r.q); _c.set(0, 0.95, 0).applyQuaternion(r.q); b.position.set(-_c.x, cy - _c.y, -_c.z);
+      const T = (r.t + r.n.off) * 15;
+      ch.legL.rotation.set(-0.3 + Math.sin(T) * 0.9 * flail, 0, -0.15); ch.legR.rotation.set(-0.3 - Math.sin(T + 1) * 0.9 * flail, 0, 0.15);
+      ch.armL.rotation.set(-1.2 + Math.sin(T * 1.3) * flail, 0, -0.9); ch.armR.rotation.set(-1.2 - Math.sin(T * 1.1) * flail, 0, 0.9);
+      if (r.phase === 'lie') { ch.legL.rotation.set(-0.1, 0, -0.3); ch.legR.rotation.set(-0.1, 0, 0.3); ch.armL.rotation.set(-0.2, 0, -1.4); ch.armR.rotation.set(-0.2, 0, 1.4); } // splayed out
+      else if (r.phase === 'up') { ch.legL.rotation.set(0, 0, 0); ch.legR.rotation.set(0, 0, 0); ch.armL.rotation.set(0, 0, 0.08); ch.armR.rotation.set(0, 0, -0.08); }
+    }
+  }
+  // everyone (standing, walking, sitting or knocked down) within r of x, z, into out
+  function near(x, z, r, out = []) {
+    out.length = 0;
+    for (const n of active) if (Math.abs(n.x - x) < r && Math.abs(n.z - z) < r) out.push(n);
+    for (const g of ragdolls) if (Math.abs(g.x - x) < r && Math.abs(g.z - z) < r) out.push(g);
+    return out;
+  }
+
   // neighbours on a 2 m hash for sidestepping
   const hash = new Map();
   const hkey = (x, z) => (Math.floor(x / 2) * 73856093) ^ (Math.floor(z / 2) * 19349663);
@@ -214,6 +284,7 @@ export function makeNPCs({ world, height, col, scene }) {
 
   function update(dt, px, pz) {
     frame++;
+    updateRagdolls(dt);
     const c = candidates(px, pz);
     const want = Math.min(MAX, Math.round(BASE * density * seasonMul * (0.25 + 0.75 * Math.min(1, c.busy * 2.2))));
     if (!want) { while (active.length) pool.push(active.pop()); } // crowds switched off
@@ -236,7 +307,7 @@ export function makeNPCs({ world, height, col, scene }) {
       const far = dist(n.x, n.z, px, pz) > 80;
       if (far && (frame + n.off * 10 | 0) % 3) continue; // far walkers update every third frame
       const step = far ? dt * 3 : dt;
-      // sidestep anyone ahead (including the player), slow down if boxed in
+      // sidestep anyone ahead, slow down if boxed in
       let push = 0, slow = 1;
       const look = (o, ox, oz) => {
         const rx = ox - n.x, rz = oz - n.z, ahead = rx * n.ux + rz * n.uz, side = -rx * n.uz + rz * n.ux;
@@ -245,7 +316,9 @@ export function makeNPCs({ world, height, col, scene }) {
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
         const b = hash.get(hkey(n.x + i * 2, n.z + j * 2)); if (b) for (const o of b) if (o !== n) look(o, o.x, o.z);
       }
-      look(null, px, pz);
+      // the player: no stepping around you, they just stop when you're in the way (you move, not them)
+      { const rx = px - n.x, rz = pz - n.z, ahead = rx * n.ux + rz * n.uz;
+        if (ahead > 0 && ahead < 0.8 && Math.abs(-rx * n.uz + rz * n.ux) < 0.62) slow = 0; }
       const lim = n.w / 2 - 0.25;
       n.lat = Math.max(-lim - 0.6, Math.min(lim + 0.6, n.lat + push * step * 0.9)); // may step just off the path edge to pass
       if (!push && Math.abs(n.lat) > lim) n.lat -= Math.sign(n.lat) * step * 0.3;
@@ -277,7 +350,7 @@ export function makeNPCs({ world, height, col, scene }) {
   }
 
   return {
-    update, mesh, graph: G,
+    update, mesh, graph: G, knock, near,
     get count() { return active.length; },
     get people() { return active; },
     // close off fenced areas: footpath pieces through them are dropped (walkers turn back at the gap), and nobody

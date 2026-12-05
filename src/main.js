@@ -13,6 +13,7 @@ import { makePlayer, DEFAULT_LOOK } from './player.js';
 import { makeGame } from './game.js';
 import { makeNoseRub } from './noserub.js';
 import { makeNPCs } from './npcs.js';
+import { makeBumps } from './bumps.js';
 import { makeTraffic } from './traffic.js';
 import { makeWeather } from './weather.js';
 import { makeSeasons } from './seasons.js';
@@ -164,6 +165,7 @@ async function boot() {
     if (e.code === 'Escape') { if (mapOpen) toggleMap(); return; }
     if (ui.modalOpen()) return;
     if (e.code === 'KeyM') { toggleMap(); return; }
+    if (player.st.rag && (e.code === 'KeyE' || e.code === 'KeyJ')) return; // knocked down: no hopping on anything
     if (e.code === 'KeyE') {
       // E: get off whatever you're riding; otherwise use the nearest thing (a parked bike or scooter counts);
       // with nothing in reach, drop your own skateboard and hop on
@@ -259,7 +261,9 @@ async function boot() {
   const clock = new THREE.Clock();
   let hudT = 0, placeT = 0, lastPlace = null, autoT = 0, autoFrames = 0, autoMs = 0, simTime = 0;
   const camYawFor = () => player.cam.yaw;
-  let lastPush = 0; const hussAt = new THREE.Vector3();
+  let lastPush = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [];
+  const say = (text) => { saying = text; }; // popped off the player after the camera moves this frame
+  const bumps = makeBumps({ player, npcs, traffic, game, col, height, say });
 
   function step(dt) {
     simTime += dt;
@@ -275,17 +279,15 @@ async function boot() {
       input.run = !!(keys.ShiftLeft || keys.ShiftRight); input.jump = !!keys.Space; input.throttle = !!keys.KeyR;
       if (run) {
         player.update(dt, input, camYawFor());
+        bumps.update();
         rub.update(dt, input);
         game.update(dt, true);
         game.S.pos = [player.st.pos.x, player.st.pos.z, player.st.facing];
       }
       input.push = false; // one push per R press
       player.updateCamera(camera, dt);
-      if (player.st.pushN !== lastPush) { // huss!
-        lastPush = player.st.pushN;
-        hussAt.set(player.st.pos.x, player.st.pos.y + 1.2, player.st.pos.z).project(camera);
-        ui.huss((hussAt.x + 1) / 2 * innerWidth, (1 - hussAt.y) / 2 * innerHeight);
-      }
+      if (player.st.pushN !== lastPush) { lastPush = player.st.pushN; say('Huss'); }
+      if (saying) { hussAt.set(player.st.pos.x, player.st.pos.y + 1.2, player.st.pos.z).project(camera); ui.huss((hussAt.x + 1) / 2 * innerWidth, (1 - hussAt.y) / 2 * innerHeight, saying); saying = null; }
     } else if (mode === 'title') {
       // flyover: circle each landmark in turn
       tourT += dt;
@@ -314,6 +316,7 @@ async function boot() {
     props.update(focus.x, focus.z);
     const liveDt = run || mode === 'title' ? dt : 0; // crowds and cars hold still while paused
     npcs.update(liveDt, focus.x, focus.z);
+    traffic.setObstacles(npcs.near(focus.x, focus.z, 45, carStops)); // cars stop for students near you
     traffic.update(liveDt, focus.x, focus.z, camera);
     seasons.update(settings.season, game, SEMESTER_SECONDS);
     weather.update(focus.x, focus.z);
@@ -365,7 +368,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
-    THREE, scene, camera, renderer, world, height, col, lm, props, game, player, trees, events, ui, npcs, traffic, seasons, weather, squirrels, purpleLine, steam,
+    THREE, scene, camera, renderer, world, height, col, lm, props, game, player, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => { const l = world.landmarks[key] || lm.testudos.find((t) => t.name.toLowerCase().includes(key)); if (l) { const x = l.x > 1000 || l.x < -1000 ? l.x / 10 : l.x; const z = l.z > 1000 || l.z < -1000 ? l.z / 10 : l.z; player.teleport(x + 12, z + 12); } return l; },
     hour: (h) => { hour = h; },
