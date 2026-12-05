@@ -20,7 +20,7 @@ const PART = { ring: 'ring', height: 'num', roof: 'obj', windows: 'obj', wall: '
 const F = { type: 'str', edge: 'edge', at: 'any', part: 'num', name: 'str', color: 'hex', width: 'num', height: 'num', depth: 'num' };
 export const FEATURES = {
   portico: { columns: 'num', order: 'enum:doric|ionic|square', pediment: 'bool', steps: 'num' },
-  entrance: { canopy: 'bool', steps: 'num' },
+  entrance: { canopy: 'bool', steps: 'num', ground: 'bool' },
   stairs: { rise: 'num', run: 'num', landing: 'num', from: 'pt', to: 'pt' },
   cupola: { size: 'num', spire: 'bool', clock: 'bool' },
   dormers: { edges: 'edges', spacing: 'num' },
@@ -70,11 +70,12 @@ function checkKind(kind, v, where, out) {
   }
   return true;
 }
-function checkObj(obj, schema, where, out) {
+// quiet: no 'unknown field' warnings (the object also feeds a custom builder, which may read any field)
+function checkObj(obj, schema, where, out, quiet = false) {
   for (const [k, v] of Object.entries(obj)) {
     if (v === undefined) continue;
     const kind = schema[k];
-    if (!kind) { out.push({ level: 'warn', msg: `${where}: unknown field '${k}' (ignored)` }); continue; }
+    if (!kind) { if (!quiet) out.push({ level: 'warn', msg: `${where}: unknown field '${k}' (ignored)` }); continue; }
     checkKind(kind, v, `${where}.${k}`, out);
   }
 }
@@ -87,7 +88,8 @@ export function validateSpec(id, s, where = String(id)) {
   // 'roof' is a colour, but people will write roof: { shape } too: accept both
   const top = { ...s };
   if (top.roof && typeof top.roof === 'object') { top.roofSpec = top.roof; delete top.roof; }
-  checkObj(top, TOP, where, out);
+  const hasCustom = Array.isArray(s.features) && s.features.some((f) => f && f.type === 'custom'); // builders read spec fields
+  checkObj(top, TOP, where, out, hasCustom);
   if (s.windows && typeof s.windows === 'object') checkObj(s.windows, WINDOWS, where + '.windows', out);
   const rs = s.roofSpec || (typeof s.roof === 'object' ? s.roof : null);
   if (rs && typeof rs === 'object') checkObj(rs, ROOF, where + '.roof', out);
@@ -126,7 +128,7 @@ export function validateExtra(e, where) {
   if (!e || typeof e !== 'object') return [{ level: 'error', msg: `${where}: must be an object` }];
   const sch = EXTRA[e.kind];
   if (!sch) return [{ level: 'error', msg: `${where}: unknown kind ${JSON.stringify(e.kind)} (pool, volleyball, building, custom)` }];
-  if (e.kind !== 'custom') checkObj(e, sch, `${where}(${e.kind})`, out);
+  if (e.kind !== 'custom') checkObj(e, sch, `${where}(${e.kind})`, out, !!e.fn); // an extra with a builder 'fn' may carry its own fields
   if ((e.kind === 'pool' || e.kind === 'building') && !e.ring) out.push({ level: 'error', msg: `${where}: needs 'ring'` });
   if (e.kind === 'volleyball' && !e.center) out.push({ level: 'error', msg: `${where}: needs 'center'` });
   if (e.kind === 'custom' && !e.name) out.push({ level: 'error', msg: `${where}: needs 'name'` });

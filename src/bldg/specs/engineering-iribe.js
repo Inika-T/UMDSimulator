@@ -22,6 +22,7 @@ const osm = (id) => `https://www.openstreetmap.org/${String(id).startsWith('r') 
 
 // Iribe palette
 const IR_GLASS = '#8fa9b8';   // blue-grey reflective curtain wall
+const IR_MULL = '#cfd6da';    // light aluminium mullions (curtain + shutters: true makes 'frame' the glass tint)
 const IR_COPPER = '#c0622f';  // copper/orange sunshade bands and end panels
 const IR_SILVER = '#b7bdc1';  // aluminium louvre screen, soffit, V-columns
 const IR_BRICK = '#a8553a';   // Glen-Gery molded brick of the auditorium drum
@@ -35,10 +36,10 @@ export default {
   684949095: {
     name: 'Brendan Iribe Center for Computer Science and Engineering',
     sources: IRIBE_SRC,
-    wall: IR_GLASS, trim: '#d6dde1', roof: '#c9cccd', base: '#6f7a80',
+    wall: IR_MULL, trim: '#d6dde1', base: '#6f7a80',
     height: 30,
-    windows: { type: 'curtain', floors: 6, floorHeight: 4.4, width: 1.5, spacing: 1.6, frame: '#dfe5e8' },
-    roof: { shape: 'flat', parapet: 0.3, rooftopUnits: 4 },
+    windows: { type: 'curtain', floors: 6, floorHeight: 4.4, width: 1.5, spacing: 1.6, frame: IR_GLASS, shutters: true },
+    roof: { shape: 'flat', parapet: 0.3, rooftopUnits: 4, color: '#c9cccd' }, // colour inside the object (a second 'roof' key would drop it)
     // Massing: 6-storey curved glass tower (boomerang: south bar on Campus Dr + NW wing on Paint Branch Dr),
     // its east end cantilevered two storeys over the plaza on V-shaped silver columns; a low glass lobby on the
     // courtyard (north) side; and the elliptical brick Antonoff Auditorium drum with a sloping copper roof.
@@ -51,23 +52,23 @@ export default {
           [38.9890126, -76.9365896], [38.9890534, -76.9366436], [38.9891059, -76.9366814], [38.9893487, -76.9368699],
           [38.9894485, -76.9367516], [38.98949, -76.936701], [38.9894148, -76.9365971], [38.9893774, -76.9365454],
           [38.9892859, -76.936419]],
-        height: 30, wall: IR_GLASS,
-        windows: { type: 'curtain', floors: 6, floorHeight: 4.4, width: 1.5, spacing: 1.6, frame: '#dfe5e8' },
-        roof: { shape: 'flat', parapet: 0.3, rooftopUnits: 4 },
+        height: 30, wall: IR_MULL,
+        windows: { type: 'curtain', floors: 6, floorHeight: 4.4, width: 1.5, spacing: 1.6, frame: IR_GLASS, shutters: true },
+        roof: { shape: 'flat', parapet: 0.3, rooftopUnits: 4, color: '#c9cccd' },
       },
       { // tower, east end: cantilevered 2 storeys over the plaza (V-columns underneath)
         ring: [[38.9891731, -76.935758], [38.9891293, -76.9355415], [38.988989, -76.9355674], [38.9889589, -76.935573],
           [38.9889789, -76.935758]],
-        height: 30, minHeight: 9, wall: IR_GLASS,
-        windows: { type: 'curtain', floors: 6, floorHeight: 4.4, width: 1.5, spacing: 1.6, frame: '#dfe5e8' },
-        roof: { shape: 'flat', parapet: 1.1 }, // rooftop garden terrace with glass rail
+        height: 30, minHeight: 9, wall: IR_MULL,
+        windows: { type: 'curtain', floors: 6, floorHeight: 4.4, width: 1.5, spacing: 1.6, frame: IR_GLASS, shutters: true },
+        roof: { shape: 'flat', parapet: 1.1, color: '#7d9a5a' }, // rooftop garden terrace with glass rail
       },
       { // low glass lobby / connector on the courtyard side, incl. the NW entrance vestibule
         ring: [[38.989245, -76.9363361], [38.9892887, -76.9362447], [38.9893067, -76.9362621], [38.9893246, -76.9362315],
           [38.9893427, -76.9362006], [38.9893221, -76.9361808], [38.9893383, -76.9361454], [38.9893687, -76.9361025],
           [38.9893948, -76.936134], [38.9894176, -76.9358366], [38.9891689, -76.9359177]],
-        height: 9, wall: '#9fb8c6',
-        windows: { type: 'curtain', floors: 2, floorHeight: 4.5, width: 1.6, spacing: 1.7, frame: '#e4e8ea' },
+        height: 9, wall: '#e4e8ea',
+        windows: { type: 'curtain', floors: 2, floorHeight: 4.5, width: 1.6, spacing: 1.7, frame: '#9fc0cf', shutters: true },
         roof: { shape: 'flat', parapet: 0.6, color: IR_SILVER },
       },
       { // Antonoff Auditorium: elliptical brick drum, sloping copper roof (higher towards the tower)
@@ -94,7 +95,7 @@ export default {
       { type: 'entrance', edge: 'S', at: 0.4, width: 6, height: 4.2, canopy: true, color: '#5d6d76' },
       // courtyard-side entrance: glass vestibule next to the auditorium, facing the north lawn/plaza
       { type: 'entrance', edge: 'facing:470,-400', at: 0.85, width: 4, height: 4, canopy: false, color: '#5d6d76' },
-      { type: 'sign', edge: 'S', at: 0.25, text: 'IRIBE CENTER', y: 3.2, width: 12 },
+      { type: 'sign', edge: 'S', at: 0.2, text: 'IRIBE CENTER', y: 3.0, width: 9, font: 'sans', color: '#f4f6f7' },
     ],
     notes: 'Real look: 6 storeys of blue-grey glass with copper-orange sunshade bands, vertical glass/white fins on ' +
       'the west and east ends, silver louvred rooftop screen; east end cantilevers ~2 storeys over the plaza on ' +

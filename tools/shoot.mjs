@@ -76,6 +76,7 @@ await page.evaluate((hour) => {
 
 const targets = args.map((a) => {
   if (/^\d+$/.test(a)) return { label: a, id: +a };
+  if (/^r\d+_\d+$/.test(a)) return { label: a, id: a }; // multipolygon buildings (inventory string ids)
   if (a.startsWith('xz:')) { const [x, z] = a.slice(3).split(',').map(Number); return { label: `xz_${x}_${z}`, x, z }; }
   const [lat, lon] = a.split(',').map(Number);
   const KX = 111320 * Math.cos((38.98599 * Math.PI) / 180), KZ = 110574;
