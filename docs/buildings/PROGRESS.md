@@ -38,8 +38,8 @@ Format: `docs/buildings/SPEC.md`. Inventory: `docs/buildings/inventory.json` (`n
 | south-east | 142 | | | |
 
 ## Also requested (street level)
-- [ ] Bike racks: beside a sidewalk/road, parallel to it, close, never on it (props.js) — agent running
-- [ ] Benches: parallel to the nearest path, just off it, facing it (props.js) — same agent
+- [x] Bike racks beside paths, parallel, 0.5 m gap (props.js): on-path 111 -> 0, misaligned 164 -> 2. 6 OSM racks had no legal spot and are dropped (props.placed.dropped)
+- [x] Benches parallel to nearest path, 0.35 m off, facing it: on-path 210 -> 0, misaligned 313 -> 2. Parked bikes/scooters tidied at rack ends. Follow-ups: 8 of 34 bins still overlap footways; 2 benches dropped
 - [x] Parallel sidewalks merged into one wide sidewalk (src/paths.js + terrain.js): 53 pairs, ~1.57 km, in 56cfc02, verified
 - [x] Zebra crossings where sidewalks cross roads: 726 (382 road, 344 service), bars + stop lines on the near ground; verified. Possible follow-up: fewer zebras on parking-lot aisles; one-way roads get an extra stop line
 
