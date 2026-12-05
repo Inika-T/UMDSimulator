@@ -1,3 +1,439 @@
 // Building specs for the south-campus zone. Format: docs/buildings/SPEC.md
+// Research notes: docs/buildings/research/south-campus.md
+// Zone = South Hill (the 1940s-50s neo-Georgian dorm village south of the Mall), South Campus Commons 1-4, Shoemaker,
+// Annapolis Hall, and the off-campus blocks along Knox Road / Route 1 (Union on Knox, Hub, Terrapin Row, retail).
+const FAC = (n) => `https://facilities.umd.edu/sites/default/files/UMDBuildings/${n}.jpg`;
+const OSM = (id) => `https://www.openstreetmap.org/way/${id}`;
+const AER = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer (z18-20, 38.9794-38.9842 N, -76.9438 to -76.9378)';
+const UMDIO = 'https://api.umd.io/v1/map/buildings';
+
+// game metres (x east, z south) -> [lat, lon]; same origin as tools/config.mjs
+const LAT0 = 38.98599, LON0 = -76.94186, KX = 111320 * Math.cos((LAT0 * Math.PI) / 180), KZ = 110574;
+const R = (...xz) => xz.map(([x, z]) => [+(LAT0 - z / KZ).toFixed(7), +(LON0 + x / KX).toFixed(7)]);
+
+// South Hill palette (from the Facilities photos)
+const BRICK = '#a0503a', BASE = '#7d3a2a', TRIM = '#efe6d6', SLATE = '#5a6068';
+const GEO = (floors, extra = {}) => ({ type: 'georgian', floors, floorHeight: 3.5, width: 1.2, spacing: 3.4, ...extra });
+
+// A South Hill dorm: red brick, white trim, slate gable roof with dormers both sides and brick chimneys.
+const hill = (name, num, id, o) => ({
+  name,
+  sources: [FAC(num), UMDIO, OSM(id), AER, ...(o.sources || [])],
+  wall: BRICK, trim: TRIM, roof: SLATE, base: BASE,
+  height: o.height,
+  windows: o.windows || GEO(o.floors || 2),
+  roof: o.roof || { shape: 'gable', pitch: 42, ridge: 'long', overhang: 0.35, color: SLATE },
+  ...(o.footprint ? { footprint: o.footprint } : {}),
+  ...(o.parts ? { parts: o.parts } : {}),
+  features: [
+    ...(o.dormers === false ? [] : [{ type: 'dormers', spacing: 4, width: 1.2 }]),
+    { type: 'chimneys', count: o.chimneys ?? 2, color: '#8a3f2c' },
+    ...(o.features || []),
+  ],
+  notes: o.notes,
+});
+
 export default {
+  // ───────────────────────── South Hill (neo-Georgian dorm village, c. 1949-1959) ─────────────────────────
+  // All share the look: red brick, white wood trim and 6/6 windows, slate roof with gabled dormers, brick chimneys,
+  // white-columned porticos (pedimented or flat entablature with the hall's name). Floors counted from FAC photos.
+
+  23987828: hill('Allegany Hall', '024', 23987828, {
+    height: 11.5, floors: 3,
+    // OSM north wall has a kink; straightened so 'N' is one edge
+    footprint: R([-13, 485], [85, 483], [86, 494], [-13, 497]),
+    chimneys: 3,
+    features: [
+      { type: 'portico', edge: 'N', at: 0.43, columns: 4, order: 'doric', pediment: false, width: 10, depth: 3.5, height: 11, steps: 7 },
+    ],
+    notes: 'Portico side from aerial (flat white roof on the north side at x~43); photo shows 4 tall columns, ALLEGANY on the entablature, wide steps.',
+  }),
+
+  23987770: hill('Washington Hall', '023', 23987770, {
+    height: 8.5, floors: 2,
+    footprint: R([0, 454], [86, 454], [86, 467], [0, 467]),
+    chimneys: 3,
+    features: [
+      { type: 'portico', edge: 'N', at: 0.51, columns: 4, order: 'doric', pediment: false, width: 9, depth: 3.2, height: 8.2, steps: 3 },
+      { type: 'portico', edge: 'N', at: 0.88, columns: 4, order: 'square', pediment: false, width: 8, depth: 3, height: 3.8, steps: 2 },
+      { type: 'portico', edge: 'N', at: 0.13, columns: 4, order: 'square', pediment: false, width: 8, depth: 3, height: 3.8, steps: 2 },
+    ],
+    notes: 'Three flat-roofed porches on the north side visible in aerial; centre one is the two-storey WASHINGTON HALL portico.',
+  }),
+
+  23987837: hill('Charles Hall', '025', 23987837, {
+    height: 8, floors: 2,
+    parts: [
+      // west wing, ridge N-S
+      { ring: R([91, 474], [103, 473], [103, 494], [92, 494]), height: 8,
+        roof: { shape: 'gable', pitch: 42, ridge: 'long', overhang: 0.35, color: SLATE } },
+      // main east range, ridge E-W
+      { ring: R([103, 481], [135, 481], [135, 494], [103, 494]), height: 8,
+        roof: { shape: 'gable', pitch: 42, ridge: 'long', overhang: 0.35, color: SLATE } },
+    ],
+    features: [
+      { type: 'portico', edge: 'N', part: 1, at: 0.34, columns: 6, order: 'doric', pediment: false, width: 12, depth: 3.5, height: 7.5, steps: 3 },
+    ],
+    notes: 'L-plan split into two gabled parts; six-column flat-roofed portico (CHARLES HALL) on the north side of the east range.',
+  }),
+
+  23987783: hill('Frederick Hall', '029', 23987783, {
+    height: 8, floors: 2,
+    features: [
+      { type: 'portico', edge: 'W', at: 0.85, columns: 2, order: 'doric', pediment: true, width: 5, depth: 2.5, height: 5, steps: 2 },
+    ],
+    notes: 'Small pedimented entrance porch near the south end of the west front (FAC photo); exact position estimated.',
+  }),
+
+  23987773: hill('Howard Hall', '028', 23987773, {
+    height: 7.5, floors: 2, chimneys: 1,
+    features: [
+      { type: 'portico', edge: 'facing:10,447', columns: 2, order: 'doric', pediment: true, width: 4.5, depth: 2.4, height: 4.5, steps: 2 },
+    ],
+    notes: 'Small hall; arched-pediment door porch. Which face carries it is a guess (east, towards the South Hill quad).',
+  }),
+
+  23987777: hill('Baltimore Hall', '016', 23987777, {
+    height: 8, floors: 2,
+    footprint: R([-37, 391], [-25, 391], [-25, 438], [-37, 438]),
+    features: [
+      { type: 'portico', edge: 'E', at: 0.5, columns: 4, order: 'doric', pediment: true, width: 10, depth: 3.5, height: 8, steps: 3 },
+    ],
+    notes: 'Pedimented 4-column portico (lunette in the tympanum, BALTIMORE HALL) facing a brick plaza; east side assumed (faces the quad).',
+  }),
+
+  23987796: hill("Prince George's Hall", '021', 23987796, {
+    height: 8, floors: 2,
+    footprint: R([-18, 372], [23, 372], [23, 381], [-18, 381]),
+    features: [
+      { type: 'portico', edge: 'S', at: 0.5, columns: 4, order: 'doric', pediment: true, width: 9, depth: 3.5, height: 8, steps: 5 },
+    ],
+    notes: 'Pedimented portico with oculus; aerial shows the gable on the south side facing the quad.',
+  }),
+
+  23987802: hill('Kent Hall', '022', 23987802, {
+    height: 8, floors: 2,
+    footprint: R([-18, 296], [23, 295], [23, 306], [-18, 307]),
+    features: [
+      { type: 'portico', edge: 'S', at: 0.5, columns: 4, order: 'doric', pediment: true, width: 10, depth: 3.5, height: 8.5, steps: 5 },
+    ],
+    notes: 'Pedimented portico with oculus and KENT HALL. South side assumed (Talbot cupola appears behind-left in the FAC photo).',
+  }),
+
+  23987896: hill('Talbot Hall', '030', 23987896, {
+    height: 8.5, floors: 2,
+    roof: { shape: 'hip', pitch: 35, overhang: 0.35, color: SLATE },
+    features: [
+      { type: 'portico', edge: 'S', at: 0.5, columns: 6, order: 'doric', pediment: false, width: 18, depth: 3.5, height: 8.5, steps: 6 },
+      { type: 'cupola', at: 'center', size: 2.2, height: 4, color: '#f2eee6', spire: true },
+    ],
+    notes: 'Six-column flat-entablature portico (TALBOT HALL) across nearly the whole front, wide steps, cupola with weather vane on the hipped roof.',
+  }),
+
+  23987891: hill('Garrett Hall', '031', 23987891, {
+    height: 8, floors: 2,
+    features: [
+      { type: 'portico', edge: 'S', at: 0.25, columns: 4, order: 'doric', pediment: true, width: 10, depth: 3.5, height: 8.5, steps: 5 },
+    ],
+    notes: 'Pedimented portico with oculus near the west end of the long south front (FAC photo); position approximate.',
+  }),
+
+  23987798: hill('Cecil Hall', '017', 23987798, {
+    height: 11, floors: 3,
+    features: [
+      { type: 'pediment', edge: 'facing:-10,335', at: 0.5, width: 8, height: 2.5 },
+      { type: 'entrance', edge: 'facing:-10,335', at: 0.5, width: 3, height: 3.5, canopy: true, steps: 3 },
+    ],
+    notes: 'Three storeys + dormers; centre pavilion with a hooded/arched doorway and twin stairs (FAC photo). West face from aerial gable.',
+  }),
+
+  23987826: hill('Calvert Hall', '015', 23987826, {
+    height: 11.5, floors: 3, chimneys: 3,
+    features: [
+      { type: 'pediment', edge: 'facing:0,340', at: 0.5, width: 9, height: 3 },
+      { type: 'entrance', edge: 'facing:0,340', at: 0.5, width: 3, height: 3.5, canopy: false, steps: 2 },
+    ],
+    notes: 'Irregular plan (renderer falls back to an inset hip). Curved gable ends with round windows not expressible; approximated by a pediment.',
+  }),
+
+  23987795: hill('Harford Hall', '014', 23987795, {
+    height: 11, floors: 3,
+    features: [
+      { type: 'portico', edge: 'facing:60,410', at: 0.5, columns: 6, order: 'ionic', pediment: true, width: 14, depth: 4, height: 11, steps: 10 },
+    ],
+    notes: 'Bent plan. Grand pedimented 6-column portico (HARFORD HALL) up a long flight of steps; which face carries it is uncertain (SW, quad side, assumed).',
+  }),
+
+  23579390: hill('Montgomery Hall', '032', 23579390, {
+    height: 8, floors: 2,
+    footprint: R([190, 448], [250, 448], [250, 459], [190, 460]),
+    chimneys: 2,
+    features: [
+      { type: 'portico', edge: 'N', at: 0.5, columns: 6, order: 'doric', pediment: false, width: 11, depth: 3.5, height: 8, steps: 2 },
+      { type: 'portico', edge: 'N', at: 0.04, columns: 2, order: 'doric', pediment: true, width: 3.5, depth: 2, height: 4, steps: 1 },
+      { type: 'portico', edge: 'N', at: 0.96, columns: 2, order: 'doric', pediment: true, width: 3.5, depth: 2, height: 4, steps: 1 },
+    ],
+    notes: 'Main bar of the U (wings are separate OSM ways). Six-column flat portico with MONTGOMERY HALL faces the north courtyard lawn.',
+  }),
+  1499355452: hill('Montgomery Hall (east wing)', '032', 1499355452, { height: 8, floors: 2, chimneys: 1 }),
+  1499355453: hill('Montgomery Hall (west wing)', '032', 1499355453, { height: 8, floors: 2, chimneys: 1 }),
+
+  // Satellite Central Utilities Building 1: one-storey brick plant house with a low hipped roof
+  24306281: {
+    name: 'Satellite Central Utilities Building (DTP-1)',
+    sources: [FAC('019'), UMDIO, OSM(24306281)],
+    wall: '#9c4c38', trim: TRIM, roof: '#a6a7a2',
+    height: 4.6,
+    windows: { type: 'none' },
+    roof: { shape: 'hip', pitch: 25, overhang: 0.3, color: '#a6a7a2' },
+    features: [{ type: 'entrance', edge: 'W', at: 0.5, width: 3, height: 3.2, color: '#7b7d7a' }],
+    notes: 'Steel double doors, no windows on the street side (FAC photo).',
+  },
+
+  // Annapolis Hall: 1.5-storey brick (former dining/infirmary, now offices), T-plan with cross gables, column porch
+  24306273: {
+    name: 'Annapolis Hall',
+    sources: [FAC('008'), UMDIO, OSM(24306273), AER],
+    wall: BRICK, trim: TRIM, roof: '#55595d', base: BASE,
+    height: 5.5,
+    windows: { type: 'georgian', floors: 1, width: 1.4, spacing: 3.6 },
+    parts: [
+      { ring: R([137, 402], [172, 402], [172, 418], [137, 419]), height: 5.5,
+        roof: { shape: 'gable', pitch: 45, ridge: 'long', overhang: 0.4, color: '#55595d' } },
+      { ring: R([147, 418], [163, 418], [163, 431], [148, 432]), height: 5.5,
+        roof: { shape: 'gable', pitch: 45, ridge: 'long', overhang: 0.4, color: '#55595d' } },
+    ],
+    features: [
+      { type: 'dormers', spacing: 4, width: 1.3 },
+      { type: 'chimneys', count: 1, color: '#8a3f2c' },
+      { type: 'colonnade', edge: 'S', part: 0, at: 0.15, columns: 6, height: 3.6, depth: 3, width: 10, color: TRIM },
+    ],
+    notes: 'Porch with slender white columns in the angle west of the south cross wing (FAC photo); white-sided gable fronts not modelled.',
+  },
+
+  // Shoemaker Building (1930s, Counseling Center): cross plan, red brick, hipped slate roofs, Ionic portico facing south
+  23579330: {
+    name: 'Shoemaker Building',
+    sources: [FAC('037'), UMDIO, OSM(23579330), AER, 'https://commons.wikimedia.org/wiki/File:UMD_Shoemaker.JPG'],
+    wall: BRICK, trim: TRIM, roof: SLATE, base: '#c9c0b0',
+    height: 12,
+    windows: GEO(3, { floorHeight: 3.8, width: 1.4, spacing: 3.2 }),
+    roof: { shape: 'hip', pitch: 30, overhang: 0.3, color: SLATE },
+    features: [
+      { type: 'portico', edge: 'S', at: 0.5, columns: 6, order: 'ionic', pediment: true, width: 12.5, depth: 3, height: 12, steps: 5 },
+      { type: 'band', y: 11.3, height: 0.7, color: TRIM },
+    ],
+    notes: 'Cross-shaped plan (inset hip fallback). Portico on the south arm from aerial: walk and steps run south from it.',
+  },
+
+  // ───────────────────────── South Campus Commons (2000s, apartments) ─────────────────────────
+  // Five storeys of red brick with cream precast corner bays, bands and window surrounds; grey shingle hipped roofs.
+  r9681950_1729: {
+    name: 'South Campus Commons 1',
+    sources: [FAC('996'), UMDIO, 'https://www.openstreetmap.org/relation/9681950', AER],
+    wall: '#9e4b37', trim: '#ebe3cf', roof: '#5b5f64', base: '#c9bfa8',
+    height: 16.5,
+    windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
+    roof: { shape: 'hip', pitch: 30, overhang: 0.4, color: '#5b5f64' },
+    features: [{ type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', spacing: 9, width: 1.4 }],
+    notes: 'Hollow square around a courtyard (OSM multipolygon).',
+  },
+  // Duplicate M-NCPPC outline of South Campus Commons 1 (same footprint, 4250 Lehigh Rd)
+  r20447092_1744: {
+    name: 'South Campus Commons 1 (duplicate outline)',
+    sources: ['https://www.openstreetmap.org/relation/20447092'],
+    hide: true,
+  },
+  23972962: {
+    name: 'South Campus Commons 2',
+    sources: [FAC('997'), UMDIO, OSM(23972962), AER],
+    wall: '#9e4b37', trim: '#ebe3cf', roof: '#5b5f64', base: '#c9bfa8',
+    height: 16.5,
+    windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
+    roof: { shape: 'hip', pitch: 30, overhang: 0.4, color: '#5b5f64' },
+    features: [{ type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', spacing: 9, width: 1.4 }],
+  },
+  23987843: {
+    name: 'South Campus Commons 3',
+    sources: [FAC('998'), UMDIO, OSM(23987843), AER],
+    wall: '#9e4b37', trim: '#ebe3cf', roof: '#5b5f64', base: '#c9bfa8',
+    height: 16.5,
+    windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
+    roof: { shape: 'hip', pitch: 30, overhang: 0.4, color: '#5b5f64' },
+    features: [{ type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', spacing: 9, width: 1.4 }],
+  },
+  23987842: {
+    name: 'South Campus Commons 4',
+    sources: [FAC('999'), UMDIO, OSM(23987842), AER],
+    wall: '#9e4b37', trim: '#ebe3cf', roof: '#5b5f64', base: '#c9bfa8',
+    height: 16.5,
+    windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
+    roof: { shape: 'hip', pitch: 30, overhang: 0.4, color: '#5b5f64' },
+    features: [{ type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', spacing: 9, width: 1.4 }],
+  },
+
+  // South Gate: brick gate pier at Regents Drive and Route 1
+  26764795: {
+    name: 'South Gate',
+    sources: [UMDIO, OSM(26764795)],
+    wall: BRICK, trim: '#c9c0b0', roof: '#c9c0b0',
+    height: 5,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.3, color: '#c9c0b0' },
+    notes: 'Tiny footprint; modelled as a brick pier with a stone cap. No photo checked.',
+  },
+
+  // ───────────────────────── Off campus: Knox Road / Route 1 ─────────────────────────
+  // Union on Knox (Greystar, opened 2024): 7-8 storeys over glass retail (Shake Shack, Chopt); light grey panel wings,
+  // red-brick block with charcoal top floor at the Knox Road end.
+  1378242506: {
+    name: 'Union on Knox',
+    sources: [
+      'https://today.umd.edu/a-union-of-new-flavors-in-greater-college-park',
+      'https://www.greystar.com/union-on-knox-college-park-md/p_20473', OSM(1378242506), AER,
+    ],
+    wall: '#d9d6cf', trim: '#3b3d40', roof: '#cfd0cc', base: '#3b3d40',
+    height: 27,
+    windows: { type: 'storefront', floors: 8, floorHeight: 3.3, width: 1.6, spacing: 3.4, frame: '#3b3d40' },
+    roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 6, color: '#cfd0cc' },
+    features: [
+      { type: 'band', y: 23.7, height: 3.3, color: '#4a4c50' },
+      { type: 'canopy', edge: 'S', at: 0.5, width: 30, depth: 2.5, height: 4.2, color: '#3b3d40' },
+    ],
+    notes: 'E-shaped OSM outline. OSM height 30.65 m; rendering shows 7 storeys over a tall retail floor. Red-brick corner block not split out.',
+  },
+  // thin sliver ring hugging Union on Knox's east wing (24.9 m) - glitches against the main outline
+  1499355436: {
+    name: 'Union on Knox (sliver outline)',
+    sources: [OSM(1499355436), AER],
+    hide: true,
+  },
+  // Union on Knox courtyard podium (amenity deck over parking)
+  1499355543: {
+    name: 'Union on Knox courtyard podium',
+    sources: [OSM(1499355543), AER],
+    wall: '#bdbab3', trim: '#3b3d40', roof: '#7d8a6a',
+    height: 6,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 1.1, color: '#7d8a6a' },
+  },
+
+  // Hub College Park (Core Spaces, 2023): 8 storeys, 475 beds, rooftop pool
+  1184662013: {
+    name: 'Hub College Park',
+    sources: ['https://rebusinessonline.com/core-spaces-opens-new-475-bed-student-housing-community-near-university-of-maryland/',
+      OSM(1184662013), AER],
+    wall: '#8e4636', trim: '#e6e3dc', roof: '#d2d2ce', base: '#3b3d40',
+    height: 26,
+    windows: { type: 'storefront', floors: 8, floorHeight: 3.2, width: 1.6, spacing: 3.2, frame: '#2f3134' },
+    roof: { shape: 'flat', parapet: 1, rooftopUnits: 4, color: '#d2d2ce' },
+    features: [{ type: 'band', y: 22.8, height: 3.2, color: '#3f4246' }],
+    notes: 'No exterior photo checked; colours assumed (brick body, dark top). OSM building:levels 11 conflicts with the 8 storeys reported.',
+  },
+
+  // Two large courtyard apartment blocks south of Knox Road (4209 / 4213 Knox Rd), white membrane roofs in aerial
+  r20447088_1741: {
+    name: '4209 Knox Road apartments',
+    sources: ['https://www.openstreetmap.org/relation/20447088', AER],
+    wall: '#c8b9a4', trim: '#eeeae2', roof: '#d6d6d2', base: '#8c4a38',
+    height: 22,
+    windows: { type: 'georgian', floors: 7, floorHeight: 3.1, width: 1.4, spacing: 3.2 },
+    roof: { shape: 'flat', parapet: 1, rooftopUnits: 8, color: '#d6d6d2' },
+    notes: 'Name not confirmed (possibly the Aspen Heights / Knox Box redevelopment). OSM height 24 m plausible for 7 storeys, not an elevation.',
+  },
+  r20447089_1742: {
+    name: '4213 Knox Road apartments',
+    sources: ['https://www.openstreetmap.org/relation/20447089', AER],
+    wall: '#c8b9a4', trim: '#eeeae2', roof: '#d6d6d2', base: '#8c4a38',
+    height: 21,
+    windows: { type: 'georgian', floors: 7, floorHeight: 3.0, width: 1.4, spacing: 3.2 },
+    roof: { shape: 'flat', parapet: 1, rooftopUnits: 6, color: '#d6d6d2' },
+    notes: 'Name not confirmed; same development as 4209 Knox Rd.',
+  },
+
+  // College Park Towers (4313 Knox Rd / 4330 Hartwick Rd): 1960s six-storey condo slabs with balconies
+  245394270: {
+    name: 'College Park Towers',
+    sources: ['https://www.compass.com/building/college-park-tow-college-park-md/817344007046107565/', OSM(245394270), AER],
+    wall: '#b39275', trim: '#e9e4da', roof: '#8d8378',
+    height: 18.5,
+    windows: { type: 'ribbon', floors: 6, floorHeight: 3.0 },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2, color: '#8d8378' },
+    features: [{ type: 'balconies', edges: ['N', 'S'], floors: [1, 2, 3, 4, 5], spacing: 6 }],
+    notes: 'Exterior not confirmed from photos; tan brick slab assumed. OSM height 23.6 m reduced to 6 storeys.',
+  },
+  245394203: {
+    name: 'College Park Towers',
+    sources: ['https://www.compass.com/building/college-park-tow-college-park-md/817344007046107565/', OSM(245394203), AER],
+    wall: '#b39275', trim: '#e9e4da', roof: '#8d8378',
+    height: 18,
+    windows: { type: 'ribbon', floors: 6, floorHeight: 3.0 },
+    roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2, color: '#8d8378' },
+    features: [{ type: 'balconies', edges: ['N', 'S'], floors: [1, 2, 3, 4, 5], spacing: 6 }],
+    notes: 'Exterior not confirmed from photos; tan brick slab assumed.',
+  },
+
+  // Terrapin Row (2017), one of its blocks: five storeys, brick and light panels
+  511269249: {
+    name: 'Terrapin Row',
+    sources: [OSM(511269249), AER],
+    wall: '#9b4b38', trim: '#e7e3da', roof: '#d4d4d0', base: '#5e5f61',
+    height: 18,
+    windows: { type: 'georgian', floors: 5, floorHeight: 3.4, width: 1.4, spacing: 3.2 },
+    roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 3, color: '#d4d4d0' },
+    notes: 'Colours from memory of the complex, not checked against a photo.',
+  },
+
+  // Route 1 retail strip
+  34068831: {
+    name: 'College Park Shopping Center',
+    sources: [OSM(34068831), AER],
+    wall: '#a8644a', trim: '#e7e1d4', roof: '#8a8580',
+    height: 5.6,
+    windows: { type: 'storefront', floors: 1 },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 3, color: '#8a8580' },
+  },
+  1499355535: {
+    name: 'Retail, 7298 Baltimore Ave',
+    sources: [OSM(1499355535), AER],
+    wall: '#b07a5e', trim: '#e7e1d4', roof: '#8a8580',
+    height: 5,
+    windows: { type: 'storefront', floors: 1 },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 3, color: '#8a8580' },
+  },
+  93686126: {
+    name: 'Retail/office, 7360 Baltimore Ave',
+    sources: [OSM(93686126), AER],
+    wall: '#c9c2b5', trim: '#efece6', roof: '#dcdcd8',
+    height: 11.5,
+    windows: { type: 'storefront', floors: 3 },
+    roof: { shape: 'flat', parapet: 0.7, rooftopUnits: 2, color: '#dcdcd8' },
+  },
+  93686051: {
+    name: "Terrapin's Turf",
+    sources: [OSM(93686051), 'https://terrapinsturf.weebly.com/', AER],
+    wall: '#8f4533', trim: '#e7e1d4', roof: '#55585c',
+    height: 7.5,
+    windows: { type: 'storefront', floors: 2 },
+    roof: { shape: 'flat', parapet: 0.6, color: '#55585c' },
+  },
+  93686056: {
+    name: "Raising Cane's",
+    sources: [OSM(93686056), AER],
+    wall: '#c4b49a', trim: '#b2272d', roof: '#8a8580',
+    height: 5.5,
+    windows: { type: 'storefront', floors: 1 },
+    roof: { shape: 'flat', parapet: 0.8, color: '#8a8580' },
+    notes: 'OSM height 3.45 m too low for a restaurant; raised.',
+  },
+  34068754: {
+    name: 'Bank of America',
+    sources: [OSM(34068754), AER],
+    wall: '#b9a58c', trim: '#e9e5dc', roof: '#8a8580',
+    height: 6,
+    windows: { type: 'storefront', floors: 1 },
+    roof: { shape: 'flat', parapet: 0.8, color: '#8a8580' },
+    features: [{ type: 'canopy', edge: 'W', at: 0.5, width: 10, depth: 5, height: 4.2, color: '#e9e5dc' }],
+    notes: 'One-storey bank branch with drive-through; OSM height 13 m looks wrong (aerial shadow is short).',
+  },
 };
