@@ -26,6 +26,9 @@ When your branch conflicts with `main`, keep `main`'s version of these and adapt
   off."). If your branch edits the tips (for example adding "E next to a parked one hops on"), combine your wording
   with this, don't revert it.
 
+## Iribe Center
+Kerry is happy with the Iribe Center as it is. Don't redesign it.
+
 ## Also on main from Kerry
 Building redesign (`src/bldg/`, `docs/buildings/`), regraded Heritage stair (`src/grades.js`), merged sidewalks and
 zebra crossings (`src/paths.js`, `src/terrain.js`), path-aligned benches and racks (`src/props.js`), E to ride and

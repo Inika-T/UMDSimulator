@@ -98,3 +98,4 @@ Brief: docs/buildings/DETAIL_BRIEF.md. 6-10+ images per building, higher-fidelit
 - stamp-athletics: stamp-hornbake, athletics
 - arts-south: west-campus, south-hill-west, south-campus, east-mall-clarice
 - 039746b removed the bench in front of South Campus Dining Hall (props.js NO_BENCH).
+- Kerry: Iribe is already good: the detail pass leaves the Iribe Center (684949095) and vestibule untouched.
