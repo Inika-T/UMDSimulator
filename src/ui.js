@@ -116,6 +116,10 @@ export function makeUI() {
     const h = Math.floor(hour), mm = Math.floor((hour - h) * 60);
     $('#clock').textContent = `${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} · ${ui.month || 'Oct'}`;
     $('#fuel i').style.width = (player.st.fuel * 100).toFixed(0) + '%';
+    const sta = $('#stamina'), sv = player.st.stamina;
+    sta.hidden = sv >= 99.5 && !player.st.winded;
+    sta.classList.toggle('winded', player.st.winded);
+    sta.querySelector('i').style.width = sv.toFixed(0) + '%';
   };
   ui.prompt = (o) => {
     const p = $('#prompt');
