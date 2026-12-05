@@ -21,6 +21,8 @@ export const semTimeAt = (h) => { let x = h < CLOCK.START ? h + 24 : h; x = Math
 export const LUCK = { PER: 0.03, CAP: 10, CARRY: 1, BLESS: 0.05, MAX_BLESS: 2, MAX_CHANCE: 0.95, RUB_LUCK: 3, RUB_MAX: 10, SLOTS: 4 };
 // Testudo shields you from the middle of the Circle of Failure (once a semester) only after this many offerings in it
 export const SHIELD_OFFERINGS = 3;
+// a squirrel spoiling for a fight steps into your path at most this often (seconds; random in the range)
+export const FIGHT_EVERY = [40, 70];
 export const rollChance = (base, luck, blessing) => Math.min(LUCK.MAX_CHANCE, Math.max(0, base + Math.min(luck, LUCK.CAP) * LUCK.PER + Math.min(blessing, LUCK.MAX_BLESS) * LUCK.BLESS));
 // what the n-th nose rub of the semester (1-based, shared by all seven statues) does
 export const rubResult = (n) => (n <= LUCK.RUB_LUCK ? 'luck' : n <= LUCK.RUB_MAX ? 'plain' : 'over');
@@ -403,10 +405,11 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // ------------------------------------------------------------------ quest actions
   const ext = { squirrels: null, tour: null, huey: null, events: null }; // set by main once they're built
   let introSnatch = null; // the first offering, waiting for its squirrel
-  let blocker = null, fightCool = 12, thiefCool = 0, actCool = 0, goalWindow = 0, dare = null;
+  let blocker = null, fightCool = 20, thiefCool = 0, actCool = 0, goalWindow = 0, dare = null;
   const openQ = (kind) => S.quests.find((q) => !q.done && questView(q).kind === kind);
   const atLudwig = (x, z) => { const s = lm.stands.ludwig; return s && Math.hypot(x - s.cx, z - s.cz) < 70; };
   const pickLine = (a) => a[Math.floor(Math.random() * a.length)];
+  const fightWait = () => FIGHT_EVERY[0] + Math.random() * (FIGHT_EVERY[1] - FIGHT_EVERY[0]);
 
   // reading The Diamondback (the rack in McKeldin or a copy outside) hands out today's crossword clue
   function readPaper() {
@@ -440,7 +443,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       const lost = S.inv.length ? takeItem(S.inv[Math.floor(Math.random() * S.inv.length)]) : null;
       if (!lost) S.semTime = Math.min(SEMESTER_SECONDS - 5, S.semTime + 20);
       ui.toast('You lose', lost ? `The squirrel takes ${ITEMS[lost].a} as tribute and does a little victory hop.` : 'The squirrel chatters at you for twenty straight minutes. You lost time and dignity.', 'bad');
-      ext.squirrels?.release(blocker); blocker = null; fightCool = 25;
+      ext.squirrels?.release(blocker); blocker = null; fightCool = fightWait();
     }
   }
   function tryHuey() {
@@ -708,14 +711,14 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     game.thiefSpeed = tq?.speed || 4.4;
     // fight: a squirrel steps into your path now and then while you walk
     const fq = openQ('fight'), sq = ext.squirrels;
-    if (blocker && (!fq || Math.hypot(p.x - blocker.x, p.z - blocker.z) > 60)) { sq?.release(blocker); blocker = null; }
+    if (blocker && (!fq || Math.hypot(p.x - blocker.x, p.z - blocker.z) > 60)) { sq?.release(blocker); blocker = null; fightCool = fightWait(); } // walked off: it sulks for a while
     if (fq && !blocker && sq && fightCool <= 0 && mode === 'walk' && player.st.speed > 1 && player.st.onGround) {
       const bx = p.x + Math.sin(player.st.facing) * 6, bz = p.z + Math.cos(player.st.facing) * 6;
       if (!col.solidAt(bx, bz) && Math.abs(col.groundAt(bx, bz, p.y + 1) - p.y) < 1) {
         blocker = sq.spawnBlocker(bx, bz);
-        if (blocker) ui.toast('A squirrel blocks your way', 'It rears up and stares. It wants to fight. Press E.', 'warn');
-      }
-      fightCool = 8;
+        if (blocker) { ui.toast('A squirrel blocks your way', 'It rears up and stares. It wants to fight. Press E.', 'warn'); fightCool = fightWait(); }
+        else fightCool = 5;
+      } else fightCool = 5; // no room right here: look again in a few seconds
     }
     // tour: scatter it on an e-scooter; a third hit in one semester gets your scooter impounded
     if (ext.tour && riding && riding.kind === 'scooter' && ext.tour.hit(p.x, p.z, player.st.speed)) {
@@ -806,7 +809,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     // deal a quest by id (any pool, the curse list or the trivia final) into this semester
     quest: (id) => { const all = [...POOLS.flat(), ...CURSE_QUESTS, TRIVIA_QUEST]; const q = all.find((x) => x.id === id); if (!q) return null; const n = setupQuest(newQuest(q, { id: q.id + '-dbg' + S.quests.length })); S.quests.push(n); save(); return n; },
     goal: () => onScore('ludwig', 0), riddle: () => questView(openQ('answer') || {}).at, cool: () => { actCool = 0; fightCool = 0; thiefCool = 0; },
-    blocker: () => blocker && { x: blocker.x, z: blocker.z },
+    blocker: () => blocker && { x: blocker.x, z: blocker.z }, dare: () => dare && { ...dare },
   };
   const game = {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, debug,
