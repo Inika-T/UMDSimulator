@@ -53,7 +53,7 @@ export const INTRO_QUEST = { id: 'f-first-offer', title: 'Leave your first offer
   { title: 'Find something to offer: pick a flower on the Mall, or grab something off the free shelf in McKeldin', kind: 'pickfirst' },
   { title: 'Leave it at the McKeldin Testudo (O)', kind: 'offer', statue: 'McKeldin' },
 ] };
-export const CHASE_QUEST = { id: 'f-chase', title: 'Catch the squirrel that stole your offering', kind: 'thief', speed: 4.6, scripted: true, hint: 'Huss (R) to run it down. If it gets away, pick something up: another squirrel will try.' };
+export const CHASE_QUEST = { id: 'f-chase', title: 'Catch the squirrel that stole your offering', kind: 'thief', speed: 4.0, scripted: true, hint: 'Huss (R) to run it down. If it gets away, pick something up: another squirrel will try.' };
 export const TRIVIA_QUEST = { id: 'n-trivia', title: 'Final exam: UMD trivia', kind: 'trivia', at: 'mckeldin', hint: 'At the McKeldin Library doors. 4 of 5 right to pass.' };
 
 export const CURSE_QUESTS = [
