@@ -11,6 +11,15 @@ import { buildLandmarks, SKIP_IDS } from './landmarks.js';
 import { buildProps } from './props.js';
 import { makePlayer, DEFAULT_LOOK } from './player.js';
 import { makeGame } from './game.js';
+import { makeNoseRub } from './noserub.js';
+import { makeNPCs } from './npcs.js';
+import { makeTraffic } from './traffic.js';
+import { makeWeather } from './weather.js';
+import { makeSeasons } from './seasons.js';
+import { makeSquirrels } from './squirrels.js';
+import { buildPurpleLine } from './purpleline.js';
+import { makeSteam } from './steam.js';
+import { SEMESTER_SECONDS } from './game.js';
 import { makeEvents } from './events.js';
 import { makeUI } from './ui.js';
 
@@ -32,7 +41,7 @@ const slowTimer = setTimeout(() => { if (!booted) loadMsg.textContent += ' Still
 
 // ------------------------------------------------------------------ settings
 const SETTINGS_KEY = 'umdsim.settings';
-const settings = Object.assign({ quality: 'auto', timeMode: 'cycle', sens: 1, invert: false, fov: 55 }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
+const settings = Object.assign({ quality: 'auto', timeMode: 'cycle', sens: 1, invert: false, fov: 55, crowd: 'normal', season: 'auto' }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
 const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 const look = Object.assign({}, DEFAULT_LOOK, JSON.parse(localStorage.getItem('umdsim.look') || '{}'));
 
@@ -85,6 +94,20 @@ async function boot() {
   player.ch.applyLook(look);
   const events = makeEvents({ lm, scene });
   const game = makeGame({ world, lm, col, scene, height, ui, player, props });
+  const rub = makeNoseRub({ scene, lm, player, col });
+  game.onRub = rub.start;
+  const npcs = makeNPCs({ world, height, col, scene });
+  const traffic = makeTraffic({ world, height, scene });
+  const applyCrowd = () => { npcs.setDensity(settings.crowd); traffic.setDensity(settings.crowd); };
+  applyCrowd();
+  const weather = makeWeather({ scene, trees, height });
+  const purpleLine = buildPurpleLine({ scene, height, col });
+  npcs.block(purpleLine.closedAt); // students keep out of the fenced work zones
+  const steam = makeSteam({ scene, height });
+  const seasons = makeSeasons({ world, trees, npcs, weather, ui, steam });
+  seasons.update(settings.season, game, SEMESTER_SECONDS);
+  const squirrels = makeSquirrels({ scene, trees, height, col, game, ui });
+  game.onOffer = squirrels.raid;
   ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
 
   // sun with a shadow box that follows the player
@@ -203,7 +226,7 @@ async function boot() {
       if (a === 'title') { ui.closeModal(); toTitle(); }
     });
   }
-  function onSettings() { saveSettings(); quality = settings.quality === 'auto' ? quality : settings.quality; renderScale = 1; applyQuality(); }
+  function onSettings() { saveSettings(); applyCrowd(); quality = settings.quality === 'auto' ? quality : settings.quality; renderScale = 1; applyQuality(); }
   ui.onNewRun = () => { game.reset(); spawn(); setMode('walk'); toTitle(); };
 
   // ------------------------------------------------------------------ title screen
@@ -252,6 +275,7 @@ async function boot() {
       input.run = !!(keys.ShiftLeft || keys.ShiftRight); input.jump = !!keys.Space; input.throttle = !!keys.KeyR;
       if (run) {
         player.update(dt, input, camYawFor());
+        rub.update(dt, input);
         game.update(dt, true);
         game.S.pos = [player.st.pos.x, player.st.pos.z, player.st.facing];
       }
@@ -288,6 +312,12 @@ async function boot() {
     const focus = mode === 'play' || mode === 'customize' ? player.st.pos : camera.position;
     trees.update(focus.x, focus.z);
     props.update(focus.x, focus.z);
+    const liveDt = run || mode === 'title' ? dt : 0; // crowds and cars hold still while paused
+    npcs.update(liveDt, focus.x, focus.z);
+    traffic.update(liveDt, focus.x, focus.z, camera);
+    seasons.update(settings.season, game, SEMESTER_SECONDS);
+    weather.update(focus.x, focus.z);
+    squirrels.update(liveDt, focus.x, focus.z, mode === 'play' ? player.st.speed : 0);
     // shadow box follows the focus, snapped to texels to avoid shimmer
     const texel = (sc.right - sc.left) / sun.shadow.mapSize.x;
     const fx = Math.round(focus.x / texel) * texel, fz = Math.round(focus.z / texel) * texel;
@@ -335,7 +365,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
-    THREE, scene, camera, renderer, world, height, col, lm, props, game, player, trees, events, ui,
+    THREE, scene, camera, renderer, world, height, col, lm, props, game, player, trees, events, ui, npcs, traffic, seasons, weather, squirrels, purpleLine, steam,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => { const l = world.landmarks[key] || lm.testudos.find((t) => t.name.toLowerCase().includes(key)); if (l) { const x = l.x > 1000 || l.x < -1000 ? l.x / 10 : l.x; const z = l.z > 1000 || l.z < -1000 ? l.z / 10 : l.z; player.teleport(x + 12, z + 12); } return l; },
     hour: (h) => { hour = h; },

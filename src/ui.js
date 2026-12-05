@@ -93,7 +93,7 @@ export function makeUI() {
     const html = S.quests.map((q) => `<li class="${q.done ? 'done' : ''} ${q.curse ? 'curse' : ''}">${esc(q.title)}${q.kind === 'ride' && !q.done ? `<small>${Math.floor(S.rideDist[q.mode] || 0)} / ${q.dist} m</small>` : ''}${q.kind === 'statues' && !q.done ? `<small>${S.statues.length} / ${q.n} found</small>` : ''}</li>`).join('');
     if (list.innerHTML !== html) list.innerHTML = html;
     const h = Math.floor(hour), mm = Math.floor((hour - h) * 60);
-    $('#clock').textContent = `${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} · Oct`;
+    $('#clock').textContent = `${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} · ${ui.month || 'Oct'}`;
     $('#fuel i').style.width = (player.st.fuel * 100).toFixed(0) + '%';
   };
   ui.prompt = (o) => {
@@ -207,6 +207,8 @@ export function makeUI() {
     const seg = (name, opts, cur) => `<div class="seg" data-k="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     const b = ui.openModal(`<h2>Settings</h2><div class="opts">
       <label>Quality</label>${seg('quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], settings.quality)}
+      <label>Crowds</label>${seg('crowd', [['off', 'Off'], ['low', 'Few'], ['normal', 'Normal'], ['high', 'Busy']], settings.crowd || 'normal')}
+      <label>Season</label>${seg('season', [['auto', 'Semester'], ['fall', 'Fall'], ['winter', 'Winter'], ['spring', 'Spring'], ['summer', 'Summer']], settings.season || 'auto')}
       <label>Time of day</label>${seg('timeMode', [['cycle', 'Runs'], ['hold', 'Hold morning']], settings.timeMode)}
       <label>Mouse speed</label><input type="range" min="0.3" max="2.5" step="0.1" value="${settings.sens}" data-k="sens">
       <label>Invert look</label>${seg('invert', [['0', 'Off'], ['1', 'On']], settings.invert ? '1' : '0')}
