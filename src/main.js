@@ -432,6 +432,7 @@ async function boot() {
     traffic.update(liveDt, focus.x, focus.z, camera);
     seasons.update(settings.season, game, SEMESTER_SECONDS);
     weather.update(focus.x, focus.z);
+    weather.setIndoors(!!interiors.current);
     squirrels.update(liveDt, focus.x, focus.z, mode === 'play' ? player.st.speed : 0);
     // shadow box follows the focus, snapped to texels to avoid shimmer
     const texel = (sc.right - sc.left) / sun.shadow.mapSize.x;

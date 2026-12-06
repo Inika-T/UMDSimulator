@@ -126,7 +126,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // quests that need more than their pool entry: the crossword becomes clue -> answer steps
   function setupQuest(q) {
     if (q.kind === 'shuttle') q.steps = [{ title: 'Board the Shuttle-UM at a stop (Stamp, Xfinity Center or Iribe): E while it waits', kind: 'board' }, { title: 'Ride it and get off at your stop', kind: 'alight' }];
-    if (q.kind === 'dairy') q.steps = [{ title: 'Buy a Maryland Dairy ice cream at Stamp', kind: 'buy', at: 'stamp' }, { title: 'Deliver it to your friend before it melts', kind: 'deliver' }];
+    if (q.kind === 'dairy') q.steps = [{ title: 'Buy an ice cream at the Maryland Dairy, inside Stamp', kind: 'buy', at: 'stamp' }, { title: 'Deliver it to your friend before it melts', kind: 'deliver' }];
     if (q.kind === 'crawl') q.libs = [];
     if (q.kind === 'laundry') { const d = dormList(); const pick = d[Math.floor(Math.random() * d.length)]; if (pick) { q.dorm = { name: pick.n, x: pick.door.x, z: pick.door.z }; q.steps[0].title = `Someone dumped your laundry out of the dryer. Get to the laundry room at ${pick.n}`; } }
     if (q.kind === 'crossword') q.steps = [{ title: 'Get today\'s Diamondback (the rack in McKeldin, or a copy lying outside it)', kind: 'clue', at: 'mckeldin' }, { title: 'Solve the clue', kind: 'answer' }];
@@ -628,7 +628,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     q.steps[1] = { title: `Deliver it to your friend at ${name} before it melts`, kind: 'deliver', at: to.k };
     const max = Math.round(d / 4.5 + 25);
     dairy = { q, t: max, max };
-    friend.position.set(to.s.x + 2, col.groundAt(to.s.x + 2, to.s.z, height(to.s.x + 2, to.s.z) + 0.5), to.s.z); friend.visible = true;
+    const dn = lm.interact.find((i) => i.key === to.k)?.door, fx = to.s.x + (dn ? -dn.nz * 2 : 2), fz = to.s.z + (dn ? dn.nx * 2 : 0); // beside the door, not in it
+    friend.position.set(fx, col.groundAt(fx, fz, (dn ? dn.y : height(fx, fz)) + 0.5), fz); friend.visible = true;
     ui.toast('🍦 The Maryland Dairy', `Made from the university's own cows. Your friend is at ${name}. You have about ${max} seconds before it melts.`);
     progress((v) => v.id === q.id && v.kind === 'buy');
   }
