@@ -869,7 +869,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
         save();
       }
     }
-    if (!run) { if (pu < M.u0 + GAUNTLET.END && Math.abs(pw) < M.w1) { q.flyers = 0; for (const t of tablers.list) t.got = false; ui.toast('Flyer Gauntlet', 'The Mall is lined with club tables. Cross to the far end on foot. Avoid eye contact.', 'warn'); progress((v) => v.id === q.id && v.kind === 'gauntlet'); } return; }
+    if (!run) { if (pu < M.u0 + GAUNTLET.END && Math.abs(pw) < M.w1 && player.st.mode === 'walk' && player.st.onGround) { /* the start counts on foot only */ q.flyers = 0; for (const t of tablers.list) t.got = false; ui.toast('Flyer Gauntlet', 'The Mall is lined with club tables. Cross to the far end on foot. Avoid eye contact.', 'warn'); progress((v) => v.id === q.id && v.kind === 'gauntlet'); } return; }
     if (player.st.mode !== 'walk') { gauntletReset(q, 'No wheels in the gauntlet. Back to the library end, on foot.'); return; }
     if (Math.abs(pw) > M.w1 + 4 || pu < M.u0 - 10) { gauntletReset(q, 'You left the Mall. That is cheating, and the tablers know it. Start over at the library end.'); return; }
     if (pu > M.u1 - GAUNTLET.END) { ui.toast('You made it', `${q.flyers || 0} flyer${q.flyers === 1 ? '' : 's'}. The tablers stare after you, flyers raised. Respect.`, 'good'); progress((v) => v.id === q.id); clearTablers(); }
