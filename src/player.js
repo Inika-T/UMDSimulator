@@ -354,8 +354,8 @@ export function makePlayer(scene, col, height) {
     const sprinting = footed && input.run && len > 0 && !st.frozen && st.onGround;
     const pedalling = P && !P.hold && (input.push || (P.autoRate && input.throttle));
     if (sprinting) addStamina(-STAMINA.SPRINT * dt);
-    else if (!pedalling) addStamina((len > 0 || st.speed > 0.5 ? STAMINA.REGEN_MOVE : STAMINA.REGEN_REST) * dt);
-    if (st.drain) addStamina(-st.drain * dt);
+    else if (!pedalling && !st.drain) addStamina((len > 0 || st.speed > 0.5 ? STAMINA.REGEN_MOVE : STAMINA.REGEN_REST) * dt);
+    if (st.drain) addStamina(-st.drain * dt); // a drain (the cold, say) also stops you getting it back
     st.hustle = Math.max(0, st.hustle - dt * 2.5); // stop hussing and it cools off
     // heat: how hard you're hustling, scaled by how close to the top you are
     // (the e-scooter has no hustle: its fire comes from holding full throttle near top speed)

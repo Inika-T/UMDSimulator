@@ -141,6 +141,20 @@ export const HEIST_CAUGHT = [
   '"Did you SWIPE in?" The swipe checker makes you put it all back and explains the meal plan for twenty seconds.',
   '"Sweetie. I saw that." You put the cookie back. They keep talking about dining dollars for a while.',
 ];
+// Dorms (residence halls, by name) for the fire alarm
+export const DORMS = /^((Hagerstown|Elkton|Ellicott|Anne Arundel|Cumberland|Cambridge|Centreville|Chestertown|Bel Air|Denton|Easton|Montgomery|Carroll|Wicomico|Caroline|Dorchester|St\. Mary's|Queen Anne's|Somerset|Washington|Howard|Baltimore|Frederick|Harford|Prince George's|Cecil|Kent|Calvert|Allegany|Charles|Garrett|Talbot|Annapolis|Oakland|Prince Frederick|Pyon Chen|Johnson-Whittle) Hall|South Campus Commons \d|Courtyard \d+)$/;
+// 3 AM Fire Alarm (the day ends at 2 AM, so: any time after midnight). Within NEAR m of a dorm, rolled once (CHANCE)
+// a semester. GET_OUT s to reach the assembly area (OUT m out from the dorm, R m across), then stay WAIT s. Back
+// within IN m of the dorm, or more than R + LEAVE m away, and you fail. In winter the cold drains COLD stamina a second.
+export const FIRE = { CHANCE: 0.6, NEAR: 30, OUT: 26, R: 12, GET_OUT: 25, WAIT: 30, IN: 5, LEAVE: 12, COLD: 2 };
+export const FIRE_QUEST = { id: 'e-fire', title: 'Bonus · 3 AM Fire Alarm', kind: 'fire', event: true };
+export const FIRE_LINES = {
+  start: ['BEEEP BEEEP BEEEP. The fire alarm. Of course it is. Everyone shuffles out in blankets.', 'The alarm goes off. Somebody yells "WHO MADE POPCORN" down the hall.'],
+  win: ['All clear. It was burnt popcorn. It is always burnt popcorn.', 'The firefighters leave. Your RA thanks everyone for "being so patient." You were not.'],
+  inside: 'You went back inside before the all-clear. Your RA writes you up.',
+  away: 'You wandered off. Your RA marks you missing and sends a very long email.',
+  late: 'You never made it to the assembly area. Your RA is not amused.',
+};
 export const CURSE_QUESTS = [
   { id: 'c-advising', title: 'Circle of Failure: see an advisor at Stamp', kind: 'interact', at: 'stamp', advising: true },
   { id: 'c-retake', title: 'Circle of Failure: retake the exam at Iribe', kind: 'retake', at: 'iribe', hint: 'A 🎲 roll, 70% plus luck.' },
