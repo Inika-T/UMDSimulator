@@ -90,8 +90,12 @@ export function makeSeasons({ world, trees, npcs, weather, ui, steam }) {
   }
   // setting: 'auto' follows the semester; otherwise a fixed season
   function update(setting, game, semSeconds) {
-    if (setting && setting !== 'auto') return apply(setting, null);
     const S = game.S;
+    if (setting && setting !== 'auto') { // a forced season changes the look only: the clock keeps the semester's month
+      const changed = apply(setting, null);
+      if (S.started) ui.month = seasonFor(S.sem % 2 === 1, S.semTime / semSeconds).month;
+      return changed;
+    }
     if (!S.started) return apply('fall', 'Oct'); // title screen: the October campus
     const { season, month } = seasonFor(S.sem % 2 === 1, S.semTime / semSeconds);
     return apply(season, month);
