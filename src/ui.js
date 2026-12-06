@@ -44,8 +44,10 @@ export function makeUI() {
     a.hidden = false; a.querySelector('span').textContent = `${q.title}: stay for the game`; a.querySelector('i').style.width = (f * 100).toFixed(0) + '%';
   };
   // a generic progress meter in the attend panel (e.g. ice cream melting); null hides it
-  ui.setMeter = (text, f) => {
-    const a = $('#attend');
+  // slot 'ice' is a second bar stacked above the first, so ice cream and a bonus quest can both show
+  const iceBar = $('#attend').cloneNode(true); iceBar.id = 'attend2'; $('#attend').after(iceBar);
+  ui.setMeter = (text, f, slot) => {
+    const a = slot === 'ice' ? iceBar : $('#attend');
     if (text == null) { a.hidden = true; return; }
     a.hidden = false; a.querySelector('span').textContent = text; a.querySelector('i').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(0) + '%';
   };

@@ -1,4 +1,4 @@
-# UMD Simulator: full game overview
+| 12 | Seasons | Fixed: a forced season keeps the semester's real month on the clock. || 11 | Pool Day | Fixed: the map star comes from the bathhouse archway in the building spec. || 10 | Volleyball | Always the west court, assuming the net runs east–west (true in the spec). The score is saved now: after a reload, walk back to the court and the game picks up. || 8 | Huey | Fixed: the rumor and the found message say "a black Huey". || 7 | Meter | Fixed: ice cream has its own bar above the bonus-quest bar. || 2 | E prompt | Fixed: a door now beats a pickup lying next to it. |# UMD Simulator: full game overview
 
 A detailed map of the whole game as it stands, for deciding what to change next. Snapshot of 6 Dec 2026, `main` at
 `efe6340` ("Merge beach-quests into main").
@@ -291,7 +291,7 @@ most once a semester.
 | **Finals Shrine** | Weeks 13–14 | Leave the McKeldin Testudo a snack, food, a textbook or a candle (O). +2 luck, and it counts as an offering. |
 | **Snow Day Rumor** | Spring semester, while it's winter (Jan–Feb), 60%, after the first 6% of the semester | Everyone swears class is canceled. Check your email at the 3 nearest of 8 kiosks (outside Stamp, Iribe, Clark, Van Munching, the Clarice, the Y, South, Mitchell). The email never comes. Rumors every 25–40 s. Dropped when spring arrives. |
 | **Senior Year Panic** | Your last semester | Job fair at Van Munching, cap and gown at the bookstore inside Stamp, degree audit at the Iribe Center. Takes 60 s off your graduation time. Dropped if the Circle adds a semester. |
-| **3 AM Fire Alarm** | After midnight, within 30 m of a dorm, 60% | Get to the assembly area (26 m out from the dorm, 12 m across) in 25 s and stay 30 s. Back within 5 m of the dorm or 12 m past the area and you fail. |
+| **1 AM Fire Alarm** | Between 12:30 and 1 AM, within 30 m of a dorm, 60% | Get to the assembly area (26 m out from the dorm, 12 m across) in 25 s and stay 30 s. Back within 5 m of the dorm or 12 m past the area and you fail. |
 | **Pool Day at Eppley** | Aug–Sep of a fall semester (first 20%) or May of a spring one (last 20%), 70% | The outdoor pool is open. In through the bathhouse archway behind Eppley; swim 50 m in the pools (about 35 s). Dropped when the pool closes. |
 
 ### 7.6 Quests kept in code but not in any pool
@@ -425,7 +425,7 @@ In the in-app browser on High, driven by `window.sim` and real key presses. No l
 | 1 | Shuttle-UM | The Stamp stop sits at the building's centroid. |
 | 2 | E prompt | A pickup near a door can catch the first E press instead of the building. |
 | 3 | Saves | Loading a saved campus tour quest refreshes its e-scooter hint to show E. |
-| 4 | Fire alarm | It can fire any time from 12 to 2 AM, not only around 3 AM. |
+| 4 | Fire alarm | Fixed: it is the 1 AM Fire Alarm now and only rings between 12:30 and 1 AM. |
 | 5 | Heist | Fixed on `interiors`: the heist is inside The Y now. |
 | 6 | Laundry | Fixed on `interiors`: the clothes are in Centreville's laundry room; only the sock is outside. |
 | 7 | Meter | Ice cream and the bonus quests share one meter; two at once overwrite each other. |

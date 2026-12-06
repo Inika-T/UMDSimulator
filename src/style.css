@@ -87,6 +87,8 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #prompt .key { margin-right: 6px; opacity: 1; background: rgba(251,247,239,.12); }
 #attend { position: absolute; left: 50%; bottom: 170px; transform: translateX(-50%); width: 320px; padding: 10px 14px; font-size: 15.5px; text-align: center; }
 #attend span { display: block; margin-bottom: 7px; }
+#attend2 { position: absolute; left: 50%; bottom: 240px; transform: translateX(-50%); width: 320px; padding: 10px 14px; font-size: 15.5px; text-align: center; }
+#attend2 span { display: block; margin-bottom: 7px; }
 
 #modes { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 2px; padding: 6px; border-top: 0; border-bottom: 3px solid var(--red); }
 #modes div { padding: 6px 12px; font-size: 14.5px; opacity: .55; border-radius: 3px; display: flex; gap: 6px; align-items: center; }
