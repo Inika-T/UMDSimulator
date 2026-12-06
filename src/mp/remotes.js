@@ -22,7 +22,8 @@ function parse(a) {
 
 export function makeRemotes({ scene, now }) {
   const list = new Map(); // n -> remote
-  const layer = document.createElement('div'); layer.id = 'tags'; document.body.append(layer);
+  const layer = document.createElement('div'); layer.id = 'tags';
+  const view = document.getElementById('view'); if (view) view.after(layer); else document.body.append(layer); // under the HUD
 
   function add(p) {
     let r = list.get(p.n);

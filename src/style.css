@@ -182,13 +182,13 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 [hidden] { display: none !important; }
 
 /* multiplayer: other players' name tags and chat bubbles, the lobby bar, the Tab scoreboard, chat, lobby screens */
-#tags { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+#tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; } /* right after the canvas: the HUD draws over it */
 .tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; transform-origin: 50% 100%; will-change: transform; }
 .tag b { padding: 2px 8px 2px 7px; font-size: 15px; font-weight: 700; white-space: nowrap; background: rgba(28,22,19,.72); border-left: 4px solid var(--c, var(--red)); border-radius: 3px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
 .tag .bubble { max-width: 260px; padding: 6px 10px; font-size: 15px; line-height: 1.35; color: #1a1512; background: #fbf7ef; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,.3); overflow-wrap: anywhere; text-align: center; }
 .pdot { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(0,0,0,.35); vertical-align: 0; }
-#mp-bar { position: fixed; z-index: 20; right: 18px; top: 18px; display: flex; gap: 14px; align-items: center; padding: 7px 12px; font-size: 15px; white-space: nowrap; }
-#mp-bar span { opacity: .85; }
+#mp-bar { position: fixed; z-index: 20; right: 18px; top: 18px; max-width: calc(50vw - 276px); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 14px; align-items: center; padding: 7px 12px; font-size: 15px; } /* stays clear of the toasts in the middle */
+#mp-bar span { opacity: .85; white-space: nowrap; }
 #mp-bar b { color: var(--gold); }
 .mp-code { font-weight: 800; letter-spacing: .12em; color: var(--gold); }
 #mp-status { position: fixed; z-index: 90; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 14px 20px; font-size: 18px; font-weight: 600; }
