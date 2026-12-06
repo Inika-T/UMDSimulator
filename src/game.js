@@ -9,7 +9,7 @@ import { avatar } from './friends.js';
 import { STAMINA } from './player.js';
 import { lin } from './gfx.js';
 import { seasonFor } from './seasons.js';
-import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -304,6 +304,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (bus && bus.waiting && !onBus) { const d = Math.hypot(px - bus.x, pz - bus.z); if (d < 7) opts.push({ d: d - 2, type: 'board', label: `Board the Shuttle-UM (next stop: ${bus.next.name})` }); }
     if (heist && openQ('heist')) { const q = openQ('heist'), d = Math.hypot(px - heist.sx, pz - heist.sz); if (d < HEIST.GRAB_R && !(q.got?.cookie && q.got?.fruit)) opts.push({ d: d - 4, type: 'heist', label: q.got?.cookie ? 'Grab the fruit' : 'Grab the cookie' }); }
     if (laundry) for (const lp of laundry.q.pieces) { if (lp.got || lp.stolen) continue; const d = Math.hypot(px - lp.x, pz - lp.z); if (d < 2.2) opts.push({ d: d - 4, type: 'laundry', lp, label: `Pick up your ${lp.kind}` }); }
+    if (vb && !vb.playing && openQ('volley')) { const j = volleyJoin(vb.c), d = Math.hypot(px - j.x, pz - j.z); if (d < VOLLEY.NEAR) opts.push({ d: d - 4, type: 'volley', label: 'Join the pickup game' }); }
     if (snowQ) for (const k of snowQ.kiosks) { if (k.done) continue; const d = Math.hypot(px - k.x, pz - k.z); if (d < 3) opts.push({ d: d - 4, type: 'kiosk', k, label: 'Check your email at the kiosk' }); }
     if (ext.turfFriends) { const d = Math.hypot(px - ext.turfFriends.x, pz - ext.turfFriends.z); if (d < 3.5) opts.push({ d, type: 'turf', label: open('turf') ? 'Join James and Leeann for trivia (🎲)' : 'Say hi to James and Leeann' }); }
     const sec = lm.stands.secu;
@@ -425,6 +426,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (o.type === 'huey') { tryHuey(); return true; }
     if (o.type === 'trivia') { trivia(); return true; }
     if (o.type === 'turtle') { cheer(); return true; }
+    if (o.type === 'volley') { startVolley(openQ('volley')); return true; }
     if (o.type === 'henson') { ui.flash('rub'); ui.toast('📸 Photo with Jim Henson and Kermit', pickLine(['Kermit is right: it\'s not easy being green. It is easy being a Terp.', 'You sit, smile, and the photo comes out great. Henson was a Terp too.']), 'good'); progress((q) => q.kind === 'henson'); return true; }
     if (o.type === 'deliver') { deliver(); return true; }
     if (o.type === 'turf') { turfTrivia(); return true; }
@@ -786,6 +788,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (dorm) { ev.fire = Math.random() < FIRE.CHANCE; if (ev.fire) startFire(dorm, p); save(); }
     }
     laundryTick(p);
+    poolTick(p, ev);
     const aq = openQ('am8');
     if (aq) {
       if (!pjWas) pajamas(true); // reloaded mid-run
@@ -930,6 +933,144 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       ui.toast('Clean getaway', `The cookie is your snack now (F to eat it).${fruit ? ' The apple is in your bag.' : ' No room for the apple, so you eat it on the spot.'} The swipe checker never saw a thing.`, 'good');
       clearHeist(); progress((v) => v.id === q.id);
     }
+  }
+
+  // ---- La Plata Beach: the Pyon-Chen Hall archway (from its building spec), courtyard -> beach, on foot
+  const arch = (() => {
+    const e = ext.specs?.byId?.get(964453319), f = (e?.spec || e)?.features?.find((x) => x.type === 'archway' && x.from && x.to);
+    if (!f) return null;
+    const [ax, az] = f.from, [bx, bz] = f.to, len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
+    return { ax, az, len, dx, dz, uw: (x, z) => [(x - ax) * dx + (z - az) * dz, -(x - ax) * dz + (z - az) * dx], xz: (u) => [ax + dx * u, az + dz * u] };
+  });
+  let archF; // built on first use (ext.specs arrives after makeGame)
+  function beachTick(p) {
+    const q = S.quests.find((x) => !x.done && x.kind === 'beach'); if (!q) return;
+    archF ??= arch(); const A = archF; if (!A) return;
+    const v = questView(q), [u, w] = A.uw(p.x, p.z);
+    if (v.kind === 'archgo') { const [x, z] = A.xz(-4); if (Math.hypot(p.x - x, p.z - z) < BEACH.NEAR) { ui.toast('The Heritage courtyard', 'Through the archway in Pyon-Chen Hall is the beach, apparently. Walk it.'); progress((x) => x.id === q.id); } return; }
+    if (v.kind !== 'archwalk') return;
+    const foot = player.st.mode === 'walk' && player.st.onGround;
+    if (u > -15 && u < 0.5 && Math.abs(w) < BEACH.W + 3) { if (foot) q.arch = 'yard'; return; } // at the courtyard mouth
+    if (!q.arch) return;
+    if (u >= 0.5 && u <= A.len + BEACH.OUT) {
+      if (Math.abs(w) > BEACH.W + 3) { q.arch = null; return; } // went round instead of through
+      if (!foot) { if (player.st.mode !== 'walk') ui.toast('La Plata Beach', BEACH_LINES.wheels, 'warn'); q.arch = null; return; }
+      q.arch = 'in'; return;
+    }
+    if (q.arch === 'in' && u > A.len + BEACH.OUT && Math.abs(w) < BEACH.W + 6 && foot) { q.arch = null; ui.toast('🏖️ La Plata Beach', BEACH_LINES.win, 'good'); progress((x) => x.id === q.id); }
+  }
+
+  // ---- Pickup volleyball on La Plata Beach's west court (rotation 0: the net runs along x, you're on the south half)
+  let vb = null; // { group, ball, ring, opp, mate, playing, us, them, phase, t, T, from, to, hitter } while near the court
+  const court = () => ext.courts?.find((c) => /La Plata Beach.*west/.test(c.name)) || ext.courts?.find((c) => /La Plata/.test(c.name));
+  const volleyJoin = (c) => ({ x: c.cx, z: c.cz + 10 });
+  function buildVolley(c) {
+    const group = new THREE.Group(); group.name = 'volleyball';
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), new THREE.MeshLambertMaterial({ color: 0xf6efd2 }));
+    ball.visible = false; group.add(ball);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(VOLLEY.REACH - 0.2, VOLLEY.REACH, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd200, transparent: true, opacity: 0.55, depthWrite: false }));
+    ring.visible = false; ring.renderOrder = 5; group.add(ring);
+    const person = (o, hx, hz) => { const m = avatar(o); m.position.set(hx, c.top, hz); group.add(m); return { m, hx, hz, x: hx, z: hz }; };
+    const opp = [
+      person({ shirt: '#e21833', trim: '#f4f1ea', pants: '#2b3442', skin: '#c68a63', hair: '#1f1712' }, c.cx - 2, c.cz - 4),
+      person({ shirt: '#e21833', trim: '#f4f1ea', pants: '#2b3442', skin: '#e3b48f', hair: '#6b4a2e' }, c.cx + 2, c.cz - 4),
+    ];
+    const mate = person({ shirt: '#7fb0d8', trim: '#f4f1ea', pants: '#2f4f7a', skin: '#8a5a3c', hair: '#1d1611', long: true }, c.cx + 2.5, c.cz + 5);
+    scene.add(group);
+    return { group, ball, ring, opp, mate, c, playing: false, us: 0, them: 0, phase: 'pause', t: 0, T: 1, from: new THREE.Vector3(), to: new THREE.Vector3(), hitter: null };
+  }
+  function clearVolley() { if (vb) { scene.remove(vb.group); if (vb.playing) meter(null); vb = null; } }
+  function startVolley(q) {
+    if (!vb) return;
+    if (player.st.mode !== 'walk') { ui.toast('Pickup volleyball', 'Not on wheels. In the sand, on foot.', 'warn'); return; }
+    Object.assign(vb, { playing: true, us: 0, them: 0, phase: 'pause', t: 0 });
+    ui.toast('🏐 Pickup volleyball', pickLine(q.club ? VOLLEY_LINES.club : VOLLEY_LINES.join));
+    volleyMeter();
+  }
+  function volleyMeter() { meter(`🏐 You ${vb.us} – ${vb.them} Them (first to ${VOLLEY.TO})`, vb.us / VOLLEY.TO); }
+  function volleyEnd(q, won) {
+    const fill = (t) => t.replace('{us}', vb.us).replace('{them}', vb.them);
+    vb.playing = false; vb.ball.visible = false; vb.ring.visible = false; meter(null);
+    if (won) { ui.toast('🏐 Game', fill(VOLLEY_LINES.win), 'good'); progress((v) => v.id === q.id); clearVolley(); }
+    else ui.toast('🏐 Game', fill(VOLLEY_LINES.lose), 'bad');
+  }
+  function volleyServe(q, hitter, spike) {
+    const c = vb.c, p = player.st.pos;
+    let best = null, bd = -1; // they aim for the gap: the farthest of a few spots on your half
+    for (let i = 0; i < VOLLEY.AIM; i++) { const x = c.cx + (Math.random() * 2 - 1) * 3.6, z = c.cz + 1.2 + Math.random() * 6.4, d = Math.hypot(x - p.x, z - p.z); if (d > bd) { bd = d; best = [x, z]; } }
+    vb.hitter = hitter; vb.from.set(hitter.x, c.top + (spike ? 3.1 : 2.3), hitter.z); vb.to.set(best[0], c.top + 0.15, best[1]);
+    vb.T = VOLLEY.REACT + Math.random() * VOLLEY.JITTER + bd / ((q.need || 4.4) * (spike ? VOLLEY.SPIKE : 1)); vb.t = 0; vb.phase = 'in'; vb.spike = !!spike;
+    vb.ring.position.set(best[0], c.top + 0.03, best[1]); vb.ring.visible = true; vb.ball.visible = true;
+  }
+  function volleyTick(dt) {
+    const q = openQ('volley'), c = court();
+    if (!q || !c) { clearVolley(); return; }
+    const p = player.st.pos, far = Math.hypot(p.x - c.cx, p.z - c.cz);
+    if (!vb) { if (far > VOLLEY.BUILD) return; vb = buildVolley(c); }
+    if (far > VOLLEY.BUILD + 20) { clearVolley(); return; }
+    const b = vb.ball.position;
+    for (const o of [...vb.opp, vb.mate]) { // walk toward where they want to be, face the ball (or you)
+      const mx = o.tx ?? o.hx, mz = o.tz ?? o.hz, ex = mx - o.x, ez = mz - o.z, el = Math.hypot(ex, ez);
+      if (el > 0.05) { const st = Math.min(el, 4.5 * dt); o.x += ex / el * st; o.z += ez / el * st; }
+      o.m.position.set(o.x, c.top, o.z);
+      const lx = vb.ball.visible ? b.x : p.x, lz = vb.ball.visible ? b.z : p.z; o.m.rotation.y = Math.atan2(lx - o.x, lz - o.z);
+    }
+    if (!vb.playing) return;
+    if (player.st.mode !== 'walk' || Math.abs(p.x - c.cx) > VOLLEY.LEAVE || Math.abs(p.z - c.cz) > VOLLEY.LEAVE + 4) {
+      vb.playing = false; vb.ball.visible = false; vb.ring.visible = false; meter(null); ui.toast('🏐 Forfeit', VOLLEY_LINES.forfeit, 'bad'); return;
+    }
+    vb.t += dt;
+    if (vb.phase === 'pause') { if (vb.t >= VOLLEY.PAUSE) volleyServe(q, vb.opp[Math.random() < 0.5 ? 0 : 1]); return; }
+    const s = Math.min(1, vb.t / vb.T);
+    b.lerpVectors(vb.from, vb.to, s); b.y += (vb.spike ? 0.3 : 1) * VOLLEY.ARC * 4 * s * (1 - s);
+    if (s < 1) return;
+    if (vb.phase === 'in') {
+      vb.ring.visible = false;
+      if (Math.hypot(p.x - vb.to.x, p.z - vb.to.z) < VOLLEY.REACH) { // dug it: back over to the nearer of them
+        const tx = c.cx + (Math.random() * 2 - 1) * 3.4, tz = c.cz - 1.5 - Math.random() * 5.5;
+        const o = vb.opp.reduce((a, x) => (Math.hypot(x.hx - tx, x.hz - tz) < Math.hypot(a.hx - tx, a.hz - tz) ? x : a));
+        o.tx = tx; o.tz = tz; vb.hitter = o;
+        vb.from.set(vb.to.x, c.top + 1, vb.to.z); vb.to.set(tx, c.top + 0.9, tz); vb.T = VOLLEY.BACK_T; vb.t = 0; vb.phase = 'back';
+        ui.setMeter(`🏐 ${pickLine(VOLLEY_LINES.dig)} You ${vb.us} – ${vb.them} Them`, vb.us / VOLLEY.TO);
+      } else { vb.them++; ui.toast('🏐 Their point', pickLine(vb.spike ? VOLLEY_LINES.spiked : VOLLEY_LINES.miss), 'warn'); vb.ball.visible = false; vb.phase = 'pause'; vb.t = 0; volleyMeter(); if (vb.them >= VOLLEY.TO) volleyEnd(q, false); }
+    } else if (vb.phase === 'back') {
+      const o = vb.hitter; o.x = vb.to.x; o.z = vb.to.z; // they got there
+      for (const x of vb.opp) { x.tx = null; x.tz = null; }
+      if (Math.random() < (q.ret ?? 0.5)) volleyServe(q, o, Math.random() < (q.spike ?? 0)); // they hit it back (or spike it): it's coming at you again
+      else { vb.us++; ui.toast('🏐 Your point', pickLine(VOLLEY_LINES.point), 'good'); vb.ball.visible = false; vb.phase = 'pause'; vb.t = 0; volleyMeter(); if (vb.us >= VOLLEY.TO) volleyEnd(q, true); }
+    }
+  }
+
+  // ---- Pool Day at Eppley: the outdoor pool's open (start of Fall, end of Spring); swim 50 m. Stars at the bathhouse.
+  const bathhouse = (() => { // the archway out of the bathhouse (its east wall) is the way onto the deck
+    const b = world.buildings.find((x) => x.id === 23545078); if (!b) return null;
+    const r = decodeRing(b.p); let cx = 0, cz = 0; for (const [x, z] of r) { cx += x / r.length; cz += z / r.length; }
+    let best = null;
+    for (let i = 0; i < r.length; i++) {
+      const [ax, az] = r[i], [bx, bz] = r[(i + 1) % r.length], L = Math.hypot(bx - ax, bz - az); if (L < 3) continue;
+      let nx = -(bz - az) / L, nz = (bx - ax) / L; const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      if ((mx - cx) * nx + (mz - cz) * nz < 0) { nx = -nx; nz = -nz; }
+      if (!best || nx > best.nx) best = { nx, x: mx + nx * 3, z: mz + nz * 3 };
+    }
+    return best && { x: best.x, z: best.z };
+  })();
+  const poolOpen = () => { const f = S.semTime / SEMESTER_SECONDS; return S.sem % 2 === 0 ? f < POOL.FALL_UNTIL : f >= POOL.SPRING_FROM; };
+  let swimAt = null, swimMeter = false;
+  function startPool() { const q = newQuest(POOL_QUEST, { swum: 0 }); S.quests.push(q); ui.toast('☀️ Pool Day', POOL_LINES.open, 'warn'); save(); return q; }
+  function poolTick(p, ev) {
+    const open = poolOpen();
+    if (!('pool' in ev) && S.started && open && ext.pools?.length) { ev.pool = Math.random() < POOL.CHANCE; if (ev.pool) startPool(); save(); }
+    const q = openQ('pool');
+    if (!q) { if (swimMeter) { meter(null); swimMeter = false; } swimAt = null; return; }
+    if (!open) { ui.toast('Pool closed', POOL_LINES.closed); dropEvent(q); if (swimMeter) { meter(null); swimMeter = false; } return; }
+    if (!player.st.swim) { swimAt = null; if (swimMeter) { meter(null); swimMeter = false; } return; }
+    if (swimAt) q.swum = (q.swum || 0) + Math.min(1.5, Math.hypot(p.x - swimAt.x, p.z - swimAt.z)); // (a teleport doesn't count)
+    swimAt = { x: p.x, z: p.z };
+    if (q.swum >= POOL.SWIM) {
+      S.lungsSem = S.sem; meter(null); swimMeter = false;
+      ui.toast('🏊 Pool Day', POOL_LINES.win, 'good'); progress((v) => v.id === q.id); return;
+    }
+    meter(`🏊 Swum ${Math.floor(q.swum)}/${POOL.SWIM} m`, q.swum / POOL.SWIM); swimMeter = true;
   }
 
   // ---- Terrapin's Turf trivia night with James and Leeann: a roll for the win, the quest counts either way
@@ -1126,6 +1267,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (rush) rushTick(dt);
     if (tablers || (S.quests.some((q) => !q.done && q.kind === 'gauntlet'))) gauntletTick(dt);
     if (heist || openQ('heist')) heistTick(dt);
+    if (vb || openQ('volley')) volleyTick(dt);
     if (S.semTime > SEMESTER_SECONDS) failSemester();
     lm.mck?.tick(p, dt, ui);
     pickups.update(dt, S.runTime);
@@ -1201,6 +1343,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     jumpCool = Math.max(0, jumpCool - t);
     actCool = Math.max(0, actCool - t); fightCool = Math.max(0, fightCool - t); thiefCool = Math.max(0, thiefCool - t); goalWindow = Math.max(0, goalWindow - t);
     const mode = player.st.mode;
+    beachTick(p);
+    player.st.sprintMul = S.lungsSem === S.sem ? POOL.LUNGS : 1; // swimmer's lungs from Pool Day
     // midnight in the fountain (needs the running clock)
     const f = lm.fountain;
     if (f && player.st.inWater && !game.clockHeld) { const h = hourAt(S.semTime); if (h < 1 / 6) progress((q) => q.kind === 'midnight'); }
@@ -1296,6 +1440,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (q.kind === 'tour' && ext.tour) return { q, x: ext.tour.guide.x, z: ext.tour.guide.z };
       if ((q.kind === 'gauntlet' || q.kind === 'gauntrun') && mallFrame) { const [x, z] = mallFrame.xz(q.kind === 'gauntlet' ? mallFrame.u0 + 10 : mallFrame.u1 - 10, 0); return { q, x, z }; }
       if (q.kind === 'fire') return { q, x: q.ax, z: q.az };
+      if (q.kind === 'archgo' || q.kind === 'archwalk') { archF ??= arch(); if (!archF) return { q }; const [x, z] = archF.xz(q.kind === 'archgo' ? -4 : 0); return { q, x, z }; }
+      if (q.kind === 'volley') { const c = court(); return c ? { q, ...volleyJoin(c) } : { q }; }
+      if (q.kind === 'pool' && bathhouse) return { q, ...bathhouse };
       if (q.kind === 'laundry' && q.dorm) return { q, x: q.dorm.x, z: q.dorm.z };
       if (q.kind === 'laundrypick' && q.pieces) { const th = sockThief(); if (th) return { q, x: th.x, z: th.z }; const pc = q.pieces.find((x) => !x.got); return pc ? { q, x: pc.x, z: pc.z } : { q }; }
       if (q.kind === 'snow' && q.kiosks) { const p = player.st.pos, k = q.kiosks.filter((x) => !x.done).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return k ? { q, x: k.x, z: k.z } : { q }; }
@@ -1322,8 +1469,10 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     quest: (id) => { const all = [...POOLS.flat(), ...CURSE_QUESTS, TRIVIA_QUEST]; const q = all.find((x) => x.id === id); if (!q) return null; const n = setupQuest(newQuest(q, { id: q.id + '-dbg' + S.quests.length })); S.quests.push(n); save(); return n; },
     goal: () => onScore('ludwig', 0), riddle: () => questView(openQ('answer') || {}).at, cool: () => { actCool = 0; fightCool = 0; thiefCool = 0; },
     blocker: () => blocker && { x: blocker.x, z: blocker.z }, dare: () => dare && { ...dare },
+    volley: () => vb && { playing: vb.playing, us: vb.us, them: vb.them, phase: vb.phase, t: vb.t, T: vb.T, to: vb.to && { x: vb.to.x, z: vb.to.z } }, court: () => { const c = court(); return c && { cx: c.cx, cz: c.cz, top: c.top, join: volleyJoin(c) }; },
+    arch: () => { archF ??= arch(); return archF && { ax: archF.ax, az: archF.az, len: archF.len }; }, bathhouse: () => bathhouse,
     // start a bonus quest now, whatever the clock or calendar says
-    event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } if (k === 'snow') return startSnow(player.st.pos); if (k === 'panic') { const q = newQuest(PANIC_QUEST); S.quests.push(q); return q; } if (k === 'fire') { const p = player.st.pos, d = dormList().sort((a, b) => ringDist(a.r, p.x, p.z) - ringDist(b.r, p.x, p.z))[0]; return d ? startFire(d, p) : null; } return k === 'am8' ? startAm8(player.st.pos) : null; },
+    event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } if (k === 'snow') return startSnow(player.st.pos); if (k === 'pool') return startPool(); if (k === 'panic') { const q = newQuest(PANIC_QUEST); S.quests.push(q); return q; } if (k === 'fire') { const p = player.st.pos, d = dormList().sort((a, b) => ringDist(a.r, p.x, p.z) - ringDist(b.r, p.x, p.z))[0]; return d ? startFire(d, p) : null; } return k === 'am8' ? startAm8(player.st.pos) : null; },
   };
   const game = {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, showGraduation, debug,
