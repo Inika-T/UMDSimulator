@@ -65,38 +65,49 @@ export function makeEvents({ lm, scene }) {
       board.position.set(s.scoreboard.x + Math.sin(s.scoreboard.ry) * 0.55, s.base + 14, s.scoreboard.z + Math.cos(s.scoreboard.ry) * 0.55);
       board.rotation.y = s.scoreboard.ry; board.visible = true; scene.add(board);
     }
-    events[key] = { s, crowd, team, ball, players, kind: cfg.kind, board, score: [0, 0], on: false, t: 0 };
+    events[key] = { s, crowd, team, ball, players, kind: cfg.kind, board, score: [0, 0], on: false, t: 0, rate: 0.02, terps: 0.62 };
   }
 
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
+  let onScore = null; // (event key, team 0 = Terps / 1 = visitors)
+  const key = (e) => Object.keys(events).find((k) => events[k] === e);
+  // how often someone scores (per second) and how often it's the Terps
+  function setRate(k, rate = 0.02, terps = 0.62) { const e = events[k]; if (e) { e.rate = rate; e.terps = terps; } }
   function setOn(key, on) {
     const e = events[key]; if (!e || e.on === on) return;
     e.on = on; e.crowd.visible = on; e.team.visible = on; e.ball.visible = on;
   }
+  // someone ran onto the field (pos: a Vector3 to chase, or null): every player goes for them and they have the ball
+  function rushAt(k, pos) { const e = events[k]; if (e) e.rush = pos; }
   function update(dt) {
     for (const e of Object.values(events)) {
       if (!e.on) continue;
       e.t += dt;
       const { s } = e;
       // drift players toward a moving point of play; the ball follows the action
-      const playU = Math.sin(e.t * 0.13) * s.len * 0.35, playV = Math.sin(e.t * 0.21) * s.wid * 0.25;
+      let playU = Math.sin(e.t * 0.13) * s.len * 0.35, playV = Math.sin(e.t * 0.21) * s.wid * 0.25;
+      if (e.rush) { const dx = e.rush.x - s.cx, dz = e.rush.z - s.cz; playU = dx * s.lx + dz * s.lz; playV = -dx * s.lz + dz * s.lx; }
       e.players.forEach((pl, i) => {
-        if (Math.random() < dt * 0.6) { pl.tu = playU + (Math.random() - 0.5) * 30 + pl.side * 6; pl.tv = playV + (Math.random() - 0.5) * 22; }
+        if (e.rush) { pl.tu = playU + Math.sin(i * 2.4) * 1.5; pl.tv = playV + Math.cos(i * 2.4) * 1.5; }
+        else if (Math.random() < dt * 0.6) { pl.tu = playU + (Math.random() - 0.5) * 30 + pl.side * 6; pl.tv = playV + (Math.random() - 0.5) * 22; }
         const du = pl.tu - pl.u, dv = pl.tv - pl.v, d = Math.hypot(du, dv);
-        if (d > 0.3) { const sp = Math.min(d, 5.5 * dt); pl.u += (du / d) * sp; pl.v += (dv / d) * sp; }
+        if (d > 0.3) { const sp = Math.min(d, (e.rush ? 6.5 : 5.5) * dt); pl.u += (du / d) * sp; pl.v += (dv / d) * sp; }
         const x = s.cx + s.lx * pl.u - s.lz * pl.v, z = s.cz + s.lz * pl.u + s.lx * pl.v;
         q.setFromAxisAngle(up, Math.atan2(s.lx * du - s.lz * dv, s.lz * du + s.lx * dv));
         p.set(x, s.base, z); e.team.setMatrixAt(i, m.compose(p, q, sc));
       });
       e.team.instanceMatrix.needsUpdate = true;
       const bu = playU, bv = playV;
-      e.ball.position.set(s.cx + s.lx * bu - s.lz * bv, s.base + 0.3 + Math.abs(Math.sin(e.t * 2.2)) * 3, s.cz + s.lz * bu + s.lx * bv);
-      if (e.board && Math.random() < dt * 0.02) {
-        e.score[Math.random() < 0.62 ? 0 : 1] += e.kind === 'football' ? (Math.random() < 0.8 ? 7 : 3) : 1;
+      if (e.rush) e.ball.position.set(e.rush.x + 0.3, e.rush.y + 1.1, e.rush.z); // tucked under your arm
+      else e.ball.position.set(s.cx + s.lx * bu - s.lz * bv, s.base + 0.3 + Math.abs(Math.sin(e.t * 2.2)) * 3, s.cz + s.lz * bu + s.lx * bv);
+      if (e.board && Math.random() < dt * e.rate) {
+        const team = Math.random() < e.terps ? 0 : 1;
+        e.score[team] += e.kind === 'football' ? (Math.random() < 0.8 ? 7 : 3) : 1;
+        onScore?.(key(e), team);
         e.board.material = signMaterial(`TERPS ${e.score[0]}   VISITORS ${e.score[1]}`, { bg: '#111111', fg: '#ffd200', font: '700 92px Arial, sans-serif', glow: true });
       }
     }
   }
-  return { setOn, update, events };
+  return { setOn, setRate, rushAt, update, events, set onScore(f) { onScore = f; } };
 }
 void kitMaterial;

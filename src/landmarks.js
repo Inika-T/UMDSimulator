@@ -10,12 +10,14 @@ import { buildSundial } from './sundial.js';
 
 export const SKIP_IDS = new Set([980371045]); // SECU Stadium stands mapped as one solid block: replaced by the bowl
 
-const BRONZE = '#8a6a40', PATINA = '#6f9a80', GRANITE = '#a19c95', NOSE = '#f0c860';
+const BRONZE = '#8a6a40', PATINA = '#6f9a80', GRANITE = '#a19c95', NOSE = '#cfa863', NOSE_EDGE = '#ad8a52'; // worn brass, fading into the bronze
 
 function centroid(r) { let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } return [x / r.length, z / r.length]; }
 // the footprint edge whose outward normal faces (tx,tz) best, weighted by length
-export function facingEdge(r, tx, tz) {
-  let best = null;
+export function facingEdge(r, tx, tz) { return edgesByFacing(r, tx, tz)[0] || null; }
+// every footprint edge (3 m or longer), best-facing first
+function edgesByFacing(r, tx, tz) {
+  const out = [];
   const [cx, cz] = centroid(r);
   for (let i = 0; i < r.length; i++) {
     const a = r[i], c = r[(i + 1) % r.length];
@@ -25,9 +27,9 @@ export function facingEdge(r, tx, tz) {
     if (pip(mx + nx * 0.1, mz + nz * 0.1, r)) { nx = -nx; nz = -nz; }
     const tdx = tx - mx, tdz = tz - mz, tl = Math.hypot(tdx, tdz) || 1;
     const score = (nx * tdx + nz * tdz) / tl * Math.min(L, 40) - Math.hypot(mx - tx, mz - tz) * 0.02;
-    if (!best || score > best.score) best = { score, mx, mz, nx, nz, L, ax: a[0], az: a[1], cx, cz };
+    out.push({ score, mx, mz, nx, nz, L, ax: a[0], az: a[1], cx, cz });
   }
-  return best;
+  return out.sort((a, b) => b.score - a.score);
 }
 
 function testudoKit(k) {
@@ -43,7 +45,8 @@ function testudoKit(k) {
   k.cyl(0.74, 0.76, 0.1, 16, '#4a3b26', 0, 0.95, 0, 0, 0, 0);
   // head and shiny nose (rubbed for luck)
   k.sphere(0.2, BRONZE, 0, 1.08, 0.98, 0.9, 0.8, 1.3, 10, 8);
-  k.sphere(0.075, NOSE, 0, 1.1, 1.22, 1, 0.9, 1, 8, 6);
+  k.sphere(0.1, NOSE_EDGE, 0, 1.1, 1.19, 1, 0.9, 1, 10, 8); // rubbed halo between bronze and the shiny tip
+  k.sphere(0.07, NOSE, 0, 1.1, 1.225, 1, 0.9, 1, 10, 8);
   // legs
   for (const [x, z] of [[-0.55, 0.55], [0.55, 0.55], [-0.55, -0.6], [0.55, -0.6]]) k.sphere(0.17, BRONZE, x, 0.95, z, 1.3, 0.6, 1);
   k.cone(0.1, 0.3, 6, BRONZE, 0, 0.95, -0.95, 0, -Math.PI / 2);
@@ -247,7 +250,9 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
       box(wid, 0.9, 7.8, '#3f6a38', u, gt + 0.45);
       const [hx, hz] = at(u); col.addSolid({ ring: [at(u - 4.2, -2.6), at(u + 4.2, -2.6), at(u + 4.2, 2.6), at(u - 4.2, 2.6)], holes: [], base: g - 0.2, top: gt + 0.9, bottomY: g - 2 }); void hx; void hz; }
     const tierAt = (u) => tiers.find((t) => u >= t.u0 && u < t.u1) || null;
-    out.fountain = { cx, cz, lx, lz, len, wid, tiers, tierAt, y: tiers[N - 1].floorY, waterY: tiers[N - 1].waterY, jets: falls };
+    // water surface over (x,z): the basin you're over, or null outside the fountain (the quests use this)
+    const waterAt = (x, z) => { const dx = x - cx, dz = z - cz, u = dx * lx + dz * lz, v = -dx * lz + dz * lx; const t = Math.abs(u) < len / 2 && Math.abs(v) < wid / 2 ? tierAt(u) : null; return t ? t.waterY : null; };
+    out.fountain = { cx, cz, lx, lz, len, wid, tiers, tierAt, waterAt, y: tiers[N - 1].floorY, waterY: tiers[N - 1].waterY, jets: falls };
     // walkable: rims and pier-side ledges at coping height, basin floors below the water (you can hop in)
     col.addSurface({ bb: [cx - len, cz - len, cx + len, cz + len], at: (x, z) => {
       const dx = x - cx, dz = z - cz, u = dx * lx + dz * lz, v = -dx * lz + dz * lx;
@@ -283,16 +288,41 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
     return best;
   };
   const SIGNS = { stamp: 'Adele H. Stamp Student Union', y: 'Yahentamitsi Dining Hall', iribe: 'Iribe Center', clark: 'A. James Clark Hall', vanmunching: 'Van Munching Hall', south: 'South Campus Dining Hall', clarice: 'The Clarice', xfinity: 'Xfinity Center', y251: '251 North' };
+  // where each sign looks for its front: Stamp's main entrance is the south front on Campus Drive (the portico),
+  // South Campus Dining faces the Mall side; the rest face their nearest street
+  const SIGN_TOWARD = { stamp: (cx) => [cx, -120], south: () => [0, 0] };
   for (const [key, text] of Object.entries(SIGNS)) {
     const id = L[key]?.id; const r = ring(id); if (!r) continue;
     const [cx, cz] = centroid(r);
-    const [tx, tz] = key === 'stamp' || key === 'south' ? [0, 0] : nearestRoad(cx, cz);
-    const e = facingEdge(r, tx, tz);
-    const sx = e.mx + e.nx * 7, sz = e.mz + e.nz * 7;
-    if (col.solidAt(sx, sz)) continue;
+    const [tx, tz] = SIGN_TOWARD[key] ? SIGN_TOWARD[key](cx, cz) : nearestRoad(cx, cz);
+    // best-facing edge first; if the spot in front of it is inside a wall (another building, a portico or stairs),
+    // step further out, then try the next edge. A sign is only skipped if no edge has room.
+    let spot = null;
+    for (const e of edgesByFacing(r, tx, tz).slice(0, 6)) {
+      if (e.score <= 0) break;
+      for (const d of [7, 9, 11]) {
+        const sx = e.mx + e.nx * d, sz = e.mz + e.nz * d, ix = e.mx + e.nx * (d - 4), iz = e.mz + e.nz * (d - 4);
+        if (!col.solidAt(sx, sz) && !col.solidAt(ix, iz)) { spot = { e, sx, sz, ix, iz }; break; }
+      }
+      if (spot) break;
+    }
+    if (!spot) { console.warn(`[landmarks] no room for the ${text} sign`); continue; }
+    const { e, sx, sz, ix, iz } = spot;
     monumentSign(k, scene, text, sx, sz, height(sx, sz), Math.atan2(e.nx, e.nz));
     col.addCircle(sx, sz, 1.2, height(sx, sz) + 1.2);
-    out.interact.push({ key, name: text, x: e.mx + e.nx * 3, z: e.mz + e.nz * 3, r: 9 });
+    out.interact.push({ key, name: text, x: ix, z: iz, r: 9 });
+  }
+
+  // ---- the Mitchell Building (registrar and student IDs): a sign and a door to use
+  {
+    const b = world.buildings.find((x) => x.n === 'Mitchell Building');
+    if (b) {
+      const r = decodeRing(b.p), [cx, cz] = centroid(r), e = facingEdge(r, 0, 0);
+      const sx = e.mx + e.nx * 6, sz = e.mz + e.nz * 6;
+      if (!col.solidAt(sx, sz)) { monumentSign(k, scene, 'Mitchell Building', sx, sz, height(sx, sz), Math.atan2(e.nx, e.nz)); col.addCircle(sx, sz, 1.2, height(sx, sz) + 1.2); }
+      out.interact.push({ key: 'mitchell', name: 'Mitchell Building', x: e.mx + e.nx * 3, z: e.mz + e.nz * 3, r: 9 });
+      void cx; void cz;
+    }
   }
 
   // ---- bars on Route 1: storefront signs that glow at night
@@ -388,6 +418,34 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
       // scoreboard at the south end
       const sbx = fx - lx * (len / 2 + 30) * (lz < 0 ? 1 : -1), sbz = fz - lz * (len / 2 + 30) * (lz < 0 ? 1 : -1);
       out.stands.secu = { st, cx: fx, cz: fz, lx, lz, len, wid, base, scoreboard: { x: sbx, z: sbz, ry: Math.atan2(fx - sbx, fz - sbz) } };
+
+      // ---- the stadium is closed off: a wall along the back of the bowl, so nobody walks in under the seats
+      // (the seats are only a surface). The way in is the student gate on the sideline facing campus: on game
+      // days you scan in there and get a seat in the student section; on other days it's locked (game.js).
+      const P = st.prof.slice(0, -1);
+      const ringAt = (dr) => P.map((p) => [fx + Math.cos(p.th) * (p.ro + dr), fz + Math.sin(p.th) * (p.ro + dr)]);
+      col.addSolid({ ring: ringAt(0.4), holes: [ringAt(-0.9).reverse()], top: base + 40, base, bottomY: base - 10, id: 'secu-wall' });
+      const angOf = (x, z) => { let a = Math.atan2(z - fz, x - fx); if (a < 0) a += Math.PI * 2; return a; };
+      const profAt = (th) => st.prof[Math.floor((th / (Math.PI * 2)) * (st.prof.length - 1)) % (st.prof.length - 1)];
+      // student section: the middle of the sideline nearest campus (the side whose normal points toward the Mall)
+      const side = (-lz * (0 - fx) + lx * (0 - fz)) > 0 ? 1 : -1;
+      const studentTh = angOf(fx - lz * side, fz + lx * side);
+      const SECTION = 0.42; // radians either side of the middle
+      const angDiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+      const sp = profAt(studentTh);
+      const seatR = sp.ri + (sp.ro - sp.ri) * 0.3, gateR = sp.ro + 4;
+      const seat = { x: fx + Math.cos(studentTh) * seatR, z: fz + Math.sin(studentTh) * seatR };
+      seat.y = st.at(seat.x, seat.z) ?? base; seat.ry = Math.atan2(fx - seat.x, fz - seat.z); // facing the field
+      const gate = { x: fx + Math.cos(studentTh) * gateR, z: fz + Math.sin(studentTh) * gateR };
+      monumentSign(k, scene, 'Student Entrance', gate.x + Math.cos(studentTh) * 2, gate.z + Math.sin(studentTh) * 2, height(gate.x, gate.z), Math.atan2(Math.cos(studentTh), Math.sin(studentTh)));
+      col.addCircle(gate.x + Math.cos(studentTh) * 2, gate.z + Math.sin(studentTh) * 2, 1.2, height(gate.x, gate.z) + 1.2);
+      out.interact.push({ key: 'secu', name: 'SECU Stadium student gate', x: gate.x, z: gate.z, r: 6 });
+      Object.assign(out.stands.secu, {
+        seat, gate, studentTh,
+        inBowl: (x, z) => { const r = Math.hypot(x - fx, z - fz); return r < profAt(angOf(x, z)).ro + 0.4; },
+        inStudent: (x, z) => angDiff(angOf(x, z), studentTh) < SECTION,
+        onField: (x, z) => { const dx = x - fx, dz = z - fz, u = dx * lx + dz * lz, v = -dx * lz + dz * lx; return Math.abs(u) < len / 2 + 5 && Math.abs(v) < wid / 2 + 2; },
+      });
     }
   }
   // ---- Ludwig Field bleachers
@@ -413,7 +471,9 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
       for (const s of [-1, 1]) { const gx = fx + lx * s * (len / 2 - 0.5), gz = fz + lz * s * (len / 2 - 0.5); fk.box(7.3, 0.12, 0.12, '#f2f2ec', gx, base + 2.44, gz, fry); for (const o of [-3.65, 3.65]) fk.cyl(0.06, 0.06, 2.44, 6, '#f2f2ec', gx - lz * o, base + 1.22, gz + lx * o); }
       fk.cyl(9.15, 9.15, 0.05, 32, '#f2f2ec', fx, base + 0.03, fz); fk.cyl(9.0, 9.0, 0.06, 32, '#5e9a45', fx, base + 0.035, fz);
       scene.add(fk.mesh('ludwig-lines', false));
-      out.stands.ludwig = { st, cx: fx, cz: fz, lx, lz, len, wid, base };
+      // a small scoreboard past the west end of the pitch, facing the field
+      const ex = lx < 0 ? -1 : 1, sbx = fx - lx * ex * (halfL + 14), sbz = fz - lz * ex * (halfL + 14);
+      out.stands.ludwig = { st, cx: fx, cz: fz, lx, lz, len, wid, base, scoreboard: { x: sbx, z: sbz, ry: Math.atan2(fx - sbx, fz - sbz) } };
     }
   }
 

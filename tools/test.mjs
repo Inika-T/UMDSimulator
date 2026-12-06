@@ -17,6 +17,9 @@ import { makeCollision } from '../src/collision.js';
 import { llRing, pickEdge } from '../src/bldg/render.js';
 import { pip } from '../src/buildings.js';
 import stampZone from '../src/bldg/specs/stamp-hornbake.js';
+import { hourAt, semTimeAt, rollChance, rubResult, questView, LUCK, SEMESTER_SECONDS } from '../src/game.js';
+import { ITEMS, itemId, LEGACY_OFFERINGS } from '../src/items.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, RIDDLES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from '../src/quests.js';
 
 // A single R keydown starts a boost. Only the held state is supplied on later frames.
 for (const mode of ['walk', 'skate', 'bike', 'scooter', 'jetpack']) {
@@ -338,5 +341,35 @@ for (let h = 7; h < 12; h++) assert.ok(Math.abs(hourAngle(h) + hourAngle(24 - h)
   fresh = { ti: 0 }; Q.raid(30, 5);
   for (let i = 0; i < 60; i++) Q.update(1 / 60, 30, 5, 3);
   assert.equal(taken, 1, 'rushing the squirrel scares it off'); 
+}
+// quests: one day per semester, luck rolls, rubs, items, multi-step quests
+assert.equal(hourAt(0), 8, 'a semester starts at 8 AM');
+assert.equal(hourAt(SEMESTER_SECONDS), 2, 'and ends at 2 AM');
+assert.ok(Math.abs(hourAt(semTimeAt(0)) - 0) < 1e-9 && Math.abs(hourAt(semTimeAt(13.5)) - 13.5) < 1e-9, 'semTimeAt inverts hourAt (midnight, afternoon)');
+assert.ok(semTimeAt(3) < SEMESTER_SECONDS, 'hours past the end clamp inside the semester');
+assert.ok(Math.abs(rollChance(0.7, 0, 0) - 0.7) < 1e-9, 'no luck: the base chance');
+assert.ok(Math.abs(rollChance(0.7, 3, 0) - 0.79) < 1e-9, 'each luck point is +3%');
+assert.ok(Math.abs(rollChance(0.3, 50, 0) - 0.6) < 1e-9, 'luck counts up to the cap (+30%)');
+assert.ok(Math.abs(rollChance(0.5, 0, 2) - 0.6) < 1e-9, 'two blessings: +10%');
+assert.equal(rollChance(0.9, 10, 2), LUCK.MAX_CHANCE, 'never above 95%');
+assert.deepEqual([1, 3, 4, 10, 11].map(rubResult), ['luck', 'luck', 'plain', 'plain', 'over'], 'rubs 1-3 lucky, 4-10 plain, then overstimulated');
+for (const id of LEGACY_OFFERINGS) assert.ok(ITEMS[id], 'old offerings still have items');
+assert.equal(itemId(2), 'apple', 'legacy offering index maps to its item');
+for (const [id, it] of Object.entries(ITEMS)) assert.ok(it.name && it.a && it.icon && it.build, `item ${id} is complete`);
+{
+  const q = { id: 'x', title: 'Retake', kind: 'interact', at: 'iribe', prog: 1, steps: [{ title: 'Study', kind: 'interact', at: 'mckeldin' }, { title: 'Retake', kind: 'roll', at: 'iribe' }] };
+  const v = questView(q);
+  assert.equal(v.kind, 'roll'); assert.equal(v.at, 'iribe'); assert.equal(v.id, 'x'); assert.equal(v.stepTitle, 'Retake');
+  const b = { id: 'y', kind: 'visit' }; assert.equal(questView(b), b, 'one-step quests are their own view');
+}
+{ // quest data
+  const all = [...POOLS.flat(), ...CURSE_QUESTS, TRIVIA_QUEST], ids = all.map((q) => q.id);
+  assert.equal(new Set(ids).size, ids.length, 'quest ids are unique');
+  POOLS.forEach((p, y) => assert.ok(p.length >= (y === 3 ? 6 : 7), `year ${y} pool can deal a full year without repeats`));
+  // each year deals 2 + 3 new quests (senior: 2 + 2 plus the trivia final) and at most one filler a semester
+  POOLS.forEach((p, y) => { assert.ok(p.filter((q) => !q.filler).length >= (y === 3 ? 4 : 5), `year ${y} has enough new quests`); assert.ok(p.filter((q) => q.filler).length >= 2, `year ${y} has a filler per semester`); });
+  for (const tier of ['easy', 'hard']) for (const r of RIDDLES[tier]) assert.ok(r.at && r.clue.length > 20, 'riddles have a place and a clue');
+  for (const t of TRIVIA) { assert.equal(t.a.length, 4, t.q); assert.equal(new Set(t.a).size, 4, 'answers are distinct: ' + t.q); }
+  assert.ok(TRIVIA.length >= TRIVIA_N && TRIVIA_PASS <= TRIVIA_N, 'enough trivia questions');
 }
 console.log('tools/test.mjs: all checks passed');

@@ -1,0 +1,226 @@
+// Quest data: the year pools, curse quests, Diamondback crossword riddles and the senior trivia final.
+// Rules and per-frame checks live in game.js; this file is only what the quests are.
+
+// Each semester deals from its year's pool: 3 in Fall, 4 in Spring. Mostly the new discovery / luck quests, with
+// a couple of easy ones per year (filler: true; at most one per semester). Later years bring back new quests in harder versions (own ids, so each counts).
+// q: { id, title, kind, ...params }. hint: a line under the title in the quest list.
+export const POOLS = [
+  [ // freshman
+    { id: 'f-cross', title: 'Solve the Diamondback crossword', kind: 'crossword', tier: 'easy' },
+    { id: 'f-fight', title: 'Win a fight with a squirrel', kind: 'fight', base: 0.6 },
+    { id: 'f-tour', title: 'Crash a campus tour on an e-scooter', kind: 'tour', hint: 'The tour loops around McKeldin Mall. Press E next to a parked e-scooter.' },
+    { id: 'f-dare', title: 'Circle dare: walk a lap around the Circle of Failure', kind: 'dare', laps: 1, hint: 'Stay outside 14 m of the middle, on foot. Step inside and the dare (and you) fail.' },
+    { id: 'f-henson', title: 'Find the Muppets creator', kind: 'henson', hint: 'Go say hi to Kermit and his creator. They\'re near Stamp.' },
+    { id: 'f-shuttle', title: 'Catch the Shuttle-UM', kind: 'shuttle' },
+    { id: 'f-rub', filler: true, title: "Rub the McKeldin Testudo's nose for luck", kind: 'rub', statue: 'McKeldin' },
+    { id: 'f-y', filler: true, title: 'Grab a meal at The Y', kind: 'interact', at: 'y' },
+    { id: 'f-stamp', filler: true, title: 'Find your way to Stamp', kind: 'visit', at: 'stamp', r: 25 },
+    // back from main
+    { id: 'f-football', title: 'Go to a football game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Game day! Scan in at the student gate (E) and stay in the student section for the game.' },
+    { id: 'f-waitlist', title: 'Waitlist Warrior: get into CMSC131', kind: 'waitlist', at: 'stamp', course: 'CMSC131', start: 47, hint: 'Mash T to refresh Testudo (any refresh might get you in), or have your advisor at Stamp sign you in (E).' },
+    { id: 'f-heist', title: 'Dining Hall Heist: sneak a cookie and some fruit out of The Y', kind: 'heist', at: 'y', hint: 'The to-go station is by the door. Grab both (E) while the swipe checker looks away, then walk off.' },
+    { id: 'f-scoot', filler: true, title: 'Ride an e-scooter 400 m', kind: 'ride', mode: 'scooter', dist: 400, hint: 'E next to a parked e-scooter.' },
+  ],
+  [ // sophomore
+    { id: 's-thief', title: 'Catch a squirrel thief', kind: 'thief', speed: 4.4, hint: 'Carry something in your bag near the trees. When a squirrel grabs it, chase it down.' },
+    { id: 's-turtle', title: 'FEAR THE TURTLE at a Ludwig Field soccer game', kind: 'turtle', hint: 'Be at Ludwig Field and press E right after the Terps score. Not before.' },
+    { id: 's-fountain', title: 'Be in the McKeldin fountain at midnight', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM. The clock is under the minimap.' },
+    { id: 's-cross', title: 'Solve the Diamondback crossword', kind: 'crossword', tier: 'easy' },
+    { id: 's-fight', title: 'Win a fight with a meaner squirrel', kind: 'fight', base: 0.5 },
+    { id: 's-dairy', title: 'Maryland Dairy ice cream run', kind: 'dairy' },
+    { id: 's-251', filler: true, title: 'Late-night food at 251 North', kind: 'interact', at: 'y251' },
+    { id: 's-south', filler: true, title: 'Eat at South Campus Dining Hall', kind: 'interact', at: 'south' },
+    // back from main
+    { id: 's-football', title: 'Homecoming game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Scan in at the student gate (E) and stay in the student section.' },
+    { id: 's-waitlist', title: 'Waitlist Warrior: get into STAT400', kind: 'waitlist', at: 'stamp', course: 'STAT400', start: 63, hint: 'Mash T to refresh Testudo, or get your advisor at Stamp to sign you in (E).' },
+    { id: 's-flyers', title: 'Flyer Gauntlet: cross McKeldin Mall without taking 3 flyers', kind: 'gauntlet', steps: [
+      { title: 'Go to the McKeldin Library end of the Mall', kind: 'gauntlet' },
+      { title: 'Cross the Mall on foot to the far end. 3 flyers and you start over', kind: 'gauntrun' },
+    ] },
+    { id: 's-rush', filler: true, title: 'Rush week: walk down Fraternity Row', kind: 'visit', at: 'fratrow', r: 35 },
+    { id: 's-bike', filler: true, title: 'Bike 800 m across campus', kind: 'ride', mode: 'bike', dist: 800, hint: 'E next to a parked bike.' },
+  ],
+  [ // junior
+    { id: 'j-turtle', title: 'FEAR THE TURTLE at Ludwig Field, again', kind: 'turtle', hint: 'Press E right after the Terps score.' },
+    { id: 'j-thief', title: 'Catch a faster squirrel thief', kind: 'thief', speed: 5.0, hint: 'Carry something near the trees. Huss (R) to catch it.' },
+    { id: 'j-cross', title: 'Solve the hard Diamondback crossword', kind: 'crossword', tier: 'hard' },
+    { id: 'j-fountain', title: 'Midnight dip in the McKeldin fountain', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM.' },
+    { id: 'j-dare', title: 'Double Circle dare: two laps around the Circle of Failure', kind: 'dare', laps: 2, hint: 'Two laps outside 14 m, on foot.' },
+    { id: 'j-library', title: 'Library crawl: McKeldin, Hornbake and the Michelle Smith library, before midnight', kind: 'crawl' },
+    { id: 'j-laundry', title: 'Laundry Hostage: rescue your clothes', kind: 'laundry', steps: [
+      { title: 'Someone dumped your laundry out of the dryer. Get to the laundry room at your dorm', kind: 'laundry' },
+      { title: 'Pick up your clothes (E). All of them', kind: 'laundrypick' },
+    ] },
+    { id: 'j-fair', filler: true, title: 'Career fair at Xfinity Center', kind: 'interact', at: 'xfinity' },
+    { id: 'j-clark', filler: true, title: 'Group project meeting at Clark Hall', kind: 'interact', at: 'clark' },
+    // back from main
+    { id: 'j-football', title: 'Rivalry game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: "Student gate (E), student section, and maybe don't rush the field." },
+    { id: 'j-vmh', filler: true, title: 'Case competition at Van Munching Hall', kind: 'interact', at: 'vanmunching' },
+    { id: 'j-clarice', filler: true, title: 'Rehearsal at The Clarice', kind: 'interact', at: 'clarice' },
+    { id: 'j-skate', filler: true, title: 'Skate 500 m', kind: 'ride', mode: 'skate', dist: 500, hint: 'E with nothing nearby drops your board.' },
+  ],
+  [ // senior (the trivia final is added to the last semester on its own)
+    { id: 'n-t7', title: 'Rub all 7 Testudos', kind: 'rubbed7' },
+    { id: 'n-huey', title: 'The helicopter rumor', kind: 'huey', steps: [
+      { title: 'Find the helicopter: "a yellow Huey hides in the trees by the Manufacturing Building on Regents Drive"', kind: 'hueyfind' },
+      { title: 'Climb into the cockpit and try to start it', kind: 'hueystart' },
+    ] },
+    { id: 'n-tour', title: 'Crash one last campus tour', kind: 'tour', hint: 'On an e-scooter, around McKeldin Mall.' },
+    { id: 'n-fight', title: 'Fight the biggest squirrel on campus', kind: 'fight', base: 0.4 },
+    { id: 'n-corner', filler: true, title: 'Celebrate 21 at Cornerstone', kind: 'interact', at: 'cornerstone' },
+    { id: 'n-looneys', filler: true, title: 'Last call on Route 1', kind: 'interact', at: 'looneys' },
+    // back from main
+    { id: 'n-fly', title: 'Fly the jetpack over McKeldin Library', kind: 'fly', at: 'mckeldin', hint: 'J for the jetpack, Space to climb. Get well above the roof.' },
+    { id: 'n-turf', title: "Trivia night at Terrapin's Turf with James and Leeann", kind: 'turf', hint: "They're on the patio out front. Press E to join their team (🎲)." },
+  ],
+];
+// Freshman Fall always opens with these: your first offering (which a squirrel snatches), then the chase.
+export const INTRO_QUEST = { id: 'f-first-offer', title: 'Leave your first offering for Testudo', kind: 'intro', intro: true, steps: [
+  { title: 'Find something to offer: pick a flower on the Mall, or grab something off the free shelf in McKeldin', kind: 'pickfirst' },
+  { title: 'Leave it at the McKeldin Testudo (O)', kind: 'offer', statue: 'McKeldin' },
+] };
+export const CHASE_QUEST = { id: 'f-chase', title: 'Catch the squirrel that stole your offering', kind: 'thief', speed: 4.0, scripted: true, hint: 'Huss (R) to run it down. If it gets away, pick something up: another squirrel will try.' };
+export const TRIVIA_QUEST = { id: 'n-trivia', title: 'Final exam: UMD trivia', kind: 'trivia', at: 'mckeldin', hint: 'At the McKeldin Library doors. 4 of 5 right to pass.' };
+
+// Bonus quests: they only show up while their moment lasts (event: true) and they're optional. The semester ends
+// when every regular quest is done; an open bonus quest just goes away with it.
+// 8 AM Survival: offered at the start of a semester's day (before UNTIL o'clock) with CHANCE. The class is a
+// building MIN_D to MAX_D metres away (straight line); you get d / SPEED + SLACK seconds, which is a brisk walk with
+// some sprinting, around corners. A bike or e-scooter makes it easy. Coffee or a snack on the way costs STOP s.
+export const AM8 = { CHANCE: 0.5, UNTIL: 8.5, MIN_D: 200, MAX_D: 650, SPEED: 2.8, SLACK: 20, STOP: 10, CLASSES: ['iribe', 'clark', 'vanmunching', 'clarice'] };
+export const AM8_QUEST = { id: 'e-8am', title: 'Bonus · 8 AM Survival', kind: 'am8', event: true };
+export const AM8_LINES = {
+  start: ['Your alarm did not go off. Class starts at 8:00. You are in pajamas. RUN.', 'You wake up at 7:59 to a group chat that just says "quiz today??". No time to change.'],
+  win: ['You slide into the last seat as the professor says "Good morning." Nobody mentions the pajamas.', 'You make it. Your pajama pants have turtles on them. A classmate nods in respect.'],
+  lose: ['You walk in at 8:14 in pajamas. The professor stops mid-sentence and waits for you to sit down.', 'The door is locked: quiz in progress. You walk back home in your pajamas.'],
+};
+// Finals Shrine: during finals week (the last FROM_WEEK..14 weeks of a semester) leave Testudo at McKeldin a snack,
+// a textbook or a candle. It's a normal offering (it counts toward the 3 for the shield) plus LUCK luck.
+export const SHRINE = { FROM_WEEK: 13, LUCK: 2, ITEMS: ['textbook', 'candle'] };
+export const SHRINE_QUEST = { id: 'e-shrine', title: 'Bonus · Finals Shrine: leave McKeldin Testudo a snack, a textbook or a candle', kind: 'shrine', statue: 'McKeldin', event: true, hint: 'O at the statue. The free shelf in McKeldin has textbooks and candles; dining halls hand out snacks.' };
+// Snow Day Rumor: Spring semester only, while it's still winter (Jan-Feb). Rolled once (CHANCE) after FROM of the
+// semester. Everyone says class is canceled; check your email at the kiosks outside the 3 nearest of PLACES. The
+// email never comes. Rumors repeat every RUMOR_EVERY seconds (random in the range) while it's open.
+export const SNOW = { CHANCE: 0.6, FROM: 0.06, PLACES: ['stamp', 'iribe', 'clark', 'vanmunching', 'clarice', 'y', 'south', 'mitchell'], RUMOR_EVERY: [25, 40] };
+export const SNOW_QUEST = { id: 'e-snow', title: 'Bonus · Snow Day Rumor: check your email at 3 kiosks', kind: 'snow', event: true };
+export const SNOW_RUMORS = [
+  'A guy in shorts and a Canada Goose jacket swears class is canceled. "My RA said so."',
+  'Overheard by Stamp: "The president is literally typing the email right now."',
+  'Someone on the Mall: "If it sticks by noon they HAVE to cancel." It is not sticking.',
+  'Your group chat: 47 messages, all screenshots of a weather app.',
+  'A grad student walks by: "They never cancel. I have been here six years."',
+];
+export const SNOW_EMAILS = [
+  'Inbox: "Reminder: your parking permit expires soon." Nothing about snow.',
+  'Inbox: a Diamondback newsletter and a club asking you to table. Still nothing.',
+];
+export const SNOW_END = 'UMD Alert: "The University is OPEN and operating on a normal schedule. Please use caution on walkways." Classic.';
+// Senior Year Panic: your last semester only. Job fair, cap and gown, degree audit. Finishing it takes BONUS seconds
+// off your graduation time (the leaderboard score).
+export const PANIC = { BONUS: 60 };
+export const PANIC_QUEST = { id: 'e-panic', title: 'Bonus · Senior Year Panic', kind: 'panic', event: true, steps: [
+  { title: 'Find the job fair at Van Munching Hall (E)', kind: 'panic', at: 'vanmunching', line: 'You hand out four résumés and get one LinkedIn request. A recruiter says "great handshake." Progress.' },
+  { title: 'Pick up your cap and gown at the bookstore in Stamp (E)', kind: 'panic', at: 'stamp', line: 'The gown is three sizes too big. The cap does not fit any human head. Perfect.' },
+  { title: 'Get your degree audit signed by your advisor in Stamp (E)', kind: 'panic', at: 'stamp', line: 'Your advisor squints. "You need one more gen-ed." Long pause. "...Just kidding. Signed. Congratulations."' },
+] };
+// Flyer Gauntlet: club tablers line McKeldin Mall in staggered rows (every SLOT m along it, at the W offsets across,
+// alternating). A tabler who sees you within LUNGE m steps out at SPEED m/s (up to LEASH m from the table); within
+// TOUCH m you've got a flyer. MAX flyers and you start over. On foot, and on the Mall, the whole way.
+// A tabler covers LEASH + TOUCH (7.2 m) each way and the rows' gaps never line up, so you have to weave.
+export const GAUNTLET = { SLOT: 36, W: [[-40, -20, 0, 20, 40], [-50, -30, -10, 10, 30, 50]], END: 22, LUNGE: 9, SPEED: 3.2, LEASH: 6, TOUCH: 1.2, MAX: 3 };
+export const FLYER_LINES = [
+  'The Quidditch club. They have brooms. You have a flyer.',
+  '"Do you like a cappella?" You now have a flyer for four a cappella groups.',
+  'A sophomore in a suit hands you a flyer for a crypto club. "It\'s basically free money."',
+  'The Ultimate Frisbee team throws the flyer at you. It lands perfectly.',
+  'Free pizza Thursday! (It is a flyer for a 6-hour hackathon.)',
+  'Someone dressed as Testudo gives you a flyer. You can\'t say no to Testudo.',
+  'The juggling club. You take the flyer to make the eye contact stop.',
+];
+// Dining Hall Heist (no interior: the swipe checker stands at The Y's door). Their gaze sweeps ±SWEEP rad over PERIOD
+// s; they see HALF rad either side of it, out to RANGE m. Seen at the station or carrying the goods: CAUGHT_T s of
+// lecture and it all goes back. Get ESCAPE m from the door with both and the cookie is your snack.
+export const HEIST = { SWEEP: 1.25, PERIOD: 7, HALF: 0.5, RANGE: 10, CAUGHT_T: 20, ESCAPE: 25, GRAB_R: 2.2, STATION: 5 };
+export const HEIST_CAUGHT = [
+  '"Did you SWIPE in?" The swipe checker makes you put it all back and explains the meal plan for twenty seconds.',
+  '"Sweetie. I saw that." You put the cookie back. They keep talking about dining dollars for a while.',
+];
+// Dorms (residence halls, by name) for the fire alarm and the laundry room
+export const DORMS = /^((Hagerstown|Elkton|Ellicott|Anne Arundel|Cumberland|Cambridge|Centreville|Chestertown|Bel Air|Denton|Easton|Montgomery|Carroll|Wicomico|Caroline|Dorchester|St\. Mary's|Queen Anne's|Somerset|Washington|Howard|Baltimore|Frederick|Harford|Prince George's|Cecil|Kent|Calvert|Allegany|Charles|Garrett|Talbot|Annapolis|Oakland|Prince Frederick|Pyon Chen|Johnson-Whittle) Hall|South Campus Commons \d|Courtyard \d+)$/;
+// 3 AM Fire Alarm (the day ends at 2 AM, so: any time after midnight). Within NEAR m of a dorm, rolled once (CHANCE)
+// a semester. GET_OUT s to reach the assembly area (OUT m out from the dorm, R m across), then stay WAIT s. Back
+// within IN m of the dorm, or more than R + LEAVE m away, and you fail. In winter the cold drains COLD stamina a second.
+export const FIRE = { CHANCE: 0.6, NEAR: 30, OUT: 26, R: 12, GET_OUT: 25, WAIT: 30, IN: 5, LEAVE: 12, COLD: 2 };
+export const FIRE_QUEST = { id: 'e-fire', title: 'Bonus · 3 AM Fire Alarm', kind: 'fire', event: true };
+export const FIRE_LINES = {
+  start: ['BEEEP BEEEP BEEEP. The fire alarm. Of course it is. Everyone shuffles out in blankets.', 'The alarm goes off. Somebody yells "WHO MADE POPCORN" down the hall.'],
+  win: ['All clear. It was burnt popcorn. It is always burnt popcorn.', 'The firefighters leave. Your RA thanks everyone for "being so patient." You were not.'],
+  inside: 'You went back inside before the all-clear. Your RA writes you up.',
+  away: 'You wandered off. Your RA marks you missing and sends a very long email.',
+  late: 'You never made it to the assembly area. Your RA is not amused.',
+};
+// Laundry Hostage: PIECES pieces scattered SPREAD m around the laundry room door; the last one is a sock, and when
+// you get within SNATCH m of it a squirrel runs off with it. Catch the squirrel.
+export const LAUNDRY = { SPREAD: [4, 14], SNATCH: 6, PIECES: ['hoodie', 'jeans', 'T-shirt', 'towel', 'sock'] };
+export const CURSE_QUESTS = [
+  { id: 'c-advising', title: 'Circle of Failure: see an advisor at Stamp', kind: 'interact', at: 'stamp', advising: true },
+  { id: 'c-retake', title: 'Circle of Failure: retake the exam at Iribe', kind: 'retake', at: 'iribe', hint: 'A 🎲 roll, 70% plus luck.' },
+  { id: 'c-id', title: 'Circle of Failure: you lost your ID. Get a new one at the Mitchell Building', kind: 'interact', at: 'mitchell' },
+];
+export const ADVISOR_LINES = [
+  'Your advisor leans back. "Honestly? Everyone steps in it once. You are going to be fine."',
+  '"An extra semester is not the end of the world. Have you considered a minor in something fun?"',
+  'Your advisor shows you a four-year plan that somehow still works. You leave feeling lighter.',
+];
+// Waitlist Warrior: each refresh (T) moves your number by one of STEPS, and has a LUCKY chance (+LUCK_PER per luck
+// point) of someone dropping the class right then. Reaching #0 gets you in too, but the walk drifts upward.
+export const WAITLIST = { STEPS: [-3, -2, -2, -1, -1, -1, 0, 1, 2, 3, 6], LUCKY: 0.02, LUCK_PER: 0.003 };
+export const WAITLIST_JUMPS = [
+  'Someone with priority registration just cut the line. You hate seniors.',
+  'The page logs you out mid-refresh. You log back in. The number went up.',
+  'Testudo shows a spinning turtle for ten seconds. When it stops, you are further back.',
+];
+export const RETAKE = { base: 0.7, beg: 0.5 };
+export const BEG_LINES = {
+  win: ['You beg. Your professor sighs, opens a drawer and hands you a passing grade. "Don\'t tell anyone."', 'You cry a little. It works. Your professor lets the retake count as a pass.'],
+  lose: ['You beg. Your professor says "office hours are on the syllabus" and closes the door.', 'You beg so hard it gets awkward. Not today. Try again later.'],
+};
+
+// Diamondback crossword: the clue's answer is a place; go there and press E. key: an interaction target.
+export const RIDDLES = {
+  easy: [
+    { at: 'stamp', clue: 'Named for the university\'s first dean of women, this is where the whole campus eats, meets and tables.' },
+    { at: 'y', clue: 'A dining hall whose name comes from the Piscataway language and means roughly "a place to go eat".' },
+    { at: 'iribe', clue: 'Named for an Oculus VR co-founder, this curvy glass building is home to computer science.' },
+    { at: 'south', clue: 'Pancakes all day at this dining hall. The Circle of Failure is right next door.' },
+    { at: 'xfinity', clue: 'Where the Terps play basketball. On career fair day it is all booths and free tote bags.' },
+    { at: 'clarice', clue: 'Named for Clarice Smith, this is where music, theatre and dance students rehearse.' },
+  ],
+  hard: [
+    { at: 'vanmunching', clue: 'Business students pitch here, in a hall named for the family that brought Heineken to America.' },
+    { at: 'clark', clue: 'Engineers meet in a hall named for an alum whose company built half of Washington.' },
+    { at: 'y251', clue: 'A number, a direction, and chicken tenders after dark.' },
+    { at: 'mitchell', clue: 'Lose your ID, fix your registration or pay your bill: it all happens in this building just past the east end of the Mall.' },
+    { at: 'iribe', clue: 'Virtual reality money, very real computer science.' },
+    { at: 'stamp', clue: 'Adele would want you to grab a coffee and join a club.' },
+  ],
+};
+
+// Senior trivia: 5 drawn at random, 4 right to pass. Only facts we are sure of.
+export const TRIVIA = [
+  { q: 'What kind of animal is Testudo?', a: ['A diamondback terrapin', 'A snapping turtle', 'A box turtle', 'A sea turtle'] },
+  { q: 'In what year was the university founded?', a: ['1856', '1807', '1892', '1920'] },
+  { q: 'What was the university first called?', a: ['Maryland Agricultural College', 'College Park Institute', 'Maryland State Normal School', 'Terrapin College'] },
+  { q: 'What are UMD\'s colors?', a: ['Red, white, black and gold', 'Red and white', 'Black and gold', 'Red, black and silver'] },
+  { q: 'What is the name of the student newspaper?', a: ['The Diamondback', 'The Shell', 'The Terrapin Times', 'The Mall Street Journal'] },
+  { q: 'Which athletic conference did Maryland join in 2014?', a: ['The Big Ten', 'The ACC', 'The Big East', 'The SEC'] },
+  { q: 'In what year did Maryland men\'s basketball win the national championship?', a: ['2002', '1999', '2006', '2010'] },
+  { q: 'In what year did Maryland women\'s basketball win the national championship?', a: ['2006', '2002', '2014', '1989'] },
+  { q: 'Which Muppets creator, a UMD alum, is remembered with a statue (with Kermit) outside Stamp?', a: ['Jim Henson', 'Frank Oz', 'Fred Rogers', 'Walt Disney'] },
+  { q: 'Which Google co-founder graduated from UMD?', a: ['Sergey Brin', 'Larry Page', 'Eric Schmidt', 'Sundar Pichai'] },
+  { q: 'What is the name of UMD\'s fight song?', a: ['Maryland, We\'re All Behind You', 'Fear the Turtle', 'Hail to the Terps', 'Go Terps Go'] },
+  { q: 'Before it became Maryland Stadium (now SECU Stadium), what was the football stadium called?', a: ['Byrd Stadium', 'Terrapin Field', 'Cole Field', 'Testudo Stadium'] },
+  { q: 'What is the name of UMD\'s big campus-wide open house held every spring?', a: ['Maryland Day', 'Terp Fest', 'Testudo Day', 'Shell Day'] },
+  { q: 'Which "Seinfeld" co-creator is a UMD alum?', a: ['Larry David', 'Jerry Seinfeld', 'Jason Alexander', 'Julia Louis-Dreyfus'] },
+];
+export const TRIVIA_N = 5, TRIVIA_PASS = 4;

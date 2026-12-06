@@ -7,7 +7,7 @@ import { litMaterial, lin } from './gfx.js';
 import { makeCharacter } from './player.js';
 
 export const DENSITY = { off: 0, low: 0.45, normal: 1, high: 1.7 };
-const R = 120, MAX = 360, BASE = 230, CELL = 40, STRIDE = 1.25;
+const R = 120, MAX = 360, BASE = 150, CELL = 40, STRIDE = 1.25;
 const POSE = { walk: 0, sit: 1, phone: 2, talk: 3 };
 const dist = (ax, az, bx, bz) => Math.sqrt((ax - bx) ** 2 + (az - bz) ** 2); // Math.hypot is slow in hot loops
 
@@ -85,8 +85,9 @@ function npcMaterial() {
       if (arm) { piv = vec3(0.0, 1.42, 0.0); rx = -side * s * 0.8; rz = 0.08 * -side; }
       if (pose == 1.0) { // sitting on the grass
         if (leg) rx = -1.45; if (arm) { rx = 0.45; rz = 0.25 * -side; }
-      } else if (pose == 2.0) { // on the phone
-        if (aLimb == 4.0) { rx = -1.2; rz = -0.35; } if (aLimb == 3.0) { rx = -0.9; rz = 0.3; }
+      } else if (pose == 2.0) { // on the phone: one hand up in front of the chest, the other arm hanging (the arms have
+        // no elbows, so raising both straight out read as a zombie reach)
+        if (aLimb == 4.0) { rx = -0.7; rz = -0.45; }
       } else if (pose == 3.0) { // talking with their hands
         if (aLimb == 4.0) rx = -0.45 - 0.3 * sin(uTime * 2.3 + aAnim.x);
       }
