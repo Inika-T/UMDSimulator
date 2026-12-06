@@ -109,6 +109,7 @@ export function makeUI() {
       if (v.kind === 'statues' && !q.done) small.push(`${S.statues.length} / ${v.n} found`);
       if (v.hint && !q.done && !q.steps) small.push(esc(v.hint));
       if (v.kind === 'crawl' && !q.done) small.push(['McKeldin', 'Hornbake', 'Michelle Smith'].map((l) => `${l} ${q.libs?.includes(l) ? '✓' : '·'}`).join('  '));
+      if (v.kind === 'snow' && !q.done && q.kiosks) small.push(q.kiosks.map((k) => `${k.name} ${k.done ? '✓' : '·'}`).join('  '));
       if (v.kind === 'waitlist' && !q.done && q.n != null) small.push(`Waitlist #${q.n} · ${q.refreshes} refreshes`);
       if (v.kind === 'rubbed7' && !q.done) small.push(`Testudos rubbed: ${S.rubbed.length}/7`);
       if (v.timed && !q.done && game.clockHeld) small.push('Needs the running clock: Settings → Time of day → Runs');
