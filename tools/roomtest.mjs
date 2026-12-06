@@ -55,8 +55,11 @@ test('deal: right size, a race, no repeats, fall-only respected', () => {
     }
   }
 });
-test('deal: every year has a race quest on its board', () => {
-  for (let sem = 0; sem < 8; sem++) assert.ok(dealBoard(sem, [], 8).some((e) => e.type === 'race'), `sem ${sem}`);
+test('deal: every board has a race quest, and at most two (while the pool allows)', () => {
+  for (let k = 0; k < 300; k++) for (let sem = 0; sem < 8; sem++) {
+    const b = dealBoard(sem, [], 8), races = b.filter((e) => e.type === 'race').length;
+    assert.ok(races >= 1, `sem ${sem}`); assert.ok(races <= 2, `sem ${sem}: ${races} races`);
+  }
 });
 test('points table', () => {
   assert.equal(questPoints({ type: 'race' }), 300);

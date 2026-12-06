@@ -4,6 +4,8 @@ An unofficial, walkable 3D University of Maryland, College Park, in the browser.
 
 Walk or ride the campus, rub Testudo's nose, find all seven Testudo statues, jump in the McKeldin fountain, and catch a football and a soccer game. Each semester you get 3 to 4 quests that change with your year. Graduate on time, in 8 semesters. Stay away from the middle of the Circle of Failure.
 
+Play alone, or make a lobby and play with up to 7 friends on the same campus, racing for the same quests.
+
 ## Run it
 
 Requires Node 18+ and a desktop browser with WebGL 2.
@@ -21,6 +23,10 @@ The baked map data is checked in under `data/`, so you don't need to bake before
 | `npm run bake` | Re-download OSM + terrain and rebuild `data/` (cached in `tools/cache/`) |
 | `npm run build` | Bundle + minify into `dist/` with hashed file names, ready for any static host |
 | `npm run check` | Headless boot check of `dist/` (needs `npm i -D playwright && npx playwright install chromium`) |
+| `npm test` | Game, multiplayer room and API checks (no browser; Node 22+ for its built-in SQLite) |
+| `npm run dev` | Build, then the site and its `/api` on http://localhost:8788 (Cloudflare Pages locally; setup in [docs/HOSTING.md](docs/HOSTING.md)) |
+
+For multiplayer locally, run the lobby Worker next to `npm run dev`: `npm run rooms`.
 
 ## Controls
 
@@ -40,6 +46,25 @@ The baked map data is checked in under `data/`, so you don't need to bake before
 | M | Campus map |
 | J | Jetpack on / off (it comes off by itself when you land) |
 | I | Show the current ride's controls again |
+| Enter | In a lobby: chat |
+| Tab (hold) | In a lobby: the scoreboard |
+| G | In a lobby: give your snack (or the oldest thing in your bag) to the nearest player |
+
+## Multiplayer
+
+Press **Play** (or **Continue**), then **Create a lobby** to get a 5-character code, or **Join** with a friend's code
+(a link with `?join=CODE` does the same). Up to 8 players share one semester, one clock and one quest board, and
+see each other move, ride and crash in real time. Bikes and e-scooters are shared: whoever gets there first rides it,
+and it stays where they leave it.
+
+- **Race quests:** the first to finish gets 300 points; the quest closes for everyone else.
+- **Everyone quests:** all can finish; the first three get a bonus.
+- **Team quests:** the lobby works on it together (every player's Testudo rubs count).
+- The host picks the semester length and how many semesters, and presses Start. Friends can join late; a reload puts
+  you back with your points.
+- Join as a guest with a name, or sign in with Google to put your results on the global multiplayer board.
+
+How it works (architecture, API, protocol, costs): [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 
 ## Game rules
 
@@ -50,15 +75,18 @@ The baked map data is checked in under `data/`, so you don't need to bake before
 - **Luck and rolls:** some quests roll the dice (🎲). Each luck point adds 3% (max 10 luck, +30%). The first 3 nose rubs each semester give +1 luck each (rubs are shared by all seven statues). After 10 rubs, Testudo is overstimulated. Only 1 luck carries into the next semester. Each of Testudo's blessings (max 2, one per offering) adds 5%, and a failed roll spends one for a reroll. Rolls cap at 95%.
 - **Stamina:** sprinting (Shift) and R use it up; walking or standing refills it, a snack (F) gives 35 back, and swimming in the Eppley outdoor pool refills it fast (20 a second). Run it to 0 and you're winded: no sprint or R until it recovers.
 - **Bag:** you carry up to 4 items. Pick them up near quest spots (E), at the McKeldin free shelf, Footnotes Café (which also gives you a coffee boost) and the Diamondback rack. An offering at Testudo (O) uses up your oldest item.
-- **Leaderboard:** one board per semester (Freshman Fall to Senior Spring). Every time you pass finals, that semester's time is saved in this browser under your name (set it in the Leaderboard screen). To collect scores online, set `LEADERBOARD_URL` in `src/leaderboard.js` to an endpoint that accepts `POST {name, semester, time, date}` (time in seconds). Showing a shared board back in the game still needs to be built.
+- **Leaderboard:** one board per semester (Freshman Fall to Senior Spring). Every time you pass finals, that semester's time is saved in this browser under your name, and, if you're signed in with Google, on the global board online. Multiplayer games have their own global board (best game, wins, total points).
 
 ## Project layout
 
 ```
 index.html        page + HUD markup
-src/              game (three.js, plain ES modules)
+src/              game (three.js, plain ES modules); src/mp/ is its multiplayer side
+server/           the API (api.js), the lobby rules (room.js) and the lobby Worker (rooms-worker.js)
+functions/        Cloudflare Pages Function that routes /api/* to server/api.js
+migrations/       D1 tables
 data/             baked map: world.json.gz, terrain.bin.gz, manifest.json
-tools/            bake, dev server, build, check
+tools/            bake, dev server, build, check, tests
 vendor/           three.js r170 (MIT)
 DESIGN.md         look, palette, bounds, rules
 ```

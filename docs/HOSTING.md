@@ -3,11 +3,15 @@
 The game is a static site (`dist/`, built by `npm run build`) on **Cloudflare Pages**. The `/api/*` routes are
 **Pages Functions** (`functions/api/[[path]].js` → `server/api.js`) over a **D1** database (`migrations/`).
 Players sign in with **Google**, pick a unique username, and each semester they pass posts to the global leaderboard.
+Multiplayer lobbies are **Durable Objects** in a second Worker, `umdsim-rooms` (`wrangler.rooms.toml`), that the API
+reaches through its `ROOMS` binding. How lobbies work: [MULTIPLAYER.md](MULTIPLAYER.md).
 
 ```
 browser ──► umdsimulator.pages.dev ──► dist/ (the game)
                                   └──► /api/* ──► server/api.js ──► D1 "umdsim"
-                                                   └──► Google sign-in
+                                                   ├──► Google sign-in
+                                                   └──► env.ROOMS ──► Worker "umdsim-rooms" ──► one Room DO per lobby code
+                                                                                         (writes results to D1)
 ```
 
 ## API
@@ -23,6 +27,12 @@ browser ──► umdsimulator.pages.dev ──► dist/ (the game)
 | `POST /api/runs/finish` `{ticket, time}` | post a semester time; keeps each player's best |
 | `GET /api/board?slot=N` | top 10 for a semester, plus your own place |
 | `GET /api/users/:name` | a player's profile |
+| `POST /api/rooms` `{semMin, sems}` | make a lobby; returns its 5-character `code` |
+| `GET /api/rooms/:code` | does the lobby exist: phase, settings, players online |
+| `GET /api/rooms/:code/ws` | the lobby's WebSocket (the API passes who you are to the room) |
+| `GET /api/mpboard?by=best\|wins\|points` | the multiplayer board: top 10, plus your own place |
+
+Message formats and the lobby rules: [MULTIPLAYER.md](MULTIPLAYER.md).
 
 Light anti-cheat: a time needs a ticket from that semester's start, each ticket posts once, and times under
 `MIN_TIME` (30 s) or posted under `MIN_REAL` (20 s) after the ticket are refused (`server/api.js`).
@@ -33,9 +43,11 @@ Light anti-cheat: a time needs a ticket from that semester's start, each ticket 
 ```sh
 npx wrangler login
 npx wrangler d1 create umdsim          # copy the database_id it prints into wrangler.toml
-npm run db:remote                      # creates the tables
+npm run db:remote                      # creates the tables (every file in migrations/)
 npx wrangler pages project create umdsimulator --production-branch main
+npx wrangler deploy -c wrangler.rooms.toml   # the multiplayer Worker (creates its Durable Object class)
 ```
+The rooms Worker shares the D1 `database_id` with `wrangler.toml`; copy it into `wrangler.rooms.toml` too.
 Invite teammates: Cloudflare dashboard → Manage account → Members.
 
 ### 2. Google sign-in
@@ -56,19 +68,39 @@ Sign-in only works on the URLs listed in step 4. Branch preview links (`<branch>
 run the game, but Google sign-in won't work on them unless their callback URLs are added too.
 
 ### 3. Deploy
+The rooms Worker goes first: the Pages project binds to it by name (`script_name = "umdsim-rooms"` in
+`wrangler.toml`), so it has to exist before a Pages deploy that uses it.
 ```sh
-npm run deploy        # builds dist/ and uploads it, along with functions/, to umdsimulator.pages.dev
+npm run db:remote                            # new files in migrations/ (they only add tables)
+npx wrangler deploy -c wrangler.rooms.toml   # umdsim-rooms: the lobbies
+npm run deploy                               # builds dist/ and uploads it, with functions/, to umdsimulator.pages.dev
 ```
-Automatic deploys on every push to `main` are an option too, but Cloudflare's GitHub app has to be installed by the
-repo's owner (ayushj15234). Until then, `npm run deploy` from any teammate's machine works.
+
+GitHub Actions (`.github/workflows/deploy.yml`) does the same on every push: `main` goes to production
+(umdsimulator.pages.dev), `multiplayer` to a preview (multiplayer.umdsimulator.pages.dev). Tests run first. It needs
+two repo secrets: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. The token needs these account permissions:
+
+| Permission | For |
+|---|---|
+| Cloudflare Pages: Edit | the Pages deploy |
+| D1: Edit | the migrations |
+| Workers Scripts: Edit | the `umdsim-rooms` Worker and its Durable Objects |
+
+Google sign-in works only on umdsimulator.pages.dev (and localhost), so on a preview players join as guests.
 
 ## Local development
 ```sh
 cp .dev.vars.example .dev.vars   # DEV_LOGIN=1: sign in as anyone, no Google needed
 npm run db:local                 # tables in a local D1 under .wrangler/
 npm run dev                      # http://localhost:8788 (rebuild with npm run dev after code changes)
-npm test                         # game checks + API checks (no browser)
+npm test                         # game, room and API checks (no browser)
 ```
+For multiplayer, run the lobby Worker in a second terminal before `npm run dev`:
+```sh
+npx wrangler dev -c wrangler.rooms.toml   # http://127.0.0.1:8787 (no pages of its own)
+```
+The Pages dev server finds it by itself; its startup log shows `env.ROOMS (Room, defined in umdsim-rooms) … [connected]`.
+Without it, the game plays solo as before. Two browser windows (one private) are two players.
 `npm run serve` (the plain static server) still works. With no API there, the game falls back to guest names
 and this computer's leaderboard.
 
@@ -79,6 +111,17 @@ npx wrangler d1 execute umdsim --remote --command "DELETE FROM scores WHERE user
 npx wrangler d1 execute umdsim --remote --command "DELETE FROM users WHERE username = 'someone'"   # with their scores and sessions
 ```
 
-## Later: multiplayer rooms
-Rooms will be Durable Objects (one per room, holding the players' WebSockets) in a small separate Worker that the
-Pages Functions bind to. Players are identified by the same `sid` session and username, and `users.look` is their avatar.
+## Multiplayer rooms
+Each lobby is a Durable Object (`Room`, `server/rooms-worker.js`) in the Worker `umdsim-rooms`, named by its code. It
+holds the players' WebSockets and the lobby's state, and deletes itself 6 hours after the last player leaves. It has
+no public URL (`workers_dev = false`): the API checks the `sid` session and hands each socket to the right room with
+who the player is. Finished games write to the `mp_games`, `mp_results` and `mp_stats` tables
+(`migrations/0002_multiplayer.sql`), for signed-in players only. Design, message formats and costs:
+[MULTIPLAYER.md](MULTIPLAYER.md).
+
+See the multiplayer board, or remove a player's multiplayer results:
+```sh
+npx wrangler d1 execute umdsim --remote --command "SELECT u.username, s.games, s.wins, s.points, s.best FROM mp_stats s JOIN users u ON u.id = s.user_id ORDER BY s.best DESC LIMIT 20"
+npx wrangler d1 execute umdsim --remote --command "DELETE FROM mp_stats WHERE user_id = (SELECT id FROM users WHERE username = 'someone')"
+```
+Live lobbies show up in the Cloudflare dashboard under Workers & Pages → umdsim-rooms → Durable Objects.

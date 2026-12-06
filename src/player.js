@@ -76,7 +76,7 @@ function wheelFire(x, y, z) {
   return g;
 }
 
-function vehicleMeshes() {
+export function vehicleMeshes() {
   const red = partMat(PAL.red), black = partMat('#1c1c1c'), metal = partMat('#9aa1a6'), gold = partMat(PAL.gold), wood = partMat('#c49a63'), white = partMat('#f2f2f2');
   const mk = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; return m; };
   const wheel = (r, w) => new THREE.CylinderGeometry(r, r, w, 14).rotateZ(Math.PI / 2);

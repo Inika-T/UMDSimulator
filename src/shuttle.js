@@ -105,7 +105,7 @@ export function makeShuttle({ world, scene, height, stops }) {
     }
     return false;
   }
-  function update(dt, people = []) {
+  function step(dt, people) {
     if (dwell > 0) { dwell -= dt; st.waiting = true; st.stop = stopList[at_]; v = 0; }
     else {
       st.waiting = false;
@@ -116,8 +116,33 @@ export function makeShuttle({ world, scene, height, stops }) {
       s = Math.min(target, s + v * dt);
       if (s >= target - 1e-6) { at_ = next; s = stopList[next].s; dwell = DWELL; v = 0; }
     }
+  }
+  // In a lobby every player must ride the same bus, so it runs off the shared clock: the same fixed steps from the
+  // same start, replayed up to (shared time mod one lap). No braking for people (each player's crowd is their own).
+  // A lap ends exactly back in the start state (stop 0, full dwell), so stepping across a wrap or replaying from 0
+  // lands on the same state.
+  const HZ = 30, NONE = [], CATCH_UP = 5 * HZ; // further behind than this (a join, a wrap, the clock going back): replay
+  let clock = null, lap = 0, simK = 0;
+  function restart() { s = 0; dwell = DWELL; at_ = 0; v = 0; simK = 0; st.waiting = true; st.stop = stopList[0]; }
+  function measureLap() {
+    restart(); let k = 0;
+    do { step(1 / HZ, NONE); k++; } while (!(at_ === 0 && dwell === DWELL) && k < 2e6);
+    restart();
+    return k;
+  }
+  function syncTo(t) {
+    const k = ((Math.floor(t * HZ) % lap) + lap) % lap;
+    if (k < simK || k - simK > CATCH_UP) restart();
+    for (; simK < k; simK++) step(1 / HZ, NONE);
+  }
+  function update(dt, people = []) {
+    if (clock) syncTo(clock()); else step(dt, people);
     st.next = stopList[(at_ + 1) % stopList.length];
     place();
+  }
+  function setClock(fn) {
+    clock = fn || null;
+    if (clock) { lap ||= measureLap(); restart(); syncTo(clock()); st.next = stopList[(at_ + 1) % stopList.length]; place(); }
   }
   // keep a walker at pos (Vector3) out of the bus body
   function pushOut(pos) {
@@ -131,5 +156,5 @@ export function makeShuttle({ world, scene, height, stops }) {
     return true;
   }
   place();
-  return { update, pushOut, st, stops: stopList, mesh: bus, length: L, get speed() { return v; } };
+  return { update, setClock, pushOut, st, stops: stopList, mesh: bus, length: L, get speed() { return v; }, get lap() { return lap / HZ; } };
 }

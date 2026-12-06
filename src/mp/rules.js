@@ -27,6 +27,7 @@ const RACE_KINDS = new Set(['tour', 'henson', 'waitlist', 'beach', 'thief', 'tur
 const TEAM_KINDS = new Set(['rubbed7', 'statues']);
 export const questType = (q) => q.mp || (RACE_KINDS.has(q.kind) ? 'race' : TEAM_KINDS.has(q.kind) ? 'team' : 'all');
 export const TEAM_NEED = { rubbed7: 7, statues: 7 };
+export const MAX_RACES = 2;
 
 export const POINTS = {
   RACE: 300, // the one player who claims a race quest
@@ -66,7 +67,12 @@ export function dealBoard(sem, used, sems, rng = Math.random) {
   if (sems >= 4 && sem === sems - 1) pick.push(TRIVIA_QUEST);
   const races = news.filter((q) => questType(q) === 'race');
   if (races.length) { const r = draw(races); news.splice(news.indexOf(r), 1); pick.push(r); }
-  while (pick.length < n - 1 && news.length) pick.push(draw(news));
+  // at most MAX_RACES winner-takes-all quests a semester, so everyone has quests they can still finish
+  const raceFull = () => pick.filter((q) => questType(q) === 'race').length >= MAX_RACES;
+  while (pick.length < n - 1 && news.length) {
+    const calm = news.filter((q) => questType(q) !== 'race');
+    if (raceFull() && calm.length) { const q = draw(calm); news.splice(news.indexOf(q), 1); pick.push(q); } else pick.push(draw(news));
+  }
   while (pick.length < n && fills.length) pick.push(draw(fills));
   while (pick.length < n && news.length) pick.push(draw(news));
   while (pick.length < n) { // the pool ran dry (long games): reuse
