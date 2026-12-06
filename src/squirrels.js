@@ -8,7 +8,9 @@ import { litMaterial, U } from './gfx.js';
 
 export const SQ = { MAX: 24, R: 70, NOTICE: 11, CHASE: 4.6, CREEP: 0.8, HOP: 2.2, FLEE: 5.5, GIVEUP: 7, THIEF_T: 25, CATCH: 1.3 };
 // modes that belong to a quest: never scared off by a rush, never despawned for distance
-const QUEST_MODES = new Set(['grab', 'thief', 'block', 'snatch']);
+const QUEST_MODES = new Set(['grab', 'thief', 'block', 'snatch', 'brawl']);
+// a squirrel fight, in seconds: squaring up, the scuffle (dust cloud), then a beat of stillness before the result
+export const BRAWL = { SQUARE: 0.8, SCUFFLE: 2.2, PAUSE: 0.5 };
 const FUR = '#8b857e', BELLY = '#e6dfd2', TAIL = '#9c968e', DARK = '#5e5650';
 
 function squirrelGeometry() {
@@ -130,7 +132,9 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
     list.push(s);
     return s;
   }
-  function release(s) { if (s && list.includes(s)) { s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); } }
+  function release(s) { if (s && list.includes(s)) { s.mode = 'flee'; s.lift = 0; s.tree = nearestTree(s.x, s.z); } }
+  // the fight: it squares up to you at (px,pz), the two of you vanish into a cartoon dust cloud, then it freezes
+  function brawl(s, px, pz) { if (s && list.includes(s)) Object.assign(s, { mode: 'brawl', t: 0, hx: s.x, hz: s.z, px, pz, lift: 0 }); }
   function nearestTree(x, z) {
     const gx = Math.floor(x / 20), gz = Math.floor(z / 20); let best = 0, bd = Infinity;
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const t of T.grid.get(gx + i + ',' + (gz + j)) || []) { const d = (T.xs[t] - x) ** 2 + (T.zs[t] - z) ** 2; if (d < bd) { bd = d; best = t; } }
@@ -251,6 +255,25 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
         case 'block': // in your way, staring you down
           s.pitch = -1.05; face(s, px, pz);
           break;
+        case 'brawl': {
+          s.t += dt;
+          const t = s.t, dx = s.px - s.hx, dz = s.pz - s.hz, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+          if (t < BRAWL.SQUARE) { // up on its hind legs, bouncing side to side, chattering
+            const side = Math.sin(t * 11) * 0.22;
+            s.x = s.hx - uz * side; s.z = s.hz + ux * side; s.lift = Math.abs(Math.sin(t * 11)) * 0.12;
+            s.pitch = -1.05 + Math.sin(t * 30) * 0.08; face(s, s.px, s.pz);
+          } else if (t < BRAWL.SQUARE + BRAWL.SCUFFLE) { // lunges in and out, circles, flips about
+            const u = t - BRAWL.SQUARE, lunge = Math.max(0, Math.sin(u * 9)) * Math.max(0, L - 0.7);
+            const side = Math.sin(u * 6.5) * 0.55;
+            s.x = s.hx + ux * lunge - uz * side; s.z = s.hz + uz * lunge + ux * side;
+            s.lift = Math.abs(Math.sin(u * 13)) * 0.3; s.pitch = Math.sin(u * 17) * 0.9 - 0.3;
+            s.yaw = Math.atan2(ux, uz) + Math.sin(u * 23) * 1.2;
+          } else { // dust settles: it holds its ground, staring, as you both catch your breath
+            s.x += (s.hx - s.x) * Math.min(1, dt * 8); s.z += (s.hz - s.z) * Math.min(1, dt * 8);
+            s.lift = 0; s.pitch = -1.05; face(s, s.px, s.pz);
+          }
+          break;
+        }
         case 'flee': // sprint for its tree, then up
           s.pitch = 0; speed = SQ.FLEE;
           if (move(s, T.xs[s.tree], T.zs[s.tree], speed, dt) <= 0.25) { s.mode = 'climb'; s.climb = 0; }
@@ -263,9 +286,10 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
       if (gone) { list[k] = list[list.length - 1]; list.pop(); pool.push(s); continue; }
       // stand on whatever is walkable there (McKeldin's terrace and steps, decks), not just the terrain under it
       s.gy = col.groundAt ? col.groundAt(s.x, s.z, (s.gy ?? height(s.x, s.z)) + 0.6) : height(s.x, s.z);
-      s.y = s.gy + (speed > 0 ? Math.abs(Math.sin(s.phase)) * 0.09 : 0) + (s.mode === 'climb' ? s.climb : 0);
+      s.y = s.gy + (speed > 0 ? Math.abs(Math.sin(s.phase)) * 0.09 : 0) + (s.mode === 'climb' ? s.climb : 0) + (s.mode === 'brawl' ? s.lift : 0);
     }
     write();
+    dustTick();
     // a gold marker bobbing over the squirrel you're after
     const q = list.find((s) => s.mode === 'thief' || s.mode === 'snatch');
     marker.visible = !!q;
@@ -274,6 +298,23 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
       marker.position.set(q.x, q.y + 0.9 + 0.45 * sc + Math.sin(U.uTime.value * 4) * 0.12 * sc, q.z);
       marker.rotation.y += dt * 2.5; marker.scale.setScalar(sc);
     }
+  }
+  // the fight's dust cloud: tan puffs churning between you and the squirrel during the scuffle
+  const dust = new THREE.Group(); dust.visible = false; dust.name = 'brawl-dust';
+  const puffMat = new THREE.MeshBasicMaterial({ color: 0xd8ccb4, transparent: true, opacity: 0.8, depthWrite: false });
+  const puffGeo = new THREE.IcosahedronGeometry(0.22, 1);
+  for (let i = 0; i < 12; i++) dust.add(new THREE.Mesh(puffGeo, puffMat));
+  scene.add(dust);
+  function dustTick() {
+    const b = list.find((s) => s.mode === 'brawl' && s.t > BRAWL.SQUARE && s.t < BRAWL.SQUARE + BRAWL.SCUFFLE);
+    dust.visible = !!b; if (!b) return;
+    const u = b.t - BRAWL.SQUARE, grow = Math.min(1, u / 0.25) * Math.min(1, (BRAWL.SCUFFLE - u) / 0.3);
+    const cx = (b.x + b.px) / 2, cz = (b.z + b.pz) / 2, cy = b.gy ?? height(cx, cz);
+    dust.children.forEach((m, i) => {
+      const a = i / 12 * Math.PI * 2 + u * (i % 2 ? 5 : -4), r = 0.35 + 0.25 * Math.sin(u * 7 + i);
+      m.position.set(cx + Math.sin(a) * r, cy + 0.25 + (i % 4) * 0.18 + Math.sin(u * 11 + i) * 0.08, cz + Math.cos(a) * r);
+      m.scale.setScalar(grow * (0.9 + 0.5 * Math.abs(Math.sin(u * 9 + i * 1.7))));
+    });
   }
   // an upside-down gold pyramid, drawn over everything so it shows through trees
   const marker = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 4), new THREE.MeshBasicMaterial({ color: 0xffd200, depthTest: false, transparent: true, opacity: 0.95, fog: false }));
@@ -300,5 +341,5 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
     eg.attributes.position.needsUpdate = true; eg.attributes.aOn.needsUpdate = true;
   }
 
-  return { update, raid, spawnBlocker, spawnThief, spawnSnatcher, release, marker, mesh, list, get count() { return list.length; }, get thief() { return list.find((s) => s.mode === 'thief') || null; } };
+  return { update, raid, spawnBlocker, spawnThief, spawnSnatcher, release, brawl, marker, dust, mesh, list, get count() { return list.length; }, get thief() { return list.find((s) => s.mode === 'thief') || null; } };
 }
