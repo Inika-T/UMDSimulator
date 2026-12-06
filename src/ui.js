@@ -109,6 +109,7 @@ export function makeUI() {
       if (v.kind === 'statues' && !q.done) small.push(`${S.statues.length} / ${v.n} found`);
       if (v.hint && !q.done && !q.steps) small.push(esc(v.hint));
       if (v.kind === 'crawl' && !q.done) small.push(['McKeldin', 'Hornbake', 'Michelle Smith'].map((l) => `${l} ${q.libs?.includes(l) ? '✓' : '·'}`).join('  '));
+      if (v.kind === 'heist' && !q.done) small.push(`Cookie ${q.got?.cookie ? '✓' : '·'}  Fruit ${q.got?.fruit ? '✓' : '·'}${q.caught ? `  ·  caught ${q.caught}×` : ''}`);
       if (v.kind === 'gauntrun' && !q.done) small.push(`Flyers ${q.flyers || 0}/3`);
       if (v.kind === 'snow' && !q.done && q.kiosks) small.push(q.kiosks.map((k) => `${k.name} ${k.done ? '✓' : '·'}`).join('  '));
       if (v.kind === 'waitlist' && !q.done && q.n != null) small.push(`Waitlist #${q.n} · ${q.refreshes} refreshes`);

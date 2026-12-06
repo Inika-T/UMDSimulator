@@ -9,7 +9,7 @@ import { avatar } from './friends.js';
 import { STAMINA } from './player.js';
 import { lin } from './gfx.js';
 import { seasonFor } from './seasons.js';
-import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -276,6 +276,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (dairy && friend.visible) { const d = Math.hypot(px - friend.position.x, pz - friend.position.z); if (d < 3) opts.push({ d: d - 5, type: 'deliver', label: 'Hand over the ice cream' }); }
     const bus = ext.shuttle?.st;
     if (bus && bus.waiting && !onBus) { const d = Math.hypot(px - bus.x, pz - bus.z); if (d < 7) opts.push({ d: d - 2, type: 'board', label: `Board the Shuttle-UM (next stop: ${bus.next.name})` }); }
+    if (heist && openQ('heist')) { const q = openQ('heist'), d = Math.hypot(px - heist.sx, pz - heist.sz); if (d < HEIST.GRAB_R && !(q.got?.cookie && q.got?.fruit)) opts.push({ d: d - 4, type: 'heist', label: q.got?.cookie ? 'Grab the fruit' : 'Grab the cookie' }); }
     if (snowQ) for (const k of snowQ.kiosks) { if (k.done) continue; const d = Math.hypot(px - k.x, pz - k.z); if (d < 3) opts.push({ d: d - 4, type: 'kiosk', k, label: 'Check your email at the kiosk' }); }
     if (ext.turfFriends) { const d = Math.hypot(px - ext.turfFriends.x, pz - ext.turfFriends.z); if (d < 3.5) opts.push({ d, type: 'turf', label: open('turf') ? 'Join James and Leeann for trivia (🎲)' : 'Say hi to James and Leeann' }); }
     const sec = lm.stands.secu;
@@ -401,6 +402,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (o.type === 'deliver') { deliver(); return true; }
     if (o.type === 'turf') { turfTrivia(); return true; }
     if (o.type === 'kiosk') { checkKiosk(o.k); return true; }
+    if (o.type === 'heist') { const q = openQ('heist'); q.got = q.got || {}; const what = q.got.cookie ? 'fruit' : 'cookie'; q.got[what] = true; heist[what].visible = false; ui.toast(what === 'cookie' ? '🍪 Cookie acquired' : '🍎 Fruit acquired', q.got.cookie && q.got.fruit ? `Now walk away. Casually. ${HEIST.ESCAPE} m from the door and you're clear.` : 'One more. Don\'t look at the swipe checker.'); save(); return true; }
     if (o.type === 'leave-secu') { const g = lm.stands.secu.gate; player.teleport(g.x, g.z); ui.toast('SECU Stadium', 'You squeeze down the row and out the student gate.'); return true; }
     if (o.type === 'board') { board(); return true; }
     if (o.type === 'spot') {
@@ -727,6 +729,62 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
   function gauntletReset(q, why) { q.prog = 0; q.flyers = 0; for (const t of tablers?.list || []) t.got = false; ui.toast('Flyer Gauntlet: start over', why, 'bad'); save(); }
 
+  // ---- Dining Hall Heist: a swipe checker at The Y's door, a to-go station beside it, and a sweeping gaze
+  let heist = null; // { group, guard, cone, cookie, fruit, gx, gz, base, sx, sz, t, cool } while the quest is open
+  function buildHeist() {
+    const door = lm.interact.find((i) => i.key === 'y'), c = spot('y') && L.y; if (!door || !c) return null;
+    let ox = door.x - c.x / 10, oz = door.z - c.z / 10; const ol = Math.hypot(ox, oz) || 1; ox /= ol; oz /= ol; // out of the building
+    const group = new THREE.Group(); group.name = 'heist';
+    const gx = door.x + ox, gz = door.z + oz, base = Math.atan2(ox, oz);
+    const guard = avatar({ shirt: '#1c1c1c', trim: '#e21833', pants: '#2b3442', skin: '#9a6345', hair: '#1d1611' });
+    guard.position.set(gx, col.groundAt(gx, gz, height(gx, gz) + 0.5), gz); group.add(guard);
+    const coneGeo = new THREE.CircleGeometry(HEIST.RANGE, 18, -Math.PI / 2 - HEIST.HALF, HEIST.HALF * 2).rotateX(-Math.PI / 2);
+    const cone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: 0xff3030, transparent: true, opacity: 0.22, depthWrite: false }));
+    cone.position.set(gx, guard.position.y + 0.08, gz); cone.renderOrder = 5; group.add(cone);
+    // the to-go station: one side of the door or the other, wherever there's room
+    let sx = 0, sz = 0;
+    for (const s of [1, -1]) { sx = door.x - oz * s * HEIST.STATION + ox * 1.5; sz = door.z + ox * s * HEIST.STATION + oz * 1.5; if (!col.solidAt(sx, sz)) break; }
+    const y = col.groundAt(sx, sz, height(sx, sz) + 0.5), k = new Kit();
+    k.box(1.2, 0.05, 0.6, '#f4f1ea', 0, 0.9, 0); k.box(1.1, 0.88, 0.5, '#6b4a2e', 0, 0.44, 0); k.box(0.6, 0.3, 0.03, '#e21833', 0, 1.25, -0.25);
+    const st = k.mesh('station'); st.position.set(sx, y, sz); st.rotation.y = base; group.add(st);
+    const cookie = (() => { const m = new Kit(); m.cyl(0.08, 0.08, 0.02, 10, '#b5793a', 0, 0.01, 0); for (const [a, b] of [[0.03, 0.02], [-0.03, -0.01], [0.0, -0.04]]) m.box(0.015, 0.012, 0.015, '#3b2414', a, 0.022, b); return m.mesh('cookie'); })();
+    cookie.position.set(sx - Math.cos(base) * 0.25, y + 0.93, sz + Math.sin(base) * 0.25); group.add(cookie);
+    const fruit = itemMesh('apple', 'fruit'); fruit.position.set(sx + Math.cos(base) * 0.25, y + 0.93, sz - Math.sin(base) * 0.25); group.add(fruit);
+    scene.add(group);
+    return { group, guard, cone, cookie, fruit, gx, gz, base, sx, sz, door, t: 0, cool: 0 };
+  }
+  function clearHeist() { if (heist) { scene.remove(heist.group); heist = null; } }
+  // every frame while the quest is open and you're near The Y
+  function heistTick(dt) {
+    const q = openQ('heist');
+    if (!q) { clearHeist(); return; }
+    if (!heist) heist = buildHeist();
+    if (!heist) return;
+    const h = heist, p = player.st.pos, g = q.got || {};
+    h.cookie.visible = !g.cookie; h.fruit.visible = !g.fruit;
+    if (Math.hypot(p.x - h.gx, p.z - h.gz) > 80) return;
+    h.t += dt; h.cool = Math.max(0, h.cool - dt);
+    const yaw = h.base + HEIST.SWEEP * Math.sin((h.t / HEIST.PERIOD) * Math.PI * 2);
+    h.guard.rotation.y = yaw; h.cone.rotation.y = yaw;
+    // seen? (at the station, or carrying anything)
+    const dx = p.x - h.gx, dz = p.z - h.gz, d = Math.hypot(dx, dz);
+    let da = Math.atan2(dx, dz) - yaw; da = Math.atan2(Math.sin(da), Math.cos(da));
+    const suspect = g.cookie || g.fruit || Math.hypot(p.x - h.sx, p.z - h.sz) < HEIST.GRAB_R;
+    if (suspect && h.cool <= 0 && d < HEIST.RANGE && Math.abs(da) < HEIST.HALF) {
+      h.cool = 3; q.got = {}; q.caught = (q.caught || 0) + 1;
+      S.semTime = Math.min(SEMESTER_SECONDS - 5, S.semTime + HEIST.CAUGHT_T);
+      ui.flash('curse');
+      ui.toast('CAUGHT', `${pickLine(HEIST_CAUGHT)} (−${HEIST.CAUGHT_T} s)`, 'bad');
+      save(); return;
+    }
+    if (g.cookie && g.fruit && Math.hypot(p.x - h.door.x, p.z - h.door.z) > HEIST.ESCAPE) {
+      S.snack = { name: 'a stolen cookie', t: 150 };
+      const fruit = give('apple', true);
+      ui.toast('Clean getaway', `The cookie is your snack now (F to eat it).${fruit ? ' The apple is in your bag.' : ' No room for the apple, so you eat it on the spot.'} The swipe checker never saw a thing.`, 'good');
+      clearHeist(); progress((v) => v.id === q.id);
+    }
+  }
+
   // ---- Terrapin's Turf trivia night with James and Leeann: a roll for the win, the quest counts either way
   const TURF_WIN = 0.55;
   function turfTrivia() {
@@ -914,6 +972,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     }
     if (rush) rushTick(dt);
     if (tablers || (S.quests.some((q) => !q.done && q.kind === 'gauntlet'))) gauntletTick(dt);
+    if (heist || openQ('heist')) heistTick(dt);
     if (S.semTime > SEMESTER_SECONDS) failSemester();
     lm.mck?.tick(p, dt, ui);
     pickups.update(dt, S.runTime);
