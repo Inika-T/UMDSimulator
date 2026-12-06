@@ -33,6 +33,7 @@ import { buildHuey } from './huey.js';
 import { makeShuttle } from './shuttle.js';
 import { buildHenson } from './henson.js';
 import { buildTurfFriends, buildCameos } from './friends.js';
+import { makeSound } from './sound.js';
 
 const $ = (s) => document.querySelector(s);
 const loadBar = $('#loadbar b'), loadMsg = $('#loadmsg');
@@ -135,6 +136,8 @@ async function boot() {
   const huey = buildHuey({ scene, col, height, world });
   const stopAt = (key, name) => { const l = world.landmarks[key]; return l ? { key, name, x: l.x / 10, z: l.z / 10 } : null; };
   const shuttle = makeShuttle({ world, scene, height, stops: [stopAt('stamp', 'Stamp Student Union'), stopAt('iribe', 'Iribe Center')].filter(Boolean), count: 3 }); // a short loop: a bus about every minute
+  const sound = makeSound(() => settings.sound !== false); ui.sound = sound.play; // generated effects; the title screen has the switch
+  addEventListener('pointerdown', () => sound.unlock(), true); addEventListener('keydown', () => sound.unlock(), true); // browsers want a click first
   ui.buses = () => shuttle?.buses.map((b) => b.st) || []; ui.busStops = () => shuttle?.stops || []; // for the maps
   const henson = buildHenson({ world, scene, col, height });
   const busPeople = [];
@@ -360,13 +363,16 @@ async function boot() {
     if (a === 'pickname') ui.pickUsername(() => {});
     if (a === 'settings') ui.settings(settings, onSettings, () => {});
     if (a === 'controls') ui.controls(() => {});
+    if (a === 'sound') { settings.sound = settings.sound === false; saveSettings(); soundLabel(); sound.unlock(); sound.play('good'); }
   });
+  const soundLabel = () => { menu.querySelector('[data-act=sound]').textContent = `Sound: ${settings.sound === false ? 'off' : 'on'}`; };
+  soundLabel();
 
   // ------------------------------------------------------------------ frame loop
   const clock = new THREE.Clock();
   let hudT = 0, placeT = 0, lastPlace = null, autoT = 0, autoFrames = 0, autoMs = 0, simTime = 0;
   const camYawFor = () => player.cam.yaw;
-  let lastPush = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [];
+  let lastPush = 0, lastBoom = 0, wasRag = false, stride = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [];
   const say = (text) => { saying = text; }; // popped off the player after the camera moves this frame
   const bumps = makeBumps({ player, npcs, traffic, game, col, height, say });
   let camOverride = null;
@@ -401,7 +407,11 @@ async function boot() {
       }
       input.push = false; // one push per R press
       player.updateCamera(camera, dt);
-      if (player.st.pushN !== lastPush) { lastPush = player.st.pushN; say('Huss'); }
+      if (player.st.pushN !== lastPush) { lastPush = player.st.pushN; say('Huss'); sound.play('huss'); }
+      if (player.st.boomN !== lastBoom) { lastBoom = player.st.boomN; sound.play('boom'); }
+      if (!!player.st.rag !== wasRag) { wasRag = !!player.st.rag; if (wasRag) sound.play('crash'); }
+      // footsteps: one every stride while you're on foot and on the ground
+      if (run && player.st.mode === 'walk' && player.st.onGround && !game.onBus && player.st.speed > 0.8) { stride += player.st.speed * dt; if (stride > (player.st.speed > 4 ? 1.5 : 0.85)) { stride = 0; sound.play('step'); } }
       if (saying) { hussAt.set(player.st.pos.x, player.st.pos.y + 1.2, player.st.pos.z).project(camera); ui.huss((hussAt.x + 1) / 2 * innerWidth, (1 - hussAt.y) / 2 * innerHeight, saying); saying = null; }
     } else if (mode === 'title') {
       // flyover: circle each landmark in turn

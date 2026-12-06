@@ -31,12 +31,13 @@ export function makeUI() {
     d.className = 'toast panel ' + kind;
     d.innerHTML = `<b></b><span></span>`;
     d.querySelector('b').textContent = title; d.querySelector('span').textContent = text;
+    ui.sound?.(kind === 'good' ? 'good' : kind === 'bad' ? 'bad' : kind === 'warn' ? 'warn' : 'tick');
     toasts.prepend(d);
     while (toasts.children.length > 4) toasts.lastChild.remove();
     showPopup(d, kind === 'bad' ? 6000 : 4500, true);
   };
   ui.flash = (kind) => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = kind; };
-  ui.splash = () => ui.flash('splash');
+  ui.splash = () => { ui.flash('splash'); ui.sound?.('splash'); };
   ui.setCircleWarning = (k) => { $('#circlefx').style.opacity = String(Math.max(0, Math.min(1, k)) * 0.9); };
   ui.setAttend = (q, f) => {
     const a = $('#attend');
