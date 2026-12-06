@@ -281,10 +281,7 @@ export function buildProps({ world, height, col, scene }) {
   // parked rides (scooters, bikes): track which are taken so the parked one disappears while ridden
   const hide = new THREE.Matrix4().makeScale(0, 0, 0);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
-  // charge: an e-scooter's battery, 0..1 (they all start full, at their racks); atRack: parked where it can charge
-  const parked = (list, im, kind) => list.map(([x, y, z, ry], i) => ({ i, x, y, z, ry, kind, im, taken: false, charge: 1, atRack: true }));
-  // the bike racks double as e-scooter charging spots: is (x, z) within r m of one?
-  const nearRack = (x, z, r = 5) => racks.some(([rx, , rz]) => (rx - x) ** 2 + (rz - z) ** 2 < r * r);
+  const parked = (list, im, kind) => list.map(([x, y, z, ry], i) => ({ i, x, y, z, ry, kind, im, taken: false }));
   const scooterList = parked(scooters, scooterIm, 'scooter'), bikeList = parked(bikes, bikeIm, 'bike');
   // take (no x) or park at x, z facing ry
   function setRide(s, x, z, ry) {
@@ -293,5 +290,5 @@ export function buildProps({ world, height, col, scene }) {
     s.im.instanceMatrix.needsUpdate = true;
   }
   const update = (px, pz, force) => { for (const im of nearSets) im.updateNear(px, pz, force); };
-  return { lamps: lamps.length, benches: benches.length, placed: { lamps, benches, racks, bins, dropped }, scooters: scooterList, bikes: bikeList, rides: { scooter: scooterList, bike: bikeList }, racks, nearRack, setRide, update };
+  return { lamps: lamps.length, benches: benches.length, placed: { lamps, benches, racks, bins, dropped }, scooters: scooterList, bikes: bikeList, rides: { scooter: scooterList, bike: bikeList }, setRide, update };
 }

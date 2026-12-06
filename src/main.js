@@ -390,7 +390,6 @@ async function boot() {
       input.l = !!(keys.KeyA || keys.ArrowLeft); input.r = !!(keys.KeyD || keys.ArrowRight);
       input.run = !!(keys.KeyR || keys.ShiftLeft || keys.ShiftRight); // R is the one go-faster key (Shift still sprints)
       input.jump = !!keys.Space; input.throttle = !!keys.KeyR;
-      if (game.scooterDead) input.throttle = input.push = input.run = false; // a dead e-scooter only coasts
       if (run && game.onBus && shuttle) { // riding the Shuttle-UM: you go where the bus goes
         player.teleport(shuttle.st.x, shuttle.st.z, shuttle.st.yaw);
         game.update(dt, true);

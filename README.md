@@ -46,7 +46,7 @@ Shift (sprint), J (jetpack) and I (show the ride's controls card again) still wo
 - **Students.** Up to about 150 near you on the real footpaths: walking, sitting, on their phones, talking. Their clothes change with the season.
 - **Traffic.** About 26 cars on 11 named campus roads. They keep right and stop for you and for students.
 - **Shuttle-UM.** Three buses run a loop between Stamp and the Iribe Center, about a minute apart. Board with E while one waits at a stop, and get off at the next stop. They are on the map. There is a campus legend about getting hit by one.
-- **Bikes and e-scooters.** Parked at the bike racks. An e-scooter's battery lasts about 900 m and only charges when you park it at a bike rack (green dots on the map).
+- **Bikes and e-scooters.** Parked at the bike racks all over campus. They are on the map.
 - **Squirrels.** They forage, stare, steal your snack, raid your offerings at Testudo and sometimes block your way.
 - **Crashes.** Hit a student, a car, a pole, a tree or a bench at speed and you ragdoll. It only costs time.
 - **Purple Line.** Tracks along Campus Drive with wires, two stations and three fenced work zones.

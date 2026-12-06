@@ -358,7 +358,6 @@ bottoms. A name for the leaderboard.
 - **Shuttle-UM:** three buses loop Stamp ↔ Iribe (1.9 km, 11 m/s, 10 s at stops), one about every 68 s, all on the
   maps. Board with E, get off at a stop. They wait 1.5 s behind students, then roll on; they always stop for you. Get
   in front of one too late for it to stop and you are flung; once a semester that pays FREE TUITION (+3 luck).
-- **E-scooter battery:** 900 m a charge; refills in 45 s parked within 5 m of a bike rack (green on the maps).
 - **Cameos:** Samarth at Ludwig Field, Thomas by Shipley Field, Alan outside Iribe: E for a line each.
 - **Sound:** generated effects (`src/sound.js`), switched on the title screen.
 - **Campus tour:** a guide walking backwards and a group looping the Mall.
@@ -383,7 +382,7 @@ Bottom: movement modes. Bottom right: minimap with quest stars, the clock and mo
 - 6 Dec: list pass (on `interiors`): the jetpack boom no longer goes through walls; small bug fixes (door before
   pickup, 1 AM Fire Alarm, separate ice-cream bar, volleyball score saved, Pool Day star, Huey text, month under a
   forced season, squirrels follow Crowds); three Shuttle-UM buses on a short loop with the free tuition bonus;
-  e-scooter battery charging at bike racks; a ride-controls strip; cameos; sound.
+  a ride-controls strip; cameos; sound. (An e-scooter battery was added and then taken out again.)
 - 6 Dec: quest review for orientation (on `interiors`): advising moved to the Iribe Center, the heist reworded as
   taking food to go, the failed retake now goes to office hours, two squirrel quests dropped and squirrels notice
   you less (16 on screen, 8 m, one raider per offering), and two freshman quests added: First Look Fair and the
