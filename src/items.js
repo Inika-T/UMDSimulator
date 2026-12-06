@@ -17,6 +17,8 @@ export const ITEMS = {
   snack: { name: 'Snack', a: 'a snack', icon: '🥯', food: true, build: (k) => { k.box(0.12, 0.14, 0.08, '#c8a676', 0, 0.07, 0); k.box(0.12, 0.03, 0.08, '#b2905f', 0, 0.155, 0, 0, 0.3); } },
   // a thick used textbook (the free shelf in McKeldin has them): a Finals Shrine offering
   textbook: { name: 'Textbook', a: 'a textbook', icon: '📕', build: (k) => { k.box(0.2, 0.05, 0.26, '#b8202e', 0, 0.025, 0, 0.25); k.box(0.19, 0.04, 0.25, '#f4efe4', 0.006, 0.025, 0, 0.25); } },
+  // Laundry Hostage: the last sock of the load (a squirrel tends to run off with it)
+  sock: { name: 'Sock', a: 'your sock', icon: '🧦', build: (k) => { k.box(0.07, 0.03, 0.2, '#f4f1ea', 0, 0.015, 0); k.box(0.071, 0.031, 0.04, '#e21833', 0, 0.016, -0.07); } },
   oldbay: { name: 'Can of Old Bay', a: 'a can of Old Bay', icon: '🧂', build: (k) => { k.cyl(0.045, 0.045, 0.13, 10, '#f2c230', 0, 0.065, 0); k.cyl(0.046, 0.046, 0.05, 10, '#1f4e9a', 0, 0.07, 0); k.cyl(0.04, 0.045, 0.02, 10, '#e21833', 0, 0.14, 0); } },
 };
 // offerings saved before items existed were stored by index into this list
