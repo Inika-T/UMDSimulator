@@ -14,6 +14,13 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #menu { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 34px; }
 #menu button { background: none; border: 0; padding: 4px 0; font-size: 24px; font-weight: 600; opacity: .72; transition: opacity .15s, transform .15s; }
 #menu button:hover, #menu button:focus-visible { opacity: 1; transform: translateX(6px); outline: none; }
+#namebox { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+#namebox span { font-size: 14.5px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+#namebox em { font-style: normal; text-transform: none; letter-spacing: 0; opacity: .8; }
+#namebox input { width: min(320px, 80vw); padding: 8px 12px; font: inherit; font-size: 20px; font-weight: 600; color: var(--ink); background: rgba(28,22,19,.55); border: 2px solid rgba(251,247,239,.25); border-radius: 4px; outline: none; }
+#namebox input:focus { border-color: var(--gold); }
+#namebox.need input { border-color: var(--red); }
+#namebox small { font-size: 14.5px; color: var(--gold); }
 #menu button.primary { font-size: 33px; font-weight: 800; opacity: 1; }
 #menu button.primary::before { content: ''; display: inline-block; width: 18px; height: 4px; background: var(--red); vertical-align: middle; margin-right: 12px; }
 #title.out { opacity: 0; pointer-events: none; transition: opacity .6s; }
