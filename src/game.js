@@ -9,7 +9,7 @@ import { avatar } from './friends.js';
 import { STAMINA } from './player.js';
 import { lin } from './gfx.js';
 import { seasonFor } from './seasons.js';
-import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -116,6 +116,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (q.kind === 'shuttle') q.steps = [{ title: 'Board the Shuttle-UM at a stop (Stamp, Xfinity Center or Iribe): E while it waits', kind: 'board' }, { title: 'Ride it and get off at your stop', kind: 'alight' }];
     if (q.kind === 'dairy') q.steps = [{ title: 'Buy a Maryland Dairy ice cream at Stamp', kind: 'buy', at: 'stamp' }, { title: 'Deliver it to your friend before it melts', kind: 'deliver' }];
     if (q.kind === 'crawl') q.libs = [];
+    if (q.kind === 'laundry') { const d = dormList(); const pick = d[Math.floor(Math.random() * d.length)]; if (pick) { q.dorm = { name: pick.n, x: pick.door.x, z: pick.door.z }; q.steps[0].title = `Someone dumped your laundry out of the dryer. Get to the laundry room at ${pick.n}`; } }
     if (q.kind === 'crossword') q.steps = [{ title: 'Get today\'s Diamondback (the rack in McKeldin, or a copy lying outside it)', kind: 'clue', at: 'mckeldin' }, { title: 'Solve the clue', kind: 'answer' }];
     return q;
   }
@@ -299,6 +300,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const bus = ext.shuttle?.st;
     if (bus && bus.waiting && !onBus) { const d = Math.hypot(px - bus.x, pz - bus.z); if (d < 7) opts.push({ d: d - 2, type: 'board', label: `Board the Shuttle-UM (next stop: ${bus.next.name})` }); }
     if (heist && openQ('heist')) { const q = openQ('heist'), d = Math.hypot(px - heist.sx, pz - heist.sz); if (d < HEIST.GRAB_R && !(q.got?.cookie && q.got?.fruit)) opts.push({ d: d - 4, type: 'heist', label: q.got?.cookie ? 'Grab the fruit' : 'Grab the cookie' }); }
+    if (laundry) for (const lp of laundry.q.pieces) { if (lp.got || lp.stolen) continue; const d = Math.hypot(px - lp.x, pz - lp.z); if (d < 2.2) opts.push({ d: d - 4, type: 'laundry', lp, label: `Pick up your ${lp.kind}` }); }
     if (snowQ) for (const k of snowQ.kiosks) { if (k.done) continue; const d = Math.hypot(px - k.x, pz - k.z); if (d < 3) opts.push({ d: d - 4, type: 'kiosk', k, label: 'Check your email at the kiosk' }); }
     if (ext.turfFriends) { const d = Math.hypot(px - ext.turfFriends.x, pz - ext.turfFriends.z); if (d < 3.5) opts.push({ d, type: 'turf', label: open('turf') ? 'Join James and Leeann for trivia (🎲)' : 'Say hi to James and Leeann' }); }
     const sec = lm.stands.secu;
@@ -424,6 +426,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (o.type === 'deliver') { deliver(); return true; }
     if (o.type === 'turf') { turfTrivia(); return true; }
     if (o.type === 'kiosk') { checkKiosk(o.k); return true; }
+    if (o.type === 'laundry') { pickLaundry(o.lp); return true; }
     if (o.type === 'heist') { const q = openQ('heist'); q.got = q.got || {}; const what = q.got.cookie ? 'fruit' : 'cookie'; q.got[what] = true; heist[what].visible = false; ui.toast(what === 'cookie' ? '🍪 Cookie acquired' : '🍎 Fruit acquired', q.got.cookie && q.got.fruit ? `Now walk away. Casually. ${HEIST.ESCAPE} m from the door and you're clear.` : 'One more. Don\'t look at the swipe checker.'); save(); return true; }
     if (o.type === 'leave-secu') { const g = lm.stands.secu.gate; player.teleport(g.x, g.z); ui.toast('SECU Stadium', 'You squeeze down the row and out the student gate.'); return true; }
     if (o.type === 'board') { board(); return true; }
@@ -686,6 +689,65 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     meter(`🚨 Wait for the all-clear${winter ? ' (cold: stamina draining)' : ''}: ${Math.ceil(q.t)} s`, 1 - q.t / FIRE.WAIT);
   }
 
+  // ---- Laundry Hostage: clothes scattered outside your dorm's laundry room; a squirrel goes for the last sock
+  let laundry = null; // { q, group, meshes } while you're picking up
+  const CLOTHES = {
+    hoodie: (k) => { k.box(0.55, 0.06, 0.6, '#e21833', 0, 0.03, 0); k.box(0.7, 0.05, 0.14, '#e21833', 0, 0.03, -0.18); },
+    jeans: (k) => { k.box(0.4, 0.05, 0.35, '#2f4f7a', 0, 0.025, -0.2); for (const x of [-0.11, 0.11]) k.box(0.17, 0.05, 0.6, '#2f4f7a', x, 0.025, 0.2); },
+    'T-shirt': (k) => { k.box(0.45, 0.04, 0.55, '#ffd200', 0, 0.02, 0); k.box(0.7, 0.04, 0.16, '#ffd200', 0, 0.02, -0.18); },
+    towel: (k) => { k.box(0.6, 0.06, 0.4, '#7fb0d8', 0, 0.03, 0); },
+    sock: (k) => ITEMS.sock.build(k),
+  };
+  function scatterLaundry(q) {
+    const c = q.dorm; q.pieces = [];
+    for (const kind of LAUNDRY.PIECES) {
+      for (let tries = 0; tries < 30; tries++) {
+        const a = Math.random() * Math.PI * 2, d = LAUNDRY.SPREAD[0] + Math.random() * (LAUNDRY.SPREAD[1] - LAUNDRY.SPREAD[0]);
+        const x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
+        if (col.solidAt(x, z) || q.pieces.some((p) => Math.hypot(p.x - x, p.z - z) < 2.5)) continue;
+        q.pieces.push({ kind, x, z, got: false }); break;
+      }
+    }
+  }
+  function laundryMeshes(q) {
+    if (laundry) scene.remove(laundry.group);
+    laundry = null; if (!q) return;
+    const group = new THREE.Group(); group.name = 'laundry'; const meshes = [];
+    for (const p of q.pieces) { const k = new Kit(); CLOTHES[p.kind](k); const m = k.mesh(p.kind); m.position.set(p.x, col.groundAt(p.x, p.z, height(p.x, p.z) + 0.5) + 0.01, p.z); m.rotation.y = Math.random() * 6.28; m.visible = !p.got && !p.stolen; group.add(m); meshes.push(m); }
+    scene.add(group); laundry = { q, group, meshes };
+  }
+  function pickLaundry(p) {
+    const q = laundry?.q; if (!q) return;
+    p.got = true; laundry.meshes[q.pieces.indexOf(p)].visible = false;
+    const left = q.pieces.filter((x) => !x.got).length;
+    ui.toast(`🧺 Your ${p.kind}`, left ? `${left} to go.` : 'Every piece. Folded? No. Rescued? Yes.', left ? undefined : 'good');
+    if (!left) { const id = q.id; laundryMeshes(null); progress((v) => v.id === id); } else save();
+  }
+  function laundryTick(p) {
+    const q = S.quests.find((x) => !x.done && x.kind === 'laundry');
+    if (!q || !q.dorm) { if (laundry) laundryMeshes(null); return; }
+    const v = questView(q);
+    if (v.kind === 'laundry') { if (Math.hypot(p.x - q.dorm.x, p.z - q.dorm.z) < 15) { scatterLaundry(q); ui.toast('🧺 Laundry room', 'Your clothes are all over the lawn. Someone needed the dryer. Pick them up (E).', 'warn'); progress((x) => x.id === q.id && x.kind === 'laundry'); } return; }
+    if (!laundry) { if (!sockThief()) for (const x of q.pieces) x.stolen = false; laundryMeshes(q); } // (a reload lost the thief: the sock is back)
+    // the last piece is a sock, and a squirrel wants it
+    const rest = q.pieces.filter((x) => !x.got);
+    if (rest.length === 1 && rest[0].kind === 'sock' && !rest[0].stolen && !rest[0].dropped && Math.hypot(p.x - rest[0].x, p.z - rest[0].z) < LAUNDRY.SNATCH) {
+      const s = ext.squirrels?.spawnThief(rest[0].x, rest[0].z, 'sock', p.x, p.z);
+      if (s) { rest[0].stolen = true; laundry.meshes[q.pieces.indexOf(rest[0])].visible = false; ui.toast('SQUIRREL!', 'A squirrel grabs your last sock and bolts. CATCH IT (R to huss).', 'bad'); save(); }
+    }
+  }
+  // the sock thief: caught (ok) or got away (drops the sock where it gave up)
+  const sockThief = () => ext.squirrels?.list.find((s) => s.mode === 'thief' && s.item === 'sock') || null;
+  function laundrySock(ok) {
+    const q = laundry?.q; if (!q) return;
+    const sock = q.pieces.find((x) => x.kind === 'sock' && !x.got); if (!sock) return;
+    if (ok) { sock.stolen = false; ui.toast('Got it', 'You tackle the squirrel (gently) and pry your sock from its tiny hands.', 'good'); pickLaundry(sock); return; }
+    const th = sockThief();
+    if (th && !col.solidAt(th.x, th.z)) { sock.x = th.x; sock.z = th.z; }
+    sock.stolen = false; sock.dropped = true; laundryMeshes(q); // once dropped, it stays put
+    ui.toast('It dropped it', 'The squirrel loses interest and drops your sock. Go get it before it changes its mind.', 'warn'); save();
+  }
+
   function eventsTick(p, t) {
     if (S.evSem !== S.sem) { S.evSem = S.sem; S.ev = {}; }
     const ev = S.ev, h = hourAt(S.semTime);
@@ -720,6 +782,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       const dorm = dormList().find((d) => Math.hypot(p.x - d.cx, p.z - d.cz) < 150 && ringDist(d.r, p.x, p.z) < FIRE.NEAR);
       if (dorm) { ev.fire = Math.random() < FIRE.CHANCE; if (ev.fire) startFire(dorm, p); save(); }
     }
+    laundryTick(p);
     const aq = openQ('am8');
     if (aq) {
       if (!pjWas) pajamas(true); // reloaded mid-run
@@ -1224,6 +1287,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (q.kind === 'tour' && ext.tour) return { q, x: ext.tour.guide.x, z: ext.tour.guide.z };
       if ((q.kind === 'gauntlet' || q.kind === 'gauntrun') && mallFrame) { const [x, z] = mallFrame.xz(q.kind === 'gauntlet' ? mallFrame.u0 + 10 : mallFrame.u1 - 10, 0); return { q, x, z }; }
       if (q.kind === 'fire') return { q, x: q.ax, z: q.az };
+      if (q.kind === 'laundry' && q.dorm) return { q, x: q.dorm.x, z: q.dorm.z };
+      if (q.kind === 'laundrypick' && q.pieces) { const th = sockThief(); if (th) return { q, x: th.x, z: th.z }; const pc = q.pieces.find((x) => !x.got); return pc ? { q, x: pc.x, z: pc.z } : { q }; }
       if (q.kind === 'snow' && q.kiosks) { const p = player.st.pos, k = q.kiosks.filter((x) => !x.done).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return k ? { q, x: k.x, z: k.z } : { q }; }
       if (q.kind === 'turf' && ext.turfFriends) return { q, x: ext.turfFriends.x, z: ext.turfFriends.z };
       if (q.kind === 'hueystart' && ext.huey) return { q, x: ext.huey.x, z: ext.huey.z };
@@ -1278,8 +1343,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     // the squirrel thief: takes a random item, you can win it back by catching the squirrel
     thiefWanted: false, thiefSpeed: 4.4, onSnatch,
     stealItem() { if (!S.inv.length) return null; const id = takeItem(S.inv[Math.floor(Math.random() * S.inv.length)]); ui.toast('Squirrel thief!', `A squirrel grabbed ${ITEMS[id].a} and ran. Chase it down!`, 'bad'); return id; },
-    recoverItem(id) { if (S.inv.length < S.slots) S.inv.push(id); ui.toast('Got it back', `You tackle-hug the air and come up with ${ITEMS[id].a}. The squirrel is furious.`, 'good'); progress((q) => q.kind === 'thief'); save(); },
-    thiefEscaped(id) { thiefCool = 15; const tq = openQ('thief'); if (tq) tq.escaped = true; ui.toast('It got away', `The squirrel is up a tree with ${ITEMS[id].a}. Another one will try soon.`, 'bad'); save(); },
+    recoverItem(id) { if (id === 'sock' && laundry) return laundrySock(true); if (S.inv.length < S.slots) S.inv.push(id); ui.toast('Got it back', `You tackle-hug the air and come up with ${ITEMS[id].a}. The squirrel is furious.`, 'good'); progress((q) => q.kind === 'thief'); save(); },
+    thiefEscaped(id) { if (id === 'sock' && laundry) return laundrySock(false); thiefCool = 15; const tq = openQ('thief'); if (tq) tq.escaped = true; ui.toast('It got away', `The squirrel is up a tree with ${ITEMS[id].a}. Another one will try soon.`, 'bad'); save(); },
     stealSnack() { const s = S.snack; if (!s) return null; S.snack = null; S.squirrelThefts = (S.squirrelThefts || 0) + 1; save(); return s.name; },
   };
   return game;

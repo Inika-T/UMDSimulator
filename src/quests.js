@@ -47,6 +47,10 @@ export const POOLS = [
     { id: 'j-fountain', title: 'Midnight dip in the McKeldin fountain', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM.' },
     { id: 'j-dare', title: 'Double Circle dare: two laps around the Circle of Failure', kind: 'dare', laps: 2, hint: 'Two laps outside 14 m, on foot.' },
     { id: 'j-library', title: 'Library crawl: McKeldin, Hornbake and the Michelle Smith library, before midnight', kind: 'crawl' },
+    { id: 'j-laundry', title: 'Laundry Hostage: rescue your clothes', kind: 'laundry', steps: [
+      { title: 'Someone dumped your laundry out of the dryer. Get to the laundry room at your dorm', kind: 'laundry' },
+      { title: 'Pick up your clothes (E). All of them', kind: 'laundrypick' },
+    ] },
     { id: 'j-fair', filler: true, title: 'Career fair at Xfinity Center', kind: 'interact', at: 'xfinity' },
     { id: 'j-clark', filler: true, title: 'Group project meeting at Clark Hall', kind: 'interact', at: 'clark' },
     // back from main
@@ -141,7 +145,7 @@ export const HEIST_CAUGHT = [
   '"Did you SWIPE in?" The swipe checker makes you put it all back and explains the meal plan for twenty seconds.',
   '"Sweetie. I saw that." You put the cookie back. They keep talking about dining dollars for a while.',
 ];
-// Dorms (residence halls, by name) for the fire alarm
+// Dorms (residence halls, by name) for the fire alarm and the laundry room
 export const DORMS = /^((Hagerstown|Elkton|Ellicott|Anne Arundel|Cumberland|Cambridge|Centreville|Chestertown|Bel Air|Denton|Easton|Montgomery|Carroll|Wicomico|Caroline|Dorchester|St\. Mary's|Queen Anne's|Somerset|Washington|Howard|Baltimore|Frederick|Harford|Prince George's|Cecil|Kent|Calvert|Allegany|Charles|Garrett|Talbot|Annapolis|Oakland|Prince Frederick|Pyon Chen|Johnson-Whittle) Hall|South Campus Commons \d|Courtyard \d+)$/;
 // 3 AM Fire Alarm (the day ends at 2 AM, so: any time after midnight). Within NEAR m of a dorm, rolled once (CHANCE)
 // a semester. GET_OUT s to reach the assembly area (OUT m out from the dorm, R m across), then stay WAIT s. Back
@@ -155,6 +159,9 @@ export const FIRE_LINES = {
   away: 'You wandered off. Your RA marks you missing and sends a very long email.',
   late: 'You never made it to the assembly area. Your RA is not amused.',
 };
+// Laundry Hostage: PIECES pieces scattered SPREAD m around the laundry room door; the last one is a sock, and when
+// you get within SNATCH m of it a squirrel runs off with it. Catch the squirrel.
+export const LAUNDRY = { SPREAD: [4, 14], SNATCH: 6, PIECES: ['hoodie', 'jeans', 'T-shirt', 'towel', 'sock'] };
 export const CURSE_QUESTS = [
   { id: 'c-advising', title: 'Circle of Failure: see an advisor at Stamp', kind: 'interact', at: 'stamp', advising: true },
   { id: 'c-retake', title: 'Circle of Failure: retake the exam at Iribe', kind: 'retake', at: 'iribe', hint: 'A 🎲 roll, 70% plus luck.' },
