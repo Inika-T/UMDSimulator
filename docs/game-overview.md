@@ -69,7 +69,7 @@ west end of the Mall. Stamp is at about (−241, −234), La Plata Beach's court
 pools at about (−440, −815).
 
 **Saves** (`localStorage`): `umdsim.run` (the run), `umdsim.settings`, `umdsim.look` (character), `umdsim.name`,
-`umdsim.leaderboard`. A change to the quest pools' shape bumps `QUEST_VERSION` (now 5) and re-deals a saved run's
+`umdsim.semboard` (the per-semester leaderboard). A change to the quest pools' shape bumps `QUEST_VERSION` (now 5) and re-deals a saved run's
 current semester.
 
 ## 3. Data pipeline (`tools/`)
@@ -217,9 +217,13 @@ an ice cream).
   calendar (Snow Day in winter, Pool Day in Aug–Sep and May).
 
 ### 6.10 Graduation and leaderboard
-On graduation the Graduation results screen shows your time, semesters and on-time status, minus 60 s if you
-finished Senior Year Panic. Results are saved in the browser. Setting `LEADERBOARD_URL` POSTs
-`{name, time, semesters, onTime, date}`. There's no server and no shared board yet.
+- The leaderboard is per semester: one board each for Freshman Fall through Senior Spring, fastest first. Passing
+  finals saves that semester's time automatically under the name set in the Leaderboard screen, and the "Finals
+  passed" toast says where it placed. Failed semesters and extra semesters past Senior Spring aren't ranked.
+- On graduation the results screen shows your total time (minus 60 s for Senior Year Panic), semesters, on-time
+  status and each semester's time.
+- Setting `LEADERBOARD_URL` POSTs `{name, semester, time, date}` per passed semester. There's no server and no shared
+  board yet.
 
 ## 7. Every quest
 
