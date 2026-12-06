@@ -5,10 +5,11 @@ import { Kit } from './kit.js';
 import { decodeRing } from './data.js';
 import { ITEMS, itemId, itemMesh, makePickups } from './items.js';
 import { friendMesh } from './henson.js';
+import { avatar } from './friends.js';
 import { STAMINA } from './player.js';
 import { lin } from './gfx.js';
 import { seasonFor } from './seasons.js';
-import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -653,6 +654,79 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     } else if (pjWas) pajamas(false);
   }
 
+  // ---- Flyer Gauntlet: club tablers line McKeldin Mall. Cross it from the library end without taking 3 flyers.
+  // The Mall's frame: u along it (from the library end, which is mallU0), w across it, centred on the fountain.
+  const mallFrame = (() => {
+    const mall = world.places.find((p) => p.n === 'McKeldin Mall'), f = lm.fountain; if (!mall || !f) return null;
+    let u0 = Infinity, u1 = -Infinity, w0 = Infinity, w1 = -Infinity;
+    for (const [x, z] of decodeRing(mall.p)) { const dx = x - f.cx, dz = z - f.cz, u = dx * f.lx + dz * f.lz, w = -dx * f.lz + dz * f.lx; u0 = Math.min(u0, u); u1 = Math.max(u1, u); w0 = Math.min(w0, w); w1 = Math.max(w1, w); }
+    // the library end is u0: flip the axis if McKeldin is at the other end
+    const door = lm.mckeldinDoor, flip = door && ((door.x - f.cx) * f.lx + (door.z - f.cz) * f.lz) > 0 ? -1 : 1;
+    const ax = f.lx * flip, az = f.lz * flip;
+    if (flip < 0) [u0, u1] = [-u1, -u0];
+    return { cx: f.cx, cz: f.cz, ax, az, u0, u1, w0: Math.min(w0, -w1), w1: Math.max(w1, -w0), fl: f.len / 2 + 6,
+      uw: (x, z) => { const dx = x - f.cx, dz = z - f.cz; return [dx * ax + dz * az, -dx * az + dz * ax]; },
+      xz: (u, w) => [f.cx + u * ax - w * az, f.cz + u * az + w * ax] };
+  })();
+  let tablers = null; // { group, list: [{ hx, hz, x, z, m, got }] } while the quest is open
+  const TABLE_SHIRTS = ['#e21833', '#ffd200', '#2d5a8a', '#3f6a3c', '#7a4a8a', '#d4702a', '#f4f1ea', '#111111'];
+  function buildTablers() {
+    const M = mallFrame; if (!M) return null;
+    const group = new THREE.Group(); group.name = 'tablers'; const list = [];
+    // all the tables in one mesh; each is a red-skirted folding table with a poster, long side along the Mall
+    const tk = new Kit(), r = Math.atan2(-M.az, M.ax), c = Math.cos(r), s = Math.sin(r);
+    const part = (hx, hz, y, w, h, d, col, ox, oy, oz) => tk.box(w, h, d, col, hx + ox * c + oz * s, y + oy, hz - ox * s + oz * c, r);
+    let n = 0;
+    for (let i = 0, u = M.u0 + 30; u < M.u1 - 30; u += GAUNTLET.SLOT, i++) {
+      for (const w of GAUNTLET.W[i % 2]) {
+        if (Math.abs(u) < M.fl && Math.abs(w) < 12) continue; // not in the fountain
+        const [hx, hz] = M.xz(u, w); if (col.solidAt(hx, hz)) continue;
+        const y = height(hx, hz);
+        part(hx, hz, y, 1.6, 0.06, 0.7, '#e21833', 0, 0.74, 0); part(hx, hz, y, 1.62, 0.5, 0.02, '#e21833', 0, 0.48, 0.35); part(hx, hz, y, 1.62, 0.5, 0.02, '#e21833', 0, 0.48, -0.35);
+        part(hx, hz, y, 0.5, 0.36, 0.03, '#f4f1ea', 0, 1.1, 0);
+        const sh = TABLE_SHIRTS[n++ % TABLE_SHIRTS.length];
+        const m = avatar({ shirt: sh, trim: '#f4f1ea', pants: '#2f3d5c', skin: ['#c68a63', '#e3b48f', '#8a5a3c', '#f1c9a5'][n % 4], hair: '#1f1712', long: n % 3 === 0 });
+        const [px, pz] = M.xz(u + 1.2, w); m.position.set(px, height(px, pz), pz); group.add(m);
+        list.push({ hx: px, hz: pz, x: px, z: pz, m, got: false });
+      }
+    }
+    group.add(tk.mesh('tables'));
+    scene.add(group);
+    return { group, list };
+  }
+  function clearTablers() { if (tablers) { scene.remove(tablers.group); tablers = null; } }
+  // every frame while the quest is open (cheap: a couple of dozen tablers)
+  function gauntletTick(dt) {
+    const q = S.quests.find((x) => !x.done && x.kind === 'gauntlet');
+    if (!q) { clearTablers(); return; }
+    if (!tablers) tablers = buildTablers();
+    if (!tablers) return;
+    const M = mallFrame, p = player.st.pos, run = questView(q).kind === 'gauntrun';
+    const [pu, pw] = M.uw(p.x, p.z);
+    for (const t of tablers.list) {
+      const dh = Math.hypot(p.x - t.hx, p.z - t.hz), d = Math.hypot(p.x - t.x, p.z - t.z);
+      let tx = t.hx, tz = t.hz, sp = 1.2;
+      if (run && !t.got && dh < GAUNTLET.LUNGE + GAUNTLET.LEASH) { // step out toward you, but not too far from the table
+        const k = Math.min(1, GAUNTLET.LEASH / Math.max(0.01, dh)); tx = t.hx + (p.x - t.hx) * k; tz = t.hz + (p.z - t.hz) * k; sp = GAUNTLET.SPEED;
+      }
+      const mx = tx - t.x, mz = tz - t.z, ml = Math.hypot(mx, mz);
+      if (ml > 0.05) { const s = Math.min(ml, sp * dt); t.x += mx / ml * s; t.z += mz / ml * s; t.m.rotation.y = Math.atan2(mx, mz); }
+      else if (d < 12) t.m.rotation.y = Math.atan2(p.x - t.x, p.z - t.z);
+      t.m.position.set(t.x, height(t.x, t.z), t.z);
+      if (run && !t.got && d < GAUNTLET.TOUCH) {
+        t.got = true; q.flyers = (q.flyers || 0) + 1;
+        ui.toast(`📄 Flyer ${q.flyers}/${GAUNTLET.MAX}`, pickLine(FLYER_LINES), q.flyers >= GAUNTLET.MAX ? 'bad' : 'warn');
+        if (q.flyers >= GAUNTLET.MAX) { gauntletReset(q, 'Three flyers. Your hands are full of paper. Walk back to the library end and try again.'); return; }
+        save();
+      }
+    }
+    if (!run) { if (pu < M.u0 + GAUNTLET.END && Math.abs(pw) < M.w1) { q.flyers = 0; for (const t of tablers.list) t.got = false; ui.toast('Flyer Gauntlet', 'The Mall is lined with club tables. Cross to the far end on foot. Avoid eye contact.', 'warn'); progress((v) => v.id === q.id && v.kind === 'gauntlet'); } return; }
+    if (player.st.mode !== 'walk') { gauntletReset(q, 'No wheels in the gauntlet. Back to the library end, on foot.'); return; }
+    if (Math.abs(pw) > M.w1 + 4 || pu < M.u0 - 10) { gauntletReset(q, 'You left the Mall. That is cheating, and the tablers know it. Start over at the library end.'); return; }
+    if (pu > M.u1 - GAUNTLET.END) { ui.toast('You made it', `${q.flyers || 0} flyer${q.flyers === 1 ? '' : 's'}. The tablers stare after you, flyers raised. Respect.`, 'good'); progress((v) => v.id === q.id); clearTablers(); }
+  }
+  function gauntletReset(q, why) { q.prog = 0; q.flyers = 0; for (const t of tablers?.list || []) t.got = false; ui.toast('Flyer Gauntlet: start over', why, 'bad'); save(); }
+
   // ---- Terrapin's Turf trivia night with James and Leeann: a roll for the win, the quest counts either way
   const TURF_WIN = 0.55;
   function turfTrivia() {
@@ -839,6 +913,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (!sq) onSnatch(); // no squirrel to spare: it still vanishes, and the chase starts from the statue
     }
     if (rush) rushTick(dt);
+    if (tablers || (S.quests.some((q) => !q.done && q.kind === 'gauntlet'))) gauntletTick(dt);
     if (S.semTime > SEMESTER_SECONDS) failSemester();
     lm.mck?.tick(p, dt, ui);
     pickups.update(dt, S.runTime);
@@ -1007,6 +1082,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (q.kind === 'dare' && lm.circle) return { q, x: lm.circle.x, z: lm.circle.z };
       if (q.kind === 'turtle' && lm.stands.ludwig) return { q, x: lm.stands.ludwig.cx, z: lm.stands.ludwig.cz };
       if (q.kind === 'tour' && ext.tour) return { q, x: ext.tour.guide.x, z: ext.tour.guide.z };
+      if ((q.kind === 'gauntlet' || q.kind === 'gauntrun') && mallFrame) { const [x, z] = mallFrame.xz(q.kind === 'gauntlet' ? mallFrame.u0 + 10 : mallFrame.u1 - 10, 0); return { q, x, z }; }
       if (q.kind === 'snow' && q.kiosks) { const p = player.st.pos, k = q.kiosks.filter((x) => !x.done).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return k ? { q, x: k.x, z: k.z } : { q }; }
       if (q.kind === 'turf' && ext.turfFriends) return { q, x: ext.turfFriends.x, z: ext.turfFriends.z };
       if (q.kind === 'hueystart' && ext.huey) return { q, x: ext.huey.x, z: ext.huey.z };

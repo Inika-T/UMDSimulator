@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Kit } from './kit.js';
 
 // a standing student, facing +z. o: { shirt, trim, pants, skin, hair, long (hair down the back), cup (holding a drink) }
-function avatar(o) {
+export function avatar(o) {
   const k = new Kit();
   for (const x of [-0.09, 0.09]) { k.box(0.13, 0.8, 0.16, o.pants, x, 0.4, 0); k.box(0.14, 0.08, 0.24, '#f2f2ec', x, 0.04, 0.03); } // legs, sneakers
   k.box(0.42, 0.6, 0.25, o.shirt, 0, 1.1, 0); // torso
@@ -18,7 +18,7 @@ function avatar(o) {
 }
 
 // a name tag that always faces the camera
-function nameTag(text) {
+export function nameTag(text) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
   const c = cv.getContext('2d');
   c.fillStyle = 'rgba(20,20,20,0.72)'; c.beginPath(); c.roundRect(4, 8, 248, 48, 22); c.fill();

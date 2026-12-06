@@ -32,6 +32,10 @@ export const POOLS = [
     // back from main
     { id: 's-football', title: 'Homecoming game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Scan in at the student gate (E) and stay in the student section.' },
     { id: 's-waitlist', title: 'Waitlist Warrior: get into STAT400', kind: 'waitlist', at: 'stamp', course: 'STAT400', start: 63, hint: 'Mash T to refresh Testudo, or get your advisor at Stamp to sign you in (E).' },
+    { id: 's-flyers', title: 'Flyer Gauntlet: cross McKeldin Mall without taking 3 flyers', kind: 'gauntlet', steps: [
+      { title: 'Go to the McKeldin Library end of the Mall', kind: 'gauntlet' },
+      { title: 'Cross the Mall on foot to the far end. 3 flyers and you start over', kind: 'gauntrun' },
+    ] },
     { id: 's-rush', filler: true, title: 'Rush week: walk down Fraternity Row', kind: 'visit', at: 'fratrow', r: 35 },
     { id: 's-bike', filler: true, title: 'Bike 800 m across campus', kind: 'ride', mode: 'bike', dist: 800, hint: 'E next to a parked bike.' },
   ],
@@ -114,6 +118,20 @@ export const PANIC_QUEST = { id: 'e-panic', title: 'Bonus · Senior Year Panic',
   { title: 'Pick up your cap and gown at the bookstore in Stamp (E)', kind: 'panic', at: 'stamp', line: 'The gown is three sizes too big. The cap does not fit any human head. Perfect.' },
   { title: 'Get your degree audit signed by your advisor in Stamp (E)', kind: 'panic', at: 'stamp', line: 'Your advisor squints. "You need one more gen-ed." Long pause. "...Just kidding. Signed. Congratulations."' },
 ] };
+// Flyer Gauntlet: club tablers line McKeldin Mall in staggered rows (every SLOT m along it, at the W offsets across,
+// alternating). A tabler who sees you within LUNGE m steps out at SPEED m/s (up to LEASH m from the table); within
+// TOUCH m you've got a flyer. MAX flyers and you start over. On foot, and on the Mall, the whole way.
+// A tabler covers LEASH + TOUCH (7.2 m) each way and the rows' gaps never line up, so you have to weave.
+export const GAUNTLET = { SLOT: 36, W: [[-40, -20, 0, 20, 40], [-50, -30, -10, 10, 30, 50]], END: 22, LUNGE: 9, SPEED: 3.2, LEASH: 6, TOUCH: 1.2, MAX: 3 };
+export const FLYER_LINES = [
+  'The Quidditch club. They have brooms. You have a flyer.',
+  '"Do you like a cappella?" You now have a flyer for four a cappella groups.',
+  'A sophomore in a suit hands you a flyer for a crypto club. "It\'s basically free money."',
+  'The Ultimate Frisbee team throws the flyer at you. It lands perfectly.',
+  'Free pizza Thursday! (It is a flyer for a 6-hour hackathon.)',
+  'Someone dressed as Testudo gives you a flyer. You can\'t say no to Testudo.',
+  'The juggling club. You take the flyer to make the eye contact stop.',
+];
 export const CURSE_QUESTS = [
   { id: 'c-advising', title: 'Circle of Failure: see an advisor at Stamp', kind: 'interact', at: 'stamp', advising: true },
   { id: 'c-retake', title: 'Circle of Failure: retake the exam at Iribe', kind: 'retake', at: 'iribe', hint: 'A 🎲 roll, 70% plus luck.' },
