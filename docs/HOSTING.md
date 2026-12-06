@@ -48,6 +48,9 @@ npx wrangler pages project create umdsimulator --production-branch main
 npx wrangler deploy -c wrangler.rooms.toml   # the multiplayer Worker (creates its Durable Object class)
 ```
 The rooms Worker shares the D1 `database_id` with `wrangler.toml`; copy it into `wrangler.rooms.toml` too.
+An account that has only ever used Pages has no `workers.dev` subdomain yet, and Cloudflare refuses the first Worker
+upload until it has one ("You need a workers.dev subdomain", code 10063), even though `umdsim-rooms` never uses it
+(`workers_dev = false`). Open **Workers & Pages** in the dashboard once (pick any subdomain if it asks), then deploy.
 Invite teammates: Cloudflare dashboard → Manage account → Members.
 
 ### 2. Google sign-in

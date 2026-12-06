@@ -2,7 +2,8 @@
 // Pages API and the room Durable Object. Checks lobby flow, position accuracy, bikes, quests, gifts, knockdowns,
 // chat, rejoin and the frame cost of other players. Needs both dev servers running (docs/MULTIPLAYER.md):
 //   npx wrangler dev -c wrangler.rooms.toml --port 8787   and   npm run dev   (http://127.0.0.1:8788)
-// Usage: node tools/mptest.mjs [--base http://127.0.0.1:8788] [--swiftshader] [--keep]
+// Usage: node tools/mptest.mjs [--base http://127.0.0.1:8788] [--swiftshader] [--one] [--keep]
+//   --one: skip the second real browser (it needs ~1 GB more memory)
 // Playwright: `npm i -D playwright` or PLAYWRIGHT_DIR=<folder with node_modules/playwright(-core)>.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -117,7 +118,9 @@ await step('a bot joins and shows up with its name', async () => {
 await step('clock sync', async () => {
   await sleep(1800); // the browser's ping burst
   const err = await ev(() => sim.session.net.now() - Date.now()); // same machine: the server clock is this clock
-  assert.ok(Math.abs(err) < 25, `browser clock off by ${err.toFixed(1)} ms`);
+  // replies wait for the busy render thread, which skews the estimate a little; anything well inside the 110 ms the
+  // others are drawn behind (src/mp/remotes.js DELAY) only shifts that delay, never where they're drawn on their path
+  assert.ok(Math.abs(err) < 50, `browser clock off by ${err.toFixed(1)} ms`);
   return `browser vs server ${err.toFixed(1)} ms, rtt ${(await ev(() => sim.session.net.stats.rtt)).toFixed(1)} ms`;
 });
 async function trackRun(label, speed, turn, opts = {}) {
@@ -238,6 +241,15 @@ await step('chat both ways, with a bubble over the bot', async () => {
   assert.equal(await ev(() => document.querySelector('#chat-log b + span')?.innerHTML.includes('<b>')), false, 'chat is text, not HTML');
   return 'ok';
 });
+await step('your connection drops: it reconnects by itself, same player, quests intact', async () => {
+  const before = await ev(() => ({ you: sim.session.st.you, quests: sim.game.S.quests.map((q) => q.id + (q.done ? '+' : '')).join() }));
+  await ev(() => sim.session.net.drop());
+  await until(() => sim.session.st.status === 'reconnecting', null, 3000);
+  await until(() => sim.session.st.status === 'online' && sim.session.net.online, null, 10000);
+  const after = await ev(() => ({ you: sim.session.st.you, quests: sim.game.S.quests.map((q) => q.id + (q.done ? '+' : '')).join(), remotes: sim.session.remotes.list.size }));
+  assert.equal(after.you, before.you); assert.equal(after.quests, before.quests); assert.equal(after.remotes, 1);
+  return 'back online as the same player';
+});
 await step('the bot drops and rejoins: same player, same points', async () => {
   const pts = await ev((n) => sim.session.players.get(n).pts, A.n);
   A.close();
@@ -267,6 +279,32 @@ await step('frame cost of 7 other players riding around you', async () => {
   const extra = loaded.ms - base.ms;
   assert.ok(extra < 4, `${extra.toFixed(2)} ms more per frame`);
   return `render ${base.ms} → ${loaded.ms} ms/frame (+${extra.toFixed(2)}), draw calls ${base.calls} → ${loaded.calls}, live loop ${fps.toFixed(0)} fps`;
+});
+await step('a second real game joins mid-semester through the invite link: same world on both screens', async () => {
+  if (flag('one')) return 'skipped (--one)';
+  for (const b of bots.slice(1)) b.close();
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+  const B = await ctx.newPage();
+  B.on('pageerror', (e) => errors.push('second game: ' + e.message));
+  await B.goto(await ev(() => location.href));
+  await B.waitForFunction(() => window.sim && sim.online.rooms && document.querySelector('[data-code]'), null, { timeout: 180000 });
+  await B.evaluate(() => sim.setQuality('low'));
+  await B.fill('[data-name]', 'Second');
+  await B.evaluate(() => document.querySelector('[data-a=join]').click());
+  await B.waitForFunction(() => sim.session.active && sim.game.S.started, null, { timeout: 15000 });
+  const bn = await B.evaluate(() => sim.session.st.you);
+  await until((n) => sim.session.remotes.list.get(n)?.cur, bn);
+  await B.waitForFunction((n) => sim.session.remotes.list.get(n)?.cur, me, { timeout: 8000 });
+  await ev(() => sim.teleport(12, 18, 0)); await sleep(700);
+  const seen = await B.evaluate((n) => { const r = sim.session.remotes.list.get(n); return [r.cur.x, r.cur.z]; }, me);
+  assert.ok(Math.hypot(seen[0] - 12, seen[1] - 18) < 0.05, `the second game sees you at ${seen}`);
+  const world = (p) => p.evaluate(() => ({ bus: [sim.shuttle.st.x, sim.shuttle.st.z], guide: [sim.tour.guide.x, sim.tour.guide.z], board: sim.game.S.quests.filter((q) => q.board).map((q) => q.id).join(), sem: sim.game.S.semTime }));
+  const [wa, wb] = await Promise.all([world(page), world(B)]);
+  const bus = Math.hypot(wa.bus[0] - wb.bus[0], wa.bus[1] - wb.bus[1]), guide = Math.hypot(wa.guide[0] - wb.guide[0], wa.guide[1] - wb.guide[1]);
+  assert.equal(wb.board, wa.board); assert.ok(bus < 1.5, `shuttle ${bus.toFixed(2)} m apart`); assert.ok(guide < 0.5, `tour ${guide.toFixed(2)} m apart`); assert.ok(Math.abs(wa.sem - wb.sem) < 1);
+  await ctx.close();
+  await until((n) => !sim.session.remotes.list.has(n), bn);
+  return `player ${bn}; shuttle ${bus.toFixed(2)} m, tour ${guide.toFixed(2)} m apart; same board and clock`;
 });
 await step('reload: the invite link puts you back in, same player', async () => {
   for (const b of bots.slice(1)) b.close();

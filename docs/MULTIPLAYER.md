@@ -343,9 +343,11 @@ has a built-in `WebSocket`, so a bot is `new WebSocket('ws://127.0.0.1:8788/api/
 
 | What | Result |
 |---|---|
-| Clock sync (browser vs the room) | within 20 ms |
+| Clock sync (browser vs the room) | within 20–30 ms (only shifts the 110 ms display delay) |
 | Where another player is drawn vs where they really were, walking 4 m/s | 0.2 cm median, 0.4 cm worst |
 | Same, on a bike at 15 m/s in a curve | 0.6 cm median, 1.1 cm worst |
-| Same, with 0–80 ms jitter and 10% of updates lost | 0.7 cm median, 3.3 cm at the 95th percentile, 10 cm worst |
+| Same, with 0–80 ms jitter and 10% of updates lost | 0.6–0.7 cm median, 3.3–3.6 cm at the 95th percentile, 10–15 cm worst |
+| A second real game, joined mid-semester through the invite link | same board and clock; the shuttle within 0.6 m (it moves between the two reads) and the tour within 7 cm |
+| Solo play, `main` vs this branch (3 runs each, same machine) | time to the title screen 3.4–3.8 s on both; frame time and memory the same within noise |
 | Frame cost of 7 other players riding around you | +0.1 to +0.6 ms a frame (about 18.5 ms on this laptop), 24 more draw calls |
 | Extra download for multiplayer | about 40 KB of script (1,350 → 1,390 KB); no new assets |

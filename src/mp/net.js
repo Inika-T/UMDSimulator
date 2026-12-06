@@ -81,6 +81,8 @@ export function makeNet({ onMessage, onStatus }) {
       if (s) { try { if (s.readyState === 1) s.send(JSON.stringify({ t: 'leave' })); s.close(1000, 'bye'); } catch { /* gone */ } }
       status('closed');
     },
+    // tests: drop the line as a flaky network would (we reconnect on our own)
+    drop() { try { ws?.close(3999, 'test drop'); } catch { /* gone */ } },
     send(m) { if (!ws || ws.readyState !== 1) return false; const s = JSON.stringify(m); ws.send(s); stats.sent++; stats.bytesOut += s.length; return true; },
     // state frames: dropped rather than queued when the connection is backed up (the next one replaces it anyway)
     sendState(arr) {
