@@ -19,6 +19,10 @@ export const POOLS = [
     { id: 'f-football', title: 'Go to a football game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Game day! Scan in at the student gate (E) and stay in the student section for the game.' },
     { id: 'f-waitlist', title: 'Waitlist Warrior: get into CMSC131', kind: 'waitlist', at: 'stamp', course: 'CMSC131', start: 47, hint: 'Mash T to refresh Testudo (any refresh might get you in), or have your advisor at Stamp sign you in (E).' },
     { id: 'f-heist', title: 'Dining Hall Heist: sneak a cookie and some fruit out of The Y', kind: 'heist', at: 'y', hint: 'The to-go station is by the door. Grab both (E) while the swipe checker looks away, then walk off.' },
+    { id: 'f-beach', title: 'Find La Plata Beach', kind: 'beach', steps: [
+      { title: 'Upperclassmen keep talking about "the beach". Start in the Heritage courtyard behind Pyon-Chen Hall', kind: 'archgo' },
+      { title: 'Walk through the Pyon-Chen archway to the beach, on foot', kind: 'archwalk' },
+    ] },
     { id: 'f-scoot', filler: true, title: 'Ride an e-scooter 400 m', kind: 'ride', mode: 'scooter', dist: 400, hint: 'E next to a parked e-scooter.' },
   ],
   [ // sophomore
@@ -162,6 +166,13 @@ export const FIRE_LINES = {
 // Laundry Hostage: PIECES pieces scattered SPREAD m around the laundry room door; the last one is a sock, and when
 // you get within SNATCH m of it a squirrel runs off with it. Catch the squirrel.
 export const LAUNDRY = { SPREAD: [4, 14], SNATCH: 6, PIECES: ['hoodie', 'jeans', 'T-shirt', 'towel', 'sock'] };
+// La Plata Beach: through the Pyon-Chen Hall archway (its spec feature gives the passage) from the Heritage courtyard.
+// You have to be in the passage (within W m of its line) and come out more than OUT m past the beach end, on foot.
+export const BEACH = { NEAR: 9, W: 4, OUT: 3, BACK: 4 };
+export const BEACH_LINES = {
+  win: 'La Plata Beach! There is no water. There has never been water. It is a lawn with two volleyball courts and a hundred people in sunglasses acting like it is the Outer Banks.',
+  wheels: 'The archway is a walk-through. Off the wheels and walk it.',
+};
 export const CURSE_QUESTS = [
   { id: 'c-advising', title: 'Circle of Failure: see an advisor at Stamp', kind: 'interact', at: 'stamp', advising: true },
   { id: 'c-retake', title: 'Circle of Failure: retake the exam at Iribe', kind: 'retake', at: 'iribe', hint: 'A 🎲 roll, 70% plus luck.' },

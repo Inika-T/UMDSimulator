@@ -9,7 +9,7 @@ import { avatar } from './friends.js';
 import { STAMINA } from './player.js';
 import { lin } from './gfx.js';
 import { seasonFor } from './seasons.js';
-import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -932,6 +932,31 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     }
   }
 
+  // ---- La Plata Beach: the Pyon-Chen Hall archway (from its building spec), courtyard -> beach, on foot
+  const arch = (() => {
+    const e = ext.specs?.byId?.get(964453319), f = (e?.spec || e)?.features?.find((x) => x.type === 'archway' && x.from && x.to);
+    if (!f) return null;
+    const [ax, az] = f.from, [bx, bz] = f.to, len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
+    return { ax, az, len, dx, dz, uw: (x, z) => [(x - ax) * dx + (z - az) * dz, -(x - ax) * dz + (z - az) * dx], xz: (u) => [ax + dx * u, az + dz * u] };
+  });
+  let archF; // built on first use (ext.specs arrives after makeGame)
+  function beachTick(p) {
+    const q = S.quests.find((x) => !x.done && x.kind === 'beach'); if (!q) return;
+    archF ??= arch(); const A = archF; if (!A) return;
+    const v = questView(q), [u, w] = A.uw(p.x, p.z);
+    if (v.kind === 'archgo') { const [x, z] = A.xz(-4); if (Math.hypot(p.x - x, p.z - z) < BEACH.NEAR) { ui.toast('The Heritage courtyard', 'Through the archway in Pyon-Chen Hall is the beach, apparently. Walk it.'); progress((x) => x.id === q.id); } return; }
+    if (v.kind !== 'archwalk') return;
+    const foot = player.st.mode === 'walk' && player.st.onGround;
+    if (u > -15 && u < 0.5 && Math.abs(w) < BEACH.W + 3) { if (foot) q.arch = 'yard'; return; } // at the courtyard mouth
+    if (!q.arch) return;
+    if (u >= 0.5 && u <= A.len + BEACH.OUT) {
+      if (Math.abs(w) > BEACH.W + 3) { q.arch = null; return; } // went round instead of through
+      if (!foot) { if (player.st.mode !== 'walk') ui.toast('La Plata Beach', BEACH_LINES.wheels, 'warn'); q.arch = null; return; }
+      q.arch = 'in'; return;
+    }
+    if (q.arch === 'in' && u > A.len + BEACH.OUT && Math.abs(w) < BEACH.W + 6 && foot) { q.arch = null; ui.toast('🏖️ La Plata Beach', BEACH_LINES.win, 'good'); progress((x) => x.id === q.id); }
+  }
+
   // ---- Terrapin's Turf trivia night with James and Leeann: a roll for the win, the quest counts either way
   const TURF_WIN = 0.55;
   function turfTrivia() {
@@ -1201,6 +1226,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     jumpCool = Math.max(0, jumpCool - t);
     actCool = Math.max(0, actCool - t); fightCool = Math.max(0, fightCool - t); thiefCool = Math.max(0, thiefCool - t); goalWindow = Math.max(0, goalWindow - t);
     const mode = player.st.mode;
+    beachTick(p);
     // midnight in the fountain (needs the running clock)
     const f = lm.fountain;
     if (f && player.st.inWater && !game.clockHeld) { const h = hourAt(S.semTime); if (h < 1 / 6) progress((q) => q.kind === 'midnight'); }
@@ -1296,6 +1322,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (q.kind === 'tour' && ext.tour) return { q, x: ext.tour.guide.x, z: ext.tour.guide.z };
       if ((q.kind === 'gauntlet' || q.kind === 'gauntrun') && mallFrame) { const [x, z] = mallFrame.xz(q.kind === 'gauntlet' ? mallFrame.u0 + 10 : mallFrame.u1 - 10, 0); return { q, x, z }; }
       if (q.kind === 'fire') return { q, x: q.ax, z: q.az };
+      if (q.kind === 'archgo' || q.kind === 'archwalk') { archF ??= arch(); if (!archF) return { q }; const [x, z] = archF.xz(q.kind === 'archgo' ? -4 : 0); return { q, x, z }; }
       if (q.kind === 'laundry' && q.dorm) return { q, x: q.dorm.x, z: q.dorm.z };
       if (q.kind === 'laundrypick' && q.pieces) { const th = sockThief(); if (th) return { q, x: th.x, z: th.z }; const pc = q.pieces.find((x) => !x.got); return pc ? { q, x: pc.x, z: pc.z } : { q }; }
       if (q.kind === 'snow' && q.kiosks) { const p = player.st.pos, k = q.kiosks.filter((x) => !x.done).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return k ? { q, x: k.x, z: k.z } : { q }; }
@@ -1322,6 +1349,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     quest: (id) => { const all = [...POOLS.flat(), ...CURSE_QUESTS, TRIVIA_QUEST]; const q = all.find((x) => x.id === id); if (!q) return null; const n = setupQuest(newQuest(q, { id: q.id + '-dbg' + S.quests.length })); S.quests.push(n); save(); return n; },
     goal: () => onScore('ludwig', 0), riddle: () => questView(openQ('answer') || {}).at, cool: () => { actCool = 0; fightCool = 0; thiefCool = 0; },
     blocker: () => blocker && { x: blocker.x, z: blocker.z }, dare: () => dare && { ...dare },
+    arch: () => { archF ??= arch(); return archF && { ax: archF.ax, az: archF.az, len: archF.len }; },
     // start a bonus quest now, whatever the clock or calendar says
     event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } if (k === 'snow') return startSnow(player.st.pos); if (k === 'panic') { const q = newQuest(PANIC_QUEST); S.quests.push(q); return q; } if (k === 'fire') { const p = player.st.pos, d = dormList().sort((a, b) => ringDist(a.r, p.x, p.z) - ringDist(b.r, p.x, p.z))[0]; return d ? startFire(d, p) : null; } return k === 'am8' ? startAm8(player.st.pos) : null; },
   };
