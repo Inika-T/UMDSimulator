@@ -1,6 +1,6 @@
 # Deploys the game to https://umdsimulator.pages.dev on every push to main (and from the Actions tab by hand).
 # Tests must pass first. New files in migrations/ are applied to the live database before the site goes up.
-# Needs repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (docs/DEPLOYING.md).
+# Needs repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (docs/HOSTING.md).
 name: Deploy
 
 on:
@@ -30,7 +30,7 @@ jobs:
       - name: Check Cloudflare secrets
         if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
         run: |
-          echo "::error::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repo secrets (see docs/DEPLOYING.md)."
+          echo "::error::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repo secrets (see docs/HOSTING.md)."
           exit 1
       - name: Update the database
         run: npx --yes wrangler@4 d1 migrations apply umdsim --remote
