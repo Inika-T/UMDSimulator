@@ -229,7 +229,7 @@ Kinds in brackets. 🎲 means a dice roll. "Filler" means an easy quest; at most
 
 | Quest | How it works |
 | --- | --- |
-| **Leave your first offering for Testudo** (intro, always first) | Pick something up (flower bed or free shelf), offer it at the McKeldin Testudo. A squirrel snatches it off the statue, and "Catch the squirrel that stole your offering" appears (4.0 m/s, a gold marker over it; walking up to it isn't enough: sprint, huss or ride to grab it). If it escapes, carry something near trees and another one tries. |
+| **Leave your first offering for Testudo** (intro, always first) | Pick something up (flower bed or free shelf), offer it at the McKeldin Testudo. A squirrel snatches it off the statue, and "Catch the squirrel that stole your offering" appears (4.6 m/s, a gold marker over it; huss to catch it). If it escapes, carry something near trees and another one tries. |
 | Solve the Diamondback crossword (easy) | Get the paper (McKeldin rack or a copy outside), read the clue, go to the building it names, press E. 6 easy clues. |
 | Win a fight with a squirrel 🎲 | While walking, a squirrel blocks your path every 40–70 s. E to fight: 60% + luck. |
 | Crash a campus tour on an e-scooter | The tour loops the Mall. Hit it on a scooter. 3 hits in a semester and e-scooters are impounded until next semester. |
