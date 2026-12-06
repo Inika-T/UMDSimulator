@@ -220,7 +220,9 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
           // it grabs the offering once it's there (or up against the pedestal), not from a wall halfway across
           if ((left >= 0 && left < 0.45) || (left < 0 && Math.hypot(s.tx - s.x, s.tz - s.z) < 1.6) || s.t <= 0) {
             const id = game.onSnatch?.();
-            Object.assign(s, { mode: 'thief', item: id || 'flower', t: SQ.THIEF_T * 1.4, slow: 3.5, head: Math.atan2(s.x - px, s.z - pz), turn: 1.2 });
+            // with somewhere to run to (the Mall) it's off at full speed straight away; otherwise away from you
+            const head = s.goal ? Math.atan2(s.goal.x - s.x, s.goal.z - s.z) : Math.atan2(s.x - px, s.z - pz);
+            Object.assign(s, { mode: 'thief', item: id || 'flower', t: SQ.THIEF_T * 1.4, slow: s.goal ? 0 : 3.5, head, turn: s.goal ? 0.6 : 1.2 });
           }
           break;
         }
@@ -234,6 +236,13 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
           }
           // just after a grab it scampers off slowly, then picks up speed
           speed = (game.thiefSpeed || 4.4) * (s.t < SQ.THIEF_T - 15 ? 0.8 : 1) * (s.slow > 0 ? 0.4 + 0.6 * (1 - s.slow / 3.5) : 1);
+          // something in the way (the statue's base, a wall): swing round it, to whichever side is open first
+          if (col.solidAt(s.x + Math.sin(s.head) * 0.6, s.z + Math.cos(s.head) * 0.6)) {
+            for (const off of [0.5, -0.5, 1, -1, 1.5, -1.5, 2.1, -2.1, 2.8]) {
+              const h = s.head + off;
+              if (!col.solidAt(s.x + Math.sin(h) * 0.6, s.z + Math.cos(h) * 0.6)) { s.head = h; s.turn = Math.max(s.turn, 0.35); break; }
+            }
+          }
           if (move(s, s.x + Math.sin(s.head) * 4, s.z + Math.cos(s.head) * 4, speed, dt) < 0) s.turn = 0; // a wall: turn
           if (d < SQ.CATCH) { game.recoverItem?.(s.item); s.item = null; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
           else if (s.t <= 0) { game.thiefEscaped?.(s.item); s.item = null; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
