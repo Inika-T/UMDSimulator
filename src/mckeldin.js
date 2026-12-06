@@ -526,7 +526,7 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
   const spot = (x, z, label, use, r = 2.2) => spots.push({ x, z, r, label, use });
   spot(freeX, vN + 1.2, 'Check the free shelf', () => {
     if (Math.random() < 0.06) return { title: 'Free shelf', text: 'A tiny bronze Testudo figurine. Rare find. You feel luckier already.', bless: true };
-    const item = pick(['note', 'pen', 'oldbay', 'candle', 'diamondback', 'apple']);
+    const item = pick(['note', 'pen', 'oldbay', 'candle', 'diamondback', 'apple', 'textbook', 'textbook']);
     return { title: 'Free shelf', text: `You grab ${pick(FREE)}. There's something useful underneath.`, item };
   });
   spot(xW + 3.0, vS - 1.0, 'Read the flyer board', () => ({ title: 'Flyer board', text: pick(FLYERS) }));

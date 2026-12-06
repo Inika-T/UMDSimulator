@@ -7,7 +7,7 @@ import { ITEMS, itemId, itemMesh, makePickups } from './items.js';
 import { friendMesh } from './henson.js';
 import { STAMINA } from './player.js';
 import { lin } from './gfx.js';
-import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -349,6 +349,15 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
         const shieldLine = S.offersSem === SHIELD_OFFERINGS ? ' Testudo will shield you from the Circle of Failure this semester.' : '';
         ui.toast('Offering left', `You left ${snackName || ITEMS[kind].a} for Testudo (${t.name}). ${S.blessing > was ? `Testudo's blessing: +${LUCK.BLESS * 100}% on your rolls.` : 'Testudo already blesses you as much as it can.'} Offerings this semester: ${Math.min(S.offersSem, SHIELD_OFFERINGS)}/${SHIELD_OFFERINGS}.${shieldLine}`, S.offersSem === SHIELD_OFFERINGS ? 'good' : undefined);
         progress((q) => q.kind === 'offer' && (!q.statue || t.name.includes(q.statue)));
+        // finals week: the shrine wants food, a textbook or a candle
+        const sq = openQ('shrine');
+        if (sq && t.name.includes(sq.statue)) {
+          if (kind === 'snack' || ITEMS[kind]?.food || SHRINE.ITEMS.includes(kind)) {
+            S.luck = Math.min(LUCK.CAP, S.luck + SHRINE.LUCK);
+            ui.toast('🕯️ The Finals Shrine', `Testudo accepts ${snackName || ITEMS[kind].a} for finals. +${SHRINE.LUCK} luck (luck ${S.luck}). Go ace it.`, 'good');
+            progress((v) => v.id === sq.id);
+          } else ui.toast('The Finals Shrine', `Testudo takes ${ITEMS[kind].a}, but the shrine wants a snack, a textbook or a candle.`, 'warn');
+        }
       } else {
         // rubs are counted per semester across all seven statues: the first few bring luck, then Testudo has had enough
         const n = S.rubsSem + 1, r = rubResult(n);
@@ -571,6 +580,12 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const ev = S.ev, h = hourAt(S.semTime);
     // 8 AM Survival: rolled once, at the very start of the semester's day (not in your first semester)
     if (!('am8' in ev) && S.started && S.sem > 0 && h < AM8.UNTIL && !openQ('am8')) { ev.am8 = Math.random() < AM8.CHANCE; if (ev.am8) startAm8(p); save(); }
+    // Finals Shrine: all of finals week
+    const week = 1 + Math.floor((S.semTime / SEMESTER_SECONDS) * 14);
+    if (!ev.shrine && week >= SHRINE.FROM_WEEK) {
+      ev.shrine = true; S.quests.push(newQuest(SHRINE_QUEST)); save();
+      ui.toast('Finals week', 'The McKeldin Testudo is buried in offerings: snacks, textbooks, candles. Leave one for extra luck (O).', 'warn');
+    }
     const aq = openQ('am8');
     if (aq) {
       if (!pjWas) pajamas(true); // reloaded mid-run
@@ -945,7 +960,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (q.kind === 'turf' && ext.turfFriends) return { q, x: ext.turfFriends.x, z: ext.turfFriends.z };
       if (q.kind === 'hueystart' && ext.huey) return { q, x: ext.huey.x, z: ext.huey.z };
       if (q.kind === 'trivia' && lm.mckeldinDoor) return { q, ...lm.mckeldinDoor };
-      if ((q.kind === 'rub' || q.kind === 'offer') && q.statue) { const t = lm.testudos.find((t) => t.name.includes(q.statue)); return t ? { q, x: t.x, z: t.z } : { q }; }
+      if ((q.kind === 'rub' || q.kind === 'offer' || q.kind === 'shrine') && q.statue) { const t = lm.testudos.find((t) => t.name.includes(q.statue)); return t ? { q, x: t.x, z: t.z } : { q }; }
       return { q };
     });
   }
@@ -965,7 +980,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     goal: () => onScore('ludwig', 0), riddle: () => questView(openQ('answer') || {}).at, cool: () => { actCool = 0; fightCool = 0; thiefCool = 0; },
     blocker: () => blocker && { x: blocker.x, z: blocker.z }, dare: () => dare && { ...dare },
     // start a bonus quest now, whatever the clock or calendar says
-    event: (k) => { S.evSem = S.sem; S.ev[k] = true; return k === 'am8' ? startAm8(player.st.pos) : null; },
+    event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } return k === 'am8' ? startAm8(player.st.pos) : null; },
   };
   const game = {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, debug,
