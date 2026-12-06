@@ -9,7 +9,7 @@ import { avatar } from './friends.js';
 import { STAMINA } from './player.js';
 import { lin } from './gfx.js';
 import { seasonFor } from './seasons.js';
-import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -119,6 +119,28 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (q.kind === 'crossword') q.steps = [{ title: 'Get today\'s Diamondback (the rack in McKeldin, or a copy lying outside it)', kind: 'clue', at: 'mckeldin' }, { title: 'Solve the clue', kind: 'answer' }];
     return q;
   }
+  // residence halls: footprint edges, centroid and a door (the middle of the edge facing the nearest open ground)
+  function dormList() {
+    if (dormList.cache) return dormList.cache;
+    const out = [];
+    for (const b of world.buildings) {
+      if (!b.n || !DORMS.test(b.n)) continue;
+      const r = decodeRing(b.p); if (r.length < 3) continue;
+      let cx = 0, cz = 0; for (const [x, z] of r) { cx += x / r.length; cz += z / r.length; }
+      let door = null, best = -1;
+      for (let i = 0; i < r.length; i++) {
+        const [ax, az] = r[i], [bx, bz] = r[(i + 1) % r.length], L = Math.hypot(bx - ax, bz - az); if (L < 6) continue;
+        const mx = (ax + bx) / 2, mz = (az + bz) / 2; let nx = -(bz - az) / L, nz = (bx - ax) / L;
+        if ((mx - cx) * nx + (mz - cz) * nz < 0) { nx = -nx; nz = -nz; } // outward
+        const x = mx + nx * 3, z = mz + nz * 3; if (col.solidAt(x, z) || col.solidAt(mx + nx * 12, mz + nz * 12)) continue;
+        if (L > best) { best = L; door = { x, z, nx, nz }; }
+      }
+      if (door) out.push({ n: b.n, cx, cz, r, door });
+    }
+    return (dormList.cache = out);
+  }
+  // distance from (x,z) to a footprint's outline
+  function ringDist(r, x, z) { let m = Infinity; for (let i = 0; i < r.length; i++) { const [ax, az] = r[i], [bx, bz] = r[(i + 1) % r.length], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return m; }
   // a riddle whose answer is somewhere you can press E
   function pickRiddle(tier) {
     const ok = RIDDLES[tier].filter((r) => lm.interact.some((i) => i.key === r.at));
@@ -569,7 +591,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
   function meter(text, f) { if (dairy) return; evMeter = text != null; ui.setMeter(text, f); }
   function dropEvent(q) { const i = S.quests.indexOf(q); if (i >= 0) S.quests.splice(i, 1); save(); }
-  function endEvents() { pajamas(false); if (evMeter) meter(null); if (snowQ) showKiosks(null); }
+  function endEvents() { pajamas(false); if (evMeter) meter(null); if (snowQ) showKiosks(null); if (fireRing) { fireRingMesh(null); player.st.drain = 0; } }
   // ---- 8 AM Survival: your alarm didn't go off; get to class across campus, in pajamas, before the timer runs out
   function startAm8(p) {
     const opts = AM8.CLASSES.map((k) => lm.interact.find((i) => i.key === k)).filter(Boolean).map((it) => ({ it, d: Math.hypot(it.x - p.x, it.z - p.z) }));
@@ -613,6 +635,57 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     ui.toast('📧 Kiosk 3/3: the email', `${SNOW_END} +1 luck for believing (luck ${S.luck}).`, 'good');
     progress((v) => v.id === q.id);
   }
+  // ---- 3 AM Fire Alarm: near a dorm after midnight. Get out to the assembly area and stay until the all-clear.
+  let fireRing = null;
+  function startFire(dorm, p) {
+    // the assembly area: out from the side of the dorm you're nearest, on open ground
+    let best = null;
+    for (let i = 0; i < dorm.r.length; i++) {
+      const [ax, az] = dorm.r[i], [bx, bz] = dorm.r[(i + 1) % dorm.r.length], L = Math.hypot(bx - ax, bz - az); if (L < 6) continue;
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2; let nx = -(bz - az) / L, nz = (bx - ax) / L;
+      if ((mx - dorm.cx) * nx + (mz - dorm.cz) * nz < 0) { nx = -nx; nz = -nz; }
+      for (const out of [FIRE.OUT, FIRE.OUT + 10, FIRE.OUT - 8]) {
+        const x = mx + nx * out, z = mz + nz * out;
+        if (col.solidAt(x, z) || dormList().some((d) => ringDist(d.r, x, z) < FIRE.R)) continue;
+        const d = Math.hypot(x - p.x, z - p.z); if (!best || d < best.d) best = { x, z, d }; break;
+      }
+    }
+    if (!best) return null;
+    const q = newQuest(FIRE_QUEST, { title: `Bonus · 3 AM Fire Alarm at ${dorm.n}`, dorm: dorm.n, ax: best.x, az: best.z, phase: 'out', t: FIRE.GET_OUT });
+    S.quests.push(q); save();
+    ui.flash('curse');
+    ui.toast('🚨 FIRE ALARM', `${pickLine(FIRE_LINES.start)} Get to the assembly area (★) within ${FIRE.GET_OUT} s and stay until the all-clear.`, 'bad');
+    return q;
+  }
+  function fireRingMesh(q) {
+    if (fireRing) { scene.remove(fireRing); fireRing = null; }
+    if (!q) return;
+    fireRing = new THREE.Mesh(new THREE.RingGeometry(FIRE.R - 0.4, FIRE.R, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd200, transparent: true, opacity: 0.6, depthWrite: false }));
+    fireRing.position.set(q.ax, col.groundAt(q.ax, q.az, height(q.ax, q.az) + 0.5) + 0.06, q.az); fireRing.name = 'fire-assembly';
+    scene.add(fireRing);
+  }
+  function endFire(q, ok, why) {
+    player.st.drain = 0; fireRingMesh(null); meter(null);
+    if (ok) { S.luck = Math.min(LUCK.CAP, S.luck + 1); ui.toast('All clear', `${pickLine(FIRE_LINES.win)} +1 luck (luck ${S.luck}).`, 'good'); progress((v) => v.id === q.id); }
+    else { S.luck = Math.max(0, S.luck - 1); ui.toast('Fire alarm', `${why} −1 luck.`, 'bad'); dropEvent(q); }
+  }
+  function fireTick(q, p, t, winter) {
+    if (!fireRing) fireRingMesh(q);
+    q.t -= t;
+    const dA = Math.hypot(p.x - q.ax, p.z - q.az), dorm = dormList().find((d) => d.n === q.dorm);
+    if (q.phase === 'out') {
+      if (dA < FIRE.R) { q.phase = 'wait'; q.t = FIRE.WAIT; ui.toast('Assembly area', `You made it out. Now wait for the all-clear (${FIRE.WAIT} s).${winter ? ' It is freezing.' : ''}`); }
+      else if (q.t <= 0) return endFire(q, false, FIRE_LINES.late);
+      else meter(`🚨 Get to the assembly area: ${Math.ceil(q.t)} s`, q.t / FIRE.GET_OUT);
+      return;
+    }
+    player.st.drain = winter ? FIRE.COLD : 0; // standing outside in a blanket in January
+    if (dorm && ringDist(dorm.r, p.x, p.z) < FIRE.IN) return endFire(q, false, FIRE_LINES.inside);
+    if (dA > FIRE.R + FIRE.LEAVE) return endFire(q, false, FIRE_LINES.away);
+    if (q.t <= 0) return endFire(q, true);
+    meter(`🚨 Wait for the all-clear${winter ? ' (cold: stamina draining)' : ''}: ${Math.ceil(q.t)} s`, 1 - q.t / FIRE.WAIT);
+  }
+
   function eventsTick(p, t) {
     if (S.evSem !== S.sem) { S.evSem = S.sem; S.ev = {}; }
     const ev = S.ev, h = hourAt(S.semTime);
@@ -639,6 +712,14 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     }
     const pq = S.quests.find((q) => q.kind === 'panic' && !q.done);
     if (pq && !last) { ui.toast('Panic postponed', 'This is not your last semester anymore. The panic can wait.', 'warn'); dropEvent(pq); ev.panic = false; }
+    // 3 AM Fire Alarm: after midnight, near a dorm
+    const fq = openQ('fire');
+    if (fq) fireTick(fq, p, t, seasonFor(S.sem % 2 === 1, frac).season === 'winter');
+    else if (fireRing) fireRingMesh(null);
+    if (!('fire' in ev) && S.started && h < CLOCK.START) {
+      const dorm = dormList().find((d) => Math.hypot(p.x - d.cx, p.z - d.cz) < 150 && ringDist(d.r, p.x, p.z) < FIRE.NEAR);
+      if (dorm) { ev.fire = Math.random() < FIRE.CHANCE; if (ev.fire) startFire(dorm, p); save(); }
+    }
     const aq = openQ('am8');
     if (aq) {
       if (!pjWas) pajamas(true); // reloaded mid-run
@@ -1142,6 +1223,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (q.kind === 'turtle' && lm.stands.ludwig) return { q, x: lm.stands.ludwig.cx, z: lm.stands.ludwig.cz };
       if (q.kind === 'tour' && ext.tour) return { q, x: ext.tour.guide.x, z: ext.tour.guide.z };
       if ((q.kind === 'gauntlet' || q.kind === 'gauntrun') && mallFrame) { const [x, z] = mallFrame.xz(q.kind === 'gauntlet' ? mallFrame.u0 + 10 : mallFrame.u1 - 10, 0); return { q, x, z }; }
+      if (q.kind === 'fire') return { q, x: q.ax, z: q.az };
       if (q.kind === 'snow' && q.kiosks) { const p = player.st.pos, k = q.kiosks.filter((x) => !x.done).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return k ? { q, x: k.x, z: k.z } : { q }; }
       if (q.kind === 'turf' && ext.turfFriends) return { q, x: ext.turfFriends.x, z: ext.turfFriends.z };
       if (q.kind === 'hueystart' && ext.huey) return { q, x: ext.huey.x, z: ext.huey.z };
@@ -1160,13 +1242,14 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     bless: (n) => { S.blessing = n; save(); return n; }, slots: (n) => { S.slots = n; save(); return n; },
     forceRoll: (ok) => { forced = ok === undefined || ok === null ? null : !!ok; return forced; }, roll: (base, label) => roll(base, label),
     step: (id) => progress((q) => !id || q.id === id), // complete one step of a quest (or of every open quest)
+    dorms: () => dormList().map((d) => ({ n: d.n, door: d.door })),
     pickups: () => pickups.list.map((p) => ({ item: p.item, x: +p.x.toFixed(1), z: +p.z.toFixed(1), away: p.away })),
     // deal a quest by id (any pool, the curse list or the trivia final) into this semester
     quest: (id) => { const all = [...POOLS.flat(), ...CURSE_QUESTS, TRIVIA_QUEST]; const q = all.find((x) => x.id === id); if (!q) return null; const n = setupQuest(newQuest(q, { id: q.id + '-dbg' + S.quests.length })); S.quests.push(n); save(); return n; },
     goal: () => onScore('ludwig', 0), riddle: () => questView(openQ('answer') || {}).at, cool: () => { actCool = 0; fightCool = 0; thiefCool = 0; },
     blocker: () => blocker && { x: blocker.x, z: blocker.z }, dare: () => dare && { ...dare },
     // start a bonus quest now, whatever the clock or calendar says
-    event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } if (k === 'snow') return startSnow(player.st.pos); if (k === 'panic') { const q = newQuest(PANIC_QUEST); S.quests.push(q); return q; } return k === 'am8' ? startAm8(player.st.pos) : null; },
+    event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } if (k === 'snow') return startSnow(player.st.pos); if (k === 'panic') { const q = newQuest(PANIC_QUEST); S.quests.push(q); return q; } if (k === 'fire') { const p = player.st.pos, d = dormList().sort((a, b) => ringDist(a.r, p.x, p.z) - ringDist(b.r, p.x, p.z))[0]; return d ? startFire(d, p) : null; } return k === 'am8' ? startAm8(player.st.pos) : null; },
   };
   const game = {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, debug,
