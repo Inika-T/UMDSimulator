@@ -8,7 +8,9 @@ import { litMaterial, U } from './gfx.js';
 
 export const SQ = { MAX: 24, R: 70, NOTICE: 11, CHASE: 4.6, CREEP: 0.8, HOP: 2.2, FLEE: 5.5, GIVEUP: 7, THIEF_T: 25, CATCH: 1.3,
   // the first theft (your first offering): it gloats on its hind legs before it runs, and gives up later
-  FIRST_WAIT: 1.5, FIRST_T: 50 };
+  FIRST_WAIT: 1.5, FIRST_T: 50,
+  // a thief can only be grabbed at more than walking pace (walk tops out at 3 m/s): sprint, huss or ride to catch it
+  CATCH_SPEED: 3.6 };
 // modes that belong to a quest: never scared off by a rush, never despawned for distance
 const QUEST_MODES = new Set(['grab', 'thief', 'block', 'snatch']);
 const FUR = '#8b857e', BELLY = '#e6dfd2', TAIL = '#9c968e', DARK = '#5e5650';
@@ -140,6 +142,8 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
   }
 
   function update(dt, px, pz, playerSpeed, density = 1) {
+    // in reach of a thief: only a sprint, huss or ride grabs it, never a walk
+    const fastEnough = () => playerSpeed > SQ.CATCH_SPEED;
     const want = Math.round(SQ.MAX * density);
     for (let n = 0; n < 2 && list.length < want; n++) spawn(px, pz);
     const snack = game.snack;
@@ -228,7 +232,7 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
         case 'thief': { // zig-zag away from you with the loot; it tires after a while. Get close and you grab it back
           if (s.wait > 0) { // the first thief: up on its hind legs with your offering, staring you down, then it bolts
             s.wait -= dt; s.pitch = -1.05; face(s, px, pz);
-            if (d < SQ.CATCH) { game.recoverItem?.(s.item); s.item = null; s.wait = 0; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
+            if (d < SQ.CATCH && fastEnough()) { game.recoverItem?.(s.item); s.item = null; s.wait = 0; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
             break;
           }
           s.pitch = 0; s.t -= dt; s.turn -= dt; s.slow = Math.max(0, (s.slow || 0) - dt);
@@ -236,7 +240,7 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
           // just after a grab it scampers off slowly, then picks up speed
           speed = (game.thiefSpeed || 4.4) * (s.t < 10 ? 0.8 : 1) * (s.slow > 0 ? 0.4 + 0.6 * (1 - s.slow / 3.5) : 1);
           if (move(s, s.x + Math.sin(s.head) * 4, s.z + Math.cos(s.head) * 4, speed, dt) < 0) s.turn = 0; // a wall: turn
-          if (d < SQ.CATCH) { game.recoverItem?.(s.item); s.item = null; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
+          if (d < SQ.CATCH && fastEnough()) { game.recoverItem?.(s.item); s.item = null; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
           else if (s.t <= 0) { game.thiefEscaped?.(s.item); s.item = null; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
           break;
         }
@@ -260,13 +264,13 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
     const q = list.find((s) => s.mode === 'thief' || s.mode === 'snatch');
     marker.visible = !!q;
     if (q) {
-      const d = Math.hypot(px - q.x, pz - q.z), sc = Math.max(1, d / 14);
+      const d = Math.hypot(px - q.x, pz - q.z), sc = Math.max(1.6, d / 9);
       marker.position.set(q.x, q.y + 0.9 + 0.45 * sc + Math.sin(U.uTime.value * 4) * 0.12 * sc, q.z);
       marker.rotation.y += dt * 2.5; marker.scale.setScalar(sc);
     }
   }
   // an upside-down gold pyramid, drawn over everything so it shows through trees
-  const marker = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 4), new THREE.MeshBasicMaterial({ color: 0xffd200, depthTest: false, transparent: true, opacity: 0.95 }));
+  const marker = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 4), new THREE.MeshBasicMaterial({ color: 0xffd200, depthTest: false, transparent: true, opacity: 0.95, fog: false }));
   marker.rotation.x = Math.PI; marker.renderOrder = 10; marker.visible = false; marker.name = 'thief-marker'; marker.frustumCulled = false;
   scene.add(marker);
 

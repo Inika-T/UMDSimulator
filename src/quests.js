@@ -68,7 +68,7 @@ export const POOLS = [
   [ // senior (the trivia final is added to the last semester on its own)
     { id: 'n-t7', title: 'Rub all 7 Testudos', kind: 'rubbed7' },
     { id: 'n-huey', title: 'The helicopter rumor', kind: 'huey', steps: [
-      { title: 'Find the helicopter: "a yellow Huey hides in the trees by the Manufacturing Building on Regents Drive"', kind: 'hueyfind' },
+      { title: 'Find the helicopter: "a black and yellow Huey hides in the trees by the Manufacturing Building on Regents Drive"', kind: 'hueyfind' },
       { title: 'Climb into the cockpit and try to start it', kind: 'hueystart' },
     ] },
     { id: 'n-tour', title: 'Crash one last campus tour', kind: 'tour', hint: 'On an e-scooter, around McKeldin Mall.' },
