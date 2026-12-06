@@ -115,6 +115,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     S.tourHits = 0; // and an impounded scooter comes back (impoundSem is last semester's)
     S.offersSem = 0; // the Circle shield needs 3 new offerings every semester
     clearObstacles();
+    ui.showQuests?.(); // a new semester opens the quest list so its quests are in view
     ui.toast(`${semName(S.sem)} begins`, `${S.quests.length} quests this semester. Finish them before finals.`);
     save();
     ensureTicket();
