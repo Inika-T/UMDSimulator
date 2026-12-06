@@ -78,6 +78,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (!s || s.v !== 1 || (s.finished && !s.graduatedOn)) return null; // a graduated run stays, for its results
       const st = Object.assign(fresh(), s);
       if (s.qv !== QUEST_VERSION) { st.quests = []; st.qv = QUEST_VERSION; st.obstacles = 0; }
+      const tour = st.quests.find((q) => q.id === 'f-tour');
+      if (tour) tour.hint = POOLS[0].find((q) => q.id === tour.id).hint;
       return st;
     } catch { return null; }
   }
@@ -201,7 +203,6 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
   // an offering takes a few seconds to set down; until then a squirrel can snatch it (placed ones are safe)
   let settling = null;
-  for (const [ti, kind] of S.offerings) if (lm.testudos[ti]) placeOffering(ti, kind, true);
 
   // ------------------------------------------------------------------ inventory and pickups
   const has = (id) => S.inv.includes(id);
@@ -1542,11 +1543,6 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     // start a bonus quest now, whatever the clock or calendar says
     event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } if (k === 'snow') return startSnow(player.st.pos); if (k === 'pool') return startPool(); if (k === 'panic') { const q = newQuest(PANIC_QUEST); S.quests.push(q); return q; } if (k === 'fire') { const p = player.st.pos, d = dormList().sort((a, b) => ringDist(a.r, p.x, p.z) - ringDist(b.r, p.x, p.z))[0]; return d ? startFire(d, p) : null; } return k === 'am8' ? startAm8(player.st.pos) : null; },
   };
-  // a brand-new run deals its first semester only now, once every bit of state above exists (dealing ends any open
-  // bonus quests, which reads state such as fireRing that is declared further down)
-  if (!S.quests.length) dealQuests();
-  else if (S.obstacles) spawnObstacles(Math.min(6, S.obstacles));
-
   const game = {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, showGraduation, debug,
     roll, give, has, takeItem, eat, refresh, addStep, progress, pickups, onScore,
@@ -1578,6 +1574,10 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     thiefEscaped(id) { if (id === 'sock' && laundry) return laundrySock(false); thiefCool = 15; const tq = openQ('thief'); if (tq) tq.escaped = true; ui.toast('It got away', `The squirrel is up a tree with ${ITEMS[id].a}. Another one will try soon.`, 'bad'); save(); },
     stealSnack() { const s = S.snack; if (!s) return null; S.snack = null; S.squirrelThefts = (S.squirrelThefts || 0) + 1; save(); return s.name; },
   };
+  // Restore the semester after quest handlers and their event state are initialized.
+  for (const [ti, kind] of S.offerings) if (lm.testudos[ti]) placeOffering(ti, kind, true);
+  if (!S.quests.length) dealQuests();
+  else if (S.obstacles) spawnObstacles(Math.min(6, S.obstacles));
   return game;
 }
 

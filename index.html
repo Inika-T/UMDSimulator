@@ -57,33 +57,39 @@
 </div>
 
 <div id="hud" hidden>
-  <section id="semcard" class="panel">
-    <div class="row"><b id="semname">Freshman Fall</b><span id="week">Week 1 of 14</span></div>
-    <div class="bar"><i id="sembar"></i></div>
-    <div class="row small"><span id="outlook">On track to graduate on time</span><span id="runtime" title="Run time">0:00</span></div>
-    <div class="row small" id="blessrow" hidden><span>Testudo's blessing</span><span id="bless"></span></div>
-    <div class="row small" id="luckrow"><span>Luck <b id="luck">0</b></span><span id="rubs"></span></div>
-    <div class="row small" id="bagrow"><span>Bag</span><span id="bag"></span></div>
-  </section>
-  <section id="quests" class="panel">
-    <h3>Quests <span class="key">Q</span></h3>
-    <ul id="questlist"></ul>
-  </section>
-  <div id="banner" hidden><small></small><b></b></div>
+  <div id="hud-left">
+    <div id="hud-panels">
+      <section id="semcard" class="panel">
+        <div class="row"><b id="semname">Freshman Fall</b><span id="week">Week 1 of 14</span></div>
+        <div class="bar"><i id="sembar"></i></div>
+        <div class="row small"><span id="outlook">On track to graduate on time</span><span id="runtime" title="Run time">0:00</span></div>
+        <div class="row small" id="blessrow" hidden><span>Testudo's blessing</span><span id="bless"></span></div>
+        <div class="row small" id="luckrow"><span>Luck <b id="luck">0</b></span><span id="rubs"></span></div>
+        <div class="row small" id="bagrow"><span>Bag</span><span id="bag"></span></div>
+      </section>
+      <section id="quests" class="panel">
+        <h3>Quests <span class="key">Q</span></h3>
+        <ul id="questlist" hidden></ul>
+      </section>
+    </div>
+    <div id="tip" class="panel" hidden></div>
+  </div>
   <div id="prompt" hidden></div>
   <div id="attend" class="panel" hidden><span></span><div class="bar"><i></i></div></div>
   <section id="modes" class="panel"></section>
   <div id="fuel" hidden><i></i></div>
   <div id="stamina" hidden title="Stamina"><i></i></div>
   <div id="huss"></div>
-  <div id="tip" class="panel" hidden></div>
   <div id="minimapwrap"><canvas id="minimap" width="220" height="220"></canvas><div id="clock">9:00 AM</div></div>
   <div id="circlefx"></div>
   <div id="flash"></div>
   <p id="credit">© OpenStreetMap contributors</p>
 </div>
 
-<div id="toasts" hidden></div>
+<div id="notices">
+  <div id="banner" hidden><small></small><b></b></div>
+  <div id="toasts" hidden></div>
+</div>
 <div id="modal" hidden><div class="panel sheet"><button class="close" aria-label="Close">×</button><div class="body"></div></div></div>
 <div id="bigmap" hidden><canvas></canvas><p>Press M to close</p></div>
 

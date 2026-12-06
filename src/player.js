@@ -145,9 +145,8 @@ export const MODES = {
   skate: { label: 'Skateboard', speed: 5.5, run: 7.5, cam: 5.0, push: { cap: 9.5, gain: 2.2, drag: 1.6, dragK: 0.05 } },
   jetpack: { label: 'Jetpack', speed: 9, run: 15, cam: 7.5 },
 };
-// stamina 0..100: sprinting (Shift) and hussing / pushing / pedalling with R use it up; it refills when you take it
-// easy. At 0 you're winded: no sprint and no R until it's back to WINDED_UNTIL. A snack gives SNACK back.
-export const STAMINA = { MAX: 100, SPRINT: 5, HUSS: 1.5, PUSH: 0.8, REGEN_MOVE: 4, REGEN_REST: 8, WINDED_UNTIL: 20, SNACK: 35, SWIM: 20 };
+// Per-second net costs of sustained R at speed. The band allows for drag between strokes.
+export const STAMINA = { MAX: 100, FAST_FRACTION: 0.9, RUN: 6.5, RIDE: 6.4, RECOVERY: 25, WINDED_UNTIL: 20, SNACK: 35, SWIM: 20 };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const HUSS_INTERVAL = 1 / 7;
 const NO_INPUT = { f: false, b: false, l: false, r: false, run: false, jump: false, push: false, throttle: false };
@@ -178,7 +177,7 @@ export function makePlayer(scene, col, height) {
     else if (st.winded && st.stamina >= STAMINA.WINDED_UNTIL) st.winded = false;
   }
   function setMode(m) {
-    if (st.mode !== m) { st.autoT = 0; st.runBoost = 0; }
+    if (st.mode !== m) { st.autoT = 0; st.runBoost = 0; st.pushT = 0; }
     if (MODES[m].push && st.mode !== m) { st.hustle = 0; st.heat = 0; }
     st.mode = m;
     for (const [k, v] of Object.entries(V)) v.visible = k === m;
@@ -205,7 +204,6 @@ export function makePlayer(scene, col, height) {
     st.speed = Math.min(P.cap, st.speed + P.gain * (0.6 + 0.4 * Math.max(0, 1 - st.speed / P.cap)));
     st.hustle = Math.min(12, st.hustle + 1);
     if (st.pushT < 0.4) st.pushT = 1; // finish the current kick before starting another
-    addStamina(-STAMINA.PUSH);
   }
 
   // ---- jetpack boom: a flash at the nozzles and a cloud of smoke puffs that billow out behind and drift up
@@ -274,10 +272,15 @@ export function makePlayer(scene, col, height) {
     else if (r.phase === 'up') { L.set(0, 0, 0); R.set(0, 0, 0); AL.set(0, 0, 0.08); AR.set(0, 0, -0.08); }
   }
 
-  function walkAnim(moved, realSpeed, L, R, AL, AR) {
+  function walkAnim(moved, realSpeed, L, R, AL, AR, running = false) {
     // step phase advances by distance, so feet never slide
     const stride = realSpeed > 3.5 ? 1.7 : 1.25;
-    if (st.onGround) st.phase += moved / stride * Math.PI;
+    if (st.onGround) {
+      const previous = st.phase;
+      st.phase += moved / stride * Math.PI;
+      // Alternating feet land at the low points of the animated body's bob.
+      if (running && Math.floor(st.phase / Math.PI + 0.5) > Math.floor(previous / Math.PI + 0.5)) st.pushN++;
+    }
     const amp = Math.min(1, realSpeed / 2.3) * (realSpeed > 3.5 ? 0.95 : 0.6);
     const s = Math.sin(st.phase);
     if (st.onGround) {
@@ -322,7 +325,7 @@ export function makePlayer(scene, col, height) {
     let stroke = false;
     if (canHuss && wantsBoost) {
       if (input.push) st.autoT = 0; // a fresh tap always responds immediately
-      if (st.autoT <= 0) { stroke = true; st.pushN++; st.autoT += HUSS_INTERVAL; }
+      if (st.autoT <= 0) { stroke = true; st.autoT += HUSS_INTERVAL; }
       st.autoT -= dt;
     } else st.autoT = 0;
 
@@ -344,7 +347,6 @@ export function makePlayer(scene, col, height) {
         if (stroke) {
           st.runBoost = Math.min(H.cap - S.speed, st.runBoost + H.gain * (0.6 + 0.4 * Math.max(0, 1 - (S.speed + st.runBoost) / H.cap)));
           st.hustle = Math.min(12, st.hustle + 1);
-          addStamina(-STAMINA.HUSS);
         }
         st.runBoost = Math.max(0, st.runBoost - (2 + 0.6 * st.runBoost) * dt);
         if (len === 0) st.runBoost = 0;
@@ -355,19 +357,12 @@ export function makePlayer(scene, col, height) {
       st.speed += (target - st.speed) * Math.min(1, dt * accel);
     }
     st.caffeine = Math.max(0, st.caffeine - dt);
-    // stamina: sprinting on foot drains it; anything easy refills it (faster standing still). Pushes and huss presses
-    // take theirs as they happen.
-    const sprinting = footed && input.run && len > 0 && !st.frozen && st.onGround;
-    const pedalling = P && !P.hold && (input.push || (P.autoRate && input.throttle));
-    if (st.swim) addStamina(STAMINA.SWIM * dt); // swimming in a pool (main.js sets st.swim) gets it back fast
-    else if (sprinting) addStamina(-STAMINA.SPRINT * (st.sprintMul ?? 1) * dt);
-    else if (!pedalling && !st.drain) addStamina((len > 0 || st.speed > 0.5 ? STAMINA.REGEN_MOVE : STAMINA.REGEN_REST) * dt);
-    if (st.drain) addStamina(-st.drain * dt); // a drain (the cold, say) also stops you getting it back
     st.hustle = Math.max(0, st.hustle - dt * 2.5); // stop hussing and it cools off
     // heat: how hard you're hustling, scaled by how close to the top you are
     // (the e-scooter has no hustle: its fire comes from holding full throttle near top speed)
     const heatWant = P ? (P.hold ? (input.throttle ? 1 : 0) : clamp01(st.hustle / 8)) * clamp01((st.speed - P.cap * 0.4) / (P.cap * 0.5)) : 0;
     st.heat += (heatWant - st.heat) * Math.min(1, dt * (heatWant > st.heat ? 3 : 1.5));
+    const previousKick = st.pushT;
     st.pushT = Math.max(0, st.pushT - dt / 0.5);
 
     if (st.inWater) st.speed = Math.min(st.speed, 1.6);
@@ -441,6 +436,14 @@ export function makePlayer(scene, col, height) {
     // ---- animation
     const moved = Math.hypot(st.pos.x - prevX, st.pos.z - prevZ);
     const realSpeed = moved / Math.max(dt, 1e-4);
+    const working = wantsBoost && canHuss && st.onGround;
+    if (st.swim) addStamina(STAMINA.SWIM * dt);
+    else if (working && realSpeed >= (M.huss || P).cap * STAMINA.FAST_FRACTION) {
+      addStamina(-dt * (M.huss ? STAMINA.RUN * st.sprintMul : STAMINA.RIDE));
+    } else if (!st.drain && (!working || (M.huss && realSpeed <= M.speed))) {
+      addStamina(STAMINA.RECOVERY * dt);
+    }
+    if (st.drain) addStamina(-st.drain * dt);
     // ran into something: the momentum is gone
     if (P && st.speed > 2 && realSpeed < st.speed * 0.6) { if (!P.hold) st.shake += Math.min(0.3, (st.speed - realSpeed) * 0.02); st.speed = realSpeed; st.hustle = 0; }
     ch.root.position.copy(st.pos);
@@ -456,10 +459,11 @@ export function makePlayer(scene, col, height) {
     // push stroke: 0 -> 1 -> 0 over half a second
     const ps = st.pushT > 0 ? Math.sin(Math.PI * (1 - st.pushT)) : 0;
     if (st.mode === 'walk') {
-      walkAnim(moved, realSpeed, L, R, AL, AR);
+      walkAnim(moved, realSpeed, L, R, AL, AR, len > 0 && realSpeed > 3.5 && (input.run || st.runBoost > 0));
     } else if (st.mode === 'scooter') {
       ch.body.position.y = 0.15; L.x = -0.05; R.x = 0.25; AL.x = -1.1; AR.x = -1.1; AL.z = 0.1; AR.z = -0.1;
     } else if (st.mode === 'bike') {
+      if (stroke) st.pushN++;
       st.phase += moved / 2.1 * Math.PI * 2 + ps * dt * 6; // a push spins the cranks a bit faster
       // stand on the pedals for each push; tuck lower as it heats up
       ch.body.position.y = 0.05 + ps * 0.1; ch.body.rotation.x = 0.35 + ps * 0.12 + st.heat * 0.12;
@@ -468,6 +472,7 @@ export function makePlayer(scene, col, height) {
       for (const w of V.bike.wheels) w.rotation.x += moved / 0.34;
     } else if (st.mode === 'skate') {
       // front foot planted on the deck, back foot kicks off the ground behind
+      if (st.onGround && previousKick > 0.5 && st.pushT <= 0.5) st.pushN++;
       ch.body.position.y = 0.12 - ps * 0.1;
       ch.body.rotation.x = 0.06 + ps * 0.22 + st.heat * 0.18;
       L.x = -0.3 * ps; R.x = 0.85 * ps - 0.05;

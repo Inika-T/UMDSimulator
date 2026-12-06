@@ -12,14 +12,25 @@ import { U, SKY } from '../src/gfx.js';
 import { makeSquirrels, SQ } from '../src/squirrels.js';
 import { TRACKS, STATIONS, ZONES, GAUGE, PLATFORM, unpack, sample, nearest, buildPurpleLine } from '../src/purpleline.js';
 import { makeSteam, VENTS } from '../src/steam.js';
-import { makePlayer } from '../src/player.js';
+import { makePlayer, MODES } from '../src/player.js';
 import { makeCollision } from '../src/collision.js';
 import { llRing, pickEdge } from '../src/bldg/render.js';
 import { pip } from '../src/buildings.js';
 import stampZone from '../src/bldg/specs/stamp-hornbake.js';
-import { hourAt, semTimeAt, rollChance, rubResult, questView, LUCK, SEMESTER_SECONDS } from '../src/game.js';
+import { makeGame, hourAt, semTimeAt, rollChance, rubResult, questView, LUCK, SEMESTER_SECONDS } from '../src/game.js';
 import { ITEMS, itemId, LEGACY_OFFERINGS } from '../src/items.js';
 import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, RIDDLES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from '../src/quests.js';
+
+// Fresh games deal the first semester during construction, after all event state is ready.
+{
+  const scene = new THREE.Scene(), height = () => 0, col = makeCollision(height);
+  const game = makeGame({
+    world: { landmarks: {}, buildings: [], places: [] }, lm: { interact: [], testudos: [], stands: {} },
+    scene, col, height, player: makePlayer(scene, col, height), props: {},
+    ui: { setAttend() {}, toast() {} },
+  });
+  assert.equal(game.S.quests.length, 3, 'a new game opens with three fall quests');
+}
 
 // A single R keydown starts a boost. Only the held state is supplied on later frames.
 for (const mode of ['walk', 'skate', 'bike', 'scooter', 'jetpack']) {
@@ -38,7 +49,17 @@ for (const mode of ['walk', 'skate', 'bike', 'scooter', 'jetpack']) {
   const first = speed();
   assert.ok(first > 0, mode + ' responds immediately');
   input.push = false;
-  for (let i = 1; i < 120; i++) update();
+  for (let i = 1; i < 120; i++) {
+    const { phase, pushT, pushN } = state;
+    update();
+    if (mode === 'walk' && state.speed > 3.5) {
+      const steps = Math.floor(state.phase / Math.PI + 0.5) - Math.floor(phase / Math.PI + 0.5);
+      assert.equal(state.pushN - pushN, steps, 'one Huss per running footfall');
+    }
+    if (mode === 'skate') {
+      assert.equal(state.pushN - pushN, Number(pushT > 0.5 && state.pushT <= 0.5), 'one Huss at kick contact');
+    }
+  }
   const held = speed(), strokes = state.pushN;
   assert.ok(held > first, mode + ' gains speed while held');
   if (mode === 'jetpack') {
@@ -46,10 +67,10 @@ for (const mode of ['walk', 'skate', 'bike', 'scooter', 'jetpack']) {
     assert.equal(strokes, 0, 'holding jetpack boost produces no Huss text');
   } else if (mode === 'scooter') {
     assert.equal(strokes, 0, 'holding the throttle produces no Huss text');
-  } else assert.equal(strokes, 14, mode + ' repeats at the bike cadence');
+  } else if (mode === 'bike') assert.equal(strokes, 14, 'bike retains its pedal cadence');
+  else assert.ok(strokes > 0 && strokes < 14, mode + ' shows fewer popups than the bike');
   input.throttle = false;
   for (let i = 0; i < 60; i++) update();
-  assert.equal(state.pushN, strokes, mode + ' stops boosting on release');
   assert.ok(speed() < held, mode + ' slows after release');
   const coasting = speed();
   input.push = true;
@@ -60,7 +81,44 @@ for (const mode of ['walk', 'skate', 'bike', 'scooter', 'jetpack']) {
   } else if (mode === 'jetpack') {
     assert.equal(state.boomN, 5, 'a short tap still fires a jetpack boom');
     assert.equal(state.pushN, 0, 'tapping jetpack boost produces no Huss text');
-  } else assert.equal(state.pushN, strokes + 1, mode + ' still responds to a short tap');
+  } else if (mode === 'bike') assert.equal(state.pushN, strokes + 1, 'bike responds to a short tap');
+  else assert.ok(speed() > coasting, mode + ' still accelerates on a short tap');
+}
+
+// Sustained top speed costs stamina independent of contact cadence. Releasing R
+// recovers it immediately, including on a bike that is still close to top speed.
+for (const fps of [30, 60, 120]) {
+  for (const mode of ['walk', 'skate', 'bike']) {
+    const height = () => 0, p = makePlayer(new THREE.Scene(), makeCollision(height), height);
+    p.setMode(mode);
+    const move = { f: true, throttle: true };
+    const advance = (frames) => { for (let i = 0; i < frames; i++) p.update(1 / fps, move, 0); };
+    advance(1);
+    assert.equal(p.st.stamina, 100, mode + ' can start moving for free');
+    advance(3 * fps);
+    const atSpeed = p.st.stamina;
+    const cap = (MODES[mode].huss || MODES[mode].push).cap;
+    let fastFrames = 0;
+    for (let i = 0; i < fps; i++) {
+      if (p.update(1 / fps, move, 0).realSpeed >= 0.9 * cap) fastFrames++;
+    }
+    assert.ok(fastFrames > 0.9 * fps, mode + ' sustains top speed between strokes');
+    const cost = (atSpeed - p.st.stamina) / (fastFrames / fps);
+    assert.ok(Math.abs(cost - (mode === 'walk' ? 6.5 : 6.4)) < 0.001, mode + ' stamina cost per second at speed');
+    p.addStamina(-100);
+    move.throttle = false;
+    const before = p.st.pushN;
+    advance(fps);
+    assert.ok(Math.abs(p.st.stamina - 25) < 0.001 && !p.st.winded, mode + ' recovers quickly after release');
+    advance(3 * fps);
+    assert.equal(Math.round(p.st.stamina), 100, mode + ' refills in four seconds');
+    if (mode === 'walk') {
+      const after = p.st.pushN;
+      assert.ok(after - before < 5, 'only the last running steps may give feedback');
+      advance(fps);
+      assert.equal(p.st.pushN, after, 'ordinary walking produces no Huss');
+    }
+  }
 }
 
 // With the rider and orbit fixed, changing the shake phase must leave a skateboard camera still.

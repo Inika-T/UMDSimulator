@@ -57,33 +57,37 @@ export function makeUI() {
   };
 
   // modes bar: which one you're on, and how to get on each (E for anything you ride, J for the jetpack)
-  const modeKeys = { walk: '1', skate: '2', scooter: '3', bike: '4', jetpack: '5' };
+  const modeKeys = { walk: '', skate: 'E', scooter: 'E', bike: 'E', jetpack: 'J' };
   $('#modes').innerHTML = Object.entries(modeKeys).map(([m, k]) => `<div data-m="${m}">${k ? `<span class="key">${k}</span>` : ''}${MODES[m].label}</div>`).join('');
   ui.mode = 'walk';
   ui.setMode = (m) => {
+    if (m !== ui.mode) {
+      if (m === 'walk') $('#tip').hidden = true;
+      else showTip(m);
+    }
     ui.mode = m;
     for (const d of document.querySelectorAll('#modes div')) d.classList.toggle('on', d.dataset.m === m);
     $('#fuel').hidden = true; // the jetpack has unlimited fuel
-    firstTime(m);
   };
 
-  // the first time you use each way of getting around, a see-through card explains it
+  // Boarding and pressing I reuse the same fading controls card.
   const TIPS = {
-    huss: ['Hold R to huss', ['While moving on foot, hold <b>R</b> to build up to a run. Hold it on any ride to speed up.'], 'Tip'],
-    skate: ['Skateboard', ['Hold <b>R</b> to keep pushing, or tap for one push. Release to coast.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>E</b> or <b>1</b> picks your board back up.']],
-    scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>E</b> or <b>1</b> parks it. <b>E</b> or <b>3</b> next to a parked one hops on.']],
-    bike: ['Bike', ['Hold <b>R</b> to keep pedaling, or tap for one stroke. Release to coast.', '<b>S</b> brakes.', '<b>E</b> or <b>1</b> gets off. <b>E</b> or <b>4</b> next to a parked one hops on.']],
-    jetpack: ['Jetpack', ['Hold <b>Space</b> to thrust, let go to drop.', 'Tap <b>R</b> to boom forward once, or hold it to repeat.', 'Unlimited fuel. Land and you are back on foot, or press <b>J</b> or <b>1</b> to take it off.']],
+    huss: ['Press R to huss', ['Hold <b>R</b> while moving to keep speeding up.'], 'Tip'],
+    skate: ['Skateboard', ['Hold <b>R</b> to keep pushing, or tap for one push. Release to coast.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>E</b> picks your board back up.']],
+    scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>E</b> parks it. <b>E</b> next to a parked one hops on.']],
+    bike: ['Bike', ['Hold <b>R</b> to keep pedaling, or tap for one stroke. Release to coast.', '<b>S</b> brakes.', '<b>E</b> gets off. <b>E</b> next to a parked one hops on.']],
+    jetpack: ['Jetpack', ['Hold <b>Space</b> to thrust, let go to drop.', 'Tap <b>R</b> to boom forward once, or hold it to repeat.', 'Unlimited fuel. Land and you are back on foot, or press <b>J</b> to take it off.']],
   };
-  let seen = {};
-  try { seen = JSON.parse(localStorage.getItem('umdsim.tips') || '{}'); } catch { /* private mode */ }
-  ui.firstTime = firstTime;
-  function firstTime(m) {
-    const tipKey = m === 'scooter' ? m : m + '-hold-r';
-    if (!TIPS[m] || seen[tipKey]) return;
-    seen[tipKey] = true;
-    try { localStorage.setItem('umdsim.tips', JSON.stringify(seen)); } catch { /* private mode */ }
-    const [title, lines, kicker = 'New ride'] = TIPS[m], el = $('#tip');
+  ui.showRideTip = (mode) => {
+    if (mode !== 'walk') showTip(mode);
+  };
+  ui.startHud = (game, player, hour) => {
+    $('#questlist').hidden = true;
+    ui.hud(game, player, hour);
+    showTip('huss');
+  };
+  function showTip(m) {
+    const [title, lines, kicker = 'Press I for ride controls'] = TIPS[m], el = $('#tip');
     el.innerHTML = `<small>${kicker}</small><b>${title}</b>${lines.map((l) => `<p>${l}</p>`).join('')}`;
     showPopup(el, 7500);
   }
@@ -277,14 +281,14 @@ export function makeUI() {
     <span>Space</span><span>Jump · ollie · jetpack thrust</span>
     <span>E</span><span>Interact · rub Testudo's nose · pick things up · ride the nearest bike or e-scooter, or get off · with nothing nearby, ride your skateboard</span>
     <span>J</span><span>Jetpack on / off (it comes off by itself when you land)</span>
-    <span>1 – 5</span><span>Walk · skateboard (anywhere) · e-scooter · bike (both: stand next to a parked one) · jetpack. The key of the mode you're in puts you back on foot</span>
+    <span>I</span><span>Show controls for your current ride</span>
     <span>O</span><span>Leave an offering at a Testudo (your snack first, else the oldest thing in your bag)</span>
     <span>F</span><span>Eat your snack (or food from your bag): stamina back</span>
     <span>T</span><span>Refresh Testudo while you're on a waitlist (mash it)</span>
     <span>Q</span><span>Show or hide quests</span>
     <span>M</span><span>Campus map</span>
     <span>Esc</span><span>Pause</span></div>
-    <p>Each semester is one long day, 8 AM to 2 AM. Rub a Testudo's nose for luck (the first 3 rubs each semester count), which raises the odds of every 🎲 roll. Offerings use up an item from your bag and earn Testudo's blessing; make 3 in one semester and Testudo shields you from the Circle of Failure once. Shift and R use stamina; eat a snack (F) or take it easy to get it back. Finish every quest before the semester runs out. Eight semesters means graduating on time. Stay away from the middle of the Circle of Failure by South Campus Dining Hall.</p>`, close);
+<p>Each semester is one long day, 8 AM to 2 AM. Rub a Testudo's nose for luck (the first 3 rubs each semester count), which raises the odds of every 🎲 roll. Offerings use up an item from your bag and earn Testudo's blessing; make 3 in one semester and Testudo shields you from the Circle of Failure once. Holding R near top speed uses stamina on foot, on a skateboard, or on a bike. Release R to recover quickly, or press F to eat a snack. Finish every quest before the semester runs out. Eight semesters means graduating on time. Stay away from the middle of the Circle of Failure by South Campus Dining Hall.</p>`, close);
 
   ui.settings = (settings, apply, close) => {
     const seg = (name, opts, cur) => `<div class="seg" data-k="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
