@@ -1,5 +1,6 @@
 // Hand-written builders for the mckeldin-mall zone, used by specs with features: [{ type: 'custom', name }].
 // Each export: (ctx) => void. See src/bldg/index.js for ctx.
+import { ESJ_WEST } from '../../grades.js';
 
 // axis-aligned box from x0..x1, y0..y1, z0..z1 (game metres)
 const abox = (kit, x0, x1, y0, y1, z0, z1, hex) => kit.box(x1 - x0, y1 - y0, z1 - z0, hex, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0);
@@ -77,12 +78,13 @@ export default {
   porticoFront(ctx) {
     const f = ctx.feature, p = ctx.spec.features.find(v => v.type === 'portico' && v.edge === f.edge);
     const e = ctx.edge(p.edge, p.part), face = facade(ctx, e, p.at);
-    const frontGround = ctx.height(...face.point(0, p.depth + p.steps * 0.34 + 0.6));
+    const frontGround = ctx.height(...face.point(0, p.depth + p.steps * 0.34 + (p.landing || 0) + 0.6));
     const floor = Math.max(ctx.base, ctx.height(...face.point(0, 0.4)), frontGround) + p.steps * 0.17;
     const top = floor + p.height, depth = p.depth + 0.27;
     const width = Math.min(p.width, e.L + 2);
     if (f.backing) {
-      face.box(0, floor + p.height / 2, 0.11, width - 0.5, p.height, 0.22, f.backing);
+      const panelHeight = f.backingHeight || p.height;
+      face.box(0, floor + panelHeight / 2, 0.11, width - 0.5, panelHeight, 0.22, f.backing);
       for (const s of [-width * 0.31, 0, width * 0.31]) {
         for (const y of [floor + 1.6, top - 2.15]) {
           face.box(s, y, 0.24, 1.65, 2.5, 0.08, '#d4ccbc');
@@ -99,6 +101,14 @@ export default {
       face.box(s, floor + 1.36, 0.50, 1.69, 2.72, 0.08, '#eee8dc');
       face.box(s, floor + 1.35, 0.56, 0.045, 2.7, 0.04, '#a09d93');
       face.box(s, floor + 3.04, 0.49, 2.45, 0.22, 0.30, ctx.trim);
+      if (f.backing) {
+        for (const side of [-1, 1]) {
+          face.box(s + side * 0.38, floor + 1.75, 0.57, 0.52, 0.86, 0.05, '#586570');
+          face.box(s + side * 0.38, floor + 1.75, 0.61, 0.52, 0.05, 0.04, ctx.trim);
+          face.box(s + side * 0.38, floor + 1.75, 0.61, 0.045, 0.86, 0.04, ctx.trim);
+        }
+        face.box(s, floor + 2.82, 0.60, 1.55, 0.22, 0.05, '#626e75');
+      }
     }
     if (f.inscription) ctx.sign(f.inscription, p.edge, { part: p.part, at: p.at, y: top - ctx.base + 0.48, offset: depth - 0.08, width: Math.min(width * 0.89, f.inscription.length * 0.35), color: '#554e46' });
     if (f.light) {
@@ -118,7 +128,7 @@ export default {
       const out = depth + p.steps * 0.34, span = f.wingWall;
       for (const side of [-1, 1]) {
         const s = side * (width / 2 + 0.8 + span / 2), grade = ctx.height(...face.point(s, out));
-        face.box(s, grade + 0.39, out, span, 1.18, 0.52, ctx.wall);
+        face.box(s, grade + 0.39, out, span, 1.18, 0.52, f.wingWallColor || ctx.wall);
         face.box(s, grade + 0.99, out, span + 0.14, 0.13, 0.65, '#cfc5b0');
         const left = s - span / 2, right = s + span / 2;
         ctx.addSolid({ ring: [face.point(left, out - 0.26), face.point(left, out + 0.26), face.point(right, out + 0.26), face.point(right, out - 0.26)], base: grade - 0.20, top: grade + 1.055, bottomY: grade - 0.2 });
@@ -128,9 +138,19 @@ export default {
 
   raisedPortico(ctx) {
     const f = ctx.feature, arcade = ctx.spec.features.find(v => v.type === 'arcade');
-    const e = ctx.edge(arcade.edge), face = facade(ctx, e);
+    const e = ctx.edge(arcade.edge, arcade.part), face = facade(ctx, e);
     const floor = Math.max(ctx.base, ctx.height(...face.point(0, arcade.depth))) + arcade.height + 1.25;
     const w = arcade.width, d = arcade.depth, top = floor + 7.4;
+    const threshold = floor - arcade.height - 1.25;
+    for (const bay of [-1, 0, 1]) {
+      const s = bay * w / 3;
+      face.box(s, threshold + 1.42, 0.10, 1.88, 2.84, 0.20, '#cdc5b6');
+      face.box(s, threshold + 1.35, 0.22, 1.62, 2.70, 0.08, '#454c4e');
+      for (const side of [-1, 1]) {
+        face.box(s + side * 0.40, threshold + 1.73, 0.28, 0.65, 1.35, 0.045, '#617078');
+      }
+      face.box(s, threshold + 1.35, 0.31, 0.055, 2.70, 0.04, '#9b9d96');
+    }
     for (let i = 0; i < 4; i++) {
       const [x, z] = face.point((w - 1.0) * (i / 3 - 0.5), d - 0.42);
       ctx.kit.cyl(0.40, 0.48, 7.4, 10, ctx.trim, x, (floor + top) / 2, z);
@@ -146,7 +166,7 @@ export default {
       ctx.mat(x, top + 0.80, z, Math.atan2(e.nx, e.nz)));
     const front = [face.point(-w / 2, 0), face.point(w / 2, 0), face.point(w / 2, d), face.point(-w / 2, d)];
     ctx.addSolid({ ring: front, base: top, top: top + 0.8, bottomY: top });
-    ctx.sign(f.inscription, arcade.edge, { y: top - ctx.base + 0.42, offset: d + 0.12, width: w * 0.82, color: '#554e46' });
+    ctx.sign(f.inscription, arcade.edge, { part: arcade.part, y: top - ctx.base + 0.42, offset: d + 0.12, width: w * 0.82, color: '#554e46' });
   },
 
   pattersonLantern(ctx) {
@@ -227,96 +247,95 @@ export default {
     for (let i = 0; i < 5; i++) face.box(w * (i / 4 - 0.5), ctx.eave + 1.1, 0.2, 0.18, 2.2, 0.24, '#f1f0e8');
     face.box(0, canopy, -1.25, w + 1.5, 0.23, 4.8, '#f1f0e8');
   },
-  // ESJ west entrance (photos: FAC 226, esj.umd.edu ESJ-Image10/14, the massing model ESJ-Image07). The west facade
-  // is one plane (x = fx). From north to south: the brick gable wing with an upper terrace on a limestone plinth in
-  // front of it; the limestone portal (4 tall square piers, 3 glazed bays, a solid attic carrying the name) standing
-  // on the plinth; then the glass atrium (spec glassBox) and Holzapfel's west wing. The plinth face is a storey high
-  // over the sunken court, with the glass vestibule of the lower entrance projecting from it under the portal. A
-  // stair runs down from the terrace into the court along the plinth (stainless rails); a short flight on the
-  // terrace's west side meets the plaza lawn.
   esjWest(ctx) {
-    const { kit, height: H, addSolid, addSurface, feature: f } = ctx;
-    const LIME = '#e6e1d6', LIME2 = '#d9d3c6', GLASS = '#a9c0c9', MULL = '#eef0f0', RAIL = '#c3c8cc', DOOR = '#5d6a70';
-    const fx = f.fx ?? -34.5;                       // facade plane
-    const [pz0, pz1] = f.portal ?? [-143, -130.4];  // portal span (north, south)
-    const plinthZ1 = f.plinthTo ?? -121;            // plinth runs on under the atrium
-    const top = f.plinthTop ?? 7.8;                 // upper (terrace / portal floor) level, absolute y
-    const px = fx - (f.ledge ?? 2.2);               // plinth face
-    const low = Math.min(H(px - 1, pz0), H(px - 1, plinthZ1), ctx.base) - 0.6;
-    const rail = (x0, x1, z0, z1, y) => { // stainless rail: top bar + posts, with collision
-      abox(kit, x0, x1, y + 0.98, y + 1.06, z0, z1, RAIL);
-      const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 1.6));
-      for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n, z = z0 + ((z1 - z0) * i) / n; kit.box(0.06, 1.0, 0.06, RAIL, x, y + 0.5, z, 0); }
-      addSolid({ ring: rect(Math.min(x0, x1) - 0.06, Math.max(x0, x1) + 0.06, Math.min(z0, z1) - 0.06, Math.max(z0, z1) + 0.06), base: y, top: y + 1.06, bottomY: y - 0.2 });
-    };
-
-    // 1. limestone plinth under the portal and atrium, with a walkable ledge and rail on top
-    abox(kit, px, fx + 0.3, low, top, pz0, plinthZ1, LIME2);
-    abox(kit, px - 0.15, fx, top - 0.25, top, pz0, plinthZ1, LIME); // coping
-    addSolid({ ring: rect(px, fx + 0.3, pz0, plinthZ1), base: low, top, bottomY: low });
-    rail(px + 0.15, px + 0.15, pz0 + 0.2, plinthZ1 - 0.2, top);
-
-    // 2. the portal: 4 square piers on the plinth, glazed bays between them, solid attic with the name (spec sign)
-    const pierTop = top + (f.pierH ?? 9.2), atticTop = pierTop + (f.atticH ?? 2.6), pd = 1.2, pw = 1.1, n = 4;
-    const xF = fx - pd;                                // pier front face
-    for (let i = 0; i < n; i++) {
-      const zc = pz0 + pw / 2 + (i * (pz1 - pz0 - pw)) / (n - 1);
-      abox(kit, xF, fx, top, pierTop, zc - pw / 2, zc + pw / 2, LIME);
-      addSolid({ ring: rect(xF, fx, zc - pw / 2, zc + pw / 2), base: top, top: pierTop, bottomY: top });
+    const { kit, addSolid, addSurface } = ctx;
+    const { facade: fx, west, north, portalNorth, southEdge, courtEnd, upper, lower, stairWidth } = ESJ_WEST;
+    const stone = '#e6e2d9', paving = '#cfcac0', panel = '#a9adb0', steel = '#929a9d';
+    const frame = '#ecebe6', glass = '#79939b', doorGlass = '#455c64';
+    const box = (...args) => abox(kit, ...args);
+    function solid(x0, x1, z0, z1, base, top) {
+      addSolid({ ring: rect(x0, x1, z0, z1), base, bottomY: base, top });
     }
-    abox(kit, xF - 0.15, fx, pierTop, atticTop, pz0 - 0.1, pz1 + 0.1, LIME);
-    abox(kit, xF - 0.3, fx, atticTop - 0.25, atticTop, pz0 - 0.25, pz1 + 0.25, MULL); // cornice
-    // glazing in the three bays, set just in front of the facade, with white mullions and floor transoms
-    const gx = fx - 0.25;
-    abox(kit, gx - 0.05, gx, top, pierTop, pz0 + pw, pz1 - pw, GLASS);
-    for (let i = 0; i < n - 1; i++) {
-      const za = pz0 + pw + (i * (pz1 - pz0 - pw)) / (n - 1), zb = za + (pz1 - pz0 - pw) / (n - 1) - pw;
-      for (const t of [1 / 3, 2 / 3]) abox(kit, gx - 0.12, gx, top, pierTop, za + (zb - za) * t - 0.06, za + (zb - za) * t + 0.06, MULL);
+
+    // The plaza is one continuous slab from the brick gable to the portal doors.
+    // Its exposed south face retains the sunken court, with a panel guard on top.
+    const footing = lower - 0.65;
+    box(west, fx, footing, upper - 0.22, north, southEdge, '#bcb5a8');
+    box(west, fx, upper - 0.22, upper, north, southEdge, paving);
+    solid(west, fx, north, southEdge, footing, upper);
+    const stairInside = west + stairWidth, guardZ = southEdge - 0.12;
+    const panels = Math.ceil((fx - stairInside) / 1.45);
+    for (let i = 0; i < panels; i++) {
+      const w = (fx - stairInside) / panels, x = stairInside + i * w;
+      box(x, x + w - 0.018, upper + 0.04, upper + 1.09, guardZ - 0.055, guardZ + 0.055, panel);
     }
-    for (const y of [top + 0.15, top + 4.6, top + 7.0]) abox(kit, gx - 0.12, gx, y - 0.08, y + 0.08, pz0 + pw, pz1 - pw, MULL);
-    abox(kit, gx - 0.12, gx, top + 0.05, top + 2.9, (pz0 + pz1) / 2 - 1.0, (pz0 + pz1) / 2 + 1.0, DOOR); // upper doors
+    box(stairInside, fx, upper + 1.09, upper + 1.13, guardZ - 0.075, guardZ + 0.075, steel);
+    solid(stairInside, fx, guardZ - 0.055, guardZ + 0.055, upper, upper + 1.13);
 
-    // 3. glass vestibule of the lower (court-level) entrance, projecting from the plinth under the portal
-    const vz = f.vestibuleZ ?? pz1 - 1.5, vw = 7, vd = 3.2;
-    const vg = H(px - vd / 2, vz), vTop = Math.min(vg + 3.3, top - 0.4);
-    abox(kit, px - vd, px, vg - 0.3, vTop - 0.3, vz - vw / 2, vz + vw / 2, GLASS);
-    abox(kit, px - vd - 0.2, px, vTop - 0.3, vTop, vz - vw / 2 - 0.2, vz + vw / 2 + 0.2, MULL);       // roof slab
-    for (const s of [-0.5, -0.17, 0.17, 0.5]) abox(kit, px - vd - 0.06, px - vd + 0.06, vg, vTop - 0.3, vz + s * vw - 0.07, vz + s * vw + 0.07, MULL);
-    abox(kit, px - vd - 0.08, px - vd, vg, vg + 2.5, vz - 1.4, vz + 1.4, DOOR);                             // doors
-    abox(kit, px - vd - 2.5, px - vd, vg - 0.3, vg + 0.04, vz - 3, vz + 3, LIME);                           // court paving
-    addSolid({ ring: rect(px - vd, px, vz - vw / 2, vz + vw / 2), base: vg - 0.3, top: vTop, bottomY: vg - 0.3 });
-
-    // 4. upper terrace in front of the brick gable wing (limestone walls, paved, walkable)
-    const [tz0, tz1] = f.terraceZ ?? [-157, pz0], tx = fx - (f.terraceDepth ?? 11);
-    const tLow = Math.min(H(tx, tz0), H(tx, tz1), H(fx, tz1)) - 0.6;
-    abox(kit, tx, fx, tLow, top - 0.2, tz0, tz1, LIME2);
-    abox(kit, tx - 0.15, fx, top - 0.2, top, tz0 - 0.15, tz1 + 0.15, LIME);
-    addSolid({ ring: rect(tx, fx, tz0, tz1), base: tLow, top, bottomY: tLow });
-
-    // 5. stair from the terrace down into the court, along the plinth (runs south), with rails
-    // the stair runs just west of the vestibule so its foot lands in the open court
-    const sw = 3.6, sx1 = px - vd - 0.4, sx0 = sx1 - sw, gC = H((sx0 + sx1) / 2, tz1 + 6);
-    const ns = Math.max(2, Math.ceil((top - gC) / 0.17)), rise = (top - gC) / ns, run = 0.32, steps = [];
-    for (let k = 0; k < ns; k++) {
-      const y = top - rise * (k + 1), z0 = tz1 + run * k;
-      abox(kit, sx0, sx1, Math.min(gC, y) - 0.6, y, z0, z0 + run, k % 2 ? LIME : LIME2);
-      steps.push({ z0, z1: z0 + run, y });
+    // The upper doors occupy the three deeply recessed glazed bays of the limestone portal.
+    const pierTop = upper + 9.2, attic = pierTop + 2.6, pier = 1.1;
+    const spacing = (southEdge - portalNorth - pier) / 3;
+    function doubleDoor(x, z, floor, width) {
+      box(x - 0.08, x, floor, floor + 2.35, z - width / 2, z + width / 2, frame);
+      for (const side of [-1, 1]) {
+        const center = z + side * width / 4;
+        box(x - 0.1, x - 0.08, floor + 0.15, floor + 2.25, center - width / 4 + 0.055, center + width / 4 - 0.055, doorGlass);
+        const handle = z + side * 0.14;
+        box(x - 0.16, x - 0.1, floor + 0.88, floor + 1.27, handle - 0.023, handle + 0.023, frame);
+      }
     }
-    const sEnd = tz1 + run * ns;
-    addSurface({ bb: [sx0, tz1, sx1, sEnd], at: (x, z) => { if (x < sx0 || x > sx1) return null; for (const s of steps) if (z >= s.z0 && z <= s.z1) return s.y; return null; } });
-    rail(sx0 - 0.05, sx0 - 0.05, tz1 + 0.1, sEnd, gC + 0.1);
-    abox(kit, sx1, px, top - 0.25, top, tz1, tz1 + 0.6, LIME); // landing lip between stair and plinth
-    // terrace rails: south edge west of the stair, and the west edge either side of the plaza flight
-    rail(tx + 0.1, sx0 - 0.1, tz1 - 0.1, tz1 - 0.1, top);
-    const wz = (tz0 + tz1) / 2, ww = 6;
-    rail(tx + 0.1, tx + 0.1, tz0 + 0.2, wz - ww / 2, top); rail(tx + 0.1, tx + 0.1, wz + ww / 2, tz1 - 0.2, top);
+    for (let i = 0; i <= 3; i++) {
+      const z = portalNorth + i * spacing;
+      box(fx - 1.2, fx, upper, pierTop, z, z + pier, stone);
+      solid(fx - 1.2, fx, z, z + pier, upper, pierTop);
+      if (i === 3) break;
+      const left = z + pier, right = z + spacing, center = (left + right) / 2;
+      box(fx - 0.3, fx, upper, pierTop, left, right, glass);
+      box(fx - 0.35, fx - 0.3, upper, pierTop, center - 0.045, center + 0.045, frame);
+      for (const y of [2.5, 4.8, 6.05]) box(fx - 0.36, fx - 0.3, upper + y, upper + y + 0.1, left, right, frame);
+      doubleDoor(fx - 0.37, center, upper, 1.85);
+    }
+    box(fx - 1.35, fx, pierTop, attic, portalNorth - 0.1, southEdge + 0.1, stone);
+    box(fx - 1.45, fx, attic - 0.15, attic, portalNorth - 0.16, southEdge + 0.16, frame);
 
-    // 6. short flight from the terrace's west edge down to the plaza lawn
-    const gW = H(tx - 2, wz);
-    if (top - gW > 0.2) {
-      const nw = Math.ceil((top - gW) / 0.17), rw = (top - gW) / nw, lv = [];
-      for (let k = 0; k < nw; k++) { const y = top - rw * (k + 1), x1 = tx - run * k; abox(kit, x1 - run, x1, Math.min(gW, y) - 0.6, y, wz - ww / 2, wz + ww / 2, k % 2 ? LIME : LIME2); lv.push({ x0: x1 - run, x1, y }); }
-      addSurface({ bb: [tx - run * nw, wz - ww / 2, tx, wz + ww / 2], at: (x, z) => { if (Math.abs(z - wz) > ww / 2) return null; for (const s of lv) if (x >= s.x0 && x <= s.x1) return s.y; return null; } });
+    // The ground-level doors open from the glass atrium onto their own paved court.
+    box(west, fx, footing, lower, southEdge, courtEnd, paving);
+    addSurface({ bb: [west, southEdge, fx, courtEnd], at: () => lower });
+    const atriumEnd = -121.2, front = fx - 1.65, sill = lower + 6.25;
+    box(front, fx, lower, sill, southEdge + 0.1, atriumEnd, glass);
+    solid(front, fx, southEdge + 0.1, atriumEnd, lower, sill);
+    const bay = (atriumEnd - southEdge - 0.1) / 4;
+    for (let i = 0; i <= 4; i++) {
+      const z = southEdge + 0.1 + i * bay;
+      box(front - 0.07, front, lower, sill, z - 0.045, z + 0.045, '#64767b');
+    }
+    for (const y of [lower + 2.6, upper, sill - 0.12]) box(front - 0.08, front, y, y + 0.1, southEdge, atriumEnd, steel);
+    box(front - 0.28, fx, sill, sill + 0.14, southEdge, atriumEnd, '#a2b4b0');
+    doubleDoor(front - 0.09, southEdge + 0.1 + bay * 1.5, lower, 2.05);
+
+    // A flight at the west end of the guard links the two doors. Collision samples
+    // the very same tread heights that are drawn, including the first and last risers.
+    const count = Math.ceil((upper - lower) / 0.17), rise = (upper - lower) / count;
+    const run = ESJ_WEST.stairRun, tread = run / count, foot = southEdge + run;
+    for (let i = 0; i < count; i++) {
+      const z = southEdge + i * tread, y = upper - (i + 1) * rise;
+      box(west, stairInside, footing, y, z, z + tread, paving);
+      box(west, stairInside, y - 0.04, y, z + tread - 0.045, z + tread + 0.008, stone);
+    }
+    addSurface({ bb: [west, southEdge, stairInside, foot], at: (x, z) =>
+      Math.max(lower, upper - (Math.floor((z - southEdge) / tread) + 1) * rise) });
+    for (const x of [west + 0.09, stairInside - 0.09]) {
+      const drop = upper - lower;
+      for (const offset of [0.38, 0.76, 1.04]) {
+        kit.box(0.055, 0.055, Math.hypot(drop, run), steel, x, (upper + lower) / 2 + offset,
+          (southEdge + foot) / 2, 0, Math.atan2(drop, run));
+      }
+      const spans = 6;
+      for (let i = 0; i <= spans; i++) {
+        const z = southEdge + run * i / spans, y = upper - drop * i / spans;
+        box(x - 0.036, x + 0.036, y - rise, y + 1.06, z - 0.036, z + 0.036, steel);
+        if (i < spans) solid(x - 0.04, x + 0.04, z, z + run / spans, y - drop / spans - rise, y + 1.06);
+      }
     }
   },
 };

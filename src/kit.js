@@ -10,13 +10,13 @@ export function kitMaterial() {
 }
 
 export class Kit {
-  constructor() { this.parts = []; }
+  constructor(decodeColor = lin, parts = []) { this.decodeColor = decodeColor; this.parts = parts; }
   add(geo, hex, m) {
     geo = geo.index ? geo.toNonIndexed() : geo.clone();
     if (geo.attributes.uv) geo.deleteAttribute('uv');
     if (geo.attributes.uv1) geo.deleteAttribute('uv1');
     if (m) geo.applyMatrix4(m);
-    const c = lin(hex), n = geo.attributes.position.count, arr = new Float32Array(n * 3);
+    const c = this.decodeColor(hex), n = geo.attributes.position.count, arr = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
     geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
     if (!geo.attributes.normal) geo.computeVertexNormals();

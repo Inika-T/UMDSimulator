@@ -19,6 +19,7 @@ export default {
     sources: [
       'https://ayerssaintgross.com/portfolio/umcp-esj',
       'https://esj.umd.edu/photos-and-statistics',
+      'https://www.clarkconstruction.com/our-work/projects/umd-edward-st-john-learning-teaching-center',
       FAC('226'), FAC('074'), INV,
       'https://umd-sysprovost.transforms.svdcdn.com/production/images/provost/ESJ-Image09.jpg',
       'https://umd-sysprovost.transforms.svdcdn.com/production/images/provost/ESJ-Image08.jpg',
@@ -71,25 +72,31 @@ export default {
         height: 12, wall: '#9c4a35',
         roof: { shape: 'hip', pitch: 32, overhang: 0.4, color: SLATE },
         windows: { type: 'georgian', floors: 3, floorHeight: 3.8, width: 1.3, spacing: 3.3 } },
-      // Holzapfel south range facing the Mall, with the centre pavilion stepping forward
-      { ring: [[38.9869034, -76.9422552], [38.9869034, -76.9415907], [38.9867596, -76.9415861], [38.9867551, -76.9417548], [38.9867334, -76.9417537], [38.9867307, -76.9418380], [38.9867081, -76.9418380], [38.9867045, -76.9419871], [38.9867271, -76.9419883], [38.9867253, -76.9420750], [38.9867497, -76.9420761], [38.9867452, -76.9422506]],
-        height: 12, wall: '#9c4a35',
-        roof: { shape: 'hip', pitch: 32, overhang: 0.4, color: SLATE },
-        windows: { type: 'georgian', floors: 3, floorHeight: 3.8, width: 1.3, spacing: 3.3, shutters: false } },
+      // Lower wings flank the raised center behind the six-column Mall entrance.
+      { ring: [[38.9869034, -76.9422552], [38.9869034, -76.9420750], [38.9867497, -76.9420761], [38.9867452, -76.9422506]],
+        height: 8.5, wall: '#9c4a35', roof: { shape: 'hip', pitch: 28, color: SLATE },
+        windows: { type: 'georgian', floors: 2, width: 1.3, spacing: 3.3 } },
+      { ring: [[38.9869034, -76.9420750], [38.9869034, -76.9417537], [38.9867334, -76.9417537], [38.9867253, -76.9420750]],
+        height: 12, wall: '#9c4a35', roof: { shape: 'hip', pitch: 28, color: SLATE },
+        windows: { type: 'georgian', floors: 3, width: 1.3, spacing: 3.3 } },
+      { ring: [[38.9869034, -76.9417537], [38.9869034, -76.9415907], [38.9867596, -76.9415861], [38.9867551, -76.9417548]],
+        height: 8.5, wall: '#9c4a35', roof: { shape: 'hip', pitch: 28, color: SLATE },
+        windows: { type: 'georgian', floors: 2, width: 1.3, spacing: 3.3 } },
     ],
     features: [
       // west entrance (FAC 226, ESJ-Image10/14, model ESJ-Image07): limestone plinth over the sunken court with the
       // glass vestibule of the lower entrance, the 4-pier limestone portal on it, the upper terrace in front of the
       // brick gable with stairs down to the court and the plaza; all in custom/mckeldin-mall.js esjWest (game metres)
-      { type: 'custom', name: 'esjWest', fx: -34.5, portal: [-143, -130.4], plinthTo: -121, plinthTop: 7.8, terraceZ: [-157, -143], terraceDepth: 11 },
-      { type: 'sign', edge: 'W', part: 1, at: 0.29, text: 'EDWARD ST. JOHN', y: 15.9, width: 9, offset: 1.4, color: '#4a4540' },
+      { type: 'custom', name: 'esjWest' },
+      { type: 'sign', edge: 'W', part: 1, at: 0.29, text: 'EDWARD ST. JOHN', y: 16.15, width: 9, offset: 1.4, color: '#4a4540' },
+      { type: 'sign', edge: 'W', part: 1, at: 0.29, text: 'LEARNING AND TEACHING CENTER', y: 15.48, width: 9, offset: 1.4, color: '#4a4540' },
       // glass curtain-wall atrium between the portal and Holzapfel's west wing (clear glass, white frame)
       { type: 'glassBox', edge: 'W', part: 1, at: 0.77, width: 9, depth: 1.0, height: 15, color: '#a9c0c9' },
       // north (Campus Drive) entrance near the east wing
       { type: 'entrance', edge: 'facing:25,-200', at: 0.5, width: 4, height: 3.6, canopy: true, steps: 3 },
       // Holzapfel Hall's Mall front: six white columns with a pediment and lunette, broad steps
-      { type: 'portico', edge: 'facing:-4.6,-40', at: 0.5, columns: 6, width: 13, depth: 3.2, height: 9.5, order: 'doric', pediment: true, steps: 7 },
-      { type: 'custom', name: 'porticoFront', edge: 'facing:-4.6,-40', inscription: 'HOLZAPFEL HALL', backing: '#e5e1d3', light: 'fan' },
+      { type: 'portico', edge: 'S', part: 9, at: 0.5, columns: 6, width: 13, depth: 3.2, height: 9.5, order: 'ionic', pediment: true, steps: 7 },
+      { type: 'custom', name: 'porticoFront', edge: 'S', inscription: 'EDWARD ST. JOHN LEARNING AND TEACHING CENTER', backing: '#e5e1d3', light: 'fan' },
       { type: 'chimneys', count: 2 },
     ],
     notes: 'One OSM way = new ESJ (north/east, 2017) + old Holzapfel Hall (south, faces the Mall), so parts carry the massing. Main ESJ entrance faces WEST onto the plaza next to H.J. Patterson (not the Mall). The real west side has a limestone plinth with a sunken lower entrance and stairs/ramps up to plaza level; plinth, portal, vestibule, terrace and stairs are the custom esjWest builder. Imagery: penthouses at about (-10,-147) and (37,-135).',
@@ -111,7 +118,7 @@ export default {
     sources: [FAC('073'), INV,
       'https://commons.wikimedia.org/wiki/File:HJ_Patterson_building_at_UMCP,_main_entrance,_morning,_August_21,_2006.jpg',
       'https://www.openstreetmap.org/way/23585339'],
-    wall: '#9f4f38', trim: TRIM, roofColor: '#555b63', base: LIME,
+    wall: '#92654f', trim: '#eeeae1', roofColor: '#78818a', base: LIME,
     height: 14,
     windows: { type: 'georgian', floors: 3, floorHeight: 4.0, width: 1.3, spacing: 3.1 },
     roof: { shape: 'hip', pitch: 30, overhang: 0.4 },
@@ -130,7 +137,8 @@ export default {
       { type: 'portico', edge: 'S', part: 0, at: 0.5, columns: 6, width: 16, depth: 3.6, height: 9.5, order: 'ionic', pediment: false, steps: 5 },
       { type: 'custom', name: 'porticoFront', edge: 'S', inscription: 'H. J. PATTERSON HALL' },
       { type: 'custom', name: 'pattersonLantern', at: [-151, -99] },
-      { type: 'dormers', edges: ['S', 'N', 'E', 'W'], spacing: 7, width: 1.4 },
+      { type: 'dormers', part: 0, edges: ['S', 'N'], spacing: 8.5, width: 1.4, head: 'round' },
+      { type: 'dormers', part: 1, edges: ['S'], spacing: 7, width: 1.4, head: 'round' },
       { type: 'chimneys', count: 3 },
       { type: 'band', y: 0, height: 1.2, color: LIME },
     ],
@@ -149,7 +157,7 @@ export default {
     windows: { type: 'georgian', floors: 3, floorHeight: 3.8, width: 1.25, spacing: 3.3 },
     roof: { shape: 'hip', pitch: 32, ridge: 'long', overhang: 0.4 },
     parts: [
-      { ring: [[38.9866574, -76.9448197], [38.9866592, -76.9446463], [38.9866276, -76.9446452], [38.9866249, -76.9445839], [38.9866285, -76.9445088], [38.9866574, -76.9445088], [38.9866592, -76.9443343], [38.9867949, -76.9443366], [38.9867913, -76.9448220]],
+      { ring: [[38.9866574, -76.9448197], [38.9866592, -76.9443343], [38.9867949, -76.9443366], [38.9867913, -76.9448220]],
         height: 12.5, roof: { shape: 'hip', pitch: 32, ridge: 'long', overhang: 0.4 } },
       { ring: [[38.9869794, -76.9448243], [38.9869794, -76.9443378], [38.9868392, -76.9443378], [38.9868392, -76.9448243]],
         height: 12.5, roof: { shape: 'hip', pitch: 32, ridge: 'long', overhang: 0.4 } },
@@ -157,10 +165,11 @@ export default {
         height: 11, roof: { shape: 'flat', parapet: 0.5 } },
     ],
     features: [
-      { type: 'arcade', edge: 'facing:-235.4,0', width: 12, arches: 3, height: 3.55, depth: 3.25, color: LIME },
+      { type: 'arcade', edge: 'S', part: 0, width: 12, arches: 3, height: 3.55, depth: 3.25, color: LIME },
       { type: 'custom', name: 'raisedPortico', inscription: 'JUAN RAMON JIMENEZ HALL' },
-      { type: 'stairs', edge: 'facing:-235.4,0', width: 13.5, rise: 0.82, run: 3.4, landing: 3.4 },
-      { type: 'dormers', edges: ['S', 'N'], spacing: 6, width: 1.3 },
+      { type: 'stairs', edge: 'S', part: 0, width: 13.5, rise: 0.82, run: 3.4, landing: 3.4 },
+      { type: 'dormers', edges: ['S'], part: 0, spacing: 6, width: 1.3 },
+      { type: 'dormers', edges: ['N'], part: 1, spacing: 6, width: 1.3 },
     ],
     notes: 'Three stone arches carry four upper columns. Only the projecting porch has a limestone lower storey. Punched windows continue across the brick flanks.',
   },
@@ -241,13 +250,15 @@ export default {
     name: 'Chincoteague Hall',
     sources: [FAC('059'), INV, 'https://www.openstreetmap.org/way/23546179'],
     wall: '#a3503a', trim: TRIM, roofColor: SLATE, base: LIME,
+    // The arcade models the projecting porch separately from the hipped brick range.
+    footprint: [[38.9851562, -76.9448047], [38.9852891, -76.9448070], [38.9852900, -76.9443285], [38.9851598, -76.9443274]],
     height: 12.5,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.8, width: 1.25, spacing: 3.4 },
     roof: { shape: 'hip', pitch: 32, ridge: 'long', overhang: 0.4 },
     features: [
-      { type: 'arcade', edge: 'facing:-234,45', width: 11, arches: 3, height: 3.55, depth: 3.25, color: LIME },
+      { type: 'arcade', edge: 'N', width: 11, arches: 3, height: 3.55, depth: 3.25, color: LIME },
       { type: 'custom', name: 'raisedPortico', inscription: 'CHINCOTEAGUE HALL' },
-      { type: 'stairs', edge: 'facing:-234,45', width: 12.5, rise: 0.82, run: 3.4, landing: 3.4 },
+      { type: 'stairs', edge: 'N', width: 12.5, rise: 0.82, run: 3.4, landing: 3.4 },
       { type: 'dormers', edges: ['N', 'S'], spacing: 4, width: 1.3 },
       { type: 'chimneys', count: 2 },
     ],
@@ -313,7 +324,7 @@ export default {
         height: 10, roof: { shape: 'flat', parapet: 0.6 } },
     ],
     features: [
-      { type: 'portico', edge: 'N', part: 1, at: 0.4, columns: 6, width: 15, depth: 3.5, height: 10.5, order: 'ionic', pediment: true, steps: 10 },
+      { type: 'portico', edge: 'N', part: 1, at: 0.4, columns: 6, width: 15, depth: 3.5, height: 10.5, color: '#cbbfb0', order: 'ionic', pediment: true, steps: 10 },
       { type: 'custom', name: 'porticoFront', edge: 'N', inscription: 'FRANCIS SCOTT KEY HALL' },
       { type: 'band', y: 1.25, height: 2.5, color: LIME },
     ],
@@ -373,7 +384,7 @@ export default {
         height: 11, roof: { shape: 'hip', pitch: 28, ridge: 'long', overhang: 0.4, color: SLATE } },
     ],
     features: [
-      { type: 'portico', edge: 'N', part: 0, at: 0.5, columns: 6, width: 13, depth: 3, height: 10, order: 'ionic', pediment: true, steps: 12 },
+      { type: 'portico', edge: 'N', part: 0, at: 0.5, columns: 6, width: 13, depth: 3, height: 10, order: 'ionic', pediment: true, steps: 12, landing: 1.6 },
       { type: 'custom', name: 'porticoFront', edge: 'N', inscription: 'WOODS HALL', backing: '#eeeade', light: 'fan', wingWall: 7 },
       { type: 'band', y: 0, height: 1.0, color: LIME },
     ],
@@ -405,7 +416,7 @@ export default {
   23544831: {
     name: 'Marie Mount Hall',
     sources: [FAC('046'), INV, 'https://www.openstreetmap.org/way/23544831'],
-    wall: '#a4523b', trim: TRIM, roofColor: SLATE, base: BASE,
+    wall: '#90604c', trim: '#f1eee6', roofColor: '#777f86', base: LIME,
     height: 15,
     windows: { type: 'georgian', floors: 4, floorHeight: 3.6, width: 1.3, spacing: 3.0 },
     roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 },
@@ -416,13 +427,13 @@ export default {
         height: 14, roof: { shape: 'flat', parapet: 0.45, color: '#a5a39b', rooftopUnits: 2 } },
     ],
     features: [
-      { type: 'portico', edge: 'N', part: 0, at: 0.41, columns: 4, width: 11, depth: 3.2, height: 10.5, order: 'ionic', pediment: true, steps: 14 },
+      { type: 'portico', edge: 'N', part: 0, at: 0.41, columns: 4, width: 11, depth: 3.2, height: 10.5, order: 'ionic', pediment: true, steps: 14, landing: 1.8 },
       { type: 'custom', name: 'porticoFront', edge: 'N', inscription: 'MARIE MOUNT HALL', backing: '#efece1', light: 'fan', wingWall: 4 },
-      { type: 'dormers', edges: ['N'], spacing: 4.5, width: 1.3 },
+      { type: 'dormers', part: 0, edges: ['N'], spacing: 4.5, width: 1.3, head: 'round' },
       { type: 'chimneys', count: 4 },
-      { type: 'quoins', color: '#a4523b' },
+      { type: 'quoins', color: '#90604c' },
     ],
-    notes: 'Portico (OSM bump x 86.6..97.9 game) sits on a podium about one storey high; the stair is a single long flight. Wall behind the portico is painted white.',
+    notes: 'Portico (OSM bump x 86.6..97.9 game) sits on a podium about one storey high; a brick landing separates the two flights. Wall behind the portico is painted white.',
   },
 
   // ── Memorial Chapel (1952): south of Marie Mount across Regents Drive ──
@@ -486,7 +497,7 @@ export default {
     ],
     features: [
       { type: 'portico', edge: 'W', part: 2, at: 0.5, columns: 6, width: 17.5, depth: 3.5, height: 10.5, order: 'ionic', pediment: true, steps: 10 },
-      { type: 'custom', name: 'porticoFront', edge: 'W', inscription: 'THOMAS V. MILLER, JR. ADMINISTRATION BUILDING', doors: 3, backing: '#e5dfd2', light: 'round', cartouche: true, wingWall: 5 },
+      { type: 'custom', name: 'porticoFront', edge: 'W', inscription: 'THOMAS V. MILLER, JR. ADMINISTRATION BUILDING', doors: 3, backing: '#e5dfd2', backingHeight: 6.4, light: 'round', cartouche: true, wingWall: 5, wingWallColor: '#c7beaf' },
     ],
     notes: 'Three copper-roof pavilions flank darker links. The center has a six-column west porch, a circular light and a broad stair overlooking the brick forecourt.',
   },
@@ -512,9 +523,11 @@ export default {
         height: 11, roof: { shape: 'flat', parapet: 0.5 } },
     ],
     features: [
-      { type: 'portico', edge: 'S', part: 0, at: 0.5, columns: 6, width: 13, depth: 3, height: 10, order: 'ionic', pediment: true, steps: 5 },
+      { type: 'portico', edge: 'S', part: 0, at: 0.5, columns: 6, width: 13, depth: 3, height: 10, order: 'corinthian', pediment: true, steps: 5 },
       { type: 'custom', name: 'porticoFront', edge: 'S', inscription: 'SYMONS HALL', light: 'round', cartouche: true },
-      { type: 'dormers', edges: ['S', 'N', 'E', 'W'], spacing: 4, width: 1.2 },
+      { type: 'dormers', part: 0, edges: ['S'], spacing: 4, width: 1.2, head: 'round' },
+      { type: 'dormers', part: 1, edges: ['E', 'W'], spacing: 5, width: 1.2 },
+      { type: 'dormers', part: 2, edges: ['N'], spacing: 5, width: 1.2 },
       { type: 'chimneys', count: 4 },
     ],
     notes: 'Portico bump in OSM at x 84..94 (game). Parking court inside the C. Pediment has a lunette/plaque.',
@@ -572,7 +585,7 @@ export default {
       'https://www.openstreetmap.org/way/958049551'],
     wall: '#eef0ee', trim: '#ffffff', roofColor: '#cfd2d2', base: '#a6553d',
     height: 17,
-    windows: { type: 'curtain', floors: 4, floorHeight: 4.1, frame: '#ffffff', groundFloor: 'storefront' },
+    windows: { type: 'curtain', floors: 4, floorHeight: 4.1, glass: '#567889', groundFloor: 'storefront' },
     roof: { shape: 'flat', parapet: 0.4, rooftopUnits: 2 },
     features: [
       { type: 'entrance', edge: 'facing:216,109', at: 0.5, width: 6, height: 4, canopy: true, steps: 0 },

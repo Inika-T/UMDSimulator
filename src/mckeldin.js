@@ -6,7 +6,7 @@
 // metres by fitting the map's outline to the OSM footprint: the two agree to within about a metre.
 import * as THREE from 'three';
 import { Kit, mat, signMaterial } from './kit.js';
-import { litMaterial, PAL } from './gfx.js';
+import { architecturalColor, litMaterial, PAL } from './gfx.js';
 import { pip } from './buildings.js';
 
 export const MCK_ID = 23408799;
@@ -55,7 +55,7 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
   const PY = (my) => xW - (670 - my) / 605 * (xW - xBack);
   const R = (mx0, my0, mx1, my1) => ({ x0: PY(my0), x1: PY(my1), z0: PX(mx1), z1: PX(mx0) });
 
-  const ext = new Kit();   // outside: lit, casts shadows
+  const ext = new Kit(architecturalColor);   // outside: lit, casts shadows
   const k = new Kit();     // inside: evenly lit
   const panes = new Kit(); // window glass seen from inside
   const box = (K, r, y0, y1, hex) => K.box(r.x1 - r.x0, y1 - y0, r.z1 - r.z0, hex, (r.x0 + r.x1) / 2, (y0 + y1) / 2, (r.z0 + r.z1) / 2);
