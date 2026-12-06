@@ -85,7 +85,7 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
     const x = T.xs[i] + Math.cos(a) * r, z = T.zs[i] + Math.sin(a) * r, d = Math.hypot(x - px, z - pz);
     if (d < 22 || d > SQ.R || col.solidAt(x, z)) return;
     const s = pool.pop(); if (!s) return;
-    Object.assign(s, { x, z, y: height(x, z), yaw: rnd() * 6.28, pitch: 0, mode: 'forage', bait: null, t: rnd() * 3, tree: i, tx: x, tz: z, phase: 0, calm: 0, stares: 0, loot: false });
+    Object.assign(s, { x, z, y: height(x, z), gy: undefined, goal: null, yaw: rnd() * 6.28, pitch: 0, mode: 'forage', bait: null, t: rnd() * 3, tree: i, tx: x, tz: z, phase: 0, calm: 0, stares: 0, loot: false });
     list.push(s);
   }
   const face = (s, x, z) => { s.yaw = Math.atan2(x - s.x, z - s.z); };
@@ -110,7 +110,7 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
   function spawnBlocker(x, z) {
     let s = pool.pop();
     if (!s) { s = list.find((q) => !QUEST_MODES.has(q.mode)); if (!s) return null; list.splice(list.indexOf(s), 1); }
-    Object.assign(s, { x, z, y: height(x, z), yaw: 0, pitch: -1.05, mode: 'block', bait: null, t: 0, tree: nearestTree(x, z), tx: x, tz: z, phase: 0, calm: 0, stares: 0, loot: false, item: null });
+    Object.assign(s, { x, z, y: height(x, z), gy: undefined, goal: null, yaw: 0, pitch: -1.05, mode: 'block', bait: null, t: 0, tree: nearestTree(x, z), tx: x, tz: z, phase: 0, calm: 0, stares: 0, loot: false, item: null });
     list.push(s);
     return s;
   }
@@ -118,15 +118,15 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
   function spawnThief(x, z, item, px, pz) {
     let s = pool.pop();
     if (!s) { s = list.find((q) => !QUEST_MODES.has(q.mode)); if (!s) return null; list.splice(list.indexOf(s), 1); }
-    Object.assign(s, { x, z, y: height(x, z), yaw: 0, pitch: 0, mode: 'thief', item, t: SQ.THIEF_T * 1.4, head: Math.atan2(x - px, z - pz), turn: 0.6, bait: null, tree: nearestTree(x, z), tx: x, tz: z, phase: 0, calm: 0, stares: 0, loot: false });
+    Object.assign(s, { x, z, y: height(x, z), gy: undefined, goal: null, yaw: 0, pitch: 0, mode: 'thief', item, t: SQ.THIEF_T * 1.4, head: Math.atan2(x - px, z - pz), turn: 0.6, bait: null, tree: nearestTree(x, z), tx: x, tz: z, phase: 0, calm: 0, stares: 0, loot: false });
     list.push(s);
     return s;
   }
   // the first offering: a squirrel runs from (x,z) to the offering at (tx,tz), grabs it and becomes the thief
-  function spawnSnatcher(x, z, tx, tz) {
+  function spawnSnatcher(x, z, tx, tz, goal = null) {
     let s = pool.pop();
     if (!s) { s = list.find((q) => !QUEST_MODES.has(q.mode)); if (!s) return null; list.splice(list.indexOf(s), 1); }
-    Object.assign(s, { x, z, y: height(x, z), yaw: Math.atan2(tx - x, tz - z), pitch: 0, mode: 'snatch', item: null, t: 15, tx, tz, bait: null, tree: nearestTree(x, z), phase: 0, calm: 0, stares: 0, loot: false, slow: 0 });
+    Object.assign(s, { x, z, y: height(x, z), gy: undefined, goal: null, yaw: Math.atan2(tx - x, tz - z), pitch: 0, mode: 'snatch', item: null, t: 15, tx, tz, goal, bait: null, tree: nearestTree(x, z), phase: 0, calm: 0, stares: 0, loot: false, slow: 0 });
     list.push(s);
     return s;
   }
@@ -226,7 +226,12 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
         }
         case 'thief': { // zig-zag away from you with the loot; it tires after a while. Get close and you grab it back
           s.pitch = 0; s.t -= dt; s.turn -= dt; s.slow = Math.max(0, (s.slow || 0) - dt);
-          if (s.turn <= 0) { s.turn = 0.5 + rnd() * 0.5; s.head = Math.atan2(s.x - px, s.z - pz) + (rnd() - 0.5) * 1.8; }
+          if (s.goal && Math.hypot(s.goal.x - s.x, s.goal.z - s.z) < 10) s.goal = null; // made it out onto the Mall
+          if (s.turn <= 0) {
+            s.turn = 0.5 + rnd() * 0.5;
+            // the first thief makes for the open Mall (zig-zagging a little); after that, anywhere away from you
+            s.head = s.goal ? Math.atan2(s.goal.x - s.x, s.goal.z - s.z) + (rnd() - 0.5) * 0.9 : Math.atan2(s.x - px, s.z - pz) + (rnd() - 0.5) * 1.8;
+          }
           // just after a grab it scampers off slowly, then picks up speed
           speed = (game.thiefSpeed || 4.4) * (s.t < SQ.THIEF_T - 15 ? 0.8 : 1) * (s.slow > 0 ? 0.4 + 0.6 * (1 - s.slow / 3.5) : 1);
           if (move(s, s.x + Math.sin(s.head) * 4, s.z + Math.cos(s.head) * 4, speed, dt) < 0) s.turn = 0; // a wall: turn
@@ -247,7 +252,9 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
       }
       if (d > SQ.R + 12 && s.mode !== 'chase' && s.mode !== 'raid' && !QUEST_MODES.has(s.mode)) gone = true;
       if (gone) { list[k] = list[list.length - 1]; list.pop(); pool.push(s); continue; }
-      s.y = height(s.x, s.z) + (speed > 0 ? Math.abs(Math.sin(s.phase)) * 0.09 : 0) + (s.mode === 'climb' ? s.climb : 0);
+      // stand on whatever is walkable there (McKeldin's terrace and steps, decks), not just the terrain under it
+      s.gy = col.groundAt ? col.groundAt(s.x, s.z, (s.gy ?? height(s.x, s.z)) + 0.6) : height(s.x, s.z);
+      s.y = s.gy + (speed > 0 ? Math.abs(Math.sin(s.phase)) * 0.09 : 0) + (s.mode === 'climb' ? s.climb : 0);
     }
     write();
     // a gold marker bobbing over the squirrel you're after

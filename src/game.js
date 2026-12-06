@@ -1268,7 +1268,10 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
         const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8), x = t.x + Math.sin(a) * r, z = t.z + Math.cos(a) * r;
         if (clearRun(x, z)) { sx = x; sz = z; break search; }
       }
-      const sq = ext.squirrels?.spawnSnatcher(sx, sz, w.x, w.z);
+      // with the loot it runs off down McKeldin Mall: to a point 40 m from the statue toward the fountain
+      const f = lm.fountain, fd = f ? Math.hypot(f.cx - t.x, f.cz - t.z) : 0;
+      const goal = f && fd > 1 ? { x: t.x + (f.cx - t.x) / fd * Math.min(40, fd - 15), z: t.z + (f.cz - t.z) / fd * Math.min(40, fd - 15) } : null;
+      const sq = ext.squirrels?.spawnSnatcher(sx, sz, w.x, w.z, goal);
       if (!sq) onSnatch(); // no squirrel to spare: it still vanishes, and the chase starts from the statue
     }
     if (rush) rushTick(dt);
