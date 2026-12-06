@@ -117,11 +117,13 @@ await step('a bot joins and shows up with its name', async () => {
 });
 await step('clock sync', async () => {
   await sleep(1800); // the browser's ping burst
-  const err = await ev(() => sim.session.net.now() - Date.now()); // same machine: the server clock is this clock
+  // two players' ideas of the room's clock should agree (the browser's vs the bot's; both measured from here)
+  const t0 = Date.now(), seen = await ev(() => sim.session.net.now()), half = (Date.now() - t0) / 2;
+  const err = seen - (A.now() - half);
   // replies wait for the busy render thread, which skews the estimate a little; anything well inside the 110 ms the
   // others are drawn behind (src/mp/remotes.js DELAY) only shifts that delay, never where they're drawn on their path
   assert.ok(Math.abs(err) < 50, `browser clock off by ${err.toFixed(1)} ms`);
-  return `browser vs server ${err.toFixed(1)} ms, rtt ${(await ev(() => sim.session.net.stats.rtt)).toFixed(1)} ms`;
+  return `browser vs bot ${err.toFixed(1)} ms, browser rtt ${(await ev(() => sim.session.net.stats.rtt)).toFixed(1)} ms`;
 });
 async function trackRun(label, speed, turn, opts = {}) {
   A.lag = opts.lag || 0; A.drop = opts.drop || 0;
