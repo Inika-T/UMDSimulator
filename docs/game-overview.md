@@ -355,8 +355,12 @@ bottoms. A name for the leaderboard.
 - **Students:** up to ~150 near you on real footpaths (busiest at Stamp and the Mall): walking, sitting, on phones,
   talking. Clothes change by season.
 - **Traffic:** up to ~26 cars on 11 named roads, right-hand lanes, stopping for you and students.
-- **Shuttle-UM:** loops Stamp → Xfinity Center → Iribe (3.6 km, 8.5 m/s, 14 s at stops). Board with E. Solid; brakes
-  for people.
+- **Shuttle-UM:** three buses loop Stamp ↔ Iribe (1.9 km, 11 m/s, 10 s at stops), one about every 68 s, all on the
+  maps. Board with E, get off at a stop. They wait 1.5 s behind students, then roll on; they always stop for you. Get
+  in front of one too late for it to stop and you are flung; once a semester that pays FREE TUITION (+3 luck).
+- **E-scooter battery:** 900 m a charge; refills in 45 s parked within 5 m of a bike rack (green on the maps).
+- **Cameos:** Samarth at Ludwig Field, Thomas by Shipley Field, Alan outside Iribe: E for a line each.
+- **Sound:** generated effects (`src/sound.js`), switched on the title screen.
 - **Campus tour:** a guide walking backwards and a group looping the Mall.
 - **Squirrels:** up to 24 near you. Forage, stare, steal snacks and items, raid offerings, pick fights.
 - **Quest people:** club tablers (Flyer Gauntlet), the swipe checker (Heist), volleyball players, the ice-cream
@@ -376,6 +380,10 @@ space beside the quest panel. The E prompt and activity progress meter appear ne
 Bottom: movement modes. Bottom right: minimap with quest stars, the clock and month. M: the big map.
 
 ## 11. History (most recent first)
+- 6 Dec: list pass (on `interiors`): the jetpack boom no longer goes through walls; small bug fixes (door before
+  pickup, 1 AM Fire Alarm, separate ice-cream bar, volleyball score saved, Pool Day star, Huey text, month under a
+  forced season, squirrels follow Crowds); three Shuttle-UM buses on a short loop with the free tuition bonus;
+  e-scooter battery charging at bike racks; a ride-controls strip; cameos; sound.
 - 6 Dec: quest review for orientation (on `interiors`): advising moved to the Iribe Center, the heist reworded as
   taking food to go, the failed retake now goes to office hours, two squirrel quests dropped and squirrels notice
   you less (16 on screen, 8 m, one raider per offering), and two freshman quests added: First Look Fair and the
@@ -422,7 +430,7 @@ In the in-app browser on High, driven by `window.sim` and real key presses. No l
 
 | # | Where | Problem |
 | --- | --- | --- |
-| 1 | Shuttle-UM | The Stamp stop sits at the building's centroid. |
+| 1 | Shuttle-UM | The Stamp stop sits at the road point nearest the building's centroid. Xfinity has no stop any more. |
 | 2 | E prompt | A pickup near a door can catch the first E press instead of the building. |
 | 3 | Saves | Loading a saved campus tour quest refreshes its e-scooter hint to show E. |
 | 4 | Fire alarm | Fixed: it is the 1 AM Fire Alarm now and only rings between 12:30 and 1 AM. |
@@ -430,7 +438,7 @@ In the in-app browser on High, driven by `window.sim` and real key presses. No l
 | 6 | Laundry | Fixed on `interiors`: the clothes are in Centreville's laundry room; only the sock is outside. |
 | 7 | Meter | Ice cream and the bonus quests share one meter; two at once overwrite each other. |
 | 8 | Huey | The rumor says "a yellow Huey" but the model is black. |
-| 9 | Shuttle-UM | It can crawl behind people for a long time, and you can't get off between stops. |
+| 9 | Shuttle-UM | Fixed: it no longer crawls behind people. You still get off only at a stop (by design). |
 | 10 | Volleyball | Always the west court, assuming the net runs east–west (true in the spec). A reload mid-game restarts the game. |
 | 11 | Pool Day | The map star is worked out from the bathhouse's east wall rather than the archway spec. |
 | 12 | Seasons | A forced season shows its stand-in month whatever the semester ("Freshman Fall" with "Jan"). |
