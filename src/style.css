@@ -106,7 +106,9 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
   #semcard .row.small { margin-top: 2px; }
 }
 #modes div.on { opacity: 1; background: rgba(251,247,239,.12); }
-#fuel { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: 200px; height: 5px; background: rgba(0,0,0,.35); border-radius: 3px; overflow: hidden; }
+#ridekeys { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); display: flex; gap: 14px; padding: 4px 12px; font-size: 13.5px; white-space: nowrap; background: rgba(28,22,19,.55); border-radius: 3px; }
+#ridekeys > span { display: flex; gap: 5px; align-items: center; opacity: .9; }
+#fuel { position: absolute; left: 50%; bottom: 106px; transform: translateX(-50%); width: 200px; height: 5px; background: rgba(0,0,0,.35); border-radius: 3px; overflow: hidden; }
 #fuel i { display: block; height: 100%; background: #3fbf6a; }
 #fuel { overflow: visible; }
 #fuel i { border-radius: 3px; }

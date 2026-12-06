@@ -63,8 +63,19 @@ export function makeUI() {
   // modes bar: which one you're on, and the number key for each
   const modeKeys = { walk: '1', skate: '2', scooter: '3', bike: '4', jetpack: '5' };
   $('#modes').innerHTML = Object.entries(modeKeys).map(([m, k]) => `<div data-m="${m}">${k ? `<span class="key">${k}</span>` : ''}${MODES[m].label}</div>`).join('');
+  // the keys for what you're on right now, always on screen just above the modes bar
+  const RIDE_KEYS = {
+    walk: [['R', 'sprint'], ['Space', 'jump'], ['E', 'use']],
+    skate: [['R', 'push'], ['S', 'brake'], ['Space', 'ollie'], ['E', 'pick up']],
+    scooter: [['R', 'throttle'], ['S', 'brake'], ['E', 'park']],
+    bike: [['R', 'pedal'], ['S', 'brake'], ['E', 'get off']],
+    jetpack: [['Space', 'thrust'], ['R', 'boom'], ['J', 'take off']],
+  };
+  const showRideKeys = (m) => { $('#ridekeys').innerHTML = (RIDE_KEYS[m] || []).map(([k, what]) => `<span><span class="key">${k}</span>${what}</span>`).join(''); };
+  showRideKeys('walk');
   ui.mode = 'walk';
   ui.setMode = (m) => {
+    showRideKeys(m);
     if (m !== ui.mode) {
       if (m === 'walk') $('#tip').hidden = true;
       else showTip(m);
