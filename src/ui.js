@@ -149,7 +149,10 @@ export function makeUI() {
     if (list.innerHTML !== html) list.innerHTML = html;
     const h = Math.floor(hour), mm = Math.floor((hour - h) * 60);
     $('#clock').textContent = `${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} · ${ui.month || 'Oct'}`;
-    $('#fuel i').style.width = (player.st.fuel * 100).toFixed(0) + '%';
+    // the bar under the mode bar is the e-scooter's battery (the jetpack has unlimited fuel, so it never shows for that)
+    const bat = game.battery, fuel = $('#fuel');
+    fuel.hidden = bat == null; fuel.classList.toggle('low', bat != null && bat <= 0.2); fuel.title = 'E-scooter battery';
+    if (bat != null) { fuel.querySelector('i').style.width = (bat * 100).toFixed(0) + '%'; fuel.dataset.pct = `🔋 ${Math.round(bat * 100)}%`; }
   };
   let lastPrompt = '';
   ui.prompt = (o) => {
@@ -192,6 +195,7 @@ export function makeUI() {
     ctx.drawImage(M.base, -bx, -bz);
     // scooters, bikes, Testudos, quest targets
     const dot = (x, z, r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc((x - M.coreBox.x0) * M.sx - bx, (z - M.coreBox.z0) * M.sz - bz, r, 0, Math.PI * 2); ctx.fill(); };
+    for (const [rx, , rz] of M.props.racks) if (Math.abs(rx - px) < 150 && Math.abs(rz - pz) < 150) dot(rx, rz, 1.8, '#3fbf6a'); // bike racks: e-scooter charging spots
     for (const s of M.props.scooters) if (!s.taken && Math.abs(s.x - px) < 150 && Math.abs(s.z - pz) < 150) dot(s.x, s.z, 1.3, '#e21833');
     for (const s of M.props.bikes) if (!s.taken && Math.abs(s.x - px) < 150 && Math.abs(s.z - pz) < 150) dot(s.x, s.z, 1.3, '#2d6ad8');
     for (const t of M.lm.testudos) { dot(t.x, t.z, 3.2, '#111'); dot(t.x, t.z, 2.2, '#ffd200'); }
@@ -227,6 +231,8 @@ export function makeUI() {
     for (const t of M.lm.testudos) { const [x, y] = P(t.x, t.z); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd200'; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); }
     for (const it of M.lm.interact) { if (it.greek) continue; const [x, y] = P(it.x, it.z); ctx.fillStyle = 'rgba(28,22,19,.75)'; const w = ctx.measureText(it.name).width + 10; ctx.fillRect(x - w / 2, y - 18, w, 16); ctx.fillStyle = '#fbf7ef'; ctx.fillText(it.name, x, y - 6); }
     for (const t of targets) if (t.x !== undefined) { const [x, y] = P(t.x, t.z); star(ctx, x, y, t.q.curse ? '#e21833' : '#ffd200', 9); }
+    // bike racks: where an e-scooter charges
+    for (const [rx, , rz] of M.props.racks) { const [qx, qy] = P(rx, rz); ctx.fillStyle = '#3fbf6a'; ctx.beginPath(); ctx.arc(qx, qy, 2.5, 0, 7); ctx.fill(); }
     // every Shuttle-UM bus, and its stops
     for (const s of ui.busStops?.() || []) { const [bx, by] = P(s.x, s.z); ctx.fillStyle = '#fff'; ctx.fillRect(bx - 5, by - 5, 10, 10); ctx.fillStyle = '#a51e2a'; ctx.fillRect(bx - 3, by - 3, 6, 6); }
     for (const b of ui.buses?.() || []) { const [bx, by] = P(b.x, b.z); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#a51e2a'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('UM', bx, by + 3); }

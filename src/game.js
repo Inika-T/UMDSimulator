@@ -296,7 +296,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     // McKeldin's first floor is walkable: its desks, cafe, pods and shelves are the things to use inside
     if (lm.mck && lm.mck.inside(player.st.pos)) for (const sp of lm.mck.spots) { const d = Math.hypot(px - sp.x, pz - sp.z); if (d < sp.r) opts.push({ d, type: 'spot', sp, label: sp.label }); }
     // a parked bike or e-scooter within reach: E hops on (as on main)
-    if (!riding) for (const s of [...props.scooters, ...props.bikes]) { if (s.taken) continue; const d = Math.hypot(px - s.x, pz - s.z); if (d < RIDE_R) opts.push({ d: d + 0.5, type: 'ride', s, label: s.kind === 'bike' ? 'Ride the bike' : 'Ride the e-scooter' }); }
+    if (!riding) for (const s of [...props.scooters, ...props.bikes]) { if (s.taken) continue; const d = Math.hypot(px - s.x, pz - s.z); if (d < RIDE_R) opts.push({ d: d + 0.5, type: 'ride', s, label: s.kind === 'bike' ? 'Ride the bike' : `Ride the e-scooter (🔋 ${Math.round(s.charge * 100)}%)` }); }
     const pk = pickups.near(px, pz); if (pk) opts.push({ d: pk.d, type: 'pickup', p: pk.p, label: `Pick up ${ITEMS[pk.p.item].a}` });
     // quest things to do with E
     const open = (kind) => S.quests.some((q) => !q.done && questView(q).kind === kind);
@@ -1308,6 +1308,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
 
   // the parked scooter or bike you're on (bikes and scooters must be found; the skateboard and jetpack are yours)
   let riding = null;
+  // E-scooter battery: a full charge lasts RANGE m; parked within RACK_R m of a bike rack it refills in CHARGE_T s
+  const SCOOTER = { RANGE: 900, CHARGE_T: 45, RACK_R: 5 }, charging = new Set();
   function takeRide(s) {
     park();
     props.setRide(s); player.setMode(s.kind); player.st.facing = s.ry; riding = s; ui.setMode(s.kind);
@@ -1316,6 +1318,11 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (!riding) return;
     const p = player.st.pos;
     props.setRide(riding, p.x + Math.sin(player.st.facing + 1.6) * 0.8, p.z + Math.cos(player.st.facing + 1.6) * 0.8, player.st.facing);
+    if (riding.kind === 'scooter') { // a bike rack is a charging spot
+      riding.atRack = props.nearRack(riding.x, riding.z, SCOOTER.RACK_R);
+      if (riding.atRack) { if (riding.charge < 1) { charging.add(riding); ui.toast('🔌 Charging', `Parked at a bike rack. Battery ${Math.round(riding.charge * 100)}%, full in about ${Math.ceil((1 - riding.charge) * SCOOTER.CHARGE_T)} s.`, 'good'); } }
+      else if (riding.charge < 0.5) ui.toast('🔋 Not charging', `Battery ${Math.round(riding.charge * 100)}%. It only charges parked at a bike rack (green on the map).`, 'warn');
+    }
     riding = null;
   }
 
@@ -1446,8 +1453,15 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const m = player.st.mode;
     if (S.rideDist[m] !== undefined && player.st.onGround) {
       S.rideDist[m] += player.st.speed * dt;
+      if (riding?.kind === 'scooter' && riding.charge > 0) { // the battery drains with distance
+        riding.charge = Math.max(0, riding.charge - player.st.speed * dt / SCOOTER.RANGE);
+        if (riding.charge <= 0.2 && !riding.warned) { riding.warned = true; ui.toast('🔋 Battery low', 'About 20% left. Park it at a bike rack to charge.', 'warn'); }
+        if (riding.charge <= 0) ui.toast('🔋 Battery dead', 'The e-scooter rolls to a stop. Walk it to a bike rack (E to get off next to one) and it will charge.', 'bad');
+      }
       progress((q) => q.kind === 'ride' && q.mode === m && S.rideDist[m] >= q.dist);
     }
+    // e-scooters parked at a bike rack charge; anywhere else they stay as they are
+    for (const s of charging) { s.charge = Math.min(1, s.charge + dt / SCOOTER.CHARGE_T); if (s.charge >= 1 || s.taken) { charging.delete(s); if (s.charge >= 1) s.warned = false; } }
     tick += dt;
     if (tick < 0.25) return;
     const t4 = tick; tick = 0;
@@ -1655,6 +1669,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     get hour() { return hourAt(S.semTime); },
     clockHeld: false, // true while "Hold morning" is on: quests marked timed need the running clock
     get riding() { return riding; },
+    get battery() { return riding?.kind === 'scooter' ? riding.charge : null; }, // null when you're not on an e-scooter
+    get scooterDead() { return riding?.kind === 'scooter' && riding.charge <= 0; },
     set onRub(f) { onRub = f; },
     get snack() { return S.snack || null; },
     set onOffer(f) { onOffer = f; },
