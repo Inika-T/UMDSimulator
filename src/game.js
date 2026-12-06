@@ -1408,7 +1408,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       }
     }
     // the Huey: find it from the clue, then (E) start it. Tailgaters show up on football days.
-    if (ext.huey && Math.hypot(p.x - ext.huey.x, p.z - ext.huey.z) < 18 && openQ('hueyfind')) { ui.toast('Found it', 'A black UH-1H Huey, right where the rumor said. The windows are smashed but the switches are all there.', 'good'); progress((q) => q.kind === 'hueyfind'); }
+    if (ext.huey && Math.hypot(p.x - ext.huey.x, p.z - ext.huey.z) < 18 && openQ('hueyfind')) { ui.toast('Found it', 'A black and yellow UH-1H Huey, right where the rumor said. The windows are smashed but the switches are all there.', 'good'); progress((q) => q.kind === 'hueyfind'); }
   }
   // the events module tells us when someone scores
   function onScore(key, team) {
