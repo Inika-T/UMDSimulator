@@ -276,6 +276,14 @@ async function boot() {
 
   // ------------------------------------------------------------------ title screen
   const title = $('#title'), menu = $('#menu');
+  // your name for the leaderboard, asked on the title screen (there are no accounts: it's kept in this browser)
+  const nameIn = $('#pname'), nameBox = $('#namebox');
+  const loadName = () => { try { nameIn.value = localStorage.getItem('umdsim.name') || ''; } catch { /* private mode */ } };
+  const saveName = () => { try { localStorage.setItem('umdsim.name', nameIn.value.trim().slice(0, 24)); } catch { /* private mode */ } };
+  let anonOk = false; // pressed Play once with no name: the second press plays anonymously
+  loadName();
+  nameIn.addEventListener('input', () => { saveName(); nameBox.classList.remove('need'); $('#namehint').hidden = true; });
+  nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); startPlay(); } });
   const tour = ['mckeldin', 'stamp', 'secu', 'iribe', 'y', 'xfinity', 'clarice', 'south'].map((k) => world.landmarks[k]).filter(Boolean)
     .map((l) => ({ x: l.x / 10, z: l.z / 10 }));
   tour.unshift({ x: 0, z: 0 });
@@ -285,10 +293,14 @@ async function boot() {
     mapOpen = false; $('#bigmap').hidden = true;
     $('#hud').hidden = true; title.classList.remove('out', 'loading'); menu.hidden = false;
     $('#toasts').hidden = !game.S.finished;
+    loadName();
     menu.querySelector('[data-act=play]').textContent = game.S.finished ? 'Graduation results' : game.S.started ? 'Continue' : 'Play';
   }
   function startPlay() {
     if (game.S.finished) { game.showGraduation(); return; }
+    saveName();
+    if (!nameIn.value.trim() && !anonOk) { anonOk = true; nameBox.classList.add('need'); $('#namehint').hidden = false; nameIn.focus(); return; }
+    nameIn.blur(); // typing focus would swallow the game's keys
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
     canvas.requestPointerLock?.()?.catch?.(() => {});
     ui.firstTime('huss');
@@ -298,7 +310,7 @@ async function boot() {
     const a = e.target.dataset.act; if (!a) return;
     if (a === 'play') startPlay();
     if (a === 'customize') { mode = 'customize'; title.classList.add('out'); ui.customize(look, () => { player.ch.applyLook(look); localStorage.setItem('umdsim.look', JSON.stringify(look)); }, toTitle); }
-    if (a === 'leaderboard') ui.leaderboard(null, () => {});
+    if (a === 'leaderboard') ui.leaderboard(null, loadName); // the board has its own name box: keep the two in step
     if (a === 'settings') ui.settings(settings, onSettings, () => {});
     if (a === 'controls') ui.controls(() => {});
   });
