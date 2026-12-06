@@ -1,0 +1,26 @@
+# The multiplayer Worker: one Room Durable Object per lobby (server/rooms-worker.js, rules in server/room.js).
+# No public URL: the Pages project (wrangler.toml) reaches it through its ROOMS binding.
+# Deploy: npx wrangler deploy -c wrangler.rooms.toml   (CI does this before the Pages deploy)
+# Local:  npx wrangler dev -c wrangler.rooms.toml       (run next to `npm run dev`; see docs/MULTIPLAYER.md)
+name = "umdsim-rooms"
+main = "server/rooms-worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"] # SQLite-backed Durable Objects: available on the Workers free plan
+
+[[d1_databases]]
+binding = "DB"
+database_name = "umdsim"
+database_id = "0dd74927-fae1-4a85-8e53-9887eb7af230"
+migrations_dir = "migrations"
+
+[observability]
+enabled = true

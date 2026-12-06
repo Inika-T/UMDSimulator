@@ -9,7 +9,7 @@
     "serve": "node tools/serve.mjs",
     "build": "node tools/build.mjs",
     "check": "node tools/check.mjs",
-    "test": "node tools/test.mjs && node tools/apitest.mjs",
+    "test": "node tools/test.mjs && node tools/apitest.mjs && node tools/roomtest.mjs",
     "dev": "node tools/build.mjs && npx wrangler pages dev --port 8788",
     "deploy": "node tools/build.mjs && npx wrangler pages deploy --branch main",
     "db:local": "npx wrangler d1 migrations apply umdsim --local",

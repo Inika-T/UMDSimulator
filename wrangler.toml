@@ -13,3 +13,9 @@ migrations_dir = "migrations"
 [vars]
 # public: the OAuth client id from Google Cloud (the secret is set with: npx wrangler pages secret put GOOGLE_CLIENT_SECRET)
 GOOGLE_CLIENT_ID = "358420801823-c7shvsldlkpvduom93smmqq5o9g50ts4.apps.googleusercontent.com"
+
+# Multiplayer lobbies: Durable Objects in the separate umdsim-rooms Worker (wrangler.rooms.toml), reached from the API.
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+script_name = "umdsim-rooms"
