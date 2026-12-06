@@ -4,7 +4,7 @@
 // Coordinates: x east, z south, metres. "o" = outward from a facade, "s" = rightward along it (looking at it).
 import * as THREE from 'three';
 import { Kit, mat, signMaterial } from '../kit.js';
-import { lin, PAL, litMaterial } from '../gfx.js';
+import { architecturalColor, lin, PAL, litMaterial } from '../gfx.js';
 import { proj, unproj, decodeRing } from '../data.js';
 import { pickStyle, pip, obb, insetRing, signedArea, OVERRIDES } from '../buildings.js';
 import { waterMaterial } from '../landmarks.js';
@@ -152,9 +152,12 @@ function windowStyle(w, gen, H) {
   let floor = w.floorHeight ?? (same ? gen.floor : d[0]);
   if (w.floors && !w.floorHeight) floor = Math.max(2.6, (H - 1.6) / w.floors);
   const gf = w.groundFloor ? (WTYPE[w.groundFloor] === 10 ? 15 : WTYPE[w.groundFloor] || 0) : 0;
+  // Curtain walls can use the existing glass-tint slot also used by glassBox.
+  const glassTint = type === WTYPE.curtain && w.glass;
+  const frameOrGlass = glassTint || w.frame;
   return {
     floor, win: w.width ?? (same ? gen.win : d[1]), sp: Math.max(0.5, w.spacing ?? (same ? gen.sp : d[2])),
-    code: type + 16 * gf + (w.shutters ? 256 : 0), frame: w.frame ? lin(w.frame) : null,
+    code: type + 16 * gf + (glassTint || w.shutters ? 256 : 0), frame: frameOrGlass ? (gen.decodeColor || lin)(frameOrGlass) : null,
   };
 }
 const OSM_ROOF = { gabled: 'gable', hipped: 'hip', mansard: 'mansard', gambrel: 'gambrel', skillion: 'shed', dome: 'dome', pyramidal: 'hip', round: 'barrel', sawtooth: 'sawtooth', flat: 'flat', half_hipped: 'hip', onion: 'dome', cone: 'cone' };
@@ -402,15 +405,16 @@ export function addBlock(S, key, o) {
   const plan = planRoof(ring, holes, R, H0);
   const eaveRel = o.height ?? Math.max(2.5, (o.osmH ?? 10) - (plan.kind === 'flat' ? 0 : plan.rise));
   const base = o.base, eave = base + eaveRel;
+  const decode = o.gen.decodeColor || lin;
   const st = windowStyle(o.windows, o.gen, eaveRel);
   const roofHex = R.color || o.roofHex || (plan.kind === 'flat' ? '#9a968e' : o.gen.roof);
   const blk = {
-    ring, holes, base, eave, plan, st, low: o.low, wallCol: lin(o.wall), trimCol: lin(o.trim), roofCol: lin(roofHex), roofHex,
-    soffitCol: lin(o.trim).multiplyScalar(0.8), slate: !!R.slateBands, wall: o.wall, trim: o.trim,
+    ring, holes, base, eave, plan, st, low: o.low, wallCol: decode(o.wall), trimCol: decode(o.trim), roofCol: decode(roofHex), roofHex,
+    soffitCol: decode(o.trim).multiplyScalar(0.8), slate: !!R.slateBands, wall: o.wall, trim: o.trim,
     top: eave + (plan.kind === 'flat' ? (plan.ov ? 0.35 : 0) : plan.rise), y0: o.minHeight ? base + o.minHeight : o.low,
   };
   blk.roofAt = (x, z) => (inRing(x, z, ring, holes) ? (plan.kind === 'flat' ? eave - plan.parapet : eave + Math.max(0, plan.rel(x, z))) : null);
-  B.extra(st.frame, o.baseHex ? lin(o.baseHex) : null);
+  B.extra(st.frame, o.baseHex ? decode(o.baseHex) : null);
   const y0 = o.minHeight ? base + o.minHeight : o.low;
   const pieces = (o.strips && o.strips.length ? splitPieces(ring, holes, o.strips) : [{ ring, holes, cuts: [], lifted: null }]);
   for (const p of pieces) {
@@ -453,6 +457,13 @@ function column(kit, x, z, y0, y1, r, order, hex) {
   kit.cyl(r * 0.86, r, h - 0.65, 10, hex, x, y0 + 0.28 + (h - 0.65) / 2, z);
   kit.cyl(r * 1.15, r * 0.86, 0.17, 10, hex, x, y1 - 0.29, z);
   kit.box(r * 2.5, 0.2, r * 2.5, hex, x, y1 - 0.1, z);
+  if (order === 'corinthian') {
+    kit.cyl(r * 1.23, r * 0.86, r * 1.1, 12, hex, x, y1 - 0.2 - r * 0.55, z);
+    for (let i = 0; i < 8; i++) {
+      const angle = i * Math.PI / 4;
+      kit.sphere(r * 0.27, hex, x + r * Math.sin(angle), y1 - 0.2 - r * 0.6, z + r * Math.cos(angle), 0.85, 1.8, 0.85, 6, 4);
+    }
+  }
   if (order === 'ionic') kit.box(r * 3.1, 0.22, r * 1.6, hex, x, y1 - 0.31, z);
 }
 // world point from a facade frame (edge e, origin P): s rightward, o outward
@@ -470,17 +481,24 @@ function frameSurface(col, e, P, hw, levels) {
   } });
 }
 // podium + steps in front of a facade; returns the floor y
-function podium(E, e, P, w, depth, steps, hex) {
+function podium(E, e, P, w, depth, steps, hex, landing = 0) {
   const { kit } = E, ry = Math.atan2(e.nx, e.nz);
-  const run = 0.34, gF = E.g(W(e, P, 0, depth + steps * run + 0.6)), gW = E.g(W(e, P, 0, 0.4));
+  const run = 0.34, gF = E.g(W(e, P, 0, depth + steps * run + landing + 0.6)), gW = E.g(W(e, P, 0, 0.4));
   const floorY = Math.max(E.base, gW, gF) + (steps ? steps * 0.17 : 0.05);
   const n = steps ? Math.max(steps, Math.ceil((floorY - gF) / 0.2)) : 0, rise = n ? (floorY - gF) / n : 0;
   const yLow = Math.min(gF, gW, E.base) - 0.6;
   const bx = (sw, h, d, c, s, y, o) => { const [x, z] = W(e, P, s, o); kit.box(sw, h, d, c, x, y, z, ry); };
   bx(w, floorY - yLow, depth, hex, 0, (yLow + floorY) / 2, depth / 2);
-  for (let k = 0; k < n; k++) { const t = floorY - rise * (k + 1); bx(w, t - yLow, run, k % 2 ? hex : shade(hex, 0.94), 0, (yLow + t) / 2, depth + run * (k + 0.5)); }
   const levels = [{ o0: -0.3, o1: depth, y: floorY }];
-  for (let k = 0; k < n; k++) levels.push({ o0: depth + run * k, o1: depth + run * (k + 1), y: floorY - rise * (k + 1) });
+  let out = depth;
+  for (let k = 0; k < n; k++) {
+    const y = floorY - rise * (k + 1);
+    const tread = run + (k === Math.floor(n / 2) ? landing : 0);
+    const color = tread > run ? PAL.brickPave : k % 2 ? hex : shade(hex, 0.94);
+    bx(w, y - yLow, tread, color, 0, (yLow + y) / 2, out + tread / 2);
+    levels.push({ o0: out, o1: out + tread, y });
+    out += tread;
+  }
   frameSurface(E.col, e, P, w / 2, levels);
   return floorY;
 }
@@ -488,7 +506,7 @@ const FEAT = {
   portico(E, f) {
     const e = E.edge(f.edge, f.part), P = e.at(f.at ?? 0.5), { kit } = E, ry = Math.atan2(e.nx, e.nz);
     const n = clamp(Math.round(f.columns ?? 4), 2, 10), w = Math.min(f.width ?? Math.max(n * 2.4, 6), e.L + 2), dep = f.depth ?? 3.6;
-    const floorY = podium(E, e, P, w + 0.8, dep, f.steps ?? 3, STONE);
+    const floorY = podium(E, e, P, w + 0.8, dep, f.steps ?? 3, STONE, f.landing);
     const colTop = f.height ? floorY + f.height : Math.max(floorY + 3.5, Math.min(E.blkOf(e).eave - 1.0, floorY + 11));
     const r = clamp((colTop - floorY) * 0.055, 0.22, 0.6), hex = f.color || E.trim;
     const bx = (sw, h, d, c, s, y, o, rz = 0) => { const [x, z] = W(e, P, s, o); kit.box(sw, h, d, c, x, y, z, ry, 0, rz); };
@@ -595,6 +613,22 @@ const FEAT = {
         const yF = blk.roofAt(...W(e, P, 0, -0.9)); if (yF == null || yF < blk.eave + 0.2) continue;
         const y0 = yF - 0.25;
         const bx = (sw, h, d, c, s, y, o, rz = 0) => { const [x, z] = W(e, P, s, o); kit.box(sw, h, d, c, x, y, z, ry, 0, rz); };
+        if (f.head === 'round') {
+          const spring = dh * 0.67;
+          const arch = (radius, depth, out, color) => {
+            const profile = new THREE.Shape();
+            profile.moveTo(-radius, 0); profile.lineTo(radius, 0);
+            profile.lineTo(radius, spring); profile.absarc(0, spring, radius, 0, Math.PI);
+            profile.closePath();
+            const [x, z] = W(e, P, 0, out);
+            kit.add(new THREE.ExtrudeGeometry(profile, { depth, bevelEnabled: false, curveSegments: 6 }), color, mat(x, y0, z, ry));
+          };
+          arch(dw / 2 + 0.14, 2.6, -3.5, E.trim);
+          arch(dw / 2 - 0.04, 0.04, -0.90, '#50616b');
+          bx(0.07, spring + dw / 2 - 0.05, 0.05, E.trim, 0, y0 + (spring + dw / 2 - 0.05) / 2, -0.83);
+          bx(dw - 0.09, 0.07, 0.05, E.trim, 0, y0 + spring, -0.83);
+          continue;
+        }
         bx(dw + 0.3, dh, 2.6, E.trim, 0, y0 + dh / 2, -0.9 - 1.3);
         bx(dw * 0.72, dh * 0.66, 0.06, '#3d4a52', 0, y0 + dh * 0.5, -0.88);
         const ang = 40 * D2R, half = dw / 2 + 0.35, len = half / Math.cos(ang);
@@ -822,7 +856,10 @@ export function specBuilding(S, b, entry, ringOverride = null) {
   const base = spec.baseLevel === 'lowest' ? low : b.b / 100 + (typeof spec.baseLevel === 'number' ? spec.baseLevel : 0);
   low = Math.min(low, base) - 0.6;
   const key = S.chunkOf(ring, b.far);
-  const kit = S.kitFor(key);
+  const chunkKit = S.kitFor(key);
+  // Photo-referenced Mall materials share the chunk mesh with the existing campus palette.
+  if (zone === 'mckeldin-mall') gen.decodeColor = architecturalColor;
+  const kit = gen.decodeColor ? new Kit(gen.decodeColor, chunkKit.parts) : chunkKit;
   const edges = facadeRuns(ring); // feature edges: collinear OSM pieces merged into whole facade runs
   const name = spec.name || b.n, id = b.id;
   const E = { S, col: S.col, kit, key, b, spec, zone, ring, base, low, wall, trim, gen, id, name, blocks: [], g: (p) => S.height(p[0], p[1]) };

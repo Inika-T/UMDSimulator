@@ -43,7 +43,7 @@ for (const mode of ['walk', 'skate', 'bike', 'scooter', 'jetpack']) {
   assert.ok(held > first, mode + ' gains speed while held');
   if (mode === 'jetpack') {
     assert.equal(state.boomN, 4, 'held booms respect the half-second cooldown');
-    assert.equal(strokes, state.boomN, 'each boom gives huss feedback');
+    assert.equal(strokes, 0, 'holding jetpack boost produces no Huss text');
   } else if (mode === 'scooter') {
     assert.equal(strokes, 0, 'holding the throttle produces no Huss text');
   } else assert.equal(strokes, 14, mode + ' repeats at the bike cadence');
@@ -57,6 +57,9 @@ for (const mode of ['walk', 'skate', 'bike', 'scooter', 'jetpack']) {
   if (mode === 'scooter') {
     assert.ok(speed() > coasting, 'a short tap still throttles the scooter');
     assert.equal(state.pushN, 0, 'tapping the throttle produces no Huss text');
+  } else if (mode === 'jetpack') {
+    assert.equal(state.boomN, 5, 'a short tap still fires a jetpack boom');
+    assert.equal(state.pushN, 0, 'tapping jetpack boost produces no Huss text');
   } else assert.equal(state.pushN, strokes + 1, mode + ' still responds to a short tap');
 }
 
