@@ -1260,8 +1260,15 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (introSnatch && !introSnatch.sent && (introSnatch.t -= dt) <= 0) {
       introSnatch.sent = true;
       const t = lm.testudos[introSnatch.ti], w = introSnatch.mesh.getWorldPosition(new THREE.Vector3());
-      const a = Math.atan2(p.x - t.x, p.z - t.z) + Math.PI * 0.6; // come from off to the side, not from behind you
-      const sq = ext.squirrels?.spawnSnatcher(t.x + Math.sin(a) * 10, t.z + Math.cos(a) * 10, w.x, w.z);
+      // come from off to the side, not from behind you, from a spot with a clear straight run to the statue
+      const a0 = Math.atan2(p.x - t.x, p.z - t.z) + Math.PI * 0.6;
+      const clearRun = (x, z) => { const L = Math.hypot(w.x - x, w.z - z); for (let u = 0; u < L - 1.6; u += 0.4) if (col.solidAt(x + (w.x - x) * u / L, z + (w.z - z) * u / L)) return false; return true; };
+      let sx = t.x + Math.sin(a0) * 10, sz = t.z + Math.cos(a0) * 10;
+      search: for (const r of [10, 8, 12, 6]) for (let k = 0; k < 16; k++) {
+        const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8), x = t.x + Math.sin(a) * r, z = t.z + Math.cos(a) * r;
+        if (clearRun(x, z)) { sx = x; sz = z; break search; }
+      }
+      const sq = ext.squirrels?.spawnSnatcher(sx, sz, w.x, w.z);
       if (!sq) onSnatch(); // no squirrel to spare: it still vanishes, and the chase starts from the statue
     }
     if (rush) rushTick(dt);
