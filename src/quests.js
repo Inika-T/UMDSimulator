@@ -17,12 +17,14 @@ export const POOLS = [
     { id: 'f-stamp', filler: true, title: 'Find your way to Stamp', kind: 'visit', at: 'stamp', r: 25 },
     // back from main
     { id: 'f-football', title: 'Go to a football game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Game day! Scan in at the student gate (E) and stay in the student section for the game.' },
-    { id: 'f-waitlist', title: 'Waitlist Warrior: get into CMSC131', kind: 'waitlist', at: 'stamp', course: 'CMSC131', start: 47, hint: 'Mash T to refresh Testudo (any refresh might get you in), or have your advisor sign you in: the advising office is inside Stamp, at the back.' },
-    { id: 'f-heist', title: 'Dining Hall Heist: sneak a cookie and some fruit out of The Y', kind: 'heist', at: 'y', hint: 'Go into The Y. The to-go station is on the left, past the swipe desk. Grab both (E) while the swipe checker looks away, then walk back out the door.' },
+    { id: 'f-waitlist', title: 'Waitlist Warrior: get into CMSC131', kind: 'waitlist', at: 'iribe', course: 'CMSC131', start: 47, hint: 'Mash T to refresh Testudo (any refresh might get you in), or have your advisor sign you in: advising is at the Iribe Center.' },
+    { id: 'f-heist', title: 'Take a cookie and an apple to go from The Y', kind: 'heist', at: 'y', hint: 'Go into The Y. The to-go station is on the left, past the swipe desk. Grab both (E) while the swipe checker looks away, then walk back out the door.' },
     { id: 'f-beach', title: 'Find La Plata Beach', kind: 'beach', steps: [
       { title: 'Upperclassmen keep talking about "the beach". Start in the Heritage courtyard behind Pyon-Chen Hall', kind: 'archgo' },
       { title: 'Walk through the Pyon-Chen archway to the beach, on foot', kind: 'archwalk' },
     ] },
+    { id: 'f-fair', title: 'First Look Fair: sign up for 3 clubs on McKeldin Mall', kind: 'fair', need: 3, fallOnly: true, hint: 'The Mall is lined with club tables. E at a table to sign up.' },
+    { id: 'f-eppley', title: 'Find Eppley Recreation Center and get a workout in', kind: 'interact', at: 'eppley', hint: 'North Campus, next to La Plata Beach. Walk up to the front doors.' },
     { id: 'f-scoot', filler: true, title: 'Ride an e-scooter 400 m', kind: 'ride', mode: 'scooter', dist: 400, hint: 'E next to a parked e-scooter.' },
   ],
   [ // sophomore
@@ -30,13 +32,12 @@ export const POOLS = [
     { id: 's-turtle', title: 'FEAR THE TURTLE at a Ludwig Field soccer game', kind: 'turtle', hint: 'Be at Ludwig Field and press E right after the Terps score. Not before.' },
     { id: 's-fountain', title: 'Be in the McKeldin fountain at midnight', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM. The clock is under the minimap.' },
     { id: 's-cross', title: 'Solve the Diamondback crossword', kind: 'crossword', tier: 'easy' },
-    { id: 's-fight', title: 'Win a fight with a meaner squirrel', kind: 'fight', base: 0.5 },
     { id: 's-dairy', title: 'Maryland Dairy ice cream run', kind: 'dairy' },
     { id: 's-251', filler: true, title: 'Late-night food at 251 North', kind: 'interact', at: 'y251' },
     { id: 's-south', filler: true, title: 'Eat at South Campus Dining Hall', kind: 'interact', at: 'south' },
     // back from main
     { id: 's-football', title: 'Homecoming game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Scan in at the student gate (E) and stay in the student section.' },
-    { id: 's-waitlist', title: 'Waitlist Warrior: get into STAT400', kind: 'waitlist', at: 'stamp', course: 'STAT400', start: 63, hint: 'Mash T to refresh Testudo, or get your advisor to sign you in: the advising office is inside Stamp, at the back.' },
+    { id: 's-waitlist', title: 'Waitlist Warrior: get into STAT400', kind: 'waitlist', at: 'iribe', course: 'STAT400', start: 63, hint: 'Mash T to refresh Testudo, or get your advisor to sign you in: advising is at the Iribe Center.' },
     { id: 's-flyers', title: 'Flyer Gauntlet: cross McKeldin Mall without taking 3 flyers', kind: 'gauntlet', steps: [
       { title: 'Go to the McKeldin Library end of the Mall', kind: 'gauntlet' },
       { title: 'Cross the Mall on foot to the far end. 3 flyers and you start over', kind: 'gauntrun' },
@@ -47,7 +48,6 @@ export const POOLS = [
   ],
   [ // junior
     { id: 'j-turtle', title: 'FEAR THE TURTLE at Ludwig Field, again', kind: 'turtle', hint: 'Press E right after the Terps score.' },
-    { id: 'j-thief', title: 'Catch a faster squirrel thief', kind: 'thief', speed: 5.0, hint: 'Carry something near the trees. Huss (R) to catch it.' },
     { id: 'j-cross', title: 'Solve the hard Diamondback crossword', kind: 'crossword', tier: 'hard' },
     { id: 'j-fountain', title: 'Midnight dip in the McKeldin fountain', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM.' },
     { id: 'j-dare', title: 'Double Circle dare: two laps around the Circle of Failure', kind: 'dare', laps: 2, hint: 'Two laps outside 14 m, on foot.' },
@@ -60,7 +60,7 @@ export const POOLS = [
     { id: 'j-fair', filler: true, title: 'Career fair at Xfinity Center', kind: 'interact', at: 'xfinity' },
     { id: 'j-esj', filler: true, title: 'Group project meeting at ESJ', kind: 'interact', at: 'esj', hint: 'Edward St. John, on the north side of the Mall. Your group is in the study room off the lobby (E at the table).' },
     // back from main
-    { id: 'j-football', title: 'Rivalry game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: "Student gate (E), student section, and maybe don't rush the field." },
+    { id: 'j-football', title: 'Rivalry game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Scan in at the student gate (E) and stay in the student section.' },
     { id: 'j-vmh', filler: true, title: 'Case competition at Van Munching Hall', kind: 'interact', at: 'vanmunching' },
     { id: 'j-clarice', filler: true, title: 'Rehearsal at The Clarice', kind: 'interact', at: 'clarice' },
     { id: 'j-skate', filler: true, title: 'Skate 500 m', kind: 'ride', mode: 'skate', dist: 500, hint: 'E with nothing nearby drops your board.' },
@@ -127,7 +127,7 @@ export const PANIC = { BONUS: 60 };
 export const PANIC_QUEST = { id: 'e-panic', title: 'Bonus · Senior Year Panic', kind: 'panic', event: true, steps: [
   { title: 'Find the job fair at Van Munching Hall (E)', kind: 'panic', at: 'vanmunching', line: 'You hand out four résumés and get one LinkedIn request. A recruiter says "great handshake." Progress.' },
   { title: 'Pick up your cap and gown at the bookstore in Stamp (E)', kind: 'panic', at: 'stamp', spot: 'bookstore', line: 'The gown is three sizes too big. The cap does not fit any human head. Perfect.' },
-  { title: 'Get your degree audit signed by your advisor in Stamp (E)', kind: 'panic', at: 'stamp', spot: 'advisor', line: 'Your advisor squints. "You need one more gen-ed." Long pause. "...Just kidding. Signed. Congratulations."' },
+  { title: 'Get your degree audit signed by your advisor at the Iribe Center', kind: 'panic', at: 'iribe', line: 'Your advisor squints. "You need one more gen-ed." Long pause. "...Just kidding. Signed. Congratulations."' },
 ] };
 // Flyer Gauntlet: club tablers line McKeldin Mall in staggered rows (every SLOT m along it, at the W offsets across,
 // alternating). A tabler who sees you within LUNGE m steps out at SPEED m/s (up to LEASH m from the table); within
@@ -147,6 +147,17 @@ export const FLYER_LINES = [
 // s; they see HALF rad either side of it, out to RANGE m. Seen at the station or carrying the goods: CAUGHT_T s of
 // lecture and it all goes back. Get ESCAPE m from the door with both and the cookie is your snack.
 export const HEIST = { SWEEP: 1.25, PERIOD: 7, HALF: 0.5, RANGE: 10, CAUGHT_T: 20, ESCAPE: 25, GRAB_R: 2.2, STATION: 5 };
+// First Look Fair: the tables are the Flyer Gauntlet's, but nobody chases you. E at `need` different tables.
+export const FAIR_LINES = [
+  'Club Running. "We do 3 miles on Tuesdays and get bagels after." You are in for the bagels.',
+  'The Diamondback is looking for writers. You put your name down for the crossword desk.',
+  'Terrapin Trail Club: hiking, climbing, a kayak trip in October. Signed up.',
+  'Maryland Robotics. They have a robot that hands out the pen. You sign with the robot\'s pen.',
+  'An a cappella group sings your name back to you in four-part harmony. You sign up out of respect.',
+  'The Board Game Club meets Fridays in Stamp. You are now on a mailing list forever.',
+  'Club Ultimate tosses you a disc. You catch it. "You are on the B team."',
+  'Terp Thon: a dance marathon for the kids. You sign up and immediately regret nothing.',
+];
 export const HEIST_CAUGHT = [
   '"Did you SWIPE in?" The swipe checker makes you put it all back and explains the meal plan for twenty seconds.',
   '"Sweetie. I saw that." You put the cookie back. They keep talking about dining dollars for a while.',
@@ -206,7 +217,7 @@ export const POOL_LINES = {
   closed: 'The outdoor pool closed for the season. Your goggles go back in the drawer.',
 };
 export const CURSE_QUESTS = [
-  { id: 'c-advising', title: 'Circle of Failure: see an advisor at Stamp', kind: 'interact', at: 'stamp', advising: true },
+  { id: 'c-advising', title: 'Circle of Failure: see your advisor at the Iribe Center', kind: 'interact', at: 'iribe', advising: true },
   { id: 'c-retake', title: 'Circle of Failure: retake the exam at Iribe', kind: 'retake', at: 'iribe', hint: 'A 🎲 roll, 70% plus luck.' },
   { id: 'c-id', title: 'Circle of Failure: you lost your ID. Get a new one at the Mitchell Building', kind: 'interact', at: 'mitchell' },
 ];
@@ -225,8 +236,8 @@ export const WAITLIST_JUMPS = [
 ];
 export const RETAKE = { base: 0.7, beg: 0.5 };
 export const BEG_LINES = {
-  win: ['You beg. Your professor sighs, opens a drawer and hands you a passing grade. "Don\'t tell anyone."', 'You cry a little. It works. Your professor lets the retake count as a pass.'],
-  lose: ['You beg. Your professor says "office hours are on the syllabus" and closes the door.', 'You beg so hard it gets awkward. Not today. Try again later.'],
+  win: ['You go to office hours and walk through what went wrong. Your professor gives you a makeup problem set. You pass it.', 'You ask for one more shot and show your corrected work. "That is what I wanted to see." It counts.'],
+  lose: ['Your professor is with another student. "Office hours are on the syllabus. Come back then."', 'You have not looked at what you got wrong yet. "Go over the exam first, then come see me." Try again later.'],
 };
 
 // Diamondback crossword: the clue's answer is a place; go there and press E. key: an interaction target.

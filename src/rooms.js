@@ -47,11 +47,11 @@ const esj = {
 
 // ---------------------------------------------------------------- Adele H. Stamp Student Union
 // The ground floor in miniature: the lobby and information desk, the food court on the west side with the Maryland
-// Dairy at the back of it, the University Book Center on the east side, and the advising office behind it.
+// Dairy at the back of it, the University Book Center on the east side, and the student org office behind it.
 const stamp = {
   key: 'stamp', name: 'Adele H. Stamp Student Union', short: 'Stamp', w: 32, d: 22, h: 5,
   floor: '#d9cfbd', wall: '#f4efe6', base: '#7a2a22', ceiling: '#faf8f3',
-  welcome: 'Food court on your left, the Maryland Dairy behind it, the bookstore on your right and advising at the back.',
+  welcome: 'Food court on your left, the Maryland Dairy behind it, and the bookstore on your right.',
   build(R) {
     const { w, d } = R, W = -w / 2, E = w / 2;
     // ---- lobby: information desk, a club table, couches
@@ -114,16 +114,16 @@ const stamp = {
     R.sign('CAPS & GOWNS', E - 2.4, 2.5, 12.28, 'N', 2.6, 0.36, { bg: '#16181c', fg: '#ffd200', font: '700 80px Arial, sans-serif' });
     R.spot(10.6, 9.4, 'Shop at the bookstore', say('University Book Center', ['A textbook costs more than your first car. You put it back gently.', 'You buy a Terps hoodie. It was not on your list. It never is.', 'The line for the register wraps around the shelves. It is the first week.']), 3.0, { role: 'bookstore' });
 
-    // ---- advising (north-east, behind the bookstore): a glass front, a desk, your advisor
+    // ---- student org office (north-east, behind the bookstore): a glass front, a desk, someone who knows every club
     R.glassWall(bu, 12.5, bu, 15.2).glassWall(bu, 17.0, bu, d);
-    R.sign('ADVISING', bu - 0.02, 2.7, 16.1, 'W', 1.7, 0.32, { bg: '#2d4a6a', fg: '#ffffff', font: '700 80px Arial, sans-serif' });
+    R.sign('STUDENT ORGS', bu - 0.02, 2.7, 16.1, 'W', 1.9, 0.32, { bg: '#2d4a6a', fg: '#ffffff', font: '700 80px Arial, sans-serif' });
     R.table(11.4, 17.2, 2.0, 1.0, '#8a6a48').chair(11.4, 15.9, 'S').chair(10.6, 15.9, 'S');
     R.person(11.4, 18.4, 11.4, 0, 3);
     R.box(0.5, 0.34, 0.03, '#20262c', 11.9, 0.8, 17.3, -0.3);
     R.solid(0.5, 1.9, 2.4, '#7b5a3c', E - 0.3, 18.5);
     for (let i = 0; i < 4; i++) R.box(0.52, 0.3, 2.2, BOOKS[i], E - 0.3, 0.2 + i * 0.44, 18.5);
     R.plant(bu + 0.9, d - 0.9);
-    R.spot(11.4, 15.6, 'Talk to your advisor', say('Advising', ['"Have you thought about a minor?" You have not. You leave with three brochures.', 'Your advisor says you are on track. You ask them to say it again, slower.', '"Come back during registration." It is always almost registration.']), 2.6, { role: 'advisor' });
+    R.spot(11.4, 15.6, 'Ask about student orgs', say('Student Org Resource Center', ['"There are over 800 clubs. Yes, there is one for that."', 'You ask how to start a club. You leave with a form, a second form, and a deadline.', '"The First Look Fair is on the Mall every fall. Go. Take the free stuff."']), 2.6);
   },
 };
 

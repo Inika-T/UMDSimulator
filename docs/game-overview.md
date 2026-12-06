@@ -186,7 +186,7 @@ Top speeds: walk 3, sprint 5.4, huss run 7, e-scooter 13, skateboard 15, bike 17
 - Within 14 m, once a semester: a curse quest and 2 construction obstacles.
 - In the middle (1.3 m), once a semester: +1 required semester, a curse quest and 3 obstacles, unless shielded.
 - A warning vignette grows from 22 m.
-- **Curse quests:** see an advisor at Stamp (E); retake the exam at Iribe (70% + luck, and on a fail a 50% "beg your
+- **Curse quests:** see your advisor at the Iribe Center; retake the exam at Iribe (70% + luck, and on a fail a 50% "beg your
   professor" roll); you lost your ID, get a new one at the Mitchell Building.
 
 ### 6.6 The bag, items and snacks
@@ -242,9 +242,11 @@ Kinds in brackets. 🎲 means a dice roll. "Filler" means an easy quest; at most
 | Find the Muppets creator | Find the Jim Henson and Kermit memorial by Stamp and sit with them (E). No map star: finding it is the quest. |
 | Catch the Shuttle-UM | Board at a stop (Stamp, Xfinity Center or Iribe) with E while it waits; ride and get off at the named stop. |
 | Football game at SECU Stadium (fall only) | Game day: scan in at the student gate (E), stay in the student section for 30 s of the game. Run onto the field and security tackles you (2.8 s) and walks you back. |
-| **Waitlist Warrior: get into CMSC131** | You start at #47. Mash T to refresh: each refresh moves you −3 to +6 places, with a 2% (+0.3% per luck) chance someone drops and you're in. #0 also gets you in. Or have your advisor sign you in: go into Stamp and press E at the advising office at the back. |
-| **Dining Hall Heist** | Inside The Y. A swipe checker at the desk by the door sweeps their gaze ±1.25 rad every 7 s, seeing 0.5 rad either side out to 10 m (a red cone on the floor). Grab the cookie and the fruit from the to-go station (E) unseen, then walk back out the door. Caught: a 20 s lecture and everything goes back. Win: the cookie is your snack and the apple goes in your bag. |
+| **Waitlist Warrior: get into CMSC131** | You start at #47. Mash T to refresh: each refresh moves you −3 to +6 places, with a 2% (+0.3% per luck) chance someone drops and you're in. #0 also gets you in. Or have your advisor sign you in: advising is at the Iribe Center (walk up to its door). |
+| **Take a cookie and an apple to go from The Y** | Inside The Y. A swipe checker at the desk by the door sweeps their gaze ±1.25 rad every 7 s, seeing 0.5 rad either side out to 10 m (a red cone on the floor). Grab the cookie and the fruit from the to-go station (E) unseen, then walk back out the door. Caught: a 20 s lecture and everything goes back. Win: the cookie is your snack and the apple goes in your bag. |
 | **Find La Plata Beach** | Upperclassmen keep talking about "the beach". Start in the Heritage courtyard behind Pyon-Chen Hall, then walk through the Pyon-Chen archway and out onto La Plata Beach, on foot. Coming from the beach side or going round doesn't count; wheels reset it. The beach has no water. |
+| **First Look Fair** (fall only; always dealt in your first semester) | Club tables line McKeldin Mall (the Flyer Gauntlet's tables, but nobody chases you). E at 3 different tables to sign up. |
+| **Find Eppley Recreation Center and get a workout in** | Walk up to Eppley's front doors on North Campus. The workout refills your stamina. |
 | Fillers | Rub the McKeldin Testudo's nose; grab a meal at The Y (go in, E at the serving line); find your way to Stamp; ride an e-scooter 400 m. |
 
 ### 7.2 Sophomore
@@ -255,7 +257,6 @@ Kinds in brackets. 🎲 means a dice roll. "Filler" means an easy quest; at most
 | FEAR THE TURTLE at Ludwig Field | Soccer on at Ludwig. Press E within 3.5 s after a Terps goal. Not before. |
 | Be in the McKeldin fountain at midnight | In a basin of the five-tier fountain at 12:00 AM (the first 10 game minutes after midnight). Needs the running clock. |
 | Diamondback crossword (easy) | As freshman. |
-| Win a fight with a meaner squirrel 🎲 | 50% + luck. |
 | Maryland Dairy ice cream run | Buy one at Stamp (E), then deliver it to a friend at a building over 250 m away before it melts (distance ÷ 4.5 + 25 s). Wipe out and it's gone. |
 | Homecoming game at SECU Stadium (fall only) | As the freshman game. |
 | **Waitlist Warrior: get into STAT400** | Start at #63. |
@@ -268,7 +269,6 @@ Kinds in brackets. 🎲 means a dice roll. "Filler" means an easy quest; at most
 | Quest | How it works |
 | --- | --- |
 | FEAR THE TURTLE, again | As sophomore. |
-| Catch a faster squirrel thief | 5.0 m/s. Huss (R) to catch it. |
 | Hard Diamondback crossword | 6 hard clues. |
 | Midnight dip in the McKeldin fountain | As sophomore. |
 | Double Circle dare | Two laps. |
@@ -300,7 +300,7 @@ most once a semester.
 | **8 AM Survival** | Start of the day (before 8:30 AM), 50%, not in your first semester | Your alarm didn't go off. Get to class at Iribe, Clark, Van Munching or the Clarice, 200–650 m away, in pajamas, in distance ÷ 2.8 + 20 s. Coffee or a snack on the way costs 10 s. +1 luck if you make it, −1 if not. |
 | **Finals Shrine** | Weeks 13–14 | Leave the McKeldin Testudo a snack, food, a textbook or a candle (O). +2 luck, and it counts as an offering. |
 | **Snow Day Rumor** | Spring semester, while it's winter (Jan–Feb), 60%, after the first 6% of the semester | Everyone swears class is canceled. Check your email at the 3 nearest of 8 kiosks (outside Stamp, Iribe, Clark, Van Munching, the Clarice, the Y, South, Mitchell). The email never comes. Rumors every 25–40 s. Dropped when spring arrives. |
-| **Senior Year Panic** | Your last semester | Job fair at Van Munching, cap and gown at the Stamp bookstore, degree audit at Stamp (all E). Takes 60 s off your graduation time. Dropped if the Circle adds a semester. |
+| **Senior Year Panic** | Your last semester | Job fair at Van Munching, cap and gown at the bookstore inside Stamp, degree audit at the Iribe Center. Takes 60 s off your graduation time. Dropped if the Circle adds a semester. |
 | **3 AM Fire Alarm** | After midnight, within 30 m of a dorm, 60% | Get to the assembly area (26 m out from the dorm, 12 m across) in 25 s and stay 30 s. Back within 5 m of the dorm or 12 m past the area and you fail. In winter the cold drains 2 stamina a second. |
 | **Pool Day at Eppley** | Aug–Sep of a fall semester (first 20%) or May of a spring one (last 20%), 70% | The outdoor pool is open. In through the bathhouse archway behind Eppley; swim 50 m in the pools (about 35 s). Swimming refills stamina. Reward: swimmer's lungs (sprinting costs 0.75× this semester). Dropped when the pool closes. |
 
@@ -347,7 +347,7 @@ bottoms. A name for the leaderboard.
   interior count a quest as soon as you walk within 3.2 m of the door (E still works). Four buildings can be walked
   into with E at the door, one floor each, and left by the exit door inside:
   - **Stamp:** lobby and information desk, the food court, the Maryland Dairy (ice cream delivery starts here), the
-    University Book Center (cap and gown) and the advising office (waitlist, advising curse, degree audit).
+    University Book Center (cap and gown) and a student org office.
   - **The Y:** swipe desk, five serving stations (grab a meal), long tables, booths, and the Dining Hall Heist.
   - **ESJ:** the lobby with the learning stairs and a glass study room (group project meeting).
   - **Centreville Hall** (your dorm): lobby and front desk, your room, and the shared laundry room (Laundry Hostage).
@@ -386,6 +386,10 @@ space beside the quest panel. The E prompt and activity progress meter appear ne
 Bottom: movement modes. Bottom right: minimap with quest stars, the clock and month. M: the big map.
 
 ## 11. History (most recent first)
+- 6 Dec: quest review for orientation (on `interiors`): advising moved to the Iribe Center, the heist reworded as
+  taking food to go, the failed retake now goes to office hours, two squirrel quests dropped and squirrels notice
+  you less (16 on screen, 8 m, one raider per offering), and two freshman quests added: First Look Fair and the
+  Eppley workout. Saves are dealt new quests (quest version 6).
 - 6 Dec: `interiors` branch: the Biology-Psychology Building, doors on every quest building, interiors for ESJ,
   Stamp, the Y and Centreville Hall, the Clark Hall quest moved to ESJ, Van Munching's ground floor and the Xfinity
   sign fixed.

@@ -12,7 +12,7 @@ import { seasonFor } from './seasons.js';
 import { BRAWL } from './squirrels.js';
 import { addScore } from './leaderboard.js';
 import { online } from './online.js';
-import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, FAIR_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 import { DOOR_NEAR, HOME } from './doors.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
@@ -38,7 +38,7 @@ export const questView = (q) => (q.steps ? { ...q, ...q.steps[Math.min(q.prog, q
 
 const YEARS = ['Freshman', 'Sophomore', 'Junior', 'Senior'];
 // bump when the quest pools change shape: saved runs get their current semester re-dealt
-const QUEST_VERSION = 5;
+const QUEST_VERSION = 6;
 
 
 // food spots send you off with a snack, which the campus squirrels want
@@ -101,7 +101,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const draw = (from) => from.splice(Math.floor(Math.random() * from.length), 1)[0];
     const pick = [];
     // the very first semester opens with your first offering (a squirrel steals it; catching it becomes a quest)
-    if (S.sem === 0 && !S.introDone) { pick.push(INTRO_QUEST); while (pick.length < n && news.length) pick.push(draw(news)); }
+    if (S.sem === 0 && !S.introDone) { pick.push(INTRO_QUEST); const fair = news.findIndex((q) => q.kind === 'fair'); if (fair >= 0) pick.push(news.splice(fair, 1)[0]); /* your first fall: the First Look Fair */ while (pick.length < n && news.length) pick.push(draw(news)); }
     if (S.sem >= S.required - 1 && !S.triviaDone) pick.push(TRIVIA_QUEST);
     while (pick.length < n - 1 && news.length) pick.push(draw(news));
     while (pick.length < n && fills.length) pick.push(draw(fills));
@@ -225,7 +225,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     let name = null;
     if (S.snack) { name = S.snack.name; S.snack = null; }
     else { const id = S.inv.find((x) => ITEMS[x]?.food); if (id) { takeItem(id); name = ITEMS[id].a; } }
-    if (!name) { ui.toast('Nothing to eat', 'Grab food at a dining hall or a bar on Route 1, or find something on the way.', 'warn'); return false; }
+    if (!name) { ui.toast('Nothing to eat', 'Grab food at a dining hall or a restaurant on Route 1, or find something on the way.', 'warn'); return false; }
     player.addStamina(STAMINA.SNACK);
     am8Stop('a snack');
     ui.toast('Snack break', `You eat ${name}. +${STAMINA.SNACK} stamina.`, 'good');
@@ -313,6 +313,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     // quest things to do with E
     const open = (kind) => S.quests.some((q) => !q.done && questView(q).kind === kind);
     if (blocker && !brawl) { const d = Math.hypot(px - blocker.x, pz - blocker.z); if (d < 3.2) opts.push({ d: d - 5, type: 'fight', label: 'Fight the squirrel (🎲)' }); }
+    if (tablers && open('fair')) for (const t of tablers.list) { if (t.joined) continue; const d = Math.hypot(px - t.x, pz - t.z); if (d < 2.8) opts.push({ d: d - 4, type: 'fair', t, label: 'Sign up at this table' }); }
     if (ext.huey) { const d = Math.hypot(px - ext.huey.door.x, pz - ext.huey.door.z); if (d < 3) opts.push({ d, type: 'huey', label: open('hueystart') ? 'Climb in and try to start it (🎲)' : 'Sit in the cockpit' }); }
     if (open('trivia') && lm.mckeldinDoor) { const d = Math.hypot(px - lm.mckeldinDoor.x, pz - lm.mckeldinDoor.z); if (d < 7) opts.push({ d: d - 5, type: 'trivia', label: 'Take the UMD trivia final' }); }
     if (ext.henson) { const d = Math.hypot(px - ext.henson.seat.x, pz - ext.henson.seat.z); if (d < 3) opts.push({ d, type: 'henson', label: 'Sit with Jim Henson and Kermit' }); }
@@ -345,7 +346,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     takeRide(s); return true;
   }
   function interactLabel(it) {
-    const verbs = { y: 'Grab food at The Y', south: 'Grab food at South Campus Dining', y251: 'Grab food at 251 North', stamp: 'Go into Stamp', iribe: 'Head into Iribe', clark: 'Head into Clark Hall', vanmunching: 'Head into Van Munching', clarice: 'Head into The Clarice', xfinity: 'Head into Xfinity Center', mitchell: 'Go into the Mitchell Building', hornbake: 'Go into Hornbake Library', esj: 'Go into ESJ', centreville: 'Go into Centreville Hall', secu: 'Scan your ID at the student gate' };
+    const verbs = { y: 'Grab food at The Y', south: 'Grab food at South Campus Dining', y251: 'Grab food at 251 North', stamp: 'Go into Stamp', iribe: 'Head into Iribe', clark: 'Head into Clark Hall', vanmunching: 'Head into Van Munching', clarice: 'Head into The Clarice', xfinity: 'Head into Xfinity Center', mitchell: 'Go into the Mitchell Building', eppley: 'Work out at Eppley', hornbake: 'Go into Hornbake Library', esj: 'Go into ESJ', centreville: 'Go into Centreville Hall', secu: 'Scan your ID at the student gate' };
     if (it.bar) return `Go into ${it.name.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase())}`;
     if (it.greek) return `Knock at ${it.name}`;
     if (it.room) return `Go into ${it.room.def.short || it.name}`;
@@ -366,6 +367,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     turf: ["Turf trivia: your team name is 'Testudon't'.", 'The patio at Turf is the place to be.'],
     looneys: ["Looney's is packed for the game.", 'Last call. Time to go home.'],
     mitchell: ['A new ID, photo and all. You look like you just woke up. You did.', 'You wait in line, get a new ID, and swear to never lose it again.'],
+    eppley: ['Twenty minutes on the treadmill, ten on the machines, and a long look at the climbing wall. Your stamina is back.', 'You shoot around on the courts until someone asks if you want to run fives. Your stamina is back.', 'Leg day. You will feel this on the stairs tomorrow. Your stamina is back.'],
     hornbake: ['Hornbake: the quiet library. Somebody shushes you for breathing.', 'You find the Maryland Room and a wall of old yearbooks.'],
     esj: ['ESJ: every room is a lecture hall and every lecture hall is full.', 'You find an open study room in ESJ. A miracle.'],
     centreville: ['Centreville Hall. Home sweet home.', 'Someone left the lounge TV on a cooking show again.'],
@@ -444,6 +446,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     }
     if (o.type === 'pickup') { if (give(o.p.item)) { pickups.take(o.p); if (o.p.item === 'diamondback') readPaper(); } return true; }
     if (o.type === 'fight') { fight(); return true; }
+    if (o.type === 'fair') { const q = openQ('fair'); if (!q) return true; o.t.joined = true; q.n = (q.n || 0) + 1; const need = q.need || 3; ui.toast(`✍️ Signed up ${Math.min(q.n, need)}/${need}`, pickLine(FAIR_LINES), q.n >= need ? 'good' : undefined); if (q.n >= need) { ui.toast('First Look Fair', 'Three clubs, a tote bag, two pens and a frisbee. Welcome to Maryland.', 'good'); progress((v) => v.id === q.id); } else save(); return true; }
     if (o.type === 'huey') { tryHuey(); return true; }
     if (o.type === 'trivia') { trivia(); return true; }
     if (o.type === 'turtle') { cheer(); return true; }
@@ -517,6 +520,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       const lines = advising && !role ? ADVISOR_LINES : FLAVOR[key] || [`You visit ${o.it.name}.`];
       let line = lines[Math.floor(Math.random() * lines.length)];
       if (FOOD.has(key) || o.it.bar) { am8Stop('food'); S.snack = { name: SNACKS[Math.floor(Math.random() * SNACKS.length)], t: 150 }; line += ` You take ${S.snack.name} to go (F to eat it, or leave it for Testudo). Watch out for squirrels.`; }
+      if (key === 'eppley') player.addStamina?.(100); // a workout fills you back up
       ui.toast(o.it.name, line);
       progress((q) => q.kind === 'interact' && q.at === key && (!role || !q.advising));
       return true;
@@ -557,14 +561,14 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (actCool > 0) { ui.toast('Retake', 'The proctor is still setting up. Give it a few seconds.'); return; }
     actCool = 6;
     if (roll(RETAKE.base, 'Retake')) { ui.toast('Retake passed', 'You actually knew this stuff.', 'good'); q.prog = q.steps ? q.steps.length - 1 : 0; progress((v) => v.id === q.id); return; }
-    ui.toast('Retake failed', 'There is one more option: beg.', 'bad');
-    addStep(q, { title: 'Beg your professor for a retake (🎲)', kind: 'beg', at: 'iribe' });
+    ui.toast('Retake failed', 'There is one more option: go to office hours and ask for another chance.', 'bad');
+    addStep(q, { title: 'Ask your professor for another chance at office hours (🎲)', kind: 'beg', at: 'iribe' });
     progress((v) => v.id === q.id && v.kind === 'retake');
   }
   function beg(q) {
     if (actCool > 0) { ui.toast('Your professor', 'Is pretending not to see you. Try again in a moment.'); return; }
     actCool = 10;
-    if (roll(RETAKE.beg, 'Beg')) { ui.toast('Your professor', pickLine(BEG_LINES.win), 'good'); progress((v) => v.id === q.id); }
+    if (roll(RETAKE.beg, 'Office hours')) { ui.toast('Your professor', pickLine(BEG_LINES.win), 'good'); progress((v) => v.id === q.id); }
     else ui.toast('Your professor', pickLine(BEG_LINES.lose), 'bad');
   }
   // the fight plays out for a few seconds (you're held in place) before the dice decide it
@@ -962,7 +966,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   function clearTablers() { if (tablers) { scene.remove(tablers.group); tablers = null; } }
   // every frame while the quest is open (cheap: a couple of dozen tablers)
   function gauntletTick(dt) {
-    const q = S.quests.find((x) => !x.done && x.kind === 'gauntlet');
+    const q = S.quests.find((x) => !x.done && x.kind === 'gauntlet') || openQ('fair'); // the First Look Fair uses the same tables
     if (!q) { clearTablers(); return; }
     if (!tablers) tablers = buildTablers();
     if (!tablers) return;
@@ -985,6 +989,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
         save();
       }
     }
+    if (q.kind === 'fair') return; // nobody chases you at the fair
     if (!run) { if (pu < M.u0 + GAUNTLET.END && Math.abs(pw) < M.w1 && player.st.mode === 'walk' && player.st.onGround) { /* the start counts on foot only */ q.flyers = 0; for (const t of tablers.list) t.got = false; ui.toast('Flyer Gauntlet', 'The Mall is lined with club tables. Cross to the far end on foot. Avoid eye contact.', 'warn'); progress((v) => v.id === q.id && v.kind === 'gauntlet'); } return; }
     if (player.st.mode !== 'walk') { gauntletReset(q, 'No wheels in the gauntlet. Back to the library end, on foot.'); return; }
     if (Math.abs(pw) > M.w1 + 4 || pu < M.u0 - 10) { gauntletReset(q, 'You left the Mall. That is cheating, and the tablers know it. Start over at the library end.'); return; }
@@ -1031,9 +1036,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const h = heist, p = player.st.pos, g = q.got || {};
     h.cookie.visible = !g.cookie; h.fruit.visible = !g.fruit;
     const out = () => {
-      S.snack = { name: 'a stolen cookie', t: 150 };
+      S.snack = { name: 'a cookie to go', t: 150 };
       const fruit = give('apple', true);
-      ui.toast('Clean getaway', `The cookie is your snack now (F to eat it).${fruit ? ' The apple is in your bag.' : ' No room for the apple, so you eat it on the spot.'} The swipe checker never saw a thing.`, 'good');
+      ui.toast('To go', `The cookie is your snack now (F to eat it).${fruit ? ' The apple is in your bag.' : ' No room for the apple, so you eat it on the spot.'} The swipe checker never saw a thing.`, 'good');
       clearHeist(); progress((v) => v.id === q.id);
     };
     if (h.room) { if (ext.rooms.current !== h.room) { if (g.cookie && g.fruit) out(); return; } }
@@ -1427,7 +1432,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (!sq) onSnatch(); // no squirrel to spare: it still vanishes, and the chase starts from the statue
     }
     if (rush) rushTick(dt);
-    if (tablers || (S.quests.some((q) => !q.done && q.kind === 'gauntlet'))) gauntletTick(dt);
+    if (tablers || (S.quests.some((q) => !q.done && (q.kind === 'gauntlet' || q.kind === 'fair')))) gauntletTick(dt);
     if (heist || openQ('heist')) heistTick(dt);
     if (vb || openQ('volley')) volleyTick(dt);
     if (brawl) brawlTick(dt);
@@ -1593,6 +1598,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     return S.quests.filter((q) => !q.done).map(questView).map((q) => {
       if (q.kind === 'answer' || q.kind === 'hueyfind' || q.kind === 'henson') return { q };
       if (q.kind === 'pickfirst') return { q }; // a clue, not a marker: any item will do
+      if (q.kind === 'fair' && mallFrame) return { q, x: mallFrame.cx, z: mallFrame.cz };
       if (q.kind === 'thief' && ext.squirrels?.thief) return { q, x: ext.squirrels.thief.x, z: ext.squirrels.thief.z };
       if (q.kind === 'board' && ext.shuttle) return { q, x: ext.shuttle.st.x, z: ext.shuttle.st.z };
       if (q.kind === 'alight' && ext.shuttle) { const s = ext.shuttle.stops.find((x) => x.name === q.dest); return s ? { q, x: s.x, z: s.z } : { q }; }

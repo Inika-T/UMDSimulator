@@ -19,6 +19,7 @@ const DOORS = [
   { key: 'mitchell', name: 'Mitchell Building', b: /^Mitchell Building$/ },
   { key: 'hornbake', name: 'Hornbake Library', b: /^Hornbake Library$/, kind: 'portico' },
   { key: 'esj', name: 'Edward St. John Learning and Teaching Center', b: /^Edward St\. John Learning and Teaching Center$/, kind: 'portico' },
+  { key: 'eppley', name: 'Eppley Recreation Center', b: /^Eppley Recreation Center$/ },
   { key: 'centreville', name: 'Centreville Hall', b: /^Centreville Hall$/, kind: 'portico' },
 ];
 export const HOME = 'centreville'; // the player's dorm
