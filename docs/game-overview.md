@@ -141,6 +141,7 @@ sources), `docs/buildings/` (`SPEC.md`, `PROGRESS.md`, research briefs and notes
 | O | Leave an offering at a Testudo (your snack first, else your oldest item) |
 | F | Eat your snack or food from your bag (+35 stamina) |
 | T | Refresh Testudo while on a waitlist (Waitlist Warrior) |
+| 1 – 5 | Walk, skateboard, e-scooter, bike (next to a parked one), jetpack. The key of the mode you're in puts you back on foot. |
 | J | Jetpack on or off (landing puts you back on foot). Unlimited fuel. |
 | Q | Hide the quest list |
 | M | Campus map (does not pause) |
@@ -228,7 +229,7 @@ Kinds in brackets. 🎲 means a dice roll. "Filler" means an easy quest; at most
 
 | Quest | How it works |
 | --- | --- |
-| **Leave your first offering for Testudo** (intro, always first) | Pick something up (flower bed or free shelf), offer it at the McKeldin Testudo. A squirrel snatches it off the statue, and "Catch the squirrel that stole your offering" appears (4.0 m/s, a gold marker over it; huss to catch it). If it escapes, carry something near trees and another one tries. |
+| **Leave your first offering for Testudo** (intro, always first) | Pick something up (flower bed or free shelf), offer it at the McKeldin Testudo. A squirrel snatches it off the statue, and "Catch the squirrel that stole your offering" appears (4.0 m/s, a gold marker over it; walking up to it isn't enough: sprint, huss or ride to grab it). If it escapes, carry something near trees and another one tries. |
 | Solve the Diamondback crossword (easy) | Get the paper (McKeldin rack or a copy outside), read the clue, go to the building it names, press E. 6 easy clues. |
 | Win a fight with a squirrel 🎲 | While walking, a squirrel blocks your path every 40–70 s. E to fight: 60% + luck. |
 | Crash a campus tour on an e-scooter | The tour loops the Mall. Hit it on a scooter. 3 hits in a semester and e-scooters are impounded until next semester. |
@@ -418,6 +419,7 @@ In the in-app browser on High, driven by `window.sim` and real key presses. No l
 | 11 | Pool Day | The map star is worked out from the bathhouse's east wall rather than the archway spec. |
 | 12 | Seasons | A forced season shows its stand-in month whatever the semester ("Freshman Fall" with "Jan"). |
 | 13 | Crossword | The Iribe clue says "curvy glass building"; check it still fits Kerry's Iribe. |
+| 14 | The Y | Yahentamitsi Dining Hall has no proper entrance: no modelled door or entryway where you press E to grab food. |
 
 ### 14.2 Design questions
 - **Shuttle wait:** the loop takes about 8 minutes, so missing the bus can cost most of a semester. Shorter loop, a
