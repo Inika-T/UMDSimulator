@@ -33,9 +33,3 @@ Kerry is happy with the Iribe Center as it is. Don't redesign it.
 Building redesign (`src/bldg/`, `docs/buildings/`), regraded Heritage stair (`src/grades.js`), merged sidewalks and
 zebra crossings (`src/paths.js`, `src/terrain.js`), path-aligned benches and racks (`src/props.js`), E to ride and
 dismount. Keep these when merging.
-
-## Transport keys 1 – 5 (always)
-From Inika: the number keys are the transport options and must ALWAYS stay: 1 walk, 2 skateboard, 3 e-scooter, 4 bike
-(next to a parked one), 5 jetpack; the key of the mode you're in puts you back on foot. They work alongside E (ride /
-dismount) and J (jetpack), never instead of them. The modes bar shows 1 – 5, and the ride tips, controls screen,
-README and `docs/game-overview.md` list them. Do not remove them when merging or refactoring (`src/main.js`, `src/ui.js`).

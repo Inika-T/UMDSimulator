@@ -141,7 +141,6 @@ sources), `docs/buildings/` (`SPEC.md`, `PROGRESS.md`, research briefs and notes
 | O | Leave an offering at a Testudo (your snack first, else your oldest item) |
 | F | Eat your snack or food from your bag (+35 stamina) |
 | T | Refresh Testudo while on a waitlist (Waitlist Warrior) |
-| 1 – 5 | Walk, skateboard, e-scooter, bike (next to a parked one), jetpack. The key of the mode you're in puts you back on foot. |
 | J | Jetpack on or off (landing puts you back on foot). Unlimited fuel. |
 | I | Replay the controls card that appears when you get on a ride. |
 | Q | Show or hide the quest list. It opens at the start of every semester. |
