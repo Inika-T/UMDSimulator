@@ -1,0 +1,15 @@
+# Cloudflare Pages project: the static game (dist/) plus the /api functions (functions/, server/) over D1.
+# Setup steps: docs/HOSTING.md
+name = "umdsimulator"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "umdsim"
+database_id = "0dd74927-fae1-4a85-8e53-9887eb7af230" # from: npx wrangler d1 create umdsim
+migrations_dir = "migrations"
+
+[vars]
+# public: the OAuth client id from Google Cloud (the secret is set with: npx wrangler pages secret put GOOGLE_CLIENT_SECRET)
+GOOGLE_CLIENT_ID = "358420801823-c7shvsldlkpvduom93smmqq5o9g50ts4.apps.googleusercontent.com"
