@@ -136,13 +136,13 @@ function vehicleMeshes() {
 // Each huss adds speed up to the mode's cap. Holding R repeats at the bike's pedalling cadence.
 //   cap: top speed, gain: m/s one push adds from rest, drag + dragK * v^2: loss in m/s^2 (bites hard at speed)
 //   hold: no pushes; holding R throttles at accel m/s^2 (the e-scooter's motor), letting go coasts down
-// top speeds, slowest to fastest: walk 3, sprint 5.4, huss run 7, skateboard 9.5, e-scooter 13, bike 17
+// top speeds, slowest to fastest: walk 3, sprint 5.4, huss run 7, e-scooter 13, skateboard 15, bike 17
 export const MODES = {
   // On foot, hussing stacks a boost on top of walking speed.
   walk: { label: 'Walk', speed: 3.0, run: 5.4, cam: 4.4, huss: { cap: 7, gain: 1.2 } },
   scooter: { label: 'E-scooter', speed: 7.5, run: 9.5, cam: 5.4, push: { cap: 13, hold: true, accel: 4.5, drag: 1.6, dragK: 0.032 } },
   bike: { label: 'Bike', speed: 7, run: 10, cam: 5.6, push: { cap: 17, gain: 3.2, drag: 1.6, dragK: 0.024 } },
-  skate: { label: 'Skateboard', speed: 5.5, run: 7.5, cam: 5.0, push: { cap: 9.5, gain: 2.2, drag: 1.6, dragK: 0.05 } },
+  skate: { label: 'Skateboard', speed: 8, run: 11, cam: 5.0, push: { cap: 15, gain: 3.4, drag: 1.4, dragK: 0.02 } },
   jetpack: { label: 'Jetpack', speed: 9, run: 15, cam: 7.5 },
 };
 // Per-second net costs of sustained R at speed. The band allows for drag between strokes.

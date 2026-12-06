@@ -193,7 +193,9 @@ async function boot() {
     if (e.code === 'Escape') { if (mapOpen) toggleMap(); return; }
     if (ui.modalOpen()) return;
     if (e.code === 'KeyM') { toggleMap(); return; }
-    if (player.st.rag && (e.code === 'KeyE' || e.code === 'KeyJ')) return; // knocked down: no hopping on anything
+    // 1-5 are the transport keys, always (see CLAUDE.md). E to ride/dismount and J for the jetpack work alongside them.
+    const MODE_KEYS = { Digit1: 'walk', Digit2: 'skate', Digit3: 'scooter', Digit4: 'bike', Digit5: 'jetpack' };
+    if (player.st.rag && (e.code === 'KeyE' || e.code === 'KeyJ' || MODE_KEYS[e.code])) return; // knocked down: no hopping on anything
     if (game.onBus) { if (e.code === 'KeyE') game.leaveBus(); return; } // on the Shuttle-UM: E gets off at a stop
     if (e.code === 'KeyI' && !e.repeat) ui.showRideTip(player.st.mode);
     if (e.code === 'KeyE' && !e.repeat) {
@@ -205,6 +207,15 @@ async function boot() {
     if (e.code === 'KeyJ' && !e.repeat) { // jetpack on (with a hop to get airborne) or off
       if (player.st.mode === 'jetpack') toWalk();
       else { toWalk(); setMode('jetpack'); player.liftoff(); }
+    }
+    // 1-5: walk, skateboard (yours, anywhere), e-scooter or bike (a parked one nearby), jetpack. The key of the mode
+    // you're in puts you back on foot.
+    const want = MODE_KEYS[e.code];
+    if (want && !e.repeat) {
+      if (want === player.st.mode || want === 'walk') toWalk();
+      else if (want === 'skate') { if (player.st.onGround) { toWalk(); setMode('skate'); } }
+      else if (want === 'jetpack') { toWalk(); setMode('jetpack'); player.liftoff(); }
+      else { toWalk(); game.rideNearest(want); }
     }
     if (e.code === 'KeyR' && !e.repeat) input.push = true;
     if (e.code === 'KeyO') game.interact(true);

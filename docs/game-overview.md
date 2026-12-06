@@ -141,12 +141,13 @@ sources), `docs/buildings/` (`SPEC.md`, `PROGRESS.md`, research briefs and notes
 | O | Leave an offering at a Testudo (your snack first, else your oldest item) |
 | F | Eat your snack or food from your bag (+35 stamina) |
 | T | Refresh Testudo while on a waitlist (Waitlist Warrior) |
+| 1 – 5 | Walk, skateboard, e-scooter, bike (next to a parked one), jetpack. The key of the mode you're in puts you back on foot. |
 | J | Jetpack on or off (landing puts you back on foot). Unlimited fuel. |
 | I | Replay the controls card that appears when you get on a ride. |
-| Q | Expand or collapse the quest list. It starts minimized. |
+| Q | Show or hide the quest list. It opens at the start of every semester. |
 | M | Campus map (does not pause) |
 
-Top speeds: walk 3, sprint 5.4, huss run 7, skateboard 9.5, e-scooter 13, bike 17 m/s. In water you're held to
+Top speeds: walk 3, sprint 5.4, huss run 7, e-scooter 13, skateboard 15, bike 17 m/s. In water you're held to
 1.6 m/s.
 
 ## 6. Core rules
@@ -368,8 +369,8 @@ are built only while their quest is open and you're near.
 
 ## 10. HUD
 Top left: year and semester, week of 14, the graduation outlook, run time, luck and Testudos rubbed (x/7), rubs this
-semester (x/10), the bag. The minimized Quests panel sits below the semester card. Press Q to show steps, hints and
-bonus quests in dashed gold. Each start shows “Press R to huss.” Location banners and notifications have separate
+semester (x/10), the bag. The Quests panel sits below the semester card, open at the start of every semester. Q hides
+or shows its steps, hints and bonus quests in dashed gold. Each start shows “Press R to huss.” Location banners and notifications have separate
 space beside the quest panel. The E prompt and activity progress meter appear near the bottom centre.
 Bottom: movement modes. Bottom right: minimap with quest stars, the clock and month. M: the big map.
 
