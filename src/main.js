@@ -433,7 +433,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ frame loop
   const clock = new THREE.Clock();
-  let hudT = 0, placeT = 0, lastPlace = null, autoT = 0, autoFrames = 0, autoMs = 0, simTime = 0;
+  let hudT = 0, placeT = 0, lastPlace = null, autoT = 0, autoFrames = 0, simTime = 0;
   const camYawFor = () => player.cam.yaw;
   let lastPush = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [];
   const say = (text) => { saying = text; }; // popped off the player after the camera moves this frame
@@ -545,19 +545,18 @@ async function boot() {
   function loop() {
     requestAnimationFrame(loop);
     const dt = Math.min(clock.getDelta(), 0.05);
-    const t0 = performance.now();
-    step(dt);
-    // Auto quality: steer render scale from frame times, then step the preset
+    // Resizing clears the WebGL drawing buffer. Adjust quality before drawing this frame.
     if (settings.quality === 'auto' && mode === 'play') {
-      autoMs += performance.now() - t0 + dt * 1000 * 0; autoFrames++; autoT += dt;
+      autoFrames++; autoT += dt;
       if (autoT > 2) {
         const fps = autoFrames / autoT;
         if (fps < 45 && renderScale > 0.6) { renderScale -= 0.1; applyQuality(); }
         else if (fps < 45 && quality !== 'low') { quality = quality === 'high' ? 'medium' : 'low'; renderScale = 1; applyQuality(); }
         else if (fps > 58 && renderScale < 1) { renderScale = Math.min(1, renderScale + 0.05); applyQuality(); }
-        autoT = 0; autoFrames = 0; autoMs = 0;
+        autoT = 0; autoFrames = 0;
       }
     }
+    step(dt);
   }
 
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
