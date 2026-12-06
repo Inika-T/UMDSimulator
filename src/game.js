@@ -9,6 +9,7 @@ import { avatar } from './friends.js';
 import { STAMINA } from './player.js';
 import { lin } from './gfx.js';
 import { seasonFor } from './seasons.js';
+import { BRAWL } from './squirrels.js';
 import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
@@ -295,7 +296,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const pk = pickups.near(px, pz); if (pk) opts.push({ d: pk.d, type: 'pickup', p: pk.p, label: `Pick up ${ITEMS[pk.p.item].a}` });
     // quest things to do with E
     const open = (kind) => S.quests.some((q) => !q.done && questView(q).kind === kind);
-    if (blocker) { const d = Math.hypot(px - blocker.x, pz - blocker.z); if (d < 3.2) opts.push({ d: d - 5, type: 'fight', label: 'Fight the squirrel (🎲)' }); }
+    if (blocker && !brawl) { const d = Math.hypot(px - blocker.x, pz - blocker.z); if (d < 3.2) opts.push({ d: d - 5, type: 'fight', label: 'Fight the squirrel (🎲)' }); }
     if (ext.huey) { const d = Math.hypot(px - ext.huey.door.x, pz - ext.huey.door.z); if (d < 3) opts.push({ d, type: 'huey', label: open('hueystart') ? 'Climb in and try to start it (🎲)' : 'Sit in the cockpit' }); }
     if (open('trivia') && lm.mckeldinDoor) { const d = Math.hypot(px - lm.mckeldinDoor.x, pz - lm.mckeldinDoor.z); if (d < 7) opts.push({ d: d - 5, type: 'trivia', label: 'Take the UMD trivia final' }); }
     if (ext.henson) { const d = Math.hypot(px - ext.henson.seat.x, pz - ext.henson.seat.z); if (d < 3) opts.push({ d, type: 'henson', label: 'Sit with Jim Henson and Kermit' }); }
@@ -498,8 +499,30 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (roll(RETAKE.beg, 'Beg')) { ui.toast('Your professor', pickLine(BEG_LINES.win), 'good'); progress((v) => v.id === q.id); }
     else ui.toast('Your professor', pickLine(BEG_LINES.lose), 'bad');
   }
+  // the fight plays out for a few seconds (you're held in place) before the dice decide it
+  let brawl = null;
+  const BRAWL_T = BRAWL.SQUARE + BRAWL.SCUFFLE + BRAWL.PAUSE;
   function fight() {
-    const q = openQ('fight'); if (!blocker || !q) return;
+    const q = openQ('fight'); if (!blocker || !q || brawl) return;
+    const p = player.st.pos;
+    brawl = { t: 0, q, thumps: 0 };
+    player.st.frozen = true; player.st.speed = 0;
+    player.st.facing = Math.atan2(blocker.x - p.x, blocker.z - p.z);
+    ext.squirrels?.brawl(blocker, p.x, p.z);
+    ui.toast('Squirrel fight!', pickLine(['It chatters a war cry. You raise your fists.', 'You square up. It squares up smaller, but meaner.', 'Neither of you blinks. Then everything happens at once.']), 'warn');
+  }
+  function brawlTick(dt) {
+    brawl.t += dt;
+    if (!blocker) { player.st.frozen = false; brawl = null; if (!dairy) ui.setMeter(null); return; }
+    if (!dairy) ui.setMeter('Squirrel fight', brawl.t / BRAWL_T);
+    // a thump of the camera with every few blows of the scuffle
+    const u = brawl.t - BRAWL.SQUARE;
+    if (u > 0 && u < BRAWL.SCUFFLE && Math.floor(u * 3.5) >= brawl.thumps) { brawl.thumps++; player.st.shake += 0.18; }
+    if (brawl.t < BRAWL_T) return;
+    const q = brawl.q; brawl = null; player.st.frozen = false; if (!dairy) ui.setMeter(null);
+    fightResult(q);
+  }
+  function fightResult(q) {
     if (roll(q.base ?? 0.5, 'Squirrel fight')) {
       ui.toast('You win', pickLine(['The squirrel blinks first and bolts up a tree. Respect earned.', 'One stern look and a fake lunge. The squirrel files a formal retreat.', 'You win on points. The squirrel demands a rematch from a branch.']), 'good');
       ext.squirrels?.release(blocker); blocker = null;
@@ -1278,6 +1301,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (tablers || (S.quests.some((q) => !q.done && q.kind === 'gauntlet'))) gauntletTick(dt);
     if (heist || openQ('heist')) heistTick(dt);
     if (vb || openQ('volley')) volleyTick(dt);
+    if (brawl) brawlTick(dt);
     if (S.semTime > SEMESTER_SECONDS) failSemester();
     lm.mck?.tick(p, dt, ui);
     pickups.update(dt, S.runTime);
@@ -1375,7 +1399,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     game.thiefSpeed = tq?.speed || 4.4;
     // fight: a squirrel steps into your path now and then while you walk
     const fq = openQ('fight'), sq = ext.squirrels;
-    if (blocker && (!fq || Math.hypot(p.x - blocker.x, p.z - blocker.z) > 60)) { sq?.release(blocker); blocker = null; fightCool = fightWait(); } // walked off: it sulks for a while
+    if (blocker && !brawl && (!fq || Math.hypot(p.x - blocker.x, p.z - blocker.z) > 60)) { sq?.release(blocker); blocker = null; fightCool = fightWait(); } // walked off: it sulks for a while
     if (fq && !blocker && sq && fightCool <= 0 && mode === 'walk' && player.st.speed > 1 && player.st.onGround) {
       const bx = p.x + Math.sin(player.st.facing) * 6, bz = p.z + Math.cos(player.st.facing) * 6;
       if (!col.solidAt(bx, bz) && Math.abs(col.groundAt(bx, bz, p.y + 1) - p.y) < 1) {

@@ -49,16 +49,17 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #banner small { display: block; font-size: 13px; letter-spacing: .3em; text-transform: uppercase; opacity: .8; }
 #banner b { display: block; font-size: 38px; font-weight: 800; margin-top: 4px; }
 
-#toasts { position: fixed; z-index: 60; pointer-events: none; right: 18px; top: 18px; width: 340px; display: flex; flex-direction: column; gap: 8px; }
-.toast { padding: 10px 14px; font-size: 14px; animation: tin .3s ease-out; }
-.toast b { display: block; font-size: 15px; margin-bottom: 2px; }
+/* toasts: top centre, under the semester banner */
+#toasts { position: fixed; z-index: 60; pointer-events: none; left: 50%; top: calc(8vh + 84px); transform: translateX(-50%); width: min(440px, 90vw); display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.toast { padding: 12px 18px; font-size: 16px; animation: tin .3s ease-out; }
+.toast b { display: block; font-size: 18px; margin-bottom: 3px; }
 .toast span { opacity: .75; }
 .toast.good { border-top-color: var(--gold); }
 .toast.bad { border-top-color: var(--red); background: rgba(80, 14, 20, .86); }
 .toast.warn { border-top-color: #f08a24; }
 .toast.out { opacity: 0; transform: translateY(-12px); transition: all .4s; }
 @keyframes tdown { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
-@keyframes tin { from { opacity: 0; transform: translateX(20px); } }
+@keyframes tin { from { opacity: 0; transform: translateY(-10px); } }
 
 #prompt { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); background: var(--panel); padding: 8px 14px; border-radius: 4px; font-size: 15px; display: flex; gap: 16px; transition: opacity .4s; }
 #prompt .key { margin-right: 6px; opacity: 1; background: rgba(251,247,239,.12); }
