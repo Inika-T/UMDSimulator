@@ -133,7 +133,10 @@ export default {
       { type: 'custom', name: 'smithRoofs' },
       { type: 'custom', name: 'smithClock' },
       { type: 'cupola', at: [-452.2, 257.5], size: 1.7, height: 2, color: TRIM },
-      { type: 'band', y: 2.1, height: 4.2, color: LIME }, // limestone ground floor (band y is its centre),
+      // limestone ground floor: a plinth up to the sills and a course over the window heads. (One 4.2 m band covered
+      // the ground-floor windows and read as a blank wall.)
+      { type: 'band', y: 0.5, height: 1.0, color: LIME },
+      { type: 'band', y: 4.2, height: 0.45, color: LIME },
       { type: 'band', y: 8.2, height: 0.4, color: LIME },
       { type: 'band', y: 12.2, height: 0.4, color: LIME },
       { type: 'band', y: 16.1, height: 1.4, color: LIME },
