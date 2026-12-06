@@ -217,7 +217,8 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
         case 'snatch': { // straight to the offering on the statue
           s.pitch = 0; speed = SQ.CHASE * 0.85; s.t -= dt;
           const left = move(s, s.tx, s.tz, speed, dt);
-          if (left < 0.45 || s.t <= 0) {
+          // it grabs the offering once it's there (or up against the pedestal), not from a wall halfway across
+          if ((left >= 0 && left < 0.45) || (left < 0 && Math.hypot(s.tx - s.x, s.tz - s.z) < 1.6) || s.t <= 0) {
             const id = game.onSnatch?.();
             Object.assign(s, { mode: 'thief', item: id || 'flower', t: SQ.THIEF_T * 1.4, slow: 3.5, head: Math.atan2(s.x - px, s.z - pz), turn: 1.2 });
           }
