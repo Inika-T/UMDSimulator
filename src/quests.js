@@ -56,7 +56,7 @@ export const POOLS = [
       { title: 'Someone dumped your laundry out of the dryer. Get to the laundry room at your dorm', kind: 'laundry' },
       { title: 'Pick up your clothes (E). All of them', kind: 'laundrypick' },
     ] },
-    { id: 'j-volley', title: 'La Plata Beach volleyball, against the club team', kind: 'volley', need: 4.9, ret: 0.62, spike: 0.3, club: true, hint: 'E at the south end of the west court. They hit faster and return more. A swim at Eppley refills your stamina.' },
+    { id: 'j-volley', title: 'La Plata Beach volleyball, against the club team', kind: 'volley', need: 4.9, ret: 0.62, spike: 0.3, club: true, hint: 'E at the south end of the west court. They hit faster and return more. Sprint for the far ones.' },
     { id: 'j-fair', filler: true, title: 'Career fair at Xfinity Center', kind: 'interact', at: 'xfinity' },
     { id: 'j-esj', filler: true, title: 'Group project meeting at ESJ', kind: 'interact', at: 'esj', hint: 'Edward St. John, on the north side of the Mall. Your group is in the study room off the lobby (E at the table).' },
     // back from main
@@ -166,8 +166,8 @@ export const HEIST_CAUGHT = [
 export const DORMS = /^((Hagerstown|Elkton|Ellicott|Anne Arundel|Cumberland|Cambridge|Centreville|Chestertown|Bel Air|Denton|Easton|Montgomery|Carroll|Wicomico|Caroline|Dorchester|St\. Mary's|Queen Anne's|Somerset|Washington|Howard|Baltimore|Frederick|Harford|Prince George's|Cecil|Kent|Calvert|Allegany|Charles|Garrett|Talbot|Annapolis|Oakland|Prince Frederick|Pyon Chen|Johnson-Whittle) Hall|South Campus Commons \d|Courtyard \d+)$/;
 // 3 AM Fire Alarm (the day ends at 2 AM, so: any time after midnight). Within NEAR m of a dorm, rolled once (CHANCE)
 // a semester. GET_OUT s to reach the assembly area (OUT m out from the dorm, R m across), then stay WAIT s. Back
-// within IN m of the dorm, or more than R + LEAVE m away, and you fail. In winter the cold drains COLD stamina a second.
-export const FIRE = { CHANCE: 0.6, NEAR: 30, OUT: 26, R: 12, GET_OUT: 25, WAIT: 30, IN: 5, LEAVE: 12, COLD: 2 };
+// within IN m of the dorm, or more than R + LEAVE m away, and you fail.
+export const FIRE = { CHANCE: 0.6, NEAR: 30, OUT: 26, R: 12, GET_OUT: 25, WAIT: 30, IN: 5, LEAVE: 12 };
 export const FIRE_QUEST = { id: 'e-fire', title: 'Bonus · 3 AM Fire Alarm', kind: 'fire', event: true };
 export const FIRE_LINES = {
   start: ['BEEEP BEEEP BEEEP. The fire alarm. Of course it is. Everyone shuffles out in blankets.', 'The alarm goes off. Somebody yells "WHO MADE POPCORN" down the hall.'],
@@ -207,13 +207,12 @@ export const VOLLEY_LINES = {
 };
 // Pool Day at Eppley: the Outdoor Aquatic Center is open the first weeks of the Fall semester (before FALL_UNTIL of it)
 // and the last weeks of Spring (from SPRING_FROM). Rolled once (CHANCE) per semester while it's open. Swim SWIM m in the
-// pools. Any time in the water refills stamina (STAMINA.SWIM a second, player.js); finishing gives you swimmer's lungs:
-// sprinting costs LUNGS times the stamina for the rest of the semester.
-export const POOL = { CHANCE: 0.7, FALL_UNTIL: 0.2, SPRING_FROM: 0.8, SWIM: 50, LUNGS: 0.75 };
-export const POOL_QUEST = { id: 'e-pool', title: 'Bonus · Pool Day: swim 50 m at the Eppley outdoor pool', kind: 'pool', event: true, hint: 'In through the bathhouse archway behind Eppley. Swimming refills your stamina.' };
+// pools.
+export const POOL = { CHANCE: 0.7, FALL_UNTIL: 0.2, SPRING_FROM: 0.8, SWIM: 50 };
+export const POOL_QUEST = { id: 'e-pool', title: 'Bonus · Pool Day: swim 50 m at the Eppley outdoor pool', kind: 'pool', event: true, hint: 'In through the bathhouse archway behind Eppley, then swim laps.' };
 export const POOL_LINES = {
   open: 'The Eppley outdoor pool is open. It is 90 degrees and you have a 2 PM. Choose wisely.',
-  win: "Fifty meters. The lifeguard nods at you. You feel like you could sprint across campus. Swimmer's lungs: sprinting costs a quarter less stamina this semester.",
+  win: "Fifty meters. The lifeguard nods at you. You feel like you could sprint across campus.",
   closed: 'The outdoor pool closed for the season. Your goggles go back in the drawer.',
 };
 export const CURSE_QUESTS = [

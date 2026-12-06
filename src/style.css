@@ -104,10 +104,6 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #modes div.on { opacity: 1; background: rgba(251,247,239,.12); }
 #fuel { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: 200px; height: 5px; background: rgba(0,0,0,.35); border-radius: 3px; overflow: hidden; }
 #fuel i { display: block; height: 100%; background: var(--gold); }
-/* stamina: shows while it isn't full, above the fuel bar; red while you're winded */
-#stamina { position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%); width: 200px; height: 5px; background: rgba(0,0,0,.35); border-radius: 3px; overflow: hidden; }
-#stamina i { display: block; height: 100%; background: #5fbf6a; transition: background-color .3s; }
-#stamina.winded i { background: #d8404a; }
 /* "Huss" pops off the rider on each stroke: the outer element eases out sideways while the inner one
    eases in vertically, so together they trace a curve, then fade */
 #huss { position: absolute; inset: 0; overflow: hidden; }

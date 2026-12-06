@@ -381,7 +381,7 @@ async function boot() {
         rub.update(dt, input);
         game.update(dt, true);
         B.detail?.tick(player, ui); // spec'd pools: swim + splash
-        player.st.swim = !!B.detail?.pools.some((pl) => pl.inside); // in a pool: stamina comes back
+        player.st.swim = !!B.detail?.pools.some((pl) => pl.inside); // in a pool (Pool Day counts the metres)
         game.S.pos = [player.st.pos.x, player.st.pos.z, player.st.facing];
       }
       input.push = false; // one push per R press

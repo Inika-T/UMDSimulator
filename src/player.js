@@ -145,8 +145,6 @@ export const MODES = {
   skate: { label: 'Skateboard', speed: 8, run: 11, cam: 5.0, push: { cap: 15, gain: 3.4, drag: 1.4, dragK: 0.02 } },
   jetpack: { label: 'Jetpack', speed: 9, run: 15, cam: 7.5 },
 };
-// Per-second net costs of sustained R at speed. The band allows for drag between strokes.
-export const STAMINA = { MAX: 100, FAST_FRACTION: 0.9, RUN: 6.5, RIDE: 6.4, RECOVERY: 25, WINDED_UNTIL: 20, SNACK: 35, SWIM: 20 };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const HUSS_INTERVAL = 1 / 7;
 const NO_INPUT = { f: false, b: false, l: false, r: false, run: false, jump: false, push: false, throttle: false };
@@ -160,7 +158,7 @@ export function makePlayer(scene, col, height) {
 
   const st = {
     pos: new THREE.Vector3(0, 0, 0), vel: new THREE.Vector3(), yaw: 0, facing: 0, onGround: true, mode: 'walk',
-    phase: 0, speed: 0, fuel: 1, splash: 0, frozen: false, lean: 0, airTime: 0, inWater: false, swim: false, sprintMul: 1,
+    phase: 0, speed: 0, fuel: 1, splash: 0, frozen: false, lean: 0, airTime: 0, inWater: false, swim: false,
     // hustle builds with every R press and cools off; heat 0..1 drives wheel fire; shake = camera kick
     hustle: 0, pushT: 0, pushN: 0, heat: 0, shake: 0, time: 0, runBoost: 0,
     // jetpack boom (R): horizontal dash velocity that decays, cooldown, and a 1 -> 0 flare timer
@@ -168,14 +166,7 @@ export function makePlayer(scene, col, height) {
     // crash: knock = horizontal fling velocity, rag = ragdoll state while you tumble, lie there and get up (no control)
     knockX: 0, knockZ: 0, rag: null,
     caffeine: 0, // seconds of Footnotes coffee left: faster on foot
-    stamina: STAMINA.MAX, winded: false, drain: 0, // drain: extra stamina lost per second (set by quests, e.g. cold)
   };
-  // add (or take away, with a negative n) stamina
-  function addStamina(n) {
-    st.stamina = Math.max(0, Math.min(STAMINA.MAX, st.stamina + n));
-    if (st.stamina <= 0) st.winded = true;
-    else if (st.winded && st.stamina >= STAMINA.WINDED_UNTIL) st.winded = false;
-  }
   function setMode(m) {
     if (st.mode !== m) { st.autoT = 0; st.runBoost = 0; st.pushT = 0; }
     if (MODES[m].push && st.mode !== m) { st.hustle = 0; st.heat = 0; }
@@ -295,8 +286,6 @@ export function makePlayer(scene, col, height) {
     st.time += dt;
     if (st.rag) input = NO_INPUT; // no control while you're ragdolled
     const M = MODES[st.mode], P = M.push;
-    // winded: no sprint, no R (the e-scooter's motor still works: holding R there is throttle, not legs)
-    if (st.winded) input = { ...input, run: false, push: false, throttle: input.throttle && !!P?.hold };
     // jetpack on the ground: you're just walking with it on
     const jetWalk = st.mode === 'jetpack' && st.onGround && !input.jump;
     const footed = st.mode === 'walk' || jetWalk;
@@ -442,14 +431,6 @@ export function makePlayer(scene, col, height) {
     // ---- animation
     const moved = Math.hypot(st.pos.x - prevX, st.pos.z - prevZ);
     const realSpeed = moved / Math.max(dt, 1e-4);
-    const working = wantsBoost && canHuss && st.onGround;
-    if (st.swim) addStamina(STAMINA.SWIM * dt);
-    else if (working && realSpeed >= (M.huss || P).cap * STAMINA.FAST_FRACTION) {
-      addStamina(-dt * (M.huss ? STAMINA.RUN * st.sprintMul : STAMINA.RIDE));
-    } else if (!st.drain && (!working || (M.huss && realSpeed <= M.speed))) {
-      addStamina(STAMINA.RECOVERY * dt);
-    }
-    if (st.drain) addStamina(-st.drain * dt);
     // ran into something: the momentum is gone
     if (P && st.speed > 2 && realSpeed < st.speed * 0.6) { if (!P.hold) st.shake += Math.min(0.3, (st.speed - realSpeed) * 0.02); st.speed = realSpeed; st.hustle = 0; }
     ch.root.position.copy(st.pos);
@@ -556,5 +537,5 @@ export function makePlayer(scene, col, height) {
   }
 
   setMode('walk');
-  return { st, ch, V, setMode, teleport, liftoff, crash, update, cam, updateCamera, addStamina };
+  return { st, ch, V, setMode, teleport, liftoff, crash, update, cam, updateCamera };
 }

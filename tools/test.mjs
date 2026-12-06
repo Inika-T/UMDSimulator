@@ -117,8 +117,7 @@ for (const mode of ['walk', 'skate', 'bike', 'scooter', 'jetpack']) {
   else assert.ok(speed() > coasting, mode + ' still accelerates on a short tap');
 }
 
-// Sustained top speed costs stamina independent of contact cadence. Releasing R
-// recovers it immediately, including on a bike that is still close to top speed.
+// Holding R sustains top speed between strokes at any frame rate; releasing it stops the Huss.
 for (const fps of [30, 60, 120]) {
   for (const mode of ['walk', 'skate', 'bike']) {
     const height = () => 0, p = makePlayer(new THREE.Scene(), makeCollision(height), height);
@@ -126,24 +125,17 @@ for (const fps of [30, 60, 120]) {
     const move = { f: true, throttle: true };
     const advance = (frames) => { for (let i = 0; i < frames; i++) p.update(1 / fps, move, 0); };
     advance(1);
-    assert.equal(p.st.stamina, 100, mode + ' can start moving for free');
     advance(3 * fps);
-    const atSpeed = p.st.stamina;
     const cap = (MODES[mode].huss || MODES[mode].push).cap;
     let fastFrames = 0;
     for (let i = 0; i < fps; i++) {
       if (p.update(1 / fps, move, 0).realSpeed >= 0.9 * cap) fastFrames++;
     }
     assert.ok(fastFrames > 0.9 * fps, mode + ' sustains top speed between strokes');
-    const cost = (atSpeed - p.st.stamina) / (fastFrames / fps);
-    assert.ok(Math.abs(cost - (mode === 'walk' ? 6.5 : 6.4)) < 0.001, mode + ' stamina cost per second at speed');
-    p.addStamina(-100);
     move.throttle = false;
     const before = p.st.pushN;
     advance(fps);
-    assert.ok(Math.abs(p.st.stamina - 25) < 0.001 && !p.st.winded, mode + ' recovers quickly after release');
     advance(3 * fps);
-    assert.equal(Math.round(p.st.stamina), 100, mode + ' refills in four seconds');
     if (mode === 'walk') {
       const after = p.st.pushN;
       assert.ok(after - before < 5, 'only the last running steps may give feedback');

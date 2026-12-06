@@ -146,10 +146,6 @@ export function makeUI() {
     const h = Math.floor(hour), mm = Math.floor((hour - h) * 60);
     $('#clock').textContent = `${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} · ${ui.month || 'Oct'}`;
     $('#fuel i').style.width = (player.st.fuel * 100).toFixed(0) + '%';
-    const sta = $('#stamina'), sv = player.st.stamina;
-    sta.hidden = sv >= 99.5 && !player.st.winded;
-    sta.classList.toggle('winded', player.st.winded);
-    sta.querySelector('i').style.width = sv.toFixed(0) + '%';
   };
   let lastPrompt = '';
   ui.prompt = (o) => {
@@ -284,12 +280,12 @@ export function makeUI() {
     <span>J</span><span>Jetpack on / off (it comes off by itself when you land)</span>
     <span>I</span><span>Show controls for your current ride</span>
     <span>O</span><span>Leave an offering at a Testudo (your snack first, else the oldest thing in your bag)</span>
-    <span>F</span><span>Eat your snack (or food from your bag): stamina back</span>
+    <span>F</span><span>Eat your snack (or food from your bag) before a squirrel gets it</span>
     <span>T</span><span>Refresh Testudo while you're on a waitlist (mash it)</span>
     <span>Q</span><span>Show or hide quests</span>
     <span>M</span><span>Campus map</span>
     <span>Esc</span><span>Pause</span></div>
-<p>Each semester is one long day, 8 AM to 2 AM. Rub a Testudo's nose for luck (the first 3 rubs each semester count), which raises the odds of every 🎲 roll. Offerings use up an item from your bag and earn Testudo's blessing; make 3 in one semester and Testudo shields you from the Circle of Failure once. Holding R near top speed uses stamina on foot, on a skateboard, or on a bike. Release R to recover quickly, or press F to eat a snack. Finish every quest before the semester runs out. Eight semesters means graduating on time. Stay away from the middle of the Circle of Failure by South Campus Dining Hall.</p>`, close);
+<p>Each semester is one long day, 8 AM to 2 AM. Rub a Testudo's nose for luck (the first 3 rubs each semester count), which raises the odds of every 🎲 roll. Offerings use up an item from your bag and earn Testudo's blessing; make 3 in one semester and Testudo shields you from the Circle of Failure once. Finish every quest before the semester runs out. Eight semesters means graduating on time. Stay away from the middle of the Circle of Failure by South Campus Dining Hall.</p>`, close);
 
   ui.settings = (settings, apply, close) => {
     const seg = (name, opts, cur) => `<div class="seg" data-k="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
