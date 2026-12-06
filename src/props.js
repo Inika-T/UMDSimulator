@@ -159,8 +159,12 @@ export function buildProps({ world, height, col, scene }) {
   const benchRot = (ux, uz, nx, nz) => Math.atan2(-nx, -nz); // seat (local +z) faces the path, so the bench runs along it
   // spots kept clear of benches by hand [x, z, radius]: the front steps of South Campus Dining Hall
   const NO_BENCH = [[-156.8, 292.3, 4]];
+  // the roads out at the map's edge are left out of the road grid above, so benches check them here
+  const farRoads = [];
+  for (const w of world.ways) if (w.far && w.c === 'r') for (let i = 0; i + 3 < w.p.length; i += 2) farRoads.push([w.p[i] / 10, w.p[i + 1] / 10, w.p[i + 2] / 10, w.p[i + 3] / 10, w.w / 20]);
+  const onFarRoad = (x, z) => farRoads.some(([ax, az, bx, bz, hw]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < hw + 0.3; });
   const put = (list, [x, z, ry], [hx, hz]) => {
-    if (list === benches && NO_BENCH.some(([bx, bz, r]) => (x - bx) ** 2 + (z - bz) ** 2 < r * r)) return;
+    if (list === benches && (NO_BENCH.some(([bx, bz, r]) => (x - bx) ** 2 + (z - bz) ** 2 < r * r) || onFarRoad(x, z))) return;
     taken.push([x, z, ry, hx, hz]); list.push([x, height(x, z), z, ry]);
   };
   // real (OSM) racks and benches: on open paving (or out of reach of any path) stay put, else snap beside the nearest path
