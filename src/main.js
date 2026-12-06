@@ -32,7 +32,7 @@ import { makeTour } from './tour.js';
 import { buildHuey } from './huey.js';
 import { makeShuttle } from './shuttle.js';
 import { buildHenson } from './henson.js';
-import { buildTurfFriends } from './friends.js';
+import { buildTurfFriends, buildCameos } from './friends.js';
 
 const $ = (s) => document.querySelector(s);
 const loadBar = $('#loadbar b'), loadMsg = $('#loadmsg');
@@ -139,7 +139,8 @@ async function boot() {
   const henson = buildHenson({ world, scene, col, height });
   const busPeople = [];
   const turfFriends = buildTurfFriends({ scene, col, height, lm });
-  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, courts: B.detail?.courts || [], pools: B.detail?.pools || [], arches: B.detail?.arches || [], specs, rooms: interiors });
+  const cameos = buildCameos({ scene, col, height, lm, world }); // Samarth, Thomas and Alan: one line each, no quest
+  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, cameos, courts: B.detail?.courts || [], pools: B.detail?.pools || [], arches: B.detail?.arches || [], specs, rooms: interiors });
   events.onScore = game.onScore;
   ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
 
