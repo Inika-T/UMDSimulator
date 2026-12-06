@@ -1,0 +1,4 @@
+# Copy to .dev.vars (git-ignored) for `npx wrangler pages dev`.
+# DEV_LOGIN=1 enables /api/auth/dev?as=alice so you can test without Google. Never set it in production.
+DEV_LOGIN=1
+# GOOGLE_CLIENT_SECRET=...

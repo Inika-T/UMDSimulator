@@ -4,6 +4,7 @@ import { fmt, SEMESTER_SECONDS, ON_TIME, LUCK, questView } from './game.js';
 import { ITEMS } from './items.js';
 import { decodeRing } from './data.js';
 import { loadBoard, SLOTS } from './leaderboard.js';
+import { online } from './online.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -320,16 +321,103 @@ export function makeUI() {
     });
   };
 
-  // one board per semester: a tab for each, fastest first. highlight: { slot, id } of a row to mark (yours, just now)
-  ui.leaderboard = (highlight, close, slot = highlight?.slot ?? 0) => {
-    const rows = loadBoard(slot);
-    const b = ui.openModal(`<h2>Leaderboard</h2><p>Fastest semesters on this computer. Every time you pass finals, that semester's time is saved here (it pauses while the game is paused).</p>
-      <div class="opts"><label>Your name</label><input type="text" maxlength="24" placeholder="Anonymous Terp" value="${esc(localStorage.getItem('umdsim.name') || '')}" data-name></div>
-      <div class="seg">${SLOTS.map((n, i) => `<button data-slot="${i}" class="${i === slot ? 'on' : ''}">${n}</button>`).join('')}</div>
-      ${rows.length ? `<table><tr><th>#</th><th>Name</th><th>Time</th><th>Date</th></tr>${rows.slice(0, 15).map((r, i) => `<tr class="${highlight && r.id === highlight.id ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.name || 'Anonymous Terp')}</td><td>${fmt(r.time)}</td><td>${r.date}</td></tr>`).join('')}</table>` : `<p>Nobody has finished ${SLOTS[slot]} yet.</p>`}`, close);
+  // Two leaderboards: Global (each player's best per semester, top 10, plus your own place) and This computer (every
+  // semester passed in this browser). One semester per tab. highlight: { slot, id } of a local row to mark (yours, just now)
+  let boardTab = 'global', modalReq = 0;
+  const when = (unix) => new Date(unix * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  ui.leaderboard = (highlight, close, slot = highlight?.slot ?? 0, tab) => {
+    if (tab) boardTab = tab;
+    const t = online.available ? boardTab : 'local', req = ++modalReq;
+    const tabs = online.available ? `<div class="seg tabs">${[['global', 'Global'], ['local', 'This computer']].map(([k, n]) => `<button data-tab="${k}" class="${k === t ? 'on' : ''}">${n}</button>`).join('')}</div>` : '';
+    const sems = `<div class="seg">${SLOTS.map((n, i) => `<button data-slot="${i}" class="${i === slot ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    let html;
+    if (t === 'local') {
+      const rows = loadBoard(slot);
+      html = `<p>Fastest semesters on this computer. Every time you pass finals, that semester's time is saved here (it pauses while the game is paused).</p>
+        ${online.me ? '' : `<div class="opts"><label>Guest name</label><input type="text" maxlength="24" placeholder="Anonymous Terp" value="${esc(localStorage.getItem('umdsim.name') || '')}" data-name></div>`}
+        ${sems}${rows.length ? `<table><tr><th>#</th><th>Name</th><th>Time</th><th>Date</th></tr>${rows.slice(0, 15).map((r, i) => `<tr class="${highlight && r.id === highlight.id ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.name || 'Anonymous Terp')}</td><td>${fmt(r.time)}</td><td>${esc(r.date)}</td></tr>`).join('')}</table>` : `<p>Nobody has finished ${SLOTS[slot]} on this computer yet.</p>`}`;
+    } else {
+      html = `<p>Every player's best time for each semester. The clock pauses while the game is paused.</p>
+        ${online.me?.username ? '' : `<p class="note">${online.me ? 'Pick a username on the title screen' : 'Sign in on the title screen'} to get on this board.</p>`}
+        ${sems}<div data-board><p class="note">Loading…</p></div>`;
+    }
+    const b = ui.openModal(`<h2>Leaderboard</h2>${tabs}${html}`, close);
     const nameBox = b.querySelector('[data-name]');
-    nameBox.onchange = () => localStorage.setItem('umdsim.name', nameBox.value.trim().slice(0, 24)); // used for your next semesters
-    b.querySelectorAll('[data-slot]').forEach((x) => { x.onclick = () => { nameBox.onchange(); ui.leaderboard(highlight, close, +x.dataset.slot); }; });
+    const keepName = () => { if (nameBox) try { localStorage.setItem('umdsim.name', nameBox.value.trim().slice(0, 24)); } catch { /* private mode */ } };
+    if (nameBox) nameBox.onchange = keepName; // used for your next semesters
+    const again = (sl, tb) => { keepName(); ui.leaderboard(highlight, close, sl, tb); };
+    b.querySelectorAll('[data-slot]').forEach((x) => { x.onclick = () => again(+x.dataset.slot); });
+    b.querySelectorAll('[data-tab]').forEach((x) => { x.onclick = () => again(slot, x.dataset.tab); });
+    if (t !== 'global') return;
+    online.board(slot).then((r) => {
+      const box = b.querySelector('[data-board]');
+      if (req !== modalReq || modal.hidden || !box) return; // moved on to another tab or closed
+      if (!r.ok) { box.innerHTML = `<p class="err">${esc(r.message)}</p>`; return; }
+      const row = (x) => `<tr class="${x.me ? 'me' : ''}"><td>${x.rank}</td><td><button class="who" data-who="${esc(x.username)}">${esc(x.username)}</button></td><td>${fmt(x.time)}</td><td>${when(x.at)}</td></tr>`;
+      const { rows, me, total } = r.data;
+      box.innerHTML = rows.length
+        ? `<table><tr><th>#</th><th>Player</th><th>Time</th><th>Date</th></tr>${rows.map(row).join('')}${me ? `<tr class="gap"><td colspan="4">⋯</td></tr>${row(me)}` : ''}</table><p class="note">${total} player${total === 1 ? '' : 's'} on this board.</p>`
+        : `<p>Nobody has finished ${SLOTS[slot]} yet. Be the first.</p>`;
+      box.querySelectorAll('[data-who]').forEach((x) => { x.onclick = () => ui.profile(x.dataset.who, close, () => ui.leaderboard(highlight, close, slot, 'global')); });
+    });
+  };
+
+  // a player's page: best time and global place for each semester; yours also lets you rename and sign out
+  ui.profile = (name, close, back) => {
+    const req = ++modalReq;
+    const backBtn = back ? '<button data-back>Back</button>' : '';
+    const b = ui.openModal(`<h2>${esc(name)}</h2><p class="note">Loading…</p>`, close);
+    online.profile(name).then((r) => {
+      if (req !== modalReq || modal.hidden) return;
+      if (!r.ok) { b.innerHTML = `<h2>${esc(name)}</h2><p class="err">${esc(r.message)}</p><div class="actions">${backBtn}</div>`; }
+      else {
+        const p = r.data, by = new Map(p.semesters.map((x) => [x.slot, x]));
+        const swatch = (k) => (p.look && LOOKS[k][p.look[k]]) ? `<i style="background:${LOOKS[k][p.look[k]]}"></i>` : '';
+        const look = p.look ? `<span class="look" title="Skin, hair, top, bottoms">${['skin', 'hair', 'top', 'bottom'].map(swatch).join('')}</span>` : '';
+        const now = Date.now() / 1000, me = p.me ? online.me : null;
+        const rename = me ? (me.renameAt > now
+          ? `<p class="note">You can change your username again on ${when(me.renameAt)}.</p>`
+          : `<div class="opts"><label>New username</label><input type="text" maxlength="20" autocomplete="off" spellcheck="false" value="${esc(p.username)}" data-u></div><p class="err" data-err hidden></p>`) : '';
+        b.innerHTML = `<h2>${esc(p.username)} ${look}</h2>
+          <p>Joined ${when(p.joined)}. Semesters passed: ${p.passed}.${me?.email ? ` Signed in as ${esc(me.email)} (only you see this).` : ''}</p>
+          <table><tr><th>Semester</th><th>Best</th><th>Place</th><th>Passed</th></tr>${SLOTS.map((n, i) => { const x = by.get(i); return `<tr><td>${n}</td><td>${x ? fmt(x.best) : '—'}</td><td>${x ? '#' + x.rank : ''}</td><td>${x ? x.runs : ''}</td></tr>`; }).join('')}</table>
+          ${rename}<div class="actions">${me && me.renameAt <= now ? '<button class="primary" data-rename>Change username</button>' : ''}${me ? '<button data-signout>Sign out</button>' : ''}${backBtn}</div>`;
+        const u = b.querySelector('[data-u]'), err = b.querySelector('[data-err]');
+        const doRename = async () => {
+          const r2 = await online.setUsername(u.value.trim());
+          if (r2.ok) ui.profile(online.username, close, back);
+          else { err.textContent = r2.message; err.hidden = false; }
+        };
+        b.querySelector('[data-rename]')?.addEventListener('click', doRename);
+        u?.addEventListener('keydown', (e) => { if (e.key === 'Enter') doRename(); });
+        b.querySelector('[data-signout]')?.addEventListener('click', async () => { await online.signOut(); ui.closeModal(); });
+      }
+      b.querySelector('[data-back]')?.addEventListener('click', back);
+    });
+  };
+
+  // first sign-in: the name you'll have on the global board
+  ui.pickUsername = (close) => {
+    ++modalReq;
+    const b = ui.openModal(`<h2>Pick a username</h2>
+      <p>This is your name on the global leaderboard and your profile. 3–20 letters, numbers, _ or -. Nobody else can have it, and you can change it once a day.</p>
+      <div class="opts"><label>Username</label><input type="text" maxlength="20" autocomplete="off" spellcheck="false" data-u></div>
+      <p class="err" data-err hidden></p>
+      <div class="actions"><button class="primary" data-ok>Save</button><button data-later>Later</button></div>`, close);
+    const u = b.querySelector('[data-u]'), err = b.querySelector('[data-err]'), ok = b.querySelector('[data-ok]');
+    const show = (m) => { err.textContent = m; err.hidden = !m; };
+    const save = async () => {
+      const v = u.value.trim();
+      if (!/^[A-Za-z0-9_-]{3,20}$/.test(v)) return show('Use 3–20 letters, numbers, _ or -.');
+      ok.disabled = true; show('');
+      const r = await online.setUsername(v);
+      ok.disabled = false;
+      if (r.ok) ui.closeModal(); else show(r.message);
+    };
+    ok.onclick = save;
+    u.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
+    b.querySelector('[data-later]').onclick = () => ui.closeModal();
+    setTimeout(() => u.focus(), 0);
   };
 
   ui.graduation = (entry, S) => {

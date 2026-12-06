@@ -44,7 +44,7 @@ html = html.replace('<script type="module" src="src/main.js"></script>', `<scrip
 fs.writeFileSync(path.join(DIST, 'index.html'), html);
 
 // 5. licences and headers (Netlify / Cloudflare Pages format; ignored elsewhere)
-for (const f of ['LICENSE', 'NOTICE.md']) if (fs.existsSync(f)) fs.copyFileSync(f, path.join(DIST, f));
+for (const f of ['LICENSE', 'NOTICE.md', 'privacy.html']) if (fs.existsSync(f)) fs.copyFileSync(f, path.join(DIST, f));
 fs.writeFileSync(path.join(DIST, '_headers'), [
   '/assets/*', '  Cache-Control: public, max-age=31536000, immutable', '',
   '/data/*', '  Cache-Control: public, max-age=3600', '',
