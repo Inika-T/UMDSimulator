@@ -127,4 +127,58 @@ const stamp = {
   },
 };
 
-export const ROOMS = [esj, stamp];
+// ---------------------------------------------------------------- Yahentamitsi Dining Hall
+// One big dining room: the swipe desk by the door, the serving stations along the back wall, long tables in the
+// middle, booths by the windows and the to-go station in the far corner. (The Dining Hall Heist uses `heist`.)
+const y = {
+  key: 'y', name: 'Yahentamitsi Dining Hall', short: 'The Y', w: 30, d: 22, h: 5.2,
+  floor: '#cdbfa6', wall: '#f3eee4', base: '#3d5a47', ceiling: '#f8f6f1',
+  welcome: 'Swipe in at the desk. The food stations are along the back wall.',
+  heist: { guard: [-2.5, 3.2], station: [-9.2, 6.6] }, // in room coordinates: the checker looks into the room from the desk
+  build(R) {
+    const { w, d } = R, W = -w / 2, E = w / 2;
+    // swipe desk by the door (the checker only stands here during the heist)
+    R.counter(-4.3, 3.0, 1.6, 1.0, '#3d5a47', '#f3eee4');
+    R.box(0.3, 0.22, 0.2, '#20262c', -4.3, 1.05, 2.9);
+    R.sign('SWIPE IN HERE', -4.3, 2.4, 0.04, 'S', 2.2, 0.34, { bg: '#3d5a47', fg: '#ffffff', font: '700 80px Arial, sans-serif' });
+    R.sign('YAHENTAMITSI', 0, 4.3, d - 0.02, 'N', 7.5, 0.62, { bg: '#f3eee4', fg: '#3d5a47' });
+    // serving stations along the back (north) wall
+    const ST = [['GRILL', '#8a3a2a'], ['PASTA', '#b8862e'], ['STIR-FRY', '#2f6b4a'], ['SALAD', '#4f7a3a'], ['DESSERT', '#7a4a6a']];
+    ST.forEach(([name, hex], i) => {
+      const u = W + 5 + i * 5.0;
+      R.counter(u, d - 2.2, 4.2, 1.1, '#9a9fa5', '#e9e3d7');
+      R.box(4.0, 0.34, 0.5, '#cfe6ee', u, 1.1, d - 2.4);
+      for (let j = 0; j < 4; j++) R.box(0.7, 0.08, 0.5, ['#c9a64a', '#a5523a', '#3f6a38', '#e9d9b0'][(i + j) % 4], u - 1.4 + j * 0.93, 1.06, d - 2.0);
+      R.box(4.2, 0.7, 0.1, hex, u, 3.1, d - 0.06);
+      R.sign(name, u, 3.45, d - 0.13, 'N', 3.2, 0.46, { bg: hex, fg: '#ffffff', font: '700 90px Arial, sans-serif' });
+      if (i % 2 === 0) R.person(u, d - 1.0, u, 0, i + 2);
+    });
+    R.spot(0, d - 3.8, 'Get a plate', null, 3.0, { role: 'food' });
+    R.spot(W + 6, d - 3.8, 'Get a plate', null, 3.0, { role: 'food' });
+    R.spot(E - 6, d - 3.8, 'Get a plate', null, 3.0, { role: 'food' });
+    // long tables in the middle
+    for (const u of [-5.5, 0.5, 6.5]) for (const v of [8.2, 12.6]) {
+      R.table(u, v, 4.0, 0.9, '#c9a678');
+      for (const o of [-1.3, 0, 1.3]) R.chair(u + o, v - 0.95, 'S').chair(u + o, v + 0.95, 'N');
+    }
+    R.person(-5.5, 9.15, -5.5, 8.2, 0, true); R.person(-4.2, 7.25, -4.2, 8.2, 3, true); R.person(0.5, 13.55, 0.5, 12.6, 1, true);
+    R.person(6.5, 7.25, 6.5, 8.2, 4, true); R.person(7.8, 9.15, 7.8, 8.2, 5, true);
+    R.spot(0.5, 10.4, 'Sit down and eat', say('The Y', ['You find a seat by the windows. Your friends show up twenty minutes later.', 'You eat alone and watch three people try to carry four plates each.', 'The table next to you is debating whether a hot dog is a sandwich. It has been an hour.']), 2.4);
+    // booths along the east wall, under the big windows
+    for (let i = 0; i < 3; i++) {
+      const v = 6.5 + i * 4;
+      R.box(0.06, 2.6, 3.0, '#bcd6e4', E - 0.04, 1.2, v);
+      R.solid(1.0, 0.45, 1.2, '#3d5a47', E - 1.6, v - 1.0).solid(1.0, 0.45, 1.2, '#3d5a47', E - 1.6, v + 1.0);
+      R.table(E - 1.6, v, 1.1, 0.7, '#c9a678');
+    }
+    // drinks and the dish return on the west wall
+    R.counter(W + 0.7, 8.0, 0.9, 3.2, '#9a9fa5', '#e9e3d7');
+    for (let i = 0; i < 4; i++) R.box(0.4, 0.6, 0.4, ['#e21833', '#2d4a6a', '#3f6a38', '#c9a64a'][i], W + 0.7, 1.05, 6.9 + i * 0.72);
+    R.spot(W + 2.0, 8.0, 'Fill a cup', say('Drinks', ['You mix four sodas together. It is brown. You drink it anyway.', 'The ice machine makes a noise like a dying printer and gives you one cube.']), 2);
+    R.counter(W + 0.7, 13.0, 0.9, 2.4, '#7b8087', '#5a5f66');
+    R.sign('DISH RETURN', W + 0.15, 2.3, 13.0, 'E', 2.0, 0.3, { bg: '#51586a', fg: '#ffffff', font: '700 80px Arial, sans-serif' });
+    R.plant(W + 0.8, 1).plant(E - 0.8, 1).plant(5, 1);
+  },
+};
+
+export const ROOMS = [esj, stamp, y];
