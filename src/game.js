@@ -9,7 +9,7 @@ import { avatar } from './friends.js';
 import { STAMINA } from './player.js';
 import { lin } from './gfx.js';
 import { seasonFor } from './seasons.js';
-import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -788,6 +788,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (dorm) { ev.fire = Math.random() < FIRE.CHANCE; if (ev.fire) startFire(dorm, p); save(); }
     }
     laundryTick(p);
+    poolTick(p, ev);
     const aq = openQ('am8');
     if (aq) {
       if (!pjWas) pajamas(true); // reloaded mid-run
@@ -1038,6 +1039,38 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (Math.random() < (q.ret ?? 0.5)) volleyServe(q, o, Math.random() < (q.spike ?? 0)); // they hit it back (or spike it): it's coming at you again
       else { vb.us++; ui.toast('🏐 Your point', pickLine(VOLLEY_LINES.point), 'good'); vb.ball.visible = false; vb.phase = 'pause'; vb.t = 0; volleyMeter(); if (vb.us >= VOLLEY.TO) volleyEnd(q, true); }
     }
+  }
+
+  // ---- Pool Day at Eppley: the outdoor pool's open (start of Fall, end of Spring); swim 50 m. Stars at the bathhouse.
+  const bathhouse = (() => { // the archway out of the bathhouse (its east wall) is the way onto the deck
+    const b = world.buildings.find((x) => x.id === 23545078); if (!b) return null;
+    const r = decodeRing(b.p); let cx = 0, cz = 0; for (const [x, z] of r) { cx += x / r.length; cz += z / r.length; }
+    let best = null;
+    for (let i = 0; i < r.length; i++) {
+      const [ax, az] = r[i], [bx, bz] = r[(i + 1) % r.length], L = Math.hypot(bx - ax, bz - az); if (L < 3) continue;
+      let nx = -(bz - az) / L, nz = (bx - ax) / L; const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      if ((mx - cx) * nx + (mz - cz) * nz < 0) { nx = -nx; nz = -nz; }
+      if (!best || nx > best.nx) best = { nx, x: mx + nx * 3, z: mz + nz * 3 };
+    }
+    return best && { x: best.x, z: best.z };
+  })();
+  const poolOpen = () => { const f = S.semTime / SEMESTER_SECONDS; return S.sem % 2 === 0 ? f < POOL.FALL_UNTIL : f >= POOL.SPRING_FROM; };
+  let swimAt = null, swimMeter = false;
+  function startPool() { const q = newQuest(POOL_QUEST, { swum: 0 }); S.quests.push(q); ui.toast('☀️ Pool Day', POOL_LINES.open, 'warn'); save(); return q; }
+  function poolTick(p, ev) {
+    const open = poolOpen();
+    if (!('pool' in ev) && S.started && open && ext.pools?.length) { ev.pool = Math.random() < POOL.CHANCE; if (ev.pool) startPool(); save(); }
+    const q = openQ('pool');
+    if (!q) { if (swimMeter) { meter(null); swimMeter = false; } swimAt = null; return; }
+    if (!open) { ui.toast('Pool closed', POOL_LINES.closed); dropEvent(q); if (swimMeter) { meter(null); swimMeter = false; } return; }
+    if (!player.st.swim) { swimAt = null; if (swimMeter) { meter(null); swimMeter = false; } return; }
+    if (swimAt) q.swum = (q.swum || 0) + Math.min(1.5, Math.hypot(p.x - swimAt.x, p.z - swimAt.z)); // (a teleport doesn't count)
+    swimAt = { x: p.x, z: p.z };
+    if (q.swum >= POOL.SWIM) {
+      S.lungsSem = S.sem; meter(null); swimMeter = false;
+      ui.toast('🏊 Pool Day', POOL_LINES.win, 'good'); progress((v) => v.id === q.id); return;
+    }
+    meter(`🏊 Swum ${Math.floor(q.swum)}/${POOL.SWIM} m`, q.swum / POOL.SWIM); swimMeter = true;
   }
 
   // ---- Terrapin's Turf trivia night with James and Leeann: a roll for the win, the quest counts either way
@@ -1311,6 +1344,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     actCool = Math.max(0, actCool - t); fightCool = Math.max(0, fightCool - t); thiefCool = Math.max(0, thiefCool - t); goalWindow = Math.max(0, goalWindow - t);
     const mode = player.st.mode;
     beachTick(p);
+    player.st.sprintMul = S.lungsSem === S.sem ? POOL.LUNGS : 1; // swimmer's lungs from Pool Day
     // midnight in the fountain (needs the running clock)
     const f = lm.fountain;
     if (f && player.st.inWater && !game.clockHeld) { const h = hourAt(S.semTime); if (h < 1 / 6) progress((q) => q.kind === 'midnight'); }
@@ -1408,6 +1442,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (q.kind === 'fire') return { q, x: q.ax, z: q.az };
       if (q.kind === 'archgo' || q.kind === 'archwalk') { archF ??= arch(); if (!archF) return { q }; const [x, z] = archF.xz(q.kind === 'archgo' ? -4 : 0); return { q, x, z }; }
       if (q.kind === 'volley') { const c = court(); return c ? { q, ...volleyJoin(c) } : { q }; }
+      if (q.kind === 'pool' && bathhouse) return { q, ...bathhouse };
       if (q.kind === 'laundry' && q.dorm) return { q, x: q.dorm.x, z: q.dorm.z };
       if (q.kind === 'laundrypick' && q.pieces) { const th = sockThief(); if (th) return { q, x: th.x, z: th.z }; const pc = q.pieces.find((x) => !x.got); return pc ? { q, x: pc.x, z: pc.z } : { q }; }
       if (q.kind === 'snow' && q.kiosks) { const p = player.st.pos, k = q.kiosks.filter((x) => !x.done).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return k ? { q, x: k.x, z: k.z } : { q }; }
@@ -1435,9 +1470,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     goal: () => onScore('ludwig', 0), riddle: () => questView(openQ('answer') || {}).at, cool: () => { actCool = 0; fightCool = 0; thiefCool = 0; },
     blocker: () => blocker && { x: blocker.x, z: blocker.z }, dare: () => dare && { ...dare },
     volley: () => vb && { playing: vb.playing, us: vb.us, them: vb.them, phase: vb.phase, t: vb.t, T: vb.T, to: vb.to && { x: vb.to.x, z: vb.to.z } }, court: () => { const c = court(); return c && { cx: c.cx, cz: c.cz, top: c.top, join: volleyJoin(c) }; },
-    arch: () => { archF ??= arch(); return archF && { ax: archF.ax, az: archF.az, len: archF.len }; },
+    arch: () => { archF ??= arch(); return archF && { ax: archF.ax, az: archF.az, len: archF.len }; }, bathhouse: () => bathhouse,
     // start a bonus quest now, whatever the clock or calendar says
-    event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } if (k === 'snow') return startSnow(player.st.pos); if (k === 'panic') { const q = newQuest(PANIC_QUEST); S.quests.push(q); return q; } if (k === 'fire') { const p = player.st.pos, d = dormList().sort((a, b) => ringDist(a.r, p.x, p.z) - ringDist(b.r, p.x, p.z))[0]; return d ? startFire(d, p) : null; } return k === 'am8' ? startAm8(player.st.pos) : null; },
+    event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } if (k === 'snow') return startSnow(player.st.pos); if (k === 'pool') return startPool(); if (k === 'panic') { const q = newQuest(PANIC_QUEST); S.quests.push(q); return q; } if (k === 'fire') { const p = player.st.pos, d = dormList().sort((a, b) => ringDist(a.r, p.x, p.z) - ringDist(b.r, p.x, p.z))[0]; return d ? startFire(d, p) : null; } return k === 'am8' ? startAm8(player.st.pos) : null; },
   };
   const game = {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, showGraduation, debug,
