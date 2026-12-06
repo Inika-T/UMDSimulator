@@ -24,7 +24,7 @@ function myPid() {
 export function makeSession({ scene, game, player, props, ui, tour, shuttle, events, input, getLook, getName, onEnter, onLeave, spawn }) {
   const st = { code: null, you: null, host: null, phase: null, settings: null, sem: 0, semStart: 0, semLen: 1, epoch: 0, seed: 0, board: [], results: null, status: 'closed', started: false };
   const players = new Map(); // n -> { n, name, look, pts, q, online, signed }
-  let active = false, lastSend = 0, lastSent = null, countdown = null;
+  let active = false, lastSend = 0, lastSent = null, countdown = null, lastSync = 0;
   const claims = new Map(); // qid -> { msg, at } claims to send again (a "too early" / "too fast" answer)
   const gifts = new Map(); // gid -> { item, label, to, at } things you're handing over
   const touched = new Map(); // ride -> { x, z, ry } where a bike or scooter stood before the lobby moved it
@@ -207,8 +207,8 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
   function applyPhase(first) {
     const S = game.S;
     if (st.phase === 'lobby') {
-      S.quests = []; S.started = false; S.semTime = 0; S.sem = 0; S.required = st.settings.sems;
-      if (first) mui.lobby();
+      game.mpLobby(st.settings.sems);
+      if (first || mui.view === 'results') mui.lobby(); // a new lobby, or the host pressed Play again
       return;
     }
     if (st.phase === 'results') { S.started = false; mui.results(st.results); return; }
@@ -277,6 +277,8 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
       if (!S.started && now >= st.semStart) { S.started = true; ui.banner(semName(st.sem), 'GO!'); }
       if (now < st.semStart) { const k = Math.ceil((st.semStart - now) / 1000); if (k !== countdown && k <= 5) { countdown = k; ui.banner(semName(st.sem), String(k)); } }
     } else S.semTime = 0;
+    // the semester should be over and the room hasn't said so (a missed message, a late alarm): ask for the picture
+    if (st.phase === 'play' && now > st.semStart + st.semLen + 3000 && performance.now() - lastSync > 5000) { lastSync = performance.now(); net.send({ t: 'sync' }); }
     // claims the room asked us to send again
     const t = performance.now();
     for (const [qid, c] of claims) { if (c.sem !== st.sem) { claims.delete(qid); continue; } if (c.at && t >= c.at) { c.at = 0; net.send(c.msg); } }

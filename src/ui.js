@@ -423,6 +423,7 @@ export function makeUI() {
           : `<div class="opts"><label>New username</label><input type="text" maxlength="20" autocomplete="off" spellcheck="false" value="${esc(p.username)}" data-u></div><p class="err" data-err hidden></p>`) : '';
         b.innerHTML = `<h2>${esc(p.username)} ${look}</h2>
           <p>Joined ${when(p.joined)}. Semesters passed: ${p.passed}.${me?.email ? ` Signed in as ${esc(me.email)} (only you see this).` : ''}</p>
+          ${p.mp ? `<p>Lobby games: ${p.mp.games}, won ${p.mp.wins}. Best game ${p.mp.best} points, ${p.mp.points} in all.</p>` : ''}
           <table><tr><th>Semester</th><th>Best</th><th>Place</th><th>Passed</th></tr>${SLOTS.map((n, i) => { const x = by.get(i); return `<tr><td>${n}</td><td>${x ? fmt(x.best) : '—'}</td><td>${x ? '#' + x.rank : ''}</td><td>${x ? x.runs : ''}</td></tr>`; }).join('')}</table>
           ${rename}<div class="actions">${me && me.renameAt <= now ? '<button class="primary" data-rename>Change username</button>' : ''}${me ? '<button data-signout>Sign out</button>' : ''}${backBtn}</div>`;
         const u = b.querySelector('[data-u]'), err = b.querySelector('[data-err]');

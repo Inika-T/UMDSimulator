@@ -242,6 +242,15 @@ test('semester ends on the clock, next deals, game ends with results written onc
   assert.equal(r.resultsWritten, true);
   w.room.tick(); assert.equal(w.io.written.length, 1);
 });
+test('sync: a game that missed the end of the semester gets the whole picture (and moves the clock)', () => {
+  const w = world();
+  const a = w.join('Alex'); begin(w, a);
+  w.room.room.settings.sems = 1;
+  w.wait(w.room.room.semLen + 4000); clear(a.c);
+  a.say({ t: 'sync' });
+  assert.equal(w.room.room.phase, 'results');
+  const wl = last(a.c, 'welcome'); assert.equal(wl.phase, 'results'); assert.ok(wl.results);
+});
 test('a state message alone moves the clock along (no alarm needed)', () => {
   const w = world();
   const a = w.join('Alex'); begin(w, a);

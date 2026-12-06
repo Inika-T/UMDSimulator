@@ -220,7 +220,8 @@ async function profile(name, env, u) {
   const { results } = await env.DB.prepare('SELECT slot, best, best_at, runs FROM scores WHERE user_id = ? ORDER BY slot').bind(p.id).all();
   const semesters = [];
   for (const s of results) semesters.push({ slot: s.slot, best: s.best, runs: s.runs, at: s.best_at, rank: await rankOf(env, s.slot, s.best, s.best_at) });
-  return json({ username: p.username, joined: p.created_at, look: parseLook(p.look), semesters, passed: semesters.reduce((a, s) => a + s.runs, 0), me: !!u && u.id === p.id });
+  const m = await env.DB.prepare('SELECT games, wins, points, best FROM mp_stats WHERE user_id = ?').bind(p.id).first(); // lobby games (server/mpdb.js)
+  return json({ username: p.username, joined: p.created_at, look: parseLook(p.look), semesters, passed: semesters.reduce((a, s) => a + s.runs, 0), mp: m ? { games: m.games, wins: m.wins, points: m.points, best: m.best } : null, me: !!u && u.id === p.id });
 }
 
 // ------------------------------------------------------------------ multiplayer lobbies

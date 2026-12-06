@@ -1585,6 +1585,12 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     ui.showQuests?.(); save();
     return true;
   }
+  // the waiting room (a new lobby, or Play again after the results): no quests, the clock held at 8 AM
+  function mpLobby(sems) {
+    attend = 0; ui.setAttend(null); endEvents(); clearObstacles();
+    Object.assign(S, { quests: [], started: false, semTime: 0, sem: 0, required: sems, obstacles: 0, ev: {}, evSem: -1 });
+    save();
+  }
   // the room says this quest is over for you (a rival claimed the race, or the team finished it)
   function mpClose(q, why) {
     if (!q) return;
@@ -1627,7 +1633,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     clockHeld: false, // true while "Hold morning" is on: quests marked timed need the running clock
     get riding() { return riding; },
     get mp() { return mp; },
-    enterMP, leaveMP, mpSemester, mpClose, mpLoseRide, placeOffering,
+    enterMP, leaveMP, mpLobby, mpSemester, mpClose, mpLoseRide, placeOffering,
     mpLine: null, // (quest) -> a line under a board quest in the list: who's ahead, who got it (set by the session)
     set onRub(f) { onRub = f; },
     get snack() { return S.snack || null; },

@@ -12,7 +12,7 @@ export function makeNet({ onMessage, onStatus }) {
   let ws = null, code = null, hello = null, want = false, tries = 0, retryT = 0, pingT = 0, pings = 0;
   let offset = 0, synced = false;
   const samples = []; // { rtt, offset }
-  const stats = { rtt: 0, jitter: 0, sent: 0, recv: 0, bytesIn: 0, bytesOut: 0 };
+  const stats = { rtt: 0, jitter: 0, sent: 0, recv: 0, bytesIn: 0, bytesOut: 0, closes: [] }; // closes: [code, why] (diagnostics)
   const local = () => performance.timeOrigin + performance.now();
   const status = (s, info) => onStatus?.(s, info);
 
@@ -33,6 +33,7 @@ export function makeNet({ onMessage, onStatus }) {
       onMessage(m);
     };
     s.onclose = (e) => {
+      stats.closes.push([e.code, ws === s ? 'current' : 'stale']); if (stats.closes.length > 20) stats.closes.shift();
       if (ws !== s) return;
       ws = null; clearTimeout(pingT);
       if (!want) { status('closed'); return; }

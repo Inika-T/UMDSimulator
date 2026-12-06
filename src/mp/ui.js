@@ -174,6 +174,7 @@ export function makeMPUI({ ui }) {
     attach(session) { S = session; },
     playMenu, lobby, closeLobby, results, showScore, openChat,
     get typing() { return !input.hidden; },
+    get view() { return view; },
     joinFailed: (t) => joinFailed(t),
     status: setStatus,
     chatLine: line,

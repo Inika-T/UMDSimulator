@@ -280,6 +280,8 @@ const HANDLERS = {
     for (const [n, c] of this.conns) this.to(c, this.welcome(n));
   },
   leave(p, m, conn) { this.io.close(conn, 1000, 'left'); this.close(conn); },
+  // a game whose clock says the semester is over but heard nothing: the whole picture again (tick() ran first)
+  sync(p, m, conn) { this.to(conn, this.welcome(p.n)); },
 
   // ---- quests
   quest(p, m) {

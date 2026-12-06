@@ -197,6 +197,8 @@ mb = (await alice.get('/api/mpboard')).data;
 assert.equal(mb.rows.length, TOP); assert.deepEqual([mb.me.rank, mb.me.username, mb.me.best], [13, 'alice', 900]);
 assert.equal((await alice.get('/api/mpboard?by=wins')).data.me.rank, 12, 'alice: 1 win, behind the 11 winners');
 assert.equal(mb.total, 13);
+assert.deepEqual((await anon.get('/api/users/alice')).data.mp, { games: 2, wins: 1, points: 820, best: 900 }, 'profiles show lobby games');
+assert.equal((await anon.get('/api/users/tie_er')).data.mp, null, 'never played a lobby');
 
 // --- sign out
 assert.equal((await alice.post('/api/auth/logout')).status, 200);
