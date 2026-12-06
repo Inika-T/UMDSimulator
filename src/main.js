@@ -134,7 +134,7 @@ async function boot() {
   const henson = buildHenson({ world, scene, col, height });
   const busPeople = [];
   const turfFriends = buildTurfFriends({ scene, col, height, lm });
-  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, specs });
+  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, courts: B.detail?.courts || [], specs });
   events.onScore = game.onScore;
   ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
 
