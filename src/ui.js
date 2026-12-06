@@ -112,7 +112,7 @@ export function makeUI() {
       if (v.kind === 'waitlist' && !q.done && q.n != null) small.push(`Waitlist #${q.n} · ${q.refreshes} refreshes`);
       if (v.kind === 'rubbed7' && !q.done) small.push(`Testudos rubbed: ${S.rubbed.length}/7`);
       if (v.timed && !q.done && game.clockHeld) small.push('Needs the running clock: Settings → Time of day → Runs');
-      return `<li class="${q.done ? 'done' : ''} ${q.curse ? 'curse' : ''}">${esc(q.title)}${small.map((t) => `<small>${t}</small>`).join('')}</li>`;
+      return `<li class="${q.done ? 'done' : ''} ${q.curse ? 'curse' : ''} ${q.event ? 'event' : ''}">${esc(q.title)}${small.map((t) => `<small>${t}</small>`).join('')}</li>`;
     }).join('');
     if (list.innerHTML !== html) list.innerHTML = html;
     const h = Math.floor(hour), mm = Math.floor((hour - h) * 60);

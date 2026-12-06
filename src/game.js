@@ -6,7 +6,8 @@ import { decodeRing } from './data.js';
 import { ITEMS, itemId, itemMesh, makePickups } from './items.js';
 import { friendMesh } from './henson.js';
 import { STAMINA } from './player.js';
-import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { lin } from './gfx.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -58,8 +59,10 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     luck: 0, inv: [], slots: LUCK.SLOTS,
     rubbed: [], tourHits: 0, impoundSem: -1, triviaDone: false, introDone: false,
     offersSem: 0, shieldSem: -1, // offerings this semester; the semester Testudo's shield was used
+    ev: {}, evSem: -1, // bonus quests this semester: which were rolled / offered
   });
   let S = load() || fresh();
+  let pjWas = null, evMeter = false; // bonus quests: your clothes under the pajamas; a bonus timer is in the meter
   // older saves lack the newer fields: fill them in from a fresh run. A save dealt from older quest pools keeps its
   // semester, luck, bag and statues but gets this semester's quests dealt again from the current pools.
   function load() {
@@ -92,7 +95,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     while (pick.length < n && news.length) pick.push(draw(news)); // no fillers left: another new one
     // reuse if the pool ran dry (extra semesters)
     while (pick.length < n) { const all = POOLS[y].filter((q) => !pick.includes(q) && (fall || !q.fallOnly)); pick.push(all[Math.floor(Math.random() * all.length)]); }
+    endEvents(); // open bonus quests end with the semester
     S.quests = pick.map((q) => setupQuest(newQuest(q)));
+    S.ev = {}; S.evSem = S.sem;
     S.used.push(...pick.map((q) => q.id));
     S.semTime = 0; S.rubsSem = 0; S.luck = Math.min(S.luck, LUCK.CARRY); S.rideDist = { scooter: 0, bike: 0, skate: 0 };
     S.tourHits = 0; // and an impounded scooter comes back (impoundSem is last semester's)
@@ -184,6 +189,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     else { const id = S.inv.find((x) => ITEMS[x]?.food); if (id) { takeItem(id); name = ITEMS[id].a; } }
     if (!name) { ui.toast('Nothing to eat', 'Grab food at a dining hall or a bar on Route 1, or find something on the way.', 'warn'); return false; }
     player.addStamina(STAMINA.SNACK);
+    am8Stop('a snack');
     ui.toast('Snack break', `You eat ${name}. +${STAMINA.SNACK} stamina.`, 'good');
     save(); return true;
   }
@@ -387,7 +393,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       const r = o.sp.use();
       ui.toast(r.title, r.text);
       if (r.bless) S.blessing = Math.min(LUCK.MAX_BLESS, S.blessing + 1);
-      if (r.boost) { player.st.caffeine = 60; ui.toast('☕ Caffeinated', 'You walk faster for the next minute.', 'good'); }
+      if (r.boost) { am8Stop('coffee'); player.st.caffeine = 60; ui.toast('☕ Caffeinated', 'You walk faster for the next minute.', 'good'); }
       if (r.item) give(r.item);
       if (r.item === 'diamondback') readPaper();
       if (r.q) progress((q) => r.q.includes(q.id));
@@ -407,7 +413,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (here('answer')) { ui.toast('Crossword solved', `${o.it.name}. That's the answer. You fill in the last squares.`, 'good'); progress((q) => q.kind === 'answer' && q.at === key); return true; }
       const lines = S.quests.some((q) => !q.done && q.advising && q.at === key) ? ADVISOR_LINES : FLAVOR[key] || [`You visit ${o.it.name}.`];
       let line = lines[Math.floor(Math.random() * lines.length)];
-      if (FOOD.has(key) || o.it.bar) { S.snack = { name: SNACKS[Math.floor(Math.random() * SNACKS.length)], t: 150 }; line += ` You take ${S.snack.name} to go (F to eat it, or leave it for Testudo). Watch out for squirrels.`; }
+      if (FOOD.has(key) || o.it.bar) { am8Stop('food'); S.snack = { name: SNACKS[Math.floor(Math.random() * SNACKS.length)], t: 150 }; line += ` You take ${S.snack.name} to go (F to eat it, or leave it for Testudo). Watch out for squirrels.`; }
       ui.toast(o.it.name, line);
       progress((q) => q.kind === 'interact' && q.at === key);
       return true;
@@ -535,6 +541,51 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     waitShown = 3;
     if (d >= 5 && jumpCool <= 0) { jumpCool = 6; ui.toast(`Waitlist #${q.n}`, pickLine(WAITLIST_JUMPS), 'warn'); }
     save(); return true;
+  }
+
+  // ------------------------------------------------------------------ bonus quests: only while their moment lasts
+  const PJ = { top: lin('#a9c8e8'), bottom: lin('#6d86b8') }; // pajamas (8 AM Survival)
+  function pajamas(on) {
+    const m = player.ch.mats;
+    if (on && !pjWas) { pjWas = { top: m.top.uniforms.uCol.value.clone(), bottom: m.bottom.uniforms.uCol.value.clone() }; m.top.uniforms.uCol.value.copy(PJ.top); m.bottom.uniforms.uCol.value.copy(PJ.bottom); }
+    if (!on && pjWas) { m.top.uniforms.uCol.value.copy(pjWas.top); m.bottom.uniforms.uCol.value.copy(pjWas.bottom); pjWas = null; }
+  }
+  function meter(text, f) { if (dairy) return; evMeter = text != null; ui.setMeter(text, f); }
+  function dropEvent(q) { const i = S.quests.indexOf(q); if (i >= 0) S.quests.splice(i, 1); save(); }
+  function endEvents() { pajamas(false); if (evMeter) meter(null); }
+  // ---- 8 AM Survival: your alarm didn't go off; get to class across campus, in pajamas, before the timer runs out
+  function startAm8(p) {
+    const opts = AM8.CLASSES.map((k) => lm.interact.find((i) => i.key === k)).filter(Boolean).map((it) => ({ it, d: Math.hypot(it.x - p.x, it.z - p.z) }));
+    if (!opts.length) return null;
+    const ok = opts.filter((o) => o.d >= AM8.MIN_D && o.d <= AM8.MAX_D);
+    const o = ok.length ? ok[Math.floor(Math.random() * ok.length)] : opts.sort((a, b) => Math.abs(a.d - AM8.MIN_D) - Math.abs(b.d - AM8.MIN_D))[0];
+    const max = Math.round(o.d / AM8.SPEED + AM8.SLACK);
+    const q = newQuest(AM8_QUEST, { title: `Bonus · 8 AM Survival: get to ${o.it.name} in your pajamas`, at: o.it.key, place: o.it.name, t: max, max });
+    S.quests.push(q); pajamas(true);
+    ui.toast('⏰ 8 AM Survival', `${pickLine(AM8_LINES.start)} Get to ${o.it.name}: ${max} seconds. Coffee or a snack on the way costs ${AM8.STOP} s.`, 'warn');
+    save(); return q;
+  }
+  function am8Stop(what) { const q = openQ('am8'); if (!q) return; q.t -= AM8.STOP; ui.toast(`⏰ −${AM8.STOP} s`, `You stop for ${what}. Worth it? ${Math.max(0, Math.ceil(q.t))} s left.`, 'warn'); }
+  function eventsTick(p, t) {
+    if (S.evSem !== S.sem) { S.evSem = S.sem; S.ev = {}; }
+    const ev = S.ev, h = hourAt(S.semTime);
+    // 8 AM Survival: rolled once, at the very start of the semester's day (not in your first semester)
+    if (!('am8' in ev) && S.started && S.sem > 0 && h < AM8.UNTIL && !openQ('am8')) { ev.am8 = Math.random() < AM8.CHANCE; if (ev.am8) startAm8(p); save(); }
+    const aq = openQ('am8');
+    if (aq) {
+      if (!pjWas) pajamas(true); // reloaded mid-run
+      aq.t -= t;
+      const s = spot(aq.at);
+      if (s && Math.hypot(p.x - s.x, p.z - s.z) < 12) {
+        pajamas(false); meter(null); S.luck = Math.min(LUCK.CAP, S.luck + 1);
+        ui.toast('Made it', `${pickLine(AM8_LINES.win)} +1 luck (luck ${S.luck}).`, 'good');
+        progress((v) => v.id === aq.id);
+      } else if (aq.t <= 0) {
+        pajamas(false); meter(null); S.luck = Math.max(0, S.luck - 1);
+        ui.toast('Late', `${pickLine(AM8_LINES.lose)} −1 luck.`, 'bad');
+        dropEvent(aq);
+      } else meter(`⏰ Class at ${aq.place}: ${Math.ceil(aq.t)} s`, aq.t / aq.max);
+    } else if (pjWas) pajamas(false);
   }
 
   // ---- Terrapin's Turf trivia night with James and Leeann: a roll for the win, the quest counts either way
@@ -676,7 +727,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       q.done = true;
       ui.toast('Quest complete', q.title, 'good');
     }
-    if (any) { save(); if (S.quests.every((q) => q.done)) finishSemester(); }
+    if (any) { save(); if (S.quests.every((q) => q.done || q.event)) finishSemester(); } // bonus quests are optional
     return any;
   }
   // add a step to the end of an open quest (a one-step quest becomes step 1 of 2)
@@ -761,6 +812,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       else if (attend > 0) { ui.setAttend(null); attend = 0; }
     }
     questTick(p, t4);
+    eventsTick(p, t4);
     stadiumTick(p);
     // the Circle of Failure
     const c = lm.circle;
@@ -912,6 +964,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     quest: (id) => { const all = [...POOLS.flat(), ...CURSE_QUESTS, TRIVIA_QUEST]; const q = all.find((x) => x.id === id); if (!q) return null; const n = setupQuest(newQuest(q, { id: q.id + '-dbg' + S.quests.length })); S.quests.push(n); save(); return n; },
     goal: () => onScore('ludwig', 0), riddle: () => questView(openQ('answer') || {}).at, cool: () => { actCool = 0; fightCool = 0; thiefCool = 0; },
     blocker: () => blocker && { x: blocker.x, z: blocker.z }, dare: () => dare && { ...dare },
+    // start a bonus quest now, whatever the clock or calendar says
+    event: (k) => { S.evSem = S.sem; S.ev[k] = true; return k === 'am8' ? startAm8(player.st.pos) : null; },
   };
   const game = {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, debug,
