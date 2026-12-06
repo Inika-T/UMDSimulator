@@ -482,7 +482,8 @@ export function makePlayer(scene, col, height) {
       ch.body.position.y = 0.12 - ps * 0.1;
       ch.body.rotation.x = 0.06 + ps * 0.22 + st.heat * 0.18;
       L.x = -0.3 * ps; R.x = 0.85 * ps - 0.05;
-      AL.z = 0.7; AR.z = -0.7; AL.x = -0.5 * ps; AR.x = 0.45 * ps;
+      AL.set(-0.25 * ps, 0, -0.2);
+      AR.set(0.25 * ps, 0, 0.2);
       if (!st.onGround) { L.x = -0.4; R.x = -0.4; ch.body.position.y = 0.05; }
     } else if (st.mode === 'jetpack') {
       const fly = !st.onGround;
