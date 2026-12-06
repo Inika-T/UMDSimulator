@@ -73,6 +73,18 @@ export const INTRO_QUEST = { id: 'f-first-offer', title: 'Leave your first offer
 export const CHASE_QUEST = { id: 'f-chase', title: 'Catch the squirrel that stole your offering', kind: 'thief', speed: 4.0, scripted: true, hint: 'Huss (R) to run it down. If it gets away, pick something up: another squirrel will try.' };
 export const TRIVIA_QUEST = { id: 'n-trivia', title: 'Final exam: UMD trivia', kind: 'trivia', at: 'mckeldin', hint: 'At the McKeldin Library doors. 4 of 5 right to pass.' };
 
+// Bonus quests: they only show up while their moment lasts (event: true) and they're optional. The semester ends
+// when every regular quest is done; an open bonus quest just goes away with it.
+// 8 AM Survival: offered at the start of a semester's day (before UNTIL o'clock) with CHANCE. The class is a
+// building MIN_D to MAX_D metres away (straight line); you get d / SPEED + SLACK seconds, which is a brisk walk with
+// some sprinting, around corners. A bike or e-scooter makes it easy. Coffee or a snack on the way costs STOP s.
+export const AM8 = { CHANCE: 0.5, UNTIL: 8.5, MIN_D: 200, MAX_D: 650, SPEED: 2.8, SLACK: 20, STOP: 10, CLASSES: ['iribe', 'clark', 'vanmunching', 'clarice'] };
+export const AM8_QUEST = { id: 'e-8am', title: 'Bonus · 8 AM Survival', kind: 'am8', event: true };
+export const AM8_LINES = {
+  start: ['Your alarm did not go off. Class starts at 8:00. You are in pajamas. RUN.', 'You wake up at 7:59 to a group chat that just says "quiz today??". No time to change.'],
+  win: ['You slide into the last seat as the professor says "Good morning." Nobody mentions the pajamas.', 'You make it. Your pajama pants have turtles on them. A classmate nods in respect.'],
+  lose: ['You walk in at 8:14 in pajamas. The professor stops mid-sentence and waits for you to sit down.', 'The door is locked: quiz in progress. You walk back home in your pajamas.'],
+};
 export const CURSE_QUESTS = [
   { id: 'c-advising', title: 'Circle of Failure: see an advisor at Stamp', kind: 'interact', at: 'stamp', advising: true },
   { id: 'c-retake', title: 'Circle of Failure: retake the exam at Iribe', kind: 'retake', at: 'iribe', hint: 'A 🎲 roll, 70% plus luck.' },
