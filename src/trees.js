@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { litMaterial, lin } from './gfx.js';
+import { ESJ_WEST } from './grades.js';
 
 const FALL = [
   ['#5f8a3a', 0.26], ['#6f8f3a', 0.14], ['#8a9a3a', 0.1], ['#d9a62e', 0.17], ['#e0b84a', 0.06],
@@ -118,19 +119,20 @@ function treeMaterial() {
 
 export function buildTrees(world, height, scene) {
   const T = world.trees;
-  const count = T.length / 4;
-  const mats = new Float32Array(count * 16);
-  const cols = new Float32Array(count * 3);
-  const kinds = new Uint8Array(count);
-  const pickR = new Float32Array(count), ornR = new Float32Array(count), jitR = new Float32Array(count), jitB = new Float32Array(count);
-  const xs = new Float32Array(count), zs = new Float32Array(count);
+  const capacity = T.length / 4;
+  const mats = new Float32Array(capacity * 16);
+  const cols = new Float32Array(capacity * 3);
+  const kinds = new Uint8Array(capacity);
+  const pickR = new Float32Array(capacity), ornR = new Float32Array(capacity), jitR = new Float32Array(capacity), jitB = new Float32Array(capacity);
+  const xs = new Float32Array(capacity), zs = new Float32Array(capacity);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   let seed = 77;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   const c = new THREE.Color();
-  for (let i = 0; i < count; i++) {
-    const x = T[i * 4] / 10, z = T[i * 4 + 1] / 10, kind = T[i * 4 + 2], sc = T[i * 4 + 3] / 100;
+  let count = 0;
+  for (let j = 0; j < T.length; j += 4) {
+    const x = T[j] / 10, z = T[j + 1] / 10, kind = T[j + 2], sc = T[j + 3] / 100, i = count;
     xs[i] = x; zs[i] = z; kinds[i] = kind;
     p.set(x, height(x, z) - 0.2, z);
     q.setFromAxisAngle(up, rnd() * Math.PI * 2);
@@ -140,6 +142,10 @@ export function buildTrees(world, height, scene) {
     pickR[i] = rnd();
     if (kind === 2) ornR[i] = rnd();
     jitR[i] = rnd(); jitB[i] = rnd();
+    // Drop trunks inside ESJ's paved entrance after consuming their seeded
+    // draws so trees across the rest of campus keep their shape and colour.
+    if (x >= ESJ_WEST.west && x <= ESJ_WEST.facade && z >= ESJ_WEST.north && z <= ESJ_WEST.courtEnd) continue;
+    count++;
   }
   // colours for a season: {leaf: [[hex, weight]...], conifer: [hex...], ornamental: hex (half the small trees), blossoms: [{x, z, r, hex}]}
   const cherry = new Int16Array(count).fill(-1);

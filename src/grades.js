@@ -16,7 +16,30 @@ export const HERITAGE = {
   zCover: -571, // set by applyGrades: first terrain grid row at or north of the stair head (landing/blocks cover to it)
 };
 
+// ESJ's west plaza reaches the upper doors. The retaining wall along its south edge
+// separates it from the lower atrium court. The model and terrain share these levels.
+export const ESJ_WEST = {
+  facade: -34.5, west: -56, north: -157, portalNorth: -143, southEdge: -130.4,
+  courtEnd: -117, upper: 7.8, lower: 3.85, stairWidth: 4.4, stairRun: 7.68,
+};
+
 export function applyGrades(height, terrain) {
+  const e = ESJ_WEST;
+  height.grades.push({
+    bb: [e.west - 13, e.north - 8, e.facade + 6, e.courtEnd + 9],
+    at(x, z, h) {
+      // Keep one mesh cell of low ground under the deck so even its last
+      // terrain triangle stays below the lower paving at the retaining wall.
+      const cut = Math.min(1, Math.max(0, (z - e.southEdge + 8) / 4));
+      const bank = Math.min(1, Math.max(0, (z - e.southEdge + 0.25) / e.stairRun));
+      const underDeck = Math.min(1, Math.max(0, (x - e.west) / 2.5));
+      const south = bank + (cut - bank) * underDeck;
+      const level = e.upper - 0.14 - south * (e.upper - e.lower + 0.22);
+      const weight = Math.max(0, Math.min(1, (x - e.west + 13) / 12,
+        (e.facade + 6 - x) / 3, (z - e.north + 8) / 7, (e.courtEnd + 9 - z) / 7));
+      return h + (level - h) * weight;
+    },
+  });
   const H = HERITAGE, g = terrain.core;
   // the 4 m terrain mesh can't step: keep the ground low until the first grid row past the stair head, and cover
   // the strip between the head and that row with the stair landing and the retaining blocks

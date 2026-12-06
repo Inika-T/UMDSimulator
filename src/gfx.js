@@ -1,6 +1,8 @@
 // Shared look: palette, time-of-day table, sun, and the one lit-material factory every surface uses.
 import * as THREE from 'three';
 
+// Three.js decodes sRGB hex values when constructing a Color.
+export const architecturalColor = (hex) => new THREE.Color(hex);
 export const lin = (hex) => new THREE.Color(hex).convertSRGBToLinear(); // palette hexes are sRGB
 export const linArr = (hex) => { const c = lin(hex); return [c.r, c.g, c.b]; };
 
