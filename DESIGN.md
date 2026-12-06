@@ -65,7 +65,7 @@ a warm mid-October morning, trees turning, Maryland-flag accents in the UI.
 - Graduating "on time" means graduating after 8 semesters.
 - **Circle of Failure** (by South Campus Dining Hall): coming near adds an extra quest and construction obstacles;
   stepping in the middle adds a whole extra semester.
-- **Testudo** (7 statues): rub the nose for luck (wards off the next Circle of Failure penalty), leave offerings
+- **Testudo** (7 statues): rub the nose for luck (raises the odds of 🎲 rolls; 3 lucky rubs per semester), leave offerings (each uses one item from your bag and adds a blessing: +5% on rolls and a reroll)
   (they stay where you left them). Finding all 7 is a quest.
 - **Run timer:** real play time from the first step to graduation (paused while the menu is open). Saved to a
   local leaderboard; a shared online leaderboard can plug into the same submit hook later.

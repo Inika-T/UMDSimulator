@@ -25,6 +25,11 @@ import { SEMESTER_SECONDS } from './game.js';
 import { makeEvents } from './events.js';
 import { makeUI } from './ui.js';
 import { loadSpecs } from './bldg/index.js';
+import { makeTour } from './tour.js';
+import { buildHuey } from './huey.js';
+import { makeShuttle } from './shuttle.js';
+import { buildHenson } from './henson.js';
+import { buildTurfFriends } from './friends.js';
 
 const $ = (s) => document.querySelector(s);
 const loadBar = $('#loadbar b'), loadMsg = $('#loadmsg');
@@ -122,6 +127,15 @@ async function boot() {
   seasons.update(settings.season, game, SEMESTER_SECONDS);
   const squirrels = makeSquirrels({ scene, trees, height, col, game, ui });
   game.onOffer = squirrels.raid;
+  const tourGroup = makeTour({ world, scene, height });
+  const huey = buildHuey({ scene, col, height, world });
+  const stopAt = (key, name) => { const l = world.landmarks[key]; return l ? { key, name, x: l.x / 10, z: l.z / 10 } : null; };
+  const shuttle = makeShuttle({ world, scene, height, stops: [stopAt('stamp', 'Stamp Student Union'), stopAt('xfinity', 'Xfinity Center'), stopAt('iribe', 'Iribe Center')].filter(Boolean) });
+  const henson = buildHenson({ world, scene, col, height });
+  const busPeople = [];
+  const turfFriends = buildTurfFriends({ scene, col, height, lm });
+  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends });
+  events.onScore = game.onScore;
   ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
 
   // sun with a shadow box that follows the player
@@ -166,6 +180,7 @@ async function boot() {
   const keys = {};
   const input = { f: false, b: false, l: false, r: false, run: false, jump: false, push: false, throttle: false };
   let mode = 'title', hour = 9.0, mapOpen = false, questsHidden = false;
+  // the clock is the game's: one day per semester (8 AM to 2 AM), unless the settings hold it at morning
   const spawn = () => { player.teleport(42, -6, -Math.PI / 2); player.cam.yaw = -Math.PI / 2; player.cam.pitch = 0.18; };
   spawn();
   // every session starts on McKeldin Mall, the middle of campus (quest progress is kept)
@@ -179,24 +194,27 @@ async function boot() {
     if (ui.modalOpen()) return;
     if (e.code === 'KeyM') { toggleMap(); return; }
     if (player.st.rag && (e.code === 'KeyE' || e.code === 'KeyJ')) return; // knocked down: no hopping on anything
-    if (e.code === 'KeyE') {
-      // E: get off whatever you're riding; otherwise use the nearest thing (a parked bike or scooter counts);
-      // with nothing in reach, drop your own skateboard and hop on
-      if (game.riding) { game.park(); setMode('walk'); }
-      else if (player.st.mode === 'skate') setMode('walk');
+    if (game.onBus) { if (e.code === 'KeyE') game.leaveBus(); return; } // on the Shuttle-UM: E gets off at a stop
+    if (e.code === 'KeyE' && !e.repeat) {
+      // E (as on main): get off whatever you're riding; otherwise use the nearest thing (a parked bike or e-scooter
+      // counts); with nothing in reach, drop your own skateboard and hop on
+      if (game.riding || player.st.mode === 'skate') toWalk();
       else if (!game.interact(false) && player.st.mode === 'walk' && player.st.onGround) setMode('skate');
     }
-    if (e.code === 'KeyJ') { // jetpack on (with a hop to get airborne) or off
-      if (player.st.mode === 'jetpack') setMode('walk');
-      else { setMode('jetpack'); player.liftoff(); }
+    if (e.code === 'KeyJ' && !e.repeat) { // jetpack on (with a hop to get airborne) or off
+      if (player.st.mode === 'jetpack') toWalk();
+      else { toWalk(); setMode('jetpack'); player.liftoff(); }
     }
     if (e.code === 'KeyR' && !e.repeat) input.push = true;
     if (e.code === 'KeyO') game.interact(true);
+    if (e.code === 'KeyF' && !e.repeat) game.eat();
+    if (e.code === 'KeyT' && !e.repeat) game.refresh(); // Waitlist Warrior: refresh Testudo (mash it)
     if (e.code === 'KeyQ') { questsHidden = !questsHidden; $('#quests').classList.toggle('hidden', questsHidden); }
     if (e.code === 'Space') e.preventDefault();
   });
   addEventListener('keyup', (e) => { keys[e.code] = false; });
   addEventListener('blur', () => { for (const key in keys) keys[key] = false; input.push = false; });
+  function toWalk() { if (game.riding) game.park(); if (player.st.mode !== 'walk') setMode('walk'); }
   function setMode(m) { if (game.riding && game.riding.kind !== m) game.park(); player.setMode(m); ui.setMode(m); }
   function toggleMap() {
     mapOpen = !mapOpen; $('#bigmap').hidden = !mapOpen;
@@ -288,16 +306,20 @@ async function boot() {
     simTime += dt;
     U.uTime.value = simTime;
     const run = running();
-    if (run && settings.timeMode === 'cycle') hour = (hour + dt / 75) % 24; // one game hour per 75 s
-    if (settings.timeMode === 'hold') hour = 9.0;
+    game.clockHeld = settings.timeMode === 'hold';
+    hour = game.clockHeld ? 9.0 : game.hour;
     applyTimeOfDay(hour);
 
     if (mode === 'play') {
       input.f = !!(keys.KeyW || keys.ArrowUp); input.b = !!(keys.KeyS || keys.ArrowDown);
       input.l = !!(keys.KeyA || keys.ArrowLeft); input.r = !!(keys.KeyD || keys.ArrowRight);
       input.run = !!(keys.ShiftLeft || keys.ShiftRight); input.jump = !!keys.Space; input.throttle = !!keys.KeyR;
-      if (run) {
+      if (run && game.onBus && shuttle) { // riding the Shuttle-UM: you go where the bus goes
+        player.teleport(shuttle.st.x, shuttle.st.z, shuttle.st.yaw);
+        game.update(dt, true);
+      } else if (run) {
         player.update(dt, input, camYawFor());
+        shuttle?.pushOut(player.st.pos); // no walking through the bus
         bumps.update();
         rub.update(dt, input);
         game.update(dt, true);
@@ -327,8 +349,19 @@ async function boot() {
 
     // game days: crowds whenever a game quest is active
     const S = game.S;
-    events.setOn('secu', S.quests.some((q) => q.kind === 'game' && q.at === 'secu' && !q.done));
-    events.setOn('ludwig', S.quests.some((q) => q.kind === 'game' && q.at === 'ludwig' && !q.done));
+    // a semester with a football quest is game day all day: finishing the quest doesn't empty the stadium
+    events.setOn('secu', S.quests.some((q) => q.kind === 'game' && q.at === 'secu'));
+    const turtle = game.turtleOpen; // Fear the Turtle: a game is on at Ludwig and the Terps score often
+    events.setOn('ludwig', turtle || S.quests.some((q) => q.kind === 'game' && q.at === 'ludwig' && !q.done));
+    events.setRate('ludwig', turtle ? 1 / 22 : 0.02, turtle ? 0.75 : 0.62);
+    huey?.setTailgate(events.events.secu?.on);
+    huey?.update(dt);
+    tourGroup?.update(run || mode === 'title' ? dt : 0, simTime);
+    if (shuttle) { // the bus brakes for students and for you in its lane
+      busPeople.length = 0; npcs.near(shuttle.st.x, shuttle.st.z, 30, busPeople);
+      if (mode === 'play' && !game.onBus) busPeople.push(player.st.pos);
+      shuttle.update(run || mode === 'title' ? dt : 0, busPeople);
+    }
     events.update(dt);
     if (lm.fountain) lm.fountain.jets.children.forEach((j, k) => { j.scale.y = 1 + 0.06 * Math.sin(simTime * 5 + k * 1.7); }); // falls shimmer over the weirs
 
@@ -353,7 +386,7 @@ async function boot() {
 
     if (mode === 'play') {
       hudT += dt;
-      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? (game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : game.hint(player.st.pos.x, player.st.pos.z)) : null); }
+      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? (game.onBus ? game.busPrompt : game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : player.st.mode === 'jetpack' ? null : game.hint(player.st.pos.x, player.st.pos.z)) : null); }
       const targets = game.questTargets();
       if (ui.mode !== player.st.mode) ui.setMode(player.st.mode); // e.g. the jetpack dropping you back to walking on landing
       ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, targets);
@@ -389,7 +422,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
-    THREE, scene, camera, renderer, world, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
+    THREE, scene, camera, renderer, world, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => {
       const landmark = world.landmarks[key], l = landmark || lm.testudos.find(t => t.name.toLowerCase().includes(key));
@@ -400,7 +433,7 @@ async function boot() {
       }
       return l;
     },
-    hour: (h) => { hour = h; },
+    hour: (h) => game.debug.hour(h), // sets the semester clock (8 AM start .. 2 AM end)
     look: (yaw, pitch) => { player.cam.yaw = yaw; if (pitch !== undefined) player.cam.pitch = pitch; },
     play: () => startPlay(),
     step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt); },

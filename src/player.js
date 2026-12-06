@@ -145,6 +145,9 @@ export const MODES = {
   skate: { label: 'Skateboard', speed: 5.5, run: 7.5, cam: 5.0, push: { cap: 9.5, gain: 2.2, drag: 1.6, dragK: 0.05 } },
   jetpack: { label: 'Jetpack', speed: 9, run: 15, cam: 7.5 },
 };
+// stamina 0..100: sprinting (Shift) and hussing / pushing / pedalling with R use it up; it refills when you take it
+// easy. At 0 you're winded: no sprint and no R until it's back to WINDED_UNTIL. A snack gives SNACK back.
+export const STAMINA = { MAX: 100, SPRINT: 5, HUSS: 1.5, PUSH: 0.8, REGEN_MOVE: 4, REGEN_REST: 8, WINDED_UNTIL: 20, SNACK: 35 };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const HUSS_INTERVAL = 1 / 7;
 const NO_INPUT = { f: false, b: false, l: false, r: false, run: false, jump: false, push: false, throttle: false };
@@ -165,7 +168,15 @@ export function makePlayer(scene, col, height) {
     dashX: 0, dashZ: 0, boomCd: 0, boomT: 0, autoT: 0, jetGround: 0, boomN: 0,
     // crash: knock = horizontal fling velocity, rag = ragdoll state while you tumble, lie there and get up (no control)
     knockX: 0, knockZ: 0, rag: null,
+    caffeine: 0, // seconds of Footnotes coffee left: faster on foot
+    stamina: STAMINA.MAX, winded: false, drain: 0, // drain: extra stamina lost per second (set by quests, e.g. cold)
   };
+  // add (or take away, with a negative n) stamina
+  function addStamina(n) {
+    st.stamina = Math.max(0, Math.min(STAMINA.MAX, st.stamina + n));
+    if (st.stamina <= 0) st.winded = true;
+    else if (st.winded && st.stamina >= STAMINA.WINDED_UNTIL) st.winded = false;
+  }
   function setMode(m) {
     if (st.mode !== m) { st.autoT = 0; st.runBoost = 0; }
     if (MODES[m].push && st.mode !== m) { st.hustle = 0; st.heat = 0; }
@@ -194,6 +205,7 @@ export function makePlayer(scene, col, height) {
     st.speed = Math.min(P.cap, st.speed + P.gain * (0.6 + 0.4 * Math.max(0, 1 - st.speed / P.cap)));
     st.hustle = Math.min(12, st.hustle + 1);
     if (st.pushT < 0.4) st.pushT = 1; // finish the current kick before starting another
+    addStamina(-STAMINA.PUSH);
   }
 
   // ---- jetpack boom: a flash at the nozzles and a cloud of smoke puffs that billow out behind and drift up
@@ -280,6 +292,8 @@ export function makePlayer(scene, col, height) {
     st.time += dt;
     if (st.rag) input = NO_INPUT; // no control while you're ragdolled
     const M = MODES[st.mode], P = M.push;
+    // winded: no sprint, no R (the e-scooter's motor still works: holding R there is throttle, not legs)
+    if (st.winded) input = { ...input, run: false, push: false, throttle: input.throttle && !!P?.hold };
     // jetpack on the ground: you're just walking with it on
     const jetWalk = st.mode === 'jetpack' && st.onGround && !input.jump;
     const footed = st.mode === 'walk' || jetWalk;
@@ -330,14 +344,24 @@ export function makePlayer(scene, col, height) {
         if (stroke) {
           st.runBoost = Math.min(H.cap - S.speed, st.runBoost + H.gain * (0.6 + 0.4 * Math.max(0, 1 - (S.speed + st.runBoost) / H.cap)));
           st.hustle = Math.min(12, st.hustle + 1);
+          addStamina(-STAMINA.HUSS);
         }
         st.runBoost = Math.max(0, st.runBoost - (2 + 0.6 * st.runBoost) * dt);
         if (len === 0) st.runBoost = 0;
       }
-      const target = len > 0 ? Math.max(input.run ? S.run : S.speed, S.speed + st.runBoost) : 0;
+      const caf = st.caffeine > 0 && !jetWalk && st.mode === 'walk' ? 1.3 : 1;
+      const target = len > 0 ? Math.max(input.run ? S.run : S.speed, S.speed + st.runBoost) * caf : 0;
       const accel = footed ? 10 : st.mode === 'jetpack' ? 4 : 3.2;
       st.speed += (target - st.speed) * Math.min(1, dt * accel);
     }
+    st.caffeine = Math.max(0, st.caffeine - dt);
+    // stamina: sprinting on foot drains it; anything easy refills it (faster standing still). Pushes and huss presses
+    // take theirs as they happen.
+    const sprinting = footed && input.run && len > 0 && !st.frozen && st.onGround;
+    const pedalling = P && !P.hold && (input.push || (P.autoRate && input.throttle));
+    if (sprinting) addStamina(-STAMINA.SPRINT * dt);
+    else if (!pedalling && !st.drain) addStamina((len > 0 || st.speed > 0.5 ? STAMINA.REGEN_MOVE : STAMINA.REGEN_REST) * dt);
+    if (st.drain) addStamina(-st.drain * dt); // a drain (the cold, say) also stops you getting it back
     st.hustle = Math.max(0, st.hustle - dt * 2.5); // stop hussing and it cools off
     // heat: how hard you're hustling, scaled by how close to the top you are
     // (the e-scooter has no hustle: its fire comes from holding full throttle near top speed)
@@ -494,6 +518,7 @@ export function makePlayer(scene, col, height) {
     cam.cur += (target - cam.cur) * Math.min(1, dt * (target < cam.cur ? 14 : 3));
     if (t < 1) cam.cur = Math.min(cam.cur, target);
     camPos.set(look.x + dx * cam.cur + rx * (cam.cur / want), look.y + dy * cam.cur, look.z + dz * cam.cur + rz * (cam.cur / want));
+    // looking up from low down: the camera slides up over the ground instead of being pulled in toward your head
     const gy = height(camPos.x, camPos.z) + 0.4;
     if (camPos.y < gy) camPos.y = gy;
     const shoulder = Math.min(1, cam.cur / 1.2);
@@ -518,5 +543,5 @@ export function makePlayer(scene, col, height) {
   }
 
   setMode('walk');
-  return { st, ch, V, setMode, teleport, liftoff, crash, update, cam, updateCamera };
+  return { st, ch, V, setMode, teleport, liftoff, crash, update, cam, updateCamera, addStamina };
 }

@@ -1,6 +1,7 @@
 // HUD, minimap, banners, menus, settings, character editor, graduation and the leaderboard.
 import { LOOKS, MODES } from './player.js';
-import { fmt, SEMESTER_SECONDS, ON_TIME } from './game.js';
+import { fmt, SEMESTER_SECONDS, ON_TIME, LUCK, questView } from './game.js';
+import { ITEMS } from './items.js';
 import { decodeRing } from './data.js';
 import { loadBoard, addScore, submitRemote } from './leaderboard.js';
 
@@ -41,6 +42,12 @@ export function makeUI() {
     if (!q) { a.hidden = true; return; }
     a.hidden = false; a.querySelector('span').textContent = `${q.title}: stay for the game`; a.querySelector('i').style.width = (f * 100).toFixed(0) + '%';
   };
+  // a generic progress meter in the attend panel (e.g. ice cream melting); null hides it
+  ui.setMeter = (text, f) => {
+    const a = $('#attend');
+    if (text == null) { a.hidden = true; return; }
+    a.hidden = false; a.querySelector('span').textContent = text; a.querySelector('i').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(0) + '%';
+  };
   ui.banner = (small, big) => {
     const b = $('#banner');
     b.querySelector('small').textContent = small;
@@ -63,8 +70,8 @@ export function makeUI() {
   const TIPS = {
     huss: ['Hold R to huss', ['While moving on foot, hold <b>R</b> to build up to a run. Hold it on any ride to speed up.'], 'Tip'],
     skate: ['Skateboard', ['Hold <b>R</b> to keep pushing, or tap for one push. Release to coast.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>E</b> picks your board back up.']],
-    scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>E</b> parks it.']],
-    bike: ['Bike', ['Hold <b>R</b> to keep pedaling, or tap for one stroke. Release to coast.', '<b>S</b> brakes.', '<b>E</b> gets off.']],
+    scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>E</b> parks it. <b>E</b> next to a parked one hops on.']],
+    bike: ['Bike', ['Hold <b>R</b> to keep pedaling, or tap for one stroke. Release to coast.', '<b>S</b> brakes.', '<b>E</b> gets off. <b>E</b> next to a parked one hops on.']],
     jetpack: ['Jetpack', ['Hold <b>Space</b> to thrust, let go to drop.', 'Tap <b>R</b> to boom forward once, or hold it to repeat.', 'Unlimited fuel. Land and you are back on foot, or press <b>J</b> to take it off.']],
   };
   let seen = {};
@@ -106,19 +113,43 @@ export function makeUI() {
     const o = $('#outlook');
     o.textContent = late > 0 ? `Graduating ${late} semester${late > 1 ? 's' : ''} late` : `Semester ${S.sem + 1} of ${ON_TIME}: on time`;
     o.classList.toggle('late', late > 0);
-    $('#blessrow').hidden = !S.blessing; $('#bless').textContent = '✦'.repeat(S.blessing);
+    $('#blessrow').hidden = !S.blessing; $('#bless').textContent = `${'✦'.repeat(S.blessing)} +${Math.round(S.blessing * LUCK.BLESS * 100)}% rolls`;
+    $('#luck').textContent = `${S.luck}${S.luck >= LUCK.CAP ? ' (max)' : ''} · Testudos rubbed ${S.rubbed.length}/7`;
+    $('#rubs').textContent = S.rubsSem >= LUCK.RUB_MAX ? 'Testudo needs a break' : `Rubs ${S.rubsSem}/${LUCK.RUB_MAX}`;
+    const snack = S.snack ? `<span class="snack" title="${esc(S.snack.name)} (F to eat)">${ITEMS.snack.icon}</span>` : '';
+    const bag = snack + S.inv.map((id) => `<span title="${esc(ITEMS[id]?.name || id)}">${ITEMS[id]?.icon || '?'}</span>`).join('') + '<span class="empty">·</span>'.repeat(Math.max(0, S.slots - S.inv.length));
+    if ($('#bag').innerHTML !== bag) $('#bag').innerHTML = bag;
     const list = $('#questlist');
-    const html = S.quests.map((q) => `<li class="${q.done ? 'done' : ''} ${q.curse ? 'curse' : ''}">${esc(q.title)}${q.kind === 'ride' && !q.done ? `<small>${Math.floor(S.rideDist[q.mode] || 0)} / ${q.dist} m</small>` : ''}${q.kind === 'statues' && !q.done ? `<small>${S.statues.length} / ${q.n} found</small>` : ''}</li>`).join('');
+    const html = S.quests.map((q) => {
+      const v = questView(q), small = [];
+      if (q.steps && !q.done) small.push(`Step ${q.prog + 1}/${q.steps.length}: ${esc(v.stepTitle)}`);
+      if (v.kind === 'ride' && !q.done) small.push(`${Math.floor(S.rideDist[v.mode] || 0)} / ${v.dist} m`);
+      if (v.kind === 'statues' && !q.done) small.push(`${S.statues.length} / ${v.n} found`);
+      if (v.hint && !q.done && !q.steps) small.push(esc(v.hint));
+      if (v.kind === 'crawl' && !q.done) small.push(['McKeldin', 'Hornbake', 'Michelle Smith'].map((l) => `${l} ${q.libs?.includes(l) ? '✓' : '·'}`).join('  '));
+      if (v.kind === 'laundrypick' && !q.done && q.pieces) small.push(`${q.pieces.filter((x) => x.got).length}/${q.pieces.length} picked up`);
+      if (v.kind === 'heist' && !q.done) small.push(`Cookie ${q.got?.cookie ? '✓' : '·'}  Fruit ${q.got?.fruit ? '✓' : '·'}${q.caught ? `  ·  caught ${q.caught}×` : ''}`);
+      if (v.kind === 'gauntrun' && !q.done) small.push(`Flyers ${q.flyers || 0}/3`);
+      if (v.kind === 'snow' && !q.done && q.kiosks) small.push(q.kiosks.map((k) => `${k.name} ${k.done ? '✓' : '·'}`).join('  '));
+      if (v.kind === 'waitlist' && !q.done && q.n != null) small.push(`Waitlist #${q.n} · ${q.refreshes} refreshes`);
+      if (v.kind === 'rubbed7' && !q.done) small.push(`Testudos rubbed: ${S.rubbed.length}/7`);
+      if (v.timed && !q.done && game.clockHeld) small.push('Needs the running clock: Settings → Time of day → Runs');
+      return `<li class="${q.done ? 'done' : ''} ${q.curse ? 'curse' : ''} ${q.event ? 'event' : ''}">${esc(q.title)}${small.map((t) => `<small>${t}</small>`).join('')}</li>`;
+    }).join('');
     if (list.innerHTML !== html) list.innerHTML = html;
     const h = Math.floor(hour), mm = Math.floor((hour - h) * 60);
     $('#clock').textContent = `${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} · ${ui.month || 'Oct'}`;
     $('#fuel i').style.width = (player.st.fuel * 100).toFixed(0) + '%';
+    const sta = $('#stamina'), sv = player.st.stamina;
+    sta.hidden = sv >= 99.5 && !player.st.winded;
+    sta.classList.toggle('winded', player.st.winded);
+    sta.querySelector('i').style.width = sv.toFixed(0) + '%';
   };
   let lastPrompt = '';
   ui.prompt = (o) => {
     const p = $('#prompt');
     if (!o) { lastPrompt = ''; p.hidden = true; return; }
-    const html = `<span><span class="key">E</span>${esc(o.label)}</span>${o.alt ? `<span><span class="key">O</span>${esc(o.alt)}</span>` : ''}`;
+    const html = `<span><span class="key">${esc(o.key || 'E')}</span>${esc(o.label)}</span>${o.alt ? `<span><span class="key">O</span>${esc(o.alt)}</span>` : ''}`;
     if (html === lastPrompt) return;
     lastPrompt = html;
     p.innerHTML = html;
@@ -209,6 +240,33 @@ export function makeUI() {
   modal.addEventListener('mousedown', (e) => { if (e.target === modal) ui.closeModal(); });
   ui.modalOpen = () => !modal.hidden;
 
+  // multiple choice, one question at a time; done(score) when you close the results
+  ui.quiz = (qs, done) => {
+    let i = 0, score = 0;
+    const show = () => {
+      if (i >= qs.length) {
+        ui.openModal(`<h2>UMD trivia final</h2><div class="big">${score} / ${qs.length}</div><div class="actions"><button class="primary" data-x>Done</button></div>`, () => done(score))
+          .querySelector('[data-x]').onclick = () => ui.closeModal();
+        return;
+      }
+      const q = qs[i], right = q.a[0], opts = [...q.a].sort(() => Math.random() - 0.5);
+      const b = ui.openModal(`<h2>Question ${i + 1} of ${qs.length}</h2><p>${esc(q.q)}</p>
+        <div class="actions" style="flex-direction:column;align-items:stretch">${opts.map((o, k) => `<button data-k="${k}">${esc(o)}</button>`).join('')}</div>`, () => {});
+      // one answer per question: each question's buttons get their own handler (the old one listened on the shared
+      // modal body, so every question added another listener and one click was scored against earlier questions too)
+      let answered = false;
+      b.querySelectorAll('[data-k]').forEach((btn) => {
+        btn.onclick = (e) => {
+          if (answered || e.detail > 1) return; // a double click doesn't answer the next question too
+          answered = true;
+          if (opts[+btn.dataset.k] === right) score++;
+          i++; onClose = null; show();
+        };
+      });
+    };
+    show();
+  };
+
   ui.controls = (close) => ui.openModal(`<h2>Controls</h2><div class="keys">
     <span>W A S D</span><span>Move (camera-relative)</span>
     <span>Mouse</span><span>Look (click the game to capture the mouse)</span>
@@ -216,13 +274,15 @@ export function makeUI() {
     <span>Hold R</span><span>Huss while moving on foot, push a skateboard, pedal a bike, throttle an e-scooter, or repeatedly boom forward with the jetpack. Release to stop boosting.</span>
     <span>S</span><span>Skateboard, e-scooter or bike: brake</span>
     <span>Space</span><span>Jump · ollie · jetpack thrust</span>
-    <span>E</span><span>Interact · rub Testudo's nose · ride the nearest bike or e-scooter, or get off · with nothing nearby, ride your skateboard</span>
+    <span>E</span><span>Interact · rub Testudo's nose · pick things up · ride the nearest bike or e-scooter, or get off · with nothing nearby, ride your skateboard</span>
     <span>J</span><span>Jetpack on / off (it comes off by itself when you land)</span>
-    <span>O</span><span>Leave an offering at a Testudo</span>
+    <span>O</span><span>Leave an offering at a Testudo (your snack first, else the oldest thing in your bag)</span>
+    <span>F</span><span>Eat your snack (or food from your bag): stamina back</span>
+    <span>T</span><span>Refresh Testudo while you're on a waitlist (mash it)</span>
     <span>Q</span><span>Show or hide quests</span>
     <span>M</span><span>Campus map</span>
     <span>Esc</span><span>Pause</span></div>
-    <p>Finish every quest before the semester runs out. Eight semesters means graduating on time. Stay away from the middle of the Circle of Failure by South Campus Dining Hall.</p>`, close);
+    <p>Each semester is one long day, 8 AM to 2 AM. Rub a Testudo's nose for luck (the first 3 rubs each semester count), which raises the odds of every 🎲 roll. Offerings use up an item from your bag and earn Testudo's blessing; make 3 in one semester and Testudo shields you from the Circle of Failure once. Shift and R use stamina; eat a snack (F) or take it easy to get it back. Finish every quest before the semester runs out. Eight semesters means graduating on time. Stay away from the middle of the Circle of Failure by South Campus Dining Hall.</p>`, close);
 
   ui.settings = (settings, apply, close) => {
     const seg = (name, opts, cur) => `<div class="seg" data-k="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
@@ -270,7 +330,7 @@ export function makeUI() {
     const late = entry.semesters - ON_TIME;
     const b = ui.openModal(`<h2>${late > 0 ? 'You graduated!' : 'You graduated on time!'}</h2>
       <div class="big">${fmt(entry.time)}</div>
-      <p>${entry.semesters} semesters${late > 0 ? ` (${late} late${S.cursed ? `, ${S.cursed} from the Circle of Failure` : ''})` : ''}. Testudos found: ${S.statues.length}/7. Offerings left: ${S.offerings.length}.</p>
+      <p>${entry.semesters} semesters${late > 0 ? ` (${late} late${S.cursed ? `, ${S.cursed} from the Circle of Failure` : ''})` : ''}. Testudos found: ${S.statues.length}/7. Offerings left: ${S.offerings.length}.${entry.bonus ? ` Senior Year Panic handled: −${entry.bonus} s.` : ''}</p>
       <label style="opacity:.7;font-size:14px">Name for the leaderboard</label>
       <input type="text" maxlength="24" placeholder="Anonymous Terp" value="${esc(localStorage.getItem('umdsim.name') || '')}">
       <div class="actions"><button class="primary" data-save>Save to leaderboard</button><button data-again>New run</button></div>`);
