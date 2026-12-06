@@ -9,6 +9,9 @@ import { avatar } from './friends.js';
 import { STAMINA } from './player.js';
 import { lin } from './gfx.js';
 import { seasonFor } from './seasons.js';
+import { BRAWL } from './squirrels.js';
+import { addScore } from './leaderboard.js';
+import { online } from './online.js';
 import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
@@ -62,6 +65,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     rubbed: [], tourHits: 0, impoundSem: -1, triviaDone: false, introDone: false,
     offersSem: 0, shieldSem: -1, // offerings this semester; the semester Testudo's shield was used
     ev: {}, evSem: -1, // bonus quests this semester: which were rolled / offered
+    ticket: null, // { id, sem, user }: the server's ticket for this semester, spent when its time goes on the global board
   });
   let S = load() || fresh();
   let pjWas = null, evMeter = false; // bonus quests: your clothes under the pajamas; a bonus timer is in the meter
@@ -111,6 +115,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     clearObstacles();
     ui.toast(`${semName(S.sem)} begins`, `${S.quests.length} quests this semester. Finish them before finals.`);
     save();
+    ensureTicket();
     progress((q) => q.kind === 'rubbed7' && S.rubbed.length >= 7); // already rubbed them all
     progress((v) => v.kind === 'pickfirst' && S.inv.length > 0); // already carrying something to offer
   }
@@ -197,8 +202,6 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // an offering takes a few seconds to set down; until then a squirrel can snatch it (placed ones are safe)
   let settling = null;
   for (const [ti, kind] of S.offerings) if (lm.testudos[ti]) placeOffering(ti, kind, true);
-  if (!S.quests.length) dealQuests();
-  else if (S.obstacles) spawnObstacles(Math.min(6, S.obstacles));
 
   // ------------------------------------------------------------------ inventory and pickups
   const has = (id) => S.inv.includes(id);
@@ -295,7 +298,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const pk = pickups.near(px, pz); if (pk) opts.push({ d: pk.d, type: 'pickup', p: pk.p, label: `Pick up ${ITEMS[pk.p.item].a}` });
     // quest things to do with E
     const open = (kind) => S.quests.some((q) => !q.done && questView(q).kind === kind);
-    if (blocker) { const d = Math.hypot(px - blocker.x, pz - blocker.z); if (d < 3.2) opts.push({ d: d - 5, type: 'fight', label: 'Fight the squirrel (🎲)' }); }
+    if (blocker && !brawl) { const d = Math.hypot(px - blocker.x, pz - blocker.z); if (d < 3.2) opts.push({ d: d - 5, type: 'fight', label: 'Fight the squirrel (🎲)' }); }
     if (ext.huey) { const d = Math.hypot(px - ext.huey.door.x, pz - ext.huey.door.z); if (d < 3) opts.push({ d, type: 'huey', label: open('hueystart') ? 'Climb in and try to start it (🎲)' : 'Sit in the cockpit' }); }
     if (open('trivia') && lm.mckeldinDoor) { const d = Math.hypot(px - lm.mckeldinDoor.x, pz - lm.mckeldinDoor.z); if (d < 7) opts.push({ d: d - 5, type: 'trivia', label: 'Take the UMD trivia final' }); }
     if (ext.henson) { const d = Math.hypot(px - ext.henson.seat.x, pz - ext.henson.seat.z); if (d < 3) opts.push({ d, type: 'henson', label: 'Sit with Jim Henson and Kermit' }); }
@@ -498,8 +501,30 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (roll(RETAKE.beg, 'Beg')) { ui.toast('Your professor', pickLine(BEG_LINES.win), 'good'); progress((v) => v.id === q.id); }
     else ui.toast('Your professor', pickLine(BEG_LINES.lose), 'bad');
   }
+  // the fight plays out for a few seconds (you're held in place) before the dice decide it
+  let brawl = null;
+  const BRAWL_T = BRAWL.SQUARE + BRAWL.SCUFFLE + BRAWL.PAUSE;
   function fight() {
-    const q = openQ('fight'); if (!blocker || !q) return;
+    const q = openQ('fight'); if (!blocker || !q || brawl) return;
+    const p = player.st.pos;
+    brawl = { t: 0, q, thumps: 0 };
+    player.st.frozen = true; player.st.speed = 0;
+    player.st.facing = Math.atan2(blocker.x - p.x, blocker.z - p.z);
+    ext.squirrels?.brawl(blocker, p.x, p.z);
+    ui.toast('Squirrel fight!', pickLine(['It chatters a war cry. You raise your fists.', 'You square up. It squares up smaller, but meaner.', 'Neither of you blinks. Then everything happens at once.']), 'warn');
+  }
+  function brawlTick(dt) {
+    brawl.t += dt;
+    if (!blocker) { player.st.frozen = false; brawl = null; if (!dairy) ui.setMeter(null); return; }
+    if (!dairy) ui.setMeter('Squirrel fight', brawl.t / BRAWL_T);
+    // a thump of the camera with every few blows of the scuffle
+    const u = brawl.t - BRAWL.SQUARE;
+    if (u > 0 && u < BRAWL.SCUFFLE && Math.floor(u * 3.5) >= brawl.thumps) { brawl.thumps++; player.st.shake += 0.18; }
+    if (brawl.t < BRAWL_T) return;
+    const q = brawl.q; brawl = null; player.st.frozen = false; if (!dairy) ui.setMeter(null);
+    fightResult(q);
+  }
+  function fightResult(q) {
     if (roll(q.base ?? 0.5, 'Squirrel fight')) {
       ui.toast('You win', pickLine(['The squirrel blinks first and bolts up a tree. Respect earned.', 'One stern look and a fake lunge. The squirrel files a formal retreat.', 'You win on points. The squirrel demands a rematch from a branch.']), 'good');
       ext.squirrels?.release(blocker); blocker = null;
@@ -1221,12 +1246,44 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     q.steps.push({ ...step }); save();
   }
 
+  // Signed in with a username: ask the server for this semester's ticket (once; it's kept in the save, so a
+  // semester resumed after a reload still posts). Signed out, offline or past Senior Spring: no ticket, local board only.
+  let ticketAsk = null;
+  function ensureTicket() {
+    const uid = online.userId, sem = S.sem;
+    if (S.ticket && S.ticket.user !== uid) { S.ticket = null; save(); } // someone else signed in on this computer
+    if (!uid || !online.username || S.finished || sem >= 8 || S.ticket?.sem === sem || ticketAsk === `${uid}:${sem}`) return;
+    ticketAsk = `${uid}:${sem}`;
+    online.startSemester(sem).then((t) => {
+      ticketAsk = null;
+      if (t && S.sem === t.sem && online.userId === t.user && !S.finished) { S.ticket = t; save(); }
+    });
+  }
+  online.onChange(() => ensureTicket());
+  if (online.ready) ensureTicket(); // signed in before the game was built
+
   function finishSemester() {
     S.semTimes.push(Math.round(S.semTime));
     const was = S.sem;
+    // every passed semester goes on that semester's leaderboard (extra semesters past Senior Spring don't): this
+    // computer's always, and the global one when the semester was started signed in
+    let place = '';
+    if (was < 8) {
+      const entry = { name: online.username || (() => { try { return localStorage.getItem('umdsim.name') || ''; } catch { return ''; } })(), slot: was, time: Math.round(S.semTime), date: new Date().toISOString().slice(0, 10) };
+      const { saved, rank } = addScore(entry); S.lastBoard = { slot: was, id: saved.id };
+      if (rank && !S.ticket) place = ` #${rank} on this computer's ${semName(was)} board.`;
+      const ticket = S.ticket?.sem === was && S.ticket.user === online.userId ? S.ticket : null;
+      S.ticket = null;
+      if (ticket) {
+        online.finishSemester(ticket, S.semTime).then((r) => {
+          if (r.ok) ui.toast(r.data.improved ? `#${r.data.rank} worldwide` : `Best stays ${fmt(r.data.best)}`, `${semName(was)} global leaderboard${r.data.improved ? ' — new personal best!' : ` (#${r.data.rank}).`}`, 'good');
+          else ui.toast('Not posted', `Your ${semName(was)} time couldn't go on the global leaderboard: ${r.message}`, 'warn');
+        });
+      }
+    }
     S.sem++;
     if (S.sem >= S.required) return graduate();
-    ui.toast('Finals passed!', `${semName(was)} done in ${fmt(S.semTime)}.`, 'good');
+    ui.toast('Finals passed!', `${semName(was)} done in ${fmt(S.semTime)}.${place}`, 'good');
     dealQuests();
   }
   function failSemester() {
@@ -1240,7 +1297,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     S.graduatedOn = new Date().toISOString().slice(0, 10);
     S.finished = true; save();
     ui.onGraduate();
-    ui.toast(S.sem <= ON_TIME ? 'You graduated on time!' : 'You graduated!', 'Open Graduation results to save your time to the leaderboard.', 'good');
+    ui.toast(S.sem <= ON_TIME ? 'You graduated on time!' : 'You graduated!', 'Your semester times are on the leaderboard.', 'good');
   }
   function showGraduation() {
     const entry = { name: '', time: Math.max(0, Math.round(S.runTime) - (S.gradBonus || 0)), bonus: S.gradBonus || 0, semesters: S.sem, onTime: S.sem <= ON_TIME, date: S.graduatedOn, extra: S.sem - ON_TIME };
@@ -1260,14 +1317,25 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (introSnatch && !introSnatch.sent && (introSnatch.t -= dt) <= 0) {
       introSnatch.sent = true;
       const t = lm.testudos[introSnatch.ti], w = introSnatch.mesh.getWorldPosition(new THREE.Vector3());
-      const a = Math.atan2(p.x - t.x, p.z - t.z) + Math.PI * 0.6; // come from off to the side, not from behind you
-      const sq = ext.squirrels?.spawnSnatcher(t.x + Math.sin(a) * 10, t.z + Math.cos(a) * 10, w.x, w.z);
+      // come from off to the side, not from behind you, from a spot with a clear straight run to the statue
+      const a0 = Math.atan2(p.x - t.x, p.z - t.z) + Math.PI * 0.6;
+      const clearRun = (x, z) => { const L = Math.hypot(w.x - x, w.z - z); for (let u = 0; u < L - 1.6; u += 0.4) if (col.solidAt(x + (w.x - x) * u / L, z + (w.z - z) * u / L)) return false; return true; };
+      let sx = t.x + Math.sin(a0) * 10, sz = t.z + Math.cos(a0) * 10;
+      search: for (const r of [10, 8, 12, 6]) for (let k = 0; k < 16; k++) {
+        const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8), x = t.x + Math.sin(a) * r, z = t.z + Math.cos(a) * r;
+        if (clearRun(x, z)) { sx = x; sz = z; break search; }
+      }
+      // with the loot it runs off down McKeldin Mall: to a point 40 m from the statue toward the fountain
+      const f = lm.fountain, fd = f ? Math.hypot(f.cx - t.x, f.cz - t.z) : 0;
+      const goal = f && fd > 1 ? { x: t.x + (f.cx - t.x) / fd * Math.min(40, fd - 15), z: t.z + (f.cz - t.z) / fd * Math.min(40, fd - 15) } : null;
+      const sq = ext.squirrels?.spawnSnatcher(sx, sz, w.x, w.z, goal);
       if (!sq) onSnatch(); // no squirrel to spare: it still vanishes, and the chase starts from the statue
     }
     if (rush) rushTick(dt);
     if (tablers || (S.quests.some((q) => !q.done && q.kind === 'gauntlet'))) gauntletTick(dt);
     if (heist || openQ('heist')) heistTick(dt);
     if (vb || openQ('volley')) volleyTick(dt);
+    if (brawl) brawlTick(dt);
     if (S.semTime > SEMESTER_SECONDS) failSemester();
     lm.mck?.tick(p, dt, ui);
     pickups.update(dt, S.runTime);
@@ -1365,7 +1433,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     game.thiefSpeed = tq?.speed || 4.4;
     // fight: a squirrel steps into your path now and then while you walk
     const fq = openQ('fight'), sq = ext.squirrels;
-    if (blocker && (!fq || Math.hypot(p.x - blocker.x, p.z - blocker.z) > 60)) { sq?.release(blocker); blocker = null; fightCool = fightWait(); } // walked off: it sulks for a while
+    if (blocker && !brawl && (!fq || Math.hypot(p.x - blocker.x, p.z - blocker.z) > 60)) { sq?.release(blocker); blocker = null; fightCool = fightWait(); } // walked off: it sulks for a while
     if (fq && !blocker && sq && fightCool <= 0 && mode === 'walk' && player.st.speed > 1 && player.st.onGround) {
       const bx = p.x + Math.sin(player.st.facing) * 6, bz = p.z + Math.cos(player.st.facing) * 6;
       if (!col.solidAt(bx, bz) && Math.abs(col.groundAt(bx, bz, p.y + 1) - p.y) < 1) {
@@ -1474,6 +1542,11 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     // start a bonus quest now, whatever the clock or calendar says
     event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } if (k === 'snow') return startSnow(player.st.pos); if (k === 'pool') return startPool(); if (k === 'panic') { const q = newQuest(PANIC_QUEST); S.quests.push(q); return q; } if (k === 'fire') { const p = player.st.pos, d = dormList().sort((a, b) => ringDist(a.r, p.x, p.z) - ringDist(b.r, p.x, p.z))[0]; return d ? startFire(d, p) : null; } return k === 'am8' ? startAm8(player.st.pos) : null; },
   };
+  // a brand-new run deals its first semester only now, once every bit of state above exists (dealing ends any open
+  // bonus quests, which reads state such as fireRing that is declared further down)
+  if (!S.quests.length) dealQuests();
+  else if (S.obstacles) spawnObstacles(Math.min(6, S.obstacles));
+
   const game = {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, showGraduation, debug,
     roll, give, has, takeItem, eat, refresh, addStep, progress, pickups, onScore,

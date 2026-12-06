@@ -22,8 +22,8 @@
   #load{margin-top:34px;width:min(420px,80vw)}
   #loadbar{height:6px;background:rgba(251,247,239,.14);border-radius:3px;overflow:hidden}
   #loadbar b{display:block;height:100%;width:0;background:#e21833;transition:width .25s}
-  #loadmsg{margin-top:10px;font-size:14px;opacity:.7;min-height:1.3em}
-  #loaderr{margin-top:10px;font-size:15px;color:#fbf7ef;background:rgba(226,24,51,.25);border-left:3px solid #e21833;padding:10px 12px;display:none;max-width:560px;white-space:pre-wrap}
+  #loadmsg{margin-top:10px;font-size:15.5px;opacity:.7;min-height:1.3em}
+  #loaderr{margin-top:10px;font-size:16.5px;color:#fbf7ef;background:rgba(226,24,51,.25);border-left:3px solid #e21833;padding:10px 12px;display:none;max-width:560px;white-space:pre-wrap}
 </style>
 <link rel="stylesheet" href="src/style.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
@@ -40,13 +40,20 @@
     <div id="loaderr"></div>
   </div>
   <nav id="menu" hidden>
+    <div id="account" hidden>
+      <div id="acct-on" hidden><span>Signed in as</span><b id="acct-name"></b><button data-act="profile">Profile</button><button data-act="signout">Sign out</button></div>
+      <div id="acct-pick" hidden><span>Signed in.</span><button data-act="pickname" class="signin">Pick a username</button><button data-act="signout">Sign out</button></div>
+      <div id="acct-off" hidden><button data-act="signin" class="signin">Sign in with Google</button><small>to put your times on the global leaderboard</small></div>
+    </div>
+    <label id="namebox"><span>Your name <em id="namewhat">(for the leaderboard)</em></span><input id="pname" type="text" maxlength="24" placeholder="Anonymous Terp" autocomplete="off" spellcheck="false"></label>
+    <small id="namehint" hidden></small>
     <button data-act="play" class="primary">Play</button>
     <button data-act="customize">Customize student</button>
     <button data-act="leaderboard">Leaderboard</button>
     <button data-act="settings">Settings</button>
     <button data-act="controls">Controls</button>
   </nav>
-  <p class="fine">Unofficial fan project. Not affiliated with the University of Maryland. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+  <p class="fine">Unofficial fan project. Not affiliated with the University of Maryland. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>.</p>
 </div>
 
 <div id="hud" hidden>

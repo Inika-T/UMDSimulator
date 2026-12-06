@@ -4,3 +4,5 @@ dist/
 campus-simulator/
 .claude/settings.local.json
 *.log
+.dev.vars
+.wrangler/

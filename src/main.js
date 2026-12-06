@@ -24,6 +24,7 @@ import { makeSteam } from './steam.js';
 import { SEMESTER_SECONDS } from './game.js';
 import { makeEvents } from './events.js';
 import { makeUI } from './ui.js';
+import { online } from './online.js';
 import { loadSpecs } from './bldg/index.js';
 import { makeTour } from './tour.js';
 import { buildHuey } from './huey.js';
@@ -276,6 +277,41 @@ async function boot() {
 
   // ------------------------------------------------------------------ title screen
   const title = $('#title'), menu = $('#menu');
+  // Your account on the title screen: signed in with Google (a username on the global leaderboard), or signed out
+  // with a guest name kept in this browser for its own leaderboard. With no server (the plain dev server) it's the guest
+  // name only, as before.
+  const nameIn = $('#pname'), nameBox = $('#namebox'), hint = $('#namehint'), acct = $('#account');
+  const loadName = () => { try { nameIn.value = localStorage.getItem('umdsim.name') || ''; } catch { /* private mode */ } };
+  const saveName = () => { try { localStorage.setItem('umdsim.name', nameIn.value.trim().slice(0, 24)); } catch { /* private mode */ } };
+  const tell = (text) => { hint.textContent = text; hint.hidden = !text; };
+  let anonOk = false; // pressed Play once with no name: the second press plays anonymously
+  let askedName = false; // the "pick a username" box pops up once by itself
+  loadName();
+  nameIn.addEventListener('input', () => { saveName(); nameBox.classList.remove('need'); acct.classList.remove('need'); tell(''); });
+  function showAccount() {
+    const me = online.me;
+    acct.hidden = !online.available;
+    $('#acct-on').hidden = !me?.username; $('#acct-pick').hidden = !me || !!me.username; $('#acct-off').hidden = !online.available || !!me;
+    $('#acct-name').textContent = me?.username || '';
+    nameBox.hidden = !!me;
+    $('#namewhat').textContent = online.available ? '(guest: this computer only)' : '(for the leaderboard)';
+    if (me) { acct.classList.remove('need'); nameBox.classList.remove('need'); if (/^Sign in|^Pick a name/.test(hint.textContent)) tell(''); }
+  }
+  function maybeAskName() {
+    if (askedName || mode !== 'title' || menu.hidden || ui.modalOpen() || !online.me || online.me.username) return;
+    askedName = true; ui.pickUsername(() => {});
+  }
+  online.onChange(showAccount);
+  online.init().then(() => {
+    // back from Google's sign-in page
+    const auth = new URLSearchParams(location.search).get('auth');
+    if (auth) { history.replaceState(null, '', location.pathname); if (auth === 'failed') tell("Sign-in didn't work. Try again, or play as a guest."); }
+    // your look follows your account (for your profile now, and other players later)
+    if (online.me?.look) { Object.assign(look, online.me.look); player.ch.applyLook(look); try { localStorage.setItem('umdsim.look', JSON.stringify(look)); } catch { /* private mode */ } }
+    else if (online.me) online.saveLook({ ...look });
+    maybeAskName();
+  });
+  nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); startPlay(); } });
   const tour = ['mckeldin', 'stamp', 'secu', 'iribe', 'y', 'xfinity', 'clarice', 'south'].map((k) => world.landmarks[k]).filter(Boolean)
     .map((l) => ({ x: l.x / 10, z: l.z / 10 }));
   tour.unshift({ x: 0, z: 0 });
@@ -285,10 +321,20 @@ async function boot() {
     mapOpen = false; $('#bigmap').hidden = true;
     $('#hud').hidden = true; title.classList.remove('out', 'loading'); menu.hidden = false;
     $('#toasts').hidden = !game.S.finished;
+    loadName(); showAccount(); maybeAskName();
     menu.querySelector('[data-act=play]').textContent = game.S.finished ? 'Graduation results' : game.S.started ? 'Continue' : 'Play';
   }
   function startPlay() {
     if (game.S.finished) { game.showGraduation(); return; }
+    saveName();
+    if (!online.me && !nameIn.value.trim() && !anonOk) {
+      anonOk = true;
+      if (online.available) { acct.classList.add('need'); tell('Sign in to put your times on the global leaderboard, or press Play again to play as a guest.'); }
+      else { nameBox.classList.add('need'); tell('Pick a name, or press Play again to stay Anonymous Terp.'); nameIn.focus(); }
+      return;
+    }
+    tell('');
+    nameIn.blur(); // typing focus would swallow the game's keys
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
     canvas.requestPointerLock?.()?.catch?.(() => {});
     ui.firstTime('huss');
@@ -297,8 +343,12 @@ async function boot() {
   menu.addEventListener('click', (e) => {
     const a = e.target.dataset.act; if (!a) return;
     if (a === 'play') startPlay();
-    if (a === 'customize') { mode = 'customize'; title.classList.add('out'); ui.customize(look, () => { player.ch.applyLook(look); localStorage.setItem('umdsim.look', JSON.stringify(look)); }, toTitle); }
-    if (a === 'leaderboard') ui.leaderboard(null, () => {});
+    if (a === 'customize') { mode = 'customize'; title.classList.add('out'); ui.customize(look, () => { player.ch.applyLook(look); localStorage.setItem('umdsim.look', JSON.stringify(look)); }, () => { online.saveLook({ ...look }); toTitle(); }); }
+    if (a === 'leaderboard') ui.leaderboard(null, loadName); // the board has its own name box: keep the two in step
+    if (a === 'signin') online.signIn();
+    if (a === 'signout') online.signOut();
+    if (a === 'profile' && online.username) ui.profile(online.username, () => {});
+    if (a === 'pickname') ui.pickUsername(() => {});
     if (a === 'settings') ui.settings(settings, onSettings, () => {});
     if (a === 'controls') ui.controls(() => {});
   });
