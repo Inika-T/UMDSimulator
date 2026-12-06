@@ -1,8 +1,5 @@
-// Leaderboard: the fastest time for each semester (Freshman Fall ... Senior Spring), saved in this browser every time
-// you pass finals. A shared online board can be plugged in through LEADERBOARD_URL below: it receives a POST with
-// the score JSON and should return nothing special.
-// (Leave it empty until a backend exists, e.g. a Cloudflare Worker with KV or a Durable Object.)
-export const LEADERBOARD_URL = '';
+// This computer's leaderboard: the fastest time for each semester (Freshman Fall ... Senior Spring), saved in this
+// browser every time you pass finals. The global board is online (src/online.js, server/api.js).
 
 const KEY = 'umdsim.semboard';
 const KEEP = 25; // rows kept per semester
@@ -27,12 +24,4 @@ export function addScore(entry) {
   try { localStorage.setItem(KEY, JSON.stringify(rest)); } catch { /* storage full or blocked */ }
   const rank = board.findIndex((r) => r.id === saved.id) + 1;
   return { saved, rank: keep.has(saved.id) ? rank : 0 };
-}
-
-export async function submitRemote(entry) {
-  if (!LEADERBOARD_URL) return null;
-  try {
-    const res = await fetch(LEADERBOARD_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: entry.name, semester: SLOTS[entry.slot], time: entry.time, date: entry.date }) });
-    return res.ok;
-  } catch { return false; }
 }

@@ -10,7 +10,8 @@ import { STAMINA } from './player.js';
 import { lin } from './gfx.js';
 import { seasonFor } from './seasons.js';
 import { BRAWL } from './squirrels.js';
-import { addScore, submitRemote } from './leaderboard.js';
+import { addScore } from './leaderboard.js';
+import { online } from './online.js';
 import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
@@ -64,6 +65,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     rubbed: [], tourHits: 0, impoundSem: -1, triviaDone: false, introDone: false,
     offersSem: 0, shieldSem: -1, // offerings this semester; the semester Testudo's shield was used
     ev: {}, evSem: -1, // bonus quests this semester: which were rolled / offered
+    ticket: null, // { id, sem, user }: the server's ticket for this semester, spent when its time goes on the global board
   });
   let S = load() || fresh();
   let pjWas = null, evMeter = false; // bonus quests: your clothes under the pajamas; a bonus timer is in the meter
@@ -113,6 +115,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     clearObstacles();
     ui.toast(`${semName(S.sem)} begins`, `${S.quests.length} quests this semester. Finish them before finals.`);
     save();
+    ensureTicket();
     progress((q) => q.kind === 'rubbed7' && S.rubbed.length >= 7); // already rubbed them all
     progress((v) => v.kind === 'pickfirst' && S.inv.length > 0); // already carrying something to offer
   }
@@ -199,8 +202,6 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // an offering takes a few seconds to set down; until then a squirrel can snatch it (placed ones are safe)
   let settling = null;
   for (const [ti, kind] of S.offerings) if (lm.testudos[ti]) placeOffering(ti, kind, true);
-  if (!S.quests.length) dealQuests();
-  else if (S.obstacles) spawnObstacles(Math.min(6, S.obstacles));
 
   // ------------------------------------------------------------------ inventory and pickups
   const has = (id) => S.inv.includes(id);
@@ -1245,15 +1246,40 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     q.steps.push({ ...step }); save();
   }
 
+  // Signed in with a username: ask the server for this semester's ticket (once; it's kept in the save, so a
+  // semester resumed after a reload still posts). Signed out, offline or past Senior Spring: no ticket, local board only.
+  let ticketAsk = null;
+  function ensureTicket() {
+    const uid = online.userId, sem = S.sem;
+    if (S.ticket && S.ticket.user !== uid) { S.ticket = null; save(); } // someone else signed in on this computer
+    if (!uid || !online.username || S.finished || sem >= 8 || S.ticket?.sem === sem || ticketAsk === `${uid}:${sem}`) return;
+    ticketAsk = `${uid}:${sem}`;
+    online.startSemester(sem).then((t) => {
+      ticketAsk = null;
+      if (t && S.sem === t.sem && online.userId === t.user && !S.finished) { S.ticket = t; save(); }
+    });
+  }
+  online.onChange(() => ensureTicket());
+  if (online.ready) ensureTicket(); // signed in before the game was built
+
   function finishSemester() {
     S.semTimes.push(Math.round(S.semTime));
     const was = S.sem;
-    // every passed semester goes on that semester's leaderboard (extra semesters past Senior Spring don't)
+    // every passed semester goes on that semester's leaderboard (extra semesters past Senior Spring don't): this
+    // computer's always, and the global one when the semester was started signed in
     let place = '';
     if (was < 8) {
-      const entry = { name: (() => { try { return localStorage.getItem('umdsim.name') || ''; } catch { return ''; } })(), slot: was, time: Math.round(S.semTime), date: new Date().toISOString().slice(0, 10) };
-      const { saved, rank } = addScore(entry); submitRemote(saved); S.lastBoard = { slot: was, id: saved.id };
-      if (rank) place = ` #${rank} on the ${semName(was)} leaderboard.`;
+      const entry = { name: online.username || (() => { try { return localStorage.getItem('umdsim.name') || ''; } catch { return ''; } })(), slot: was, time: Math.round(S.semTime), date: new Date().toISOString().slice(0, 10) };
+      const { saved, rank } = addScore(entry); S.lastBoard = { slot: was, id: saved.id };
+      if (rank && !S.ticket) place = ` #${rank} on this computer's ${semName(was)} board.`;
+      const ticket = S.ticket?.sem === was && S.ticket.user === online.userId ? S.ticket : null;
+      S.ticket = null;
+      if (ticket) {
+        online.finishSemester(ticket, S.semTime).then((r) => {
+          if (r.ok) ui.toast(r.data.improved ? `#${r.data.rank} worldwide` : `Best stays ${fmt(r.data.best)}`, `${semName(was)} global leaderboard${r.data.improved ? ' — new personal best!' : ` (#${r.data.rank}).`}`, 'good');
+          else ui.toast('Not posted', `Your ${semName(was)} time couldn't go on the global leaderboard: ${r.message}`, 'warn');
+        });
+      }
     }
     S.sem++;
     if (S.sem >= S.required) return graduate();
@@ -1516,6 +1542,11 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     // start a bonus quest now, whatever the clock or calendar says
     event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } if (k === 'snow') return startSnow(player.st.pos); if (k === 'pool') return startPool(); if (k === 'panic') { const q = newQuest(PANIC_QUEST); S.quests.push(q); return q; } if (k === 'fire') { const p = player.st.pos, d = dormList().sort((a, b) => ringDist(a.r, p.x, p.z) - ringDist(b.r, p.x, p.z))[0]; return d ? startFire(d, p) : null; } return k === 'am8' ? startAm8(player.st.pos) : null; },
   };
+  // a brand-new run deals its first semester only now, once every bit of state above exists (dealing ends any open
+  // bonus quests, which reads state such as fireRing that is declared further down)
+  if (!S.quests.length) dealQuests();
+  else if (S.obstacles) spawnObstacles(Math.min(6, S.obstacles));
+
   const game = {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, showGraduation, debug,
     roll, give, has, takeItem, eat, refresh, addStep, progress, pickups, onScore,
