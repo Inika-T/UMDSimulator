@@ -14,6 +14,7 @@ import { TRACKS, STATIONS, ZONES, GAUGE, PLATFORM, unpack, sample, nearest, buil
 import { makeSteam, VENTS } from '../src/steam.js';
 import { makePlayer, MODES } from '../src/player.js';
 import { makeCollision } from '../src/collision.js';
+import { makeBumps } from '../src/bumps.js';
 import { llRing, pickEdge } from '../src/bldg/render.js';
 import { pip } from '../src/buildings.js';
 import stampZone from '../src/bldg/specs/stamp-hornbake.js';
@@ -30,6 +31,37 @@ import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, RIDDLES, TRIVIA, TRIVIA_N, TRIVIA_PA
     ui: { setAttend() {}, toast() {} },
   });
   assert.equal(game.S.quests.length, 3, 'a new game opens with three fall quests');
+}
+
+// Exercise the same movement -> impact -> dismount sequence as the game loop.
+for (const mode of ['walk', 'skate', 'scooter', 'bike', 'jetpack']) {
+  const height = () => 0, col = makeCollision(height), player = makePlayer(new THREE.Scene(), col, height);
+  col.addCrashProp(0, 0, 0.18, 0, 5);
+  const st = player.st;
+  player.setMode(mode);
+  player.teleport(0, mode === 'jetpack' ? -1.1 : -0.68, 0);
+  st.speed = mode === 'walk' ? 6.5 : 12;
+  if (mode === 'jetpack') { player.liftoff(); st.pos.y = 2; st.dashZ = 52; }
+  let parked = 0, oofs = 0;
+  const bumps = makeBumps({ player, col, height, npcs: { near: () => [] }, traffic: { cars: [] },
+    game: { park() { parked++; } }, say() { oofs++; } });
+  const step = () => bumps.update(player.update(0.05, { f: true, run: true }, 0).propHit);
+  step();
+  assert.equal(st.rag?.crashMode, mode, mode + ' ragdolls after a fast pole impact');
+  assert.ok(st.pos.z < 0 && st.knockZ < 0, mode + ' rebounds on the entry side');
+  while (st.rag && st.time < 10) step();
+  assert.ok(!st.rag && parked === 1 && oofs === 1, mode + ' recovers from a single crash');
+}
+{
+  const col = makeCollision(() => 0);
+  col.addCrashProp(0, 0, 0.3, 0, 0.9);
+  const hit = (x, y, z, endZ) => col.propImpact(x, y, z, { x, y, z: endZ }, 0.4, 0.05);
+  assert.equal(hit(0, 0, -0.8, -0.6), null, 'slow contact stays solid without a crash');
+  assert.equal(hit(0.69, 0, -0.2, 0.4), null, 'a fast grazing touch does not ragdoll');
+  assert.equal(hit(0, 1.1, -1, 1), null, 'an ollie above the bench clears it');
+  assert.ok(hit(0, 0, -1, 1), 'crossing an entire bench hits its near side');
+  col.addCircle(5, 0, 0.3);
+  assert.equal(hit(5, 0, -1, 1), null, 'other props retain their existing collision behavior');
 }
 
 // A single R keydown starts a boost. Only the held state is supplied on later frames.

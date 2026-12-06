@@ -5,6 +5,8 @@
 //   jetpack: a boom blasts people near the nozzles away, the dash bowls over anyone in your path, and a hard
 //   landing knocks over whoever is underneath; while you're tumbling you can take others down with you
 //   cars: solid boxes that never move for you; hit one fast and you bounce off and ragdoll
+import { CRASH_SPEED } from './collision.js';
+
 const RIDES = new Set(['skate', 'scooter', 'bike']);
 const BODY = 0.62; // your radius + theirs
 const NEAR = 6; // only students this close are considered at all
@@ -24,7 +26,12 @@ export function makeBumps({ player, npcs, traffic, game, col, height, say }) {
     }
   }
 
-  function update() {
+  function rebound(nx, nz, into, ux, uz) {
+    game.park();
+    player.crash(nx * into * 0.5 - ux, 3.5 + into * 0.15, nz * into * 0.5 - uz, 1.8);
+    say('Oof!');
+  }
+  function update(propHit) {
     const p = st.pos, rag = !!st.rag;
     let moved = false;
     const vx = Math.sin(st.facing) * st.speed + st.dashX + st.knockX, vz = Math.cos(st.facing) * st.speed + st.dashZ + st.knockZ;
@@ -38,6 +45,11 @@ export function makeBumps({ player, npcs, traffic, game, col, height, say }) {
     // a hard landing flattens whoever is underneath
     if (st.onGround && !wasGround && lastVy < -11) blast(p.x, p.z, 2.6, 5, 4);
     lastVy = st.vel.y; wasGround = st.onGround;
+
+    if (propHit && !rag) {
+      rebound(propHit.nx, propHit.nz, propHit.into, ux, uz);
+      return;
+    }
 
     // ---- students
     const dash = Math.hypot(st.dashX, st.dashZ);
@@ -78,11 +90,9 @@ export function makeBumps({ player, npcs, traffic, game, col, height, say }) {
       if (ox < oz) { const sg = Math.sign(side) || 1; nx = -c.uz * sg; nz = c.ux * sg; p.x += nx * ox; p.z += nz * ox; }
       else { const sg = Math.sign(fwd) || 1; nx = c.ux * sg; nz = c.uz * sg; p.x += nx * oz; p.z += nz * oz; }
       const into = -(vx * nx + vz * nz); // how fast you were heading into it
-      if (!rag && into > 4.5) {
+      if (!rag && into > CRASH_SPEED) {
         c.v = 0; // the car stays put
-        game.park();
-        player.crash(nx * into * 0.5 - ux * 1, 3.5 + into * 0.15, nz * into * 0.5 - uz * 1, 1.8);
-        say('Oof!');
+        rebound(nx, nz, into, ux, uz);
       } else if (rag) { // tumbling into it: bounce off
         const vn = st.knockX * nx + st.knockZ * nz;
         if (vn < 0) { st.knockX -= nx * vn * 1.5; st.knockZ -= nz * vn * 1.5; }

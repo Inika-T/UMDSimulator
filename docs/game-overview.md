@@ -206,9 +206,9 @@ Top speeds: walk 3, sprint 5.4, huss run 7, skateboard 9.5, e-scooter 13, bike 1
 - Pool Day's reward, swimmer's lungs, makes sprinting cost 0.75× for the rest of that semester.
 
 ### 6.8 Crashes
-Students are solid and stop in front of you on foot. Hit one on wheels above a jog and you both ragdoll. Cars are
-solid; hit one fast and you ragdoll. A jetpack boom or hard landing knocks people over. Crashes cost only time (and
-an ice cream).
+Students are solid and stop in front of you on foot. Hit one on wheels above a jog and you both ragdoll.
+Hitting a car, light pole, tree trunk, or bench at more than 4.5 m/s into its surface throws you into a ragdoll.
+A jetpack boom or hard landing knocks people over. Crashes cost only time (and an ice cream).
 
 ### 6.9 Seasons (Settings → Season → Semester by default)
 - Fall semester: Aug (summer look) → Sep–Nov (fall colours, leaves) → Dec (winter).

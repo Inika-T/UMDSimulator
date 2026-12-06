@@ -117,7 +117,7 @@ function treeMaterial() {
   });
 }
 
-export function buildTrees(world, height, scene) {
+export function buildTrees(world, height, scene, col) {
   const T = world.trees;
   const capacity = T.length / 4;
   const mats = new Float32Array(capacity * 16);
@@ -145,6 +145,11 @@ export function buildTrees(world, height, scene) {
     // Drop trunks inside ESJ's paved entrance after consuming their seeded
     // draws so trees across the rest of campus keep their shape and colour.
     if (x >= ESJ_WEST.west && x <= ESJ_WEST.facade && z >= ESJ_WEST.north && z <= ESJ_WEST.courtEnd) continue;
+    if (col) {
+      const trunkHeight = kind === 0 ? 7 : kind === 1 ? 4 : 3;
+      const trunkRadius = kind === 0 ? 0.38 : kind === 1 ? 0.3 : 0.2;
+      col.addCrashProp(x, z, trunkRadius * Math.max(s.x, s.z), p.y, p.y + trunkHeight * s.y);
+    }
     count++;
   }
   // colours for a season: {leaf: [[hex, weight]...], conifer: [hex...], ornamental: hex (half the small trees), blossoms: [{x, z, r, hex}]}

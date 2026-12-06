@@ -265,8 +265,13 @@ export function buildProps({ world, height, col, scene }) {
   const rackIm = nearInstanced(rackK.mesh('rack').geometry, kitMaterial(), racks, 'racks', 200, true);
   const nearSets = [lampIm, globe, benchIm, binIm, rackIm];
   scene.add(...nearSets, scooterIm, bikeIm);
-  for (const [x, , z] of lamps) col.addCircle(x, z, 0.18);
-  for (const [x, , z] of benches) col.addCircle(x, z, 0.5, height(x, z) + 0.5);
+  for (const [x, y, z] of lamps) col.addCrashProp(x, z, 0.18, y, y + 5.08);
+  for (const [x, y, z, ry] of benches) {
+    // Cover both ends of the seat as well as the centre, along its local X axis.
+    for (const offset of [-0.55, 0, 0.55]) {
+      col.addCrashProp(x + offset * Math.cos(ry), z - offset * Math.sin(ry), 0.3, y, y + 0.9);
+    }
+  }
   for (const [x, , z] of bins) col.addCircle(x, z, 0.3);
 
   // parked rides (scooters, bikes): track which are taken so the parked one disappears while ridden

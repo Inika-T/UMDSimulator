@@ -38,7 +38,9 @@ export function buildHenson({ world, scene, col, height }) {
   const stamp = world.landmarks.stamp, ry = stamp ? Math.atan2(x - stamp.x / 10, z - stamp.z / 10) : 0;
   const m = hensonKit(new Kit()).mesh('jim-henson-memorial');
   m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
-  col.addCircle(x - Math.cos(ry) * 0.5, z + Math.sin(ry) * 0.5, 0.55, y + 0.9);
+  for (const offset of [-0.75, 0, 0.75]) {
+    col.addCrashProp(x + offset * Math.cos(ry), z - offset * Math.sin(ry), 0.35, y, y + 1.03);
+  }
   // the free end of the bench, next to Kermit, is where you sit
   return { x, z, y, ry, seat: { x: x + Math.cos(ry) * 0.9 + Math.sin(ry) * 0.9, z: z - Math.sin(ry) * 0.9 + Math.cos(ry) * 0.9 } };
 }

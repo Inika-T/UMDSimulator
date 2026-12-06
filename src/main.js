@@ -94,8 +94,7 @@ async function boot() {
   const buildingsById = new Map(world.buildings.map((b) => [b.id, b]));
 
   setLoad(0.8, 'Planting trees for October…'); await frame();
-  const trees = buildTrees(world, height, scene);
-  for (let i = 0; i < trees.count; i++) { const x = trees.trunks.xs[i], z = trees.trunks.zs[i]; if (Math.abs(x) < 1500 && Math.abs(z) < 1500) col.addCircle(x, z, 0.4); }
+  const trees = buildTrees(world, height, scene, col);
 
   setLoad(0.86, 'Placing Testudos…'); await frame();
   const lm = buildLandmarks({ world, height, col, scene, buildingsById, specs });
@@ -372,9 +371,9 @@ async function boot() {
         player.teleport(shuttle.st.x, shuttle.st.z, shuttle.st.yaw);
         game.update(dt, true);
       } else if (run) {
-        player.update(dt, input, camYawFor());
+        const { propHit } = player.update(dt, input, camYawFor());
         shuttle?.pushOut(player.st.pos); // no walking through the bus
-        bumps.update();
+        bumps.update(propHit);
         rub.update(dt, input);
         game.update(dt, true);
         B.detail?.tick(player, ui); // spec'd pools: swim + splash

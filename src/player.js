@@ -378,13 +378,12 @@ export function makePlayer(scene, col, height) {
     const dashDecay = Math.exp(-dt * (st.onGround ? 3 : 0.8)); // the ground scrubs it off fast
     st.dashX *= dashDecay; st.dashZ *= dashDecay;
 
-    const prevX = st.pos.x, prevZ = st.pos.z;
+    const prevX = st.pos.x, prevY = st.pos.y, prevZ = st.pos.z;
     const knockDecay = Math.exp(-dt * (st.onGround ? 5 : 0.3)); // a fling carries in the air, the ground stops it
     st.knockX *= knockDecay; st.knockZ *= knockDecay;
     st.pos.x += (mx * st.speed + st.dashX + st.knockX) * dt; st.pos.z += (mz * st.speed + st.dashZ + st.knockZ) * dt;
 
     // vertical
-    const ground = col.groundAt(st.pos.x, st.pos.z, st.pos.y);
     if (st.mode === 'jetpack') {
       const thrust = input.jump && st.fuel > 0;
       if (thrust) st.vel.y += 22 * dt; // unlimited fuel
@@ -409,6 +408,13 @@ export function makePlayer(scene, col, height) {
       if (st.onGround) st.fuel = Math.min(1, st.fuel + dt * 0.25);
     }
     st.pos.y += st.vel.y * dt;
+    const radius = st.mode === 'walk' ? 0.32 : 0.45;
+    const propHit = st.rag ? null : col.propImpact(prevX, prevY, prevZ, st.pos, radius, dt);
+    if (propHit) {
+      st.pos.x = prevX + (st.pos.x - prevX) * propHit.t;
+      st.pos.z = prevZ + (st.pos.z - prevZ) * propHit.t;
+    }
+    const ground = col.groundAt(st.pos.x, st.pos.z, prevY);
     // indoors: bump your head on the ceiling
     const ceil = col.ceilingAt(st.pos.x, st.pos.z, st.pos.y - st.vel.y * dt);
     if (ceil != null && st.pos.y > ceil - 1.9) { st.pos.y = ceil - 1.9; if (st.vel.y > 0) st.vel.y = 0; }
@@ -431,7 +437,7 @@ export function makePlayer(scene, col, height) {
       if (st.jetGround > 0.15) setMode('walk');
     }
 
-    col.resolve(st.pos, st.mode === 'walk' ? 0.32 : 0.45);
+    col.resolve(st.pos, radius);
 
     // ---- animation
     const moved = Math.hypot(st.pos.x - prevX, st.pos.z - prevZ);
@@ -501,7 +507,7 @@ export function makePlayer(scene, col, height) {
       }
     }
     updateFx(dt);
-    return { realSpeed };
+    return { realSpeed, propHit };
   }
 
   // ---- camera rig

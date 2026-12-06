@@ -2,6 +2,7 @@
 import { pip } from './buildings.js';
 
 const CELL = 16;
+export const CRASH_SPEED = 4.5; // m/s into the obstacle, measured along the contact normal
 
 export function makeCollision(height) {
   const segs = new Map();   // cell -> [{ax,az,bx,bz,b}]
@@ -71,6 +72,39 @@ export function makeCollision(height) {
         const k = key(gx, gz); if (!circles.has(k)) circles.set(k, []); circles.get(k).push(c);
       }
     return c;
+  }
+  function addCrashProp(x, z, r, bottom, top) {
+    addCircle(x, z, r, top, bottom).crashable = true;
+  }
+
+  // Sweep the player's horizontal capsule against nearby props. A fast dash can
+  // cross a whole lamp post between frames. Use the entry normal for the rebound.
+  function propImpact(x, y, z, end, r, dt) {
+    const dx = end.x - x, dz = end.z - z, length = Math.hypot(dx, dz);
+    if (dt <= 0 || length <= CRASH_SPEED * dt) return null;
+    const ux = dx / length, uz = dz / length;
+    const gx0 = Math.floor((Math.min(x, end.x) - r) / CELL), gx1 = Math.floor((Math.max(x, end.x) + r) / CELL);
+    const gz0 = Math.floor((Math.min(z, end.z) - r) / CELL), gz1 = Math.floor((Math.max(z, end.z) + r) / CELL);
+    let hit = null;
+    for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
+      const list = circles.get(key(gx, gz));
+      if (!list) continue;
+      for (const c of list) {
+        if (!c.crashable || c.off) continue;
+        const ox = c.x - x, oz = c.z - z, ahead = ox * ux + oz * uz, side = ox * uz - oz * ux;
+        const radius = c.r + r;
+        if (ahead <= 0 || Math.abs(side) >= radius) continue;
+        const distance = Math.max(0, ahead - Math.sqrt(radius * radius - side * side));
+        const t = distance / length;
+        if (t > 1 || (hit && t >= hit.t)) continue;
+        const feet = y + t * (end.y - y);
+        if (feet >= c.top || feet + 1.75 <= c.bottom) continue;
+        const cx = distance * ux - ox, cz = distance * uz - oz, d = Math.hypot(cx, cz);
+        const nx = cx / d, nz = cz / d, into = -(dx * nx + dz * nz) / dt;
+        if (into > CRASH_SPEED) hit = { t, nx, nz, into };
+      }
+    }
+    return hit;
   }
 
   // with y given, a hollow solid (a walkable interior) does not count between its floor and ceiling
@@ -162,7 +196,7 @@ export function makeCollision(height) {
   // ceiling over (x,z) for something standing at y inside an interior, or null
   function ceilingAt(x, z, y) { const H = hollowAt(x, z, y); return H ? H.y1 : null; }
 
-  return { addSolid, addCircle, addSurface, addHollow, addPit, surfaceAt, pitAt, solidAt, groundAt, ceilingAt, hollowAt, resolve, blocked, solids };
+  return { addSolid, addCircle, addCrashProp, propImpact, addSurface, addHollow, addPit, surfaceAt, pitAt, solidAt, groundAt, ceilingAt, hollowAt, resolve, blocked, solids };
 }
 
 export function loadBuildingSolids(col, list) {
