@@ -181,4 +181,64 @@ const y = {
   },
 };
 
-export const ROOMS = [esj, stamp, y];
+// ---------------------------------------------------------------- Centreville Hall (your dorm)
+// A Cambridge Community high-rise, ground floor: the lobby and front desk, the shared laundry room on the left and
+// your room on the right. (Laundry Hostage uses `laundry`: the room's zone and where the clothes land.)
+const centreville = {
+  key: 'centreville', name: 'Centreville Hall', short: 'Centreville Hall', w: 24, d: 18, h: 3.6,
+  floor: '#cbbfa8', wall: '#efe9dc', base: '#5a4636', ceiling: '#f7f4ee',
+  welcome: 'Home. The laundry room is on your left, your room is on your right, and the elevator is still broken.',
+  laundry: { zone: [-12, 6.2, -4.6, 18], pieces: [[-9.6, 9.4], [-6.6, 12.6], [-10.2, 14.4], [-7.4, 8.2]] },
+  build(R) {
+    const { w, d } = R, W = -w / 2, E = w / 2;
+    // ---- lobby: front desk, mailboxes, couches and the TV, vending machine, the elevator
+    R.counter(0, 9.4, 3.4, 0.9, '#5a4636', '#efe9dc');
+    R.sign('FRONT DESK', 0, 0.6, 8.92, 'N', 2.2, 0.28, { bg: '#5a4636', fg: '#ffffff', font: '700 80px Arial, sans-serif' });
+    R.person(0, 10.3, 0, 0, 3);
+    R.spot(0, 8.2, 'Talk to the community assistant', say('Front desk', ['"Locked out again? That is the third time this week." They hand you the spare key.', '"Quiet hours start at 11." Someone upstairs drops what sounds like a bowling ball.', 'You pick up a package. It is the phone charger you ordered three weeks ago.']), 2.2);
+    R.sign('CENTREVILLE HALL', 0, 3.0, d - 0.02, 'N', 5.4, 0.42, { bg: '#efe9dc', fg: '#5a4636' });
+    // the elevator, in the middle of the back wall
+    R.box(1.9, 2.3, 0.08, '#aeb3b8', 0, 0, d - 0.05).box(0.04, 2.3, 0.1, '#6f757c', 0, 0, d - 0.06).box(2.2, 0.16, 0.12, '#6f757c', 0, 2.3, d - 0.06);
+    R.box(0.14, 0.2, 0.06, '#20262c', 1.25, 1.1, d - 0.05);
+    R.spot(0, d - 1.4, 'Call the elevator', say('Elevator', ['OUT OF ORDER. The sign has been up since move-in. (The upper floors are not open yet.)', 'The elevator dings, opens an inch, and thinks better of it.']), 1.8);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) R.box(0.42, 0.3, 0.06, (i + j) % 2 ? '#b8a27a' : '#a8926a', 2.6 + i * 0.46, 1.0 + j * 0.34, d - 0.05);
+    R.spot(3.3, d - 1.4, 'Check your mailbox', say('Mailboxes', ['One credit card offer and a flyer for a floor meeting that already happened.', 'A care package slip! It is for your roommate.']), 1.6);
+    R.solid(2.6, 0.42, 0.95, '#6a4a3a', -1.6, 3.6); R.box(2.6, 0.5, 0.2, '#5a3f31', -1.6, 0.42, 3.95);
+    R.solid(0.95, 0.42, 2.2, '#6a4a3a', -4.0, 4.4);
+    R.box(1.6, 0.95, 0.08, '#15181c', -1.6, 1.3, 0.06).box(1.5, 0.85, 0.02, '#2f5f86', -1.6, 1.35, 0.11);
+    R.spot(-1.6, 2.6, 'Watch the lounge TV', say('Lounge', ['Somebody left it on a cooking show. You watch a man make risotto for forty minutes.', 'Six people are watching the Terps game. You make it seven.']), 1.8);
+    R.solid(1.0, 1.9, 0.8, '#b01f2e', 4.0, 0.5); R.box(0.7, 1.1, 0.04, '#20262c', 4.0, 0.6, 0.92);
+    R.spot(4.0, 1.8, 'Use the vending machine', say('Vending machine', ['It takes your dollar and gives you nothing. You shake it. It gives you nothing, louder.', 'B4. The chips hang on the spiral. A second bag knocks both down. A good day.']), 1.6);
+    R.plant(W + 0.8, 1).plant(E - 0.8, 1);
+
+    // ---- laundry room (west): washers on the west wall, dryers along the back, a folding table
+    const lu = -4.6, lv = 6.2;
+    R.wall(W, lv, -9.4, lv, '#dfe6ea').wall(-7.2, lv, lu, lv, '#dfe6ea').wall(lu, lv, lu, d, '#dfe6ea');
+    R.sign('LAUNDRY', -8.3, 2.75, lv - 0.12, 'N', 1.8, 0.34, { bg: '#2d4a6a', fg: '#ffffff', font: '700 84px Arial, sans-serif' });
+    R.rug(-8.3, 12.1, 7.2, 11.6, '#d6dde2');
+    for (let i = 0; i < 4; i++) { const v = 8.2 + i * 1.5; R.solid(1.0, 1.0, 1.2, '#f4f6f7', W + 0.6, v); R.box(0.04, 0.5, 0.5, '#3c4a57', W + 1.12, 0.3, v); R.box(1.0, 0.2, 1.2, '#cdd3d8', W + 0.6, 1.0, v); }
+    for (let i = 0; i < 4; i++) { const u = W + 2.4 + i * 1.3; R.solid(1.1, 1.9, 1.0, '#e6e9ec', u, d - 0.6); for (const y of [0.25, 1.15]) R.box(0.6, 0.6, 0.04, '#2c3640', u, y, d - 1.12); }
+    R.table(-6.6, 10.4, 2.2, 1.0, '#e9e3d7', 0.9);
+    R.box(0.6, 0.5, 0.45, '#7fb0d8', -6.2, 0.96, 10.4); // somebody else's basket, on the folding table
+    R.spot(W + 3.0, d - 2.0, 'Check the dryers', say('Laundry room', ['All four dryers are taken. One has been "done" for two days.', 'You find a dryer sheet and a single quarter. Profit.', 'A note on dryer 3: "DO NOT TOUCH MY CLOTHES." You know what happens next.']), 2.2);
+
+    // ---- your room (east): two beds, two desks, a fridge and the poster you swore you would hang straight
+    const ru = 4.6, rv = 6.2;
+    R.wall(ru, rv, 7.0, rv, '#efe9dc').wall(9.2, rv, E, rv, '#efe9dc').wall(ru, rv, ru, d, '#efe9dc');
+    R.sign('0114 · YOUR ROOM', 8.1, 2.75, rv - 0.12, 'N', 2.1, 0.32, { bg: '#e21833', fg: '#ffffff', font: '700 80px Arial, sans-serif' });
+    R.rug(8.3, 12.2, 3.2, 4.6, '#b8402a');
+    for (const [u, hex] of [[E - 0.75, '#e21833'], [ru + 0.85, '#2d4a6a']]) {
+      R.solid(1.2, 0.5, 2.3, '#8a6a48', u, d - 1.35); R.box(1.1, 0.16, 2.2, '#f4f1ea', u, 0.5, d - 1.35); R.box(1.1, 0.1, 1.5, hex, u, 0.62, d - 1.05); R.box(0.8, 0.14, 0.45, '#ffffff', u, 0.66, d - 2.2);
+    }
+    R.table(E - 0.65, 9.0, 0.9, 1.6, '#b08a5a').chair(E - 1.6, 9.0, 'W');
+    R.box(0.5, 0.34, 0.03, '#20262c', E - 0.5, 0.8, 9.0, Math.PI / 2 - 0.2);
+    R.table(ru + 0.75, 9.0, 0.9, 1.6, '#b08a5a').chair(ru + 1.7, 9.0, 'E');
+    R.solid(0.6, 0.85, 0.6, '#e9ecef', E - 0.5, 11.2);
+    R.box(0.04, 1.3, 1.0, '#e21833', E - 0.03, 1.5, 13.4).box(0.05, 0.9, 0.7, '#ffd200', E - 0.04, 1.7, 13.4);
+    R.box(1.6, 1.3, 0.05, '#bcd6e4', 8.3, 1.2, d - 0.04); // the window between the beds
+    R.spot(E - 1.7, d - 1.6, 'Flop onto your bed', say('Your room', ['You lie down for five minutes. It is now tomorrow.', 'Your roommate is not here. You play your music out loud like an animal.', 'You stare at the ceiling and do the math on how many classes you can skip. Zero. The answer is zero.']), 2.0);
+    R.spot(E - 1.5, 9.0, 'Sit at your desk', say('Your desk', ['You open the textbook. You open your phone. The textbook loses.', 'You write half an essay and reward yourself with a three-hour break.']), 1.6);
+  },
+};
+
+export const ROOMS = [esj, stamp, y, centreville];

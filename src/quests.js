@@ -165,7 +165,8 @@ export const FIRE_LINES = {
   away: 'You wandered off. Your RA marks you missing and sends a very long email.',
   late: 'You never made it to the assembly area. Your RA is not amused.',
 };
-// Laundry Hostage: PIECES pieces scattered SPREAD m around the laundry room door; the last one is a sock, and when
+// Laundry Hostage (you live in Centreville Hall: the clothes are on its laundry room floor and the sock is outside the
+// front door; without that interior, the old way): PIECES pieces scattered SPREAD m around the laundry room door; the last one is a sock, and when
 // you get within SNATCH m of it a squirrel runs off with it. Catch the squirrel.
 export const LAUNDRY = { SPREAD: [4, 14], SNATCH: 6, PIECES: ['hoodie', 'jeans', 'T-shirt', 'towel', 'sock'] };
 // La Plata Beach: through the Pyon-Chen Hall archway (its spec feature gives the passage) from the Heritage courtyard.

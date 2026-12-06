@@ -335,7 +335,7 @@ async function boot() {
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
     canvas.requestPointerLock?.()?.catch?.(() => {});
     ui.startHud(game, player, game.hour);
-    if (!game.S.started) ui.toast('Welcome to UMD', 'Click the game to look around. WASD to move, E to interact, M for the map.');
+    if (!game.S.started) { ui.toast('Welcome to UMD', 'Click the game to look around. WASD to move, E to interact, M for the map.'); if (interiors.has('centreville')) ui.toast('You live in Centreville Hall', 'Your dorm is on North Campus. Walk in the front door (E) for your room and the laundry room.'); }
   }
   menu.addEventListener('click', (e) => {
     const a = e.target.dataset.act; if (!a) return;

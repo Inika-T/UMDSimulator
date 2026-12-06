@@ -13,7 +13,7 @@ import { BRAWL } from './squirrels.js';
 import { addScore } from './leaderboard.js';
 import { online } from './online.js';
 import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
-import { DOOR_NEAR } from './doors.js';
+import { DOOR_NEAR, HOME } from './doors.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -128,10 +128,13 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (q.kind === 'shuttle') q.steps = [{ title: 'Board the Shuttle-UM at a stop (Stamp, Xfinity Center or Iribe): E while it waits', kind: 'board' }, { title: 'Ride it and get off at your stop', kind: 'alight' }];
     if (q.kind === 'dairy') q.steps = [{ title: 'Buy an ice cream at the Maryland Dairy, inside Stamp', kind: 'buy', at: 'stamp' }, { title: 'Deliver it to your friend before it melts', kind: 'deliver' }];
     if (q.kind === 'crawl') q.libs = [];
-    if (q.kind === 'laundry') { const d = dormList(); const pick = d[Math.floor(Math.random() * d.length)]; if (pick) { q.dorm = { name: pick.n, x: pick.door.x, z: pick.door.z }; q.steps[0].title = `Someone dumped your laundry out of the dryer. Get to the laundry room at ${pick.n}`; } }
+    if (q.kind === 'laundry' && homeDoor()) { const h = homeDoor(); q.dorm = { name: h.name, x: h.x, z: h.z, home: true }; q.steps[0].title = `Someone dumped your laundry out of the dryer. Get to the laundry room in ${h.name}, your dorm (go in, it is on the left)`; }
+    else if (q.kind === 'laundry') { const d = dormList(); const pick = d[Math.floor(Math.random() * d.length)]; if (pick) { q.dorm = { name: pick.n, x: pick.door.x, z: pick.door.z }; q.steps[0].title = `Someone dumped your laundry out of the dryer. Get to the laundry room at ${pick.n}`; } }
     if (q.kind === 'crossword') q.steps = [{ title: 'Get today\'s Diamondback (the rack in McKeldin, or a copy lying outside it)', kind: 'clue', at: 'mckeldin' }, { title: 'Solve the clue', kind: 'answer' }];
     return q;
   }
+  // you live in Centreville Hall: its door, when the hall has an interior (lobby, your room, the laundry room)
+  const homeDoor = () => { const it = lm.interact.find((i) => i.key === HOME); return it && it.room ? it : null; };
   // residence halls: footprint edges, centroid and a door (the middle of the edge facing the nearest open ground)
   function dormList() {
     if (dormList.cache) return dormList.cache;
@@ -317,7 +320,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const bus = ext.shuttle?.st;
     if (bus && bus.waiting && !onBus) { const d = Math.hypot(px - bus.x, pz - bus.z); if (d < 7) opts.push({ d: d - 2, type: 'board', label: `Board the Shuttle-UM (next stop: ${bus.next.name})` }); }
     if (heist && !heist.room && openQ('heist')) { const q = openQ('heist'), d = Math.hypot(px - heist.sx, pz - heist.sz); if (d < HEIST.GRAB_R && !(q.got?.cookie && q.got?.fruit)) opts.push({ d: d - 4, type: 'heist', label: q.got?.cookie ? 'Grab the fruit' : 'Grab the cookie' }); }
-    if (laundry) for (const lp of laundry.q.pieces) { if (lp.got || lp.stolen) continue; const d = Math.hypot(px - lp.x, pz - lp.z); if (d < 2.2) opts.push({ d: d - 4, type: 'laundry', lp, label: `Pick up your ${lp.kind}` }); }
+    if (laundry) for (const lp of laundry.q.pieces) { if (lp.got || lp.stolen || lp.in) continue; const d = Math.hypot(px - lp.x, pz - lp.z); if (d < 2.2) opts.push({ d: d - 4, type: 'laundry', lp, label: `Pick up your ${lp.kind}` }); }
     if (vb && !vb.playing && openQ('volley')) { const j = volleyJoin(vb.c), d = Math.hypot(px - j.x, pz - j.z); if (d < VOLLEY.NEAR) opts.push({ d: d - 4, type: 'volley', label: 'Join the pickup game' }); }
     if (snowQ) for (const k of snowQ.kiosks) { if (k.done) continue; const d = Math.hypot(px - k.x, pz - k.z); if (d < 3) opts.push({ d: d - 4, type: 'kiosk', k, label: 'Check your email at the kiosk' }); }
     if (ext.turfFriends) { const d = Math.hypot(px - ext.turfFriends.x, pz - ext.turfFriends.z); if (d < 3.5) opts.push({ d, type: 'turf', label: open('turf') ? 'Join James and Leeann for trivia (🎲)' : 'Say hi to James and Leeann' }); }
@@ -531,6 +534,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // ------------------------------------------------------------------ quest actions
   // extra E options inside a room: quest props that live there
   const roomOpts = (opts, px, pz, room) => {
+    if (laundry && laundry.room === room) for (const lp of laundry.q.pieces) { if (lp.got || !lp.in) continue; const d = Math.hypot(px - lp.x, pz - lp.z); if (d < 2.2) opts.push({ d: d - 4, type: 'laundry', lp, label: `Pick up your ${lp.kind}` }); }
     if (heist && heist.room === room && openQ('heist')) { const q = openQ('heist'), d = Math.hypot(px - heist.sx, pz - heist.sz); if (d < HEIST.GRAB_R && !(q.got?.cookie && q.got?.fruit)) opts.push({ d: d - 4, type: 'heist', label: q.got?.cookie ? 'Grab the fruit' : 'Grab the cookie' }); }
   };
   const ext = { squirrels: null, tour: null, huey: null, events: null }; // set by main once they're built
@@ -793,6 +797,18 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   };
   function scatterLaundry(q) {
     const c = q.dorm; q.pieces = [];
+    // at home the clothes are on the laundry room floor (rooms.js marks the spots); the sock went out the front door
+    const home = q.dorm.home && homeDoor(), room = home?.room;
+    if (room) {
+      const at = room.def.laundry.pieces;
+      LAUNDRY.PIECES.forEach((kind, i) => {
+        if (kind !== 'sock') { const [u, v] = at[i % at.length]; q.pieces.push({ kind, x: room.X(u), z: room.Z(v), in: true, got: false }); return; }
+        const D = home.door; let x = home.x, z = home.z;
+        for (let tries = 0; tries < 30; tries++) { const o = 5 + Math.random() * 5, sd = (Math.random() - 0.5) * 8; const tx = D.x + D.nx * o - D.nz * sd, tz = D.z + D.nz * o + D.nx * sd; if (!col.solidAt(tx, tz)) { x = tx; z = tz; break; } }
+        q.pieces.push({ kind, x, z, got: false });
+      });
+      return;
+    }
     for (const kind of LAUNDRY.PIECES) {
       for (let tries = 0; tries < 30; tries++) {
         const a = Math.random() * Math.PI * 2, d = LAUNDRY.SPREAD[0] + Math.random() * (LAUNDRY.SPREAD[1] - LAUNDRY.SPREAD[0]);
@@ -803,11 +819,13 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     }
   }
   function laundryMeshes(q) {
-    if (laundry) scene.remove(laundry.group);
+    if (laundry) { scene.remove(laundry.group); laundry.inside?.parent?.remove(laundry.inside); }
     laundry = null; if (!q) return;
     const group = new THREE.Group(); group.name = 'laundry'; const meshes = [];
-    for (const p of q.pieces) { const k = new Kit(); CLOTHES[p.kind](k); const m = k.mesh(p.kind); m.position.set(p.x, col.groundAt(p.x, p.z, height(p.x, p.z) + 0.5) + 0.01, p.z); m.rotation.y = Math.random() * 6.28; m.visible = !p.got && !p.stolen; group.add(m); meshes.push(m); }
-    scene.add(group); laundry = { q, group, meshes };
+    const room = q.dorm?.home ? homeDoor()?.room : null, inside = new THREE.Group(); inside.name = 'laundry-inside';
+    for (const p of q.pieces) { const k = new Kit(); CLOTHES[p.kind](k); const m = k.mesh(p.kind); m.position.set(p.x, (p.in && room ? room.y0 : col.groundAt(p.x, p.z, height(p.x, p.z) + 0.5)) + 0.01, p.z); m.rotation.y = Math.random() * 6.28; m.visible = !p.got && !p.stolen; (p.in && room ? inside : group).add(m); meshes.push(m); }
+    scene.add(group); room?.group.add(inside); // the pieces indoors are drawn with the room
+    laundry = { q, group, meshes, inside, room };
   }
   function pickLaundry(p) {
     const q = laundry?.q; if (!q) return;
@@ -820,11 +838,18 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const q = S.quests.find((x) => !x.done && x.kind === 'laundry');
     if (!q || !q.dorm) { if (laundry) laundryMeshes(null); return; }
     const v = questView(q);
+    const home = q.dorm.home && homeDoor(), now = ext.rooms?.at(p);
+    if (v.kind === 'laundry' && home) {
+      // at home: the quest moves on when you walk into the laundry room
+      const Z = home.room.def.laundry.zone, u = p.x - home.room.X(0), w = p.z - home.room.Z(0);
+      if (now === home.room && u > Z[0] && u < Z[2] && w > Z[1] && w < Z[3]) { scatterLaundry(q); ui.toast('🧺 Laundry room', 'Your clothes are all over the floor. Someone needed the dryer. Pick them up (E). One sock is missing: it went out the front door.', 'warn'); progress((x) => x.id === q.id && x.kind === 'laundry'); }
+      return;
+    }
     if (v.kind === 'laundry') { if (Math.hypot(p.x - q.dorm.x, p.z - q.dorm.z) < 15) { scatterLaundry(q); ui.toast('🧺 Laundry room', 'Your clothes are all over the lawn. Someone needed the dryer. Pick them up (E).', 'warn'); progress((x) => x.id === q.id && x.kind === 'laundry'); } return; }
     if (!laundry) { if (!sockThief()) for (const x of q.pieces) x.stolen = false; laundryMeshes(q); } // (a reload lost the thief: the sock is back)
     // the last piece is a sock, and a squirrel wants it
     const rest = q.pieces.filter((x) => !x.got);
-    if (rest.length === 1 && rest[0].kind === 'sock' && !rest[0].stolen && !rest[0].dropped && Math.hypot(p.x - rest[0].x, p.z - rest[0].z) < LAUNDRY.SNATCH) {
+    if (!now && rest.length === 1 && rest[0].kind === 'sock' && !rest[0].stolen && !rest[0].dropped && Math.hypot(p.x - rest[0].x, p.z - rest[0].z) < LAUNDRY.SNATCH) {
       const s = ext.squirrels?.spawnThief(rest[0].x, rest[0].z, 'sock', p.x, p.z);
       if (s) { rest[0].stolen = true; laundry.meshes[q.pieces.indexOf(rest[0])].visible = false; ui.toast('SQUIRREL!', 'A squirrel grabs your last sock and bolts. CATCH IT (R to huss).', 'bad'); save(); }
     }
@@ -1584,7 +1609,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (q.kind === 'volley') { const c = court(); return c ? { q, ...volleyJoin(c) } : { q }; }
       if (q.kind === 'pool' && bathhouse) return { q, ...bathhouse };
       if (q.kind === 'laundry' && q.dorm) return { q, x: q.dorm.x, z: q.dorm.z };
-      if (q.kind === 'laundrypick' && q.pieces) { const th = sockThief(); if (th) return { q, x: th.x, z: th.z }; const pc = q.pieces.find((x) => !x.got); return pc ? { q, x: pc.x, z: pc.z } : { q }; }
+      if (q.kind === 'laundrypick' && q.pieces) { const th = sockThief(); if (th) return { q, x: th.x, z: th.z }; const pc = q.pieces.find((x) => !x.got); return pc ? (pc.in && q.dorm ? { q, x: q.dorm.x, z: q.dorm.z } : { q, x: pc.x, z: pc.z }) : { q }; }
       if (q.kind === 'snow' && q.kiosks) { const p = player.st.pos, k = q.kiosks.filter((x) => !x.done).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return k ? { q, x: k.x, z: k.z } : { q }; }
       if (q.kind === 'turf' && ext.turfFriends) return { q, x: ext.turfFriends.x, z: ext.turfFriends.z };
       if (q.kind === 'hueystart' && ext.huey) return { q, x: ext.huey.x, z: ext.huey.z };
