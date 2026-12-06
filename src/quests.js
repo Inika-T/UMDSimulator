@@ -85,6 +85,10 @@ export const AM8_LINES = {
   win: ['You slide into the last seat as the professor says "Good morning." Nobody mentions the pajamas.', 'You make it. Your pajama pants have turtles on them. A classmate nods in respect.'],
   lose: ['You walk in at 8:14 in pajamas. The professor stops mid-sentence and waits for you to sit down.', 'The door is locked: quiz in progress. You walk back home in your pajamas.'],
 };
+// Finals Shrine: during finals week (the last FROM_WEEK..14 weeks of a semester) leave Testudo at McKeldin a snack,
+// a textbook or a candle. It's a normal offering (it counts toward the 3 for the shield) plus LUCK luck.
+export const SHRINE = { FROM_WEEK: 13, LUCK: 2, ITEMS: ['textbook', 'candle'] };
+export const SHRINE_QUEST = { id: 'e-shrine', title: 'Bonus · Finals Shrine: leave McKeldin Testudo a snack, a textbook or a candle', kind: 'shrine', statue: 'McKeldin', event: true, hint: 'O at the statue. The free shelf in McKeldin has textbooks and candles; dining halls hand out snacks.' };
 export const CURSE_QUESTS = [
   { id: 'c-advising', title: 'Circle of Failure: see an advisor at Stamp', kind: 'interact', at: 'stamp', advising: true },
   { id: 'c-retake', title: 'Circle of Failure: retake the exam at Iribe', kind: 'retake', at: 'iribe', hint: 'A 🎲 roll, 70% plus luck.' },
