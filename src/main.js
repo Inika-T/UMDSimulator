@@ -12,6 +12,7 @@ import { buildLandmarks, SKIP_IDS } from './landmarks.js';
 import { buildProps } from './props.js';
 import { makePlayer, DEFAULT_LOOK } from './player.js';
 import { makeGame } from './game.js';
+import { placeDoors } from './doors.js';
 import { makeNoseRub } from './noserub.js';
 import { makeNPCs } from './npcs.js';
 import { makeBumps } from './bumps.js';
@@ -98,6 +99,7 @@ async function boot() {
 
   setLoad(0.86, 'Placing Testudos…'); await frame();
   const lm = buildLandmarks({ world, height, col, scene, buildingsById, specs });
+  placeDoors({ lm, doors: B.detail?.doors, col }); // the E spots move onto real doors
   const props = buildProps({ world, height, col, scene });
 
   setLoad(0.92, 'Waking up students…'); await frame();

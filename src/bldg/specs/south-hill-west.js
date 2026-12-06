@@ -137,6 +137,7 @@ export default {
       { type: 'band', y: 8.2, height: 0.4, color: LIME },
       { type: 'band', y: 12.2, height: 0.4, color: LIME },
       { type: 'band', y: 16.1, height: 1.4, color: LIME },
+      { type: 'entrance', edge: 'facing:-466,345', at: 0.5, width: 3.2, height: 3.4, canopy: true, color: LIME },
     ],
     notes: 'The curved north rotunda, skylight spines, metal pavilions and fan auditorium are traced from the roof aerial. Glazing height and roof pitches are estimated.',
   },

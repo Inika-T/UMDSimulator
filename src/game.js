@@ -13,6 +13,7 @@ import { BRAWL } from './squirrels.js';
 import { addScore } from './leaderboard.js';
 import { online } from './online.js';
 import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { DOOR_NEAR } from './doors.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -333,7 +334,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     takeRide(s); return true;
   }
   function interactLabel(it) {
-    const verbs = { y: 'Grab food at The Y', south: 'Grab food at South Campus Dining', y251: 'Grab food at 251 North', stamp: 'Go into Stamp', iribe: 'Head into Iribe', clark: 'Head into Clark Hall', vanmunching: 'Head into Van Munching', clarice: 'Head into The Clarice', xfinity: 'Head into Xfinity Center', mitchell: 'Go into the Mitchell Building', secu: 'Scan your ID at the student gate' };
+    const verbs = { y: 'Grab food at The Y', south: 'Grab food at South Campus Dining', y251: 'Grab food at 251 North', stamp: 'Go into Stamp', iribe: 'Head into Iribe', clark: 'Head into Clark Hall', vanmunching: 'Head into Van Munching', clarice: 'Head into The Clarice', xfinity: 'Head into Xfinity Center', mitchell: 'Go into the Mitchell Building', hornbake: 'Go into Hornbake Library', esj: 'Go into ESJ', centreville: 'Go into Centreville Hall', secu: 'Scan your ID at the student gate' };
     if (it.bar) return `Go into ${it.name.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase())}`;
     if (it.greek) return `Knock at ${it.name}`;
     return verbs[it.key] || `Go into ${it.name}`;
@@ -353,6 +354,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     turf: ["Turf trivia: your team name is 'Testudon't'.", 'The patio at Turf is the place to be.'],
     looneys: ["Looney's is packed for the game.", 'Last call. Time to go home.'],
     mitchell: ['A new ID, photo and all. You look like you just woke up. You did.', 'You wait in line, get a new ID, and swear to never lose it again.'],
+    hornbake: ['Hornbake: the quiet library. Somebody shushes you for breathing.', 'You find the Maryland Room and a wall of old yearbooks.'],
+    esj: ['ESJ: every room is a lecture hall and every lecture hall is full.', 'You find an open study room in ESJ. A miracle.'],
+    centreville: ['Centreville Hall. Home sweet home.', 'Someone left the lounge TV on a cooking show again.'],
     greek: ['Nobody answers. You hear music inside.', 'Someone waves from the porch.'],
   };
 
@@ -451,8 +455,16 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       save();
       return true;
     }
-    if (o.type === 'place') {
-      const key = o.it.key;
+    if (o.type === 'place') return visitPlace(o.it, false);
+    return false;
+  }
+  // what happens at a place's door. E does all of it; just walking up to the door (auto) does the quest business only,
+  // so a quest that sends you somewhere is done when you get to its door.
+  const DOOR_KINDS = ['retake', 'beg', 'buy', 'panic', 'waitlist', 'answer', 'interact'];
+  function visitPlace(it, auto) {
+    {
+      const o = { it }, key = it.key;
+      if (auto && !S.quests.some((q) => { const v = questView(q); return !q.done && v.at === key && DOOR_KINDS.includes(v.kind); })) return false;
       const here = (kind) => S.quests.find((q) => { const v = questView(q); return !q.done && v.kind === kind && v.at === key; });
       // quest business at this door comes first
       if (key === 'secu') { studentGate(); return true; }
@@ -470,7 +482,14 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       progress((q) => q.kind === 'interact' && q.at === key);
       return true;
     }
-    return false;
+  }
+  // walking up to a door counts, once per approach (step back a few metres and it can count again)
+  function doorTick(p) {
+    for (const it of lm.doors || []) {
+      const d = Math.hypot(p.x - it.x, p.z - it.z), near = d < DOOR_NEAR && Math.abs(p.y - it.door.y) < 2.5;
+      if (near && !it.wasNear && !player.st.rag) { it.wasNear = true; visitPlace(it, true); }
+      else if (d > DOOR_NEAR + 3) it.wasNear = false;
+    }
   }
   // ------------------------------------------------------------------ quest actions
   const ext = { squirrels: null, tour: null, huey: null, events: null }; // set by main once they're built
@@ -1414,6 +1433,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     actCool = Math.max(0, actCool - t); fightCool = Math.max(0, fightCool - t); thiefCool = Math.max(0, thiefCool - t); goalWindow = Math.max(0, goalWindow - t);
     const mode = player.st.mode;
     beachTick(p);
+    doorTick(p);
     player.st.sprintMul = S.lungsSem === S.sem ? POOL.LUNGS : 1; // swimmer's lungs from Pool Day
     // midnight in the fountain (needs the running clock)
     const f = lm.fountain;
@@ -1468,7 +1488,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const cq = openQ('crawl');
     if (cq) {
       if (lm.mck?.inside(p) || (lm.mckeldinDoor && Math.hypot(p.x - lm.mckeldinDoor.x, p.z - lm.mckeldinDoor.z) < 8)) crawlVisit('McKeldin');
-      if (hornbake && Math.hypot(p.x - hornbake.x, p.z - hornbake.z) < 35) crawlVisit('Hornbake');
+      { const hb = lm.interact.find((i) => i.key === 'hornbake') || hornbake; if (hb && Math.hypot(p.x - hb.x, p.z - hb.z) < (hb.r ? 6 : 35)) crawlVisit('Hornbake'); }
       const cl = spot('clarice'); if (cl && Math.hypot(p.x - cl.x, p.z - cl.z) < 12) crawlVisit('Michelle Smith');
       const h = hourAt(S.semTime);
       if (!cq.done && h < CLOCK.START && !game.clockHeld) {
@@ -1502,7 +1522,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (q.kind === 'board' && ext.shuttle) return { q, x: ext.shuttle.st.x, z: ext.shuttle.st.z };
       if (q.kind === 'alight' && ext.shuttle) { const s = ext.shuttle.stops.find((x) => x.name === q.dest); return s ? { q, x: s.x, z: s.z } : { q }; }
       if (q.kind === 'deliver' && friend.visible) return { q, x: friend.position.x, z: friend.position.z };
-      if (q.kind === 'crawl') { const next = LIBS.find((l) => !q.libs.includes(l)); const s = next === 'McKeldin' ? lm.mckeldinDoor : next === 'Hornbake' ? hornbake : spot('clarice'); return s ? { q, x: s.x, z: s.z } : { q }; } // finding it is the quest: no marker
+      if (q.kind === 'crawl') { const next = LIBS.find((l) => !q.libs.includes(l)); const s = next === 'McKeldin' ? lm.mckeldinDoor : next === 'Hornbake' ? (lm.interact.find((i) => i.key === 'hornbake') || hornbake) : spot('clarice'); return s ? { q, x: s.x, z: s.z } : { q }; } // finding it is the quest: no marker
       if (q.at) return { q, ...spot(q.at) };
       if ((q.kind === 'fountain' || q.kind === 'midnight') && lm.fountain) return { q, x: lm.fountain.cx, z: lm.fountain.cz };
       if (q.kind === 'dare' && lm.circle) return { q, x: lm.circle.x, z: lm.circle.z };

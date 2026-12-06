@@ -502,6 +502,8 @@ function podium(E, e, P, w, depth, steps, hex, landing = 0) {
   frameSurface(E.col, e, P, w / 2, levels);
   return floorY;
 }
+// every door a spec draws is noted, so the game can put its "go in" spots at real doors (src/doors.js)
+function noteDoor(E, e, P, y, w, kind) { (E.S.doors ||= []).push({ id: E.id, name: E.name, x: P[0], z: P[1], nx: e.nx, nz: e.nz, y, w, kind }); }
 const FEAT = {
   portico(E, f) {
     const e = E.edge(f.edge, f.part), P = e.at(f.at ?? 0.5), { kit } = E, ry = Math.atan2(e.nx, e.nz);
@@ -516,6 +518,7 @@ const FEAT = {
       E.col.addCircle(x, z, r + 0.05, colTop, floorY - 0.3);
     }
     bx(1.8, Math.min(3.2, colTop - floorY - 0.3), 0.12, '#4a3a2c', 0, floorY + Math.min(3.2, colTop - floorY - 0.3) / 2, 0.06); // door
+    noteDoor(E, e, P, floorY, 1.8, 'portico');
     bx(w + 0.4, 0.9, dep + 0.2, hex, 0, colTop + 0.45, (dep + 0.2) / 2);
     let topY = colTop + 0.9;
     if (f.pediment !== false) {
@@ -534,6 +537,7 @@ const FEAT = {
     // ground: true = a lower-level door on a sloped site, at the local ground in front of it (no podium)
     const floorY = f.ground ? E.g(W(e, P, 0, 0.5)) : steps ? podium(E, e, P, w + 1.4, 1.8, steps, STONE) : Math.max(E.base, E.g(W(e, P, 0, 0.5)));
     const bx = (sw, hh, d, c, s, y, o) => { const [x, z] = W(e, P, s, o); kit.box(sw, hh, d, c, x, y, z, ry); };
+    noteDoor(E, e, P, floorY, w, 'entrance');
     bx(w, h, 0.12, '#3b3530', 0, floorY + h / 2, 0.06);
     bx(w * 0.86, h * 0.55, 0.06, '#4e5f6a', 0, floorY + h * 0.62, 0.13); // glazing
     for (const sd of [-1, 1]) bx(0.35, h + 0.45, 0.26, hex, sd * (w / 2 + 0.17), floorY + (h + 0.45) / 2, 0.13);
@@ -912,7 +916,7 @@ export function specBuilding(S, b, entry, ringOverride = null) {
 // ------------------------------------------------------------------ extras, kits, signs (after every building)
 export function specExtras(S) {
   S.signs ||= []; S.kitFor ||= (key) => { if (!S.kits.has(key)) S.kits.set(key, new Kit()); return S.kits.get(key); };
-  const out = { pools: [], courts: [], tick: null };
+  const out = { pools: [], courts: [], doors: (S.doors ||= []), tick: null };
   S.specs.extras.forEach((x, i) => {
     try {
       if (x.kind === 'building') {
