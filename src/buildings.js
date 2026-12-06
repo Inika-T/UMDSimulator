@@ -1,6 +1,6 @@
 // Ordinary buildings: extruded footprints, one facade shader, batched into 250 m chunks (one draw call each).
 import * as THREE from 'three';
-import { litMaterial, lin, PAL } from './gfx.js';
+import { litMaterial, architecturalColor, lin, PAL } from './gfx.js';
 import { decodeRing } from './data.js';
 import { MCK_ID, MCK, mckeldinShape } from './mckeldin.js';
 import { specBuilding, specExtras } from './bldg/render.js';
@@ -146,8 +146,9 @@ function addBuilding(B, b, ring, holes, s, collide, extra = null) {
   let H = (b.h / 10);
   const minH = b.mh ? b.mh / 10 : 0;
   const top = base + H;
-  const wallCol = lin(s.wall), trimCol = lin(s.trim);
-  let roofCol = lin(s.roof);
+  const decode = b.id === MCK_ID ? architecturalColor : lin;
+  const wallCol = decode(s.wall), trimCol = decode(s.trim);
+  let roofCol = decode(s.roof);
   // slight per-building value jitter so blocks don't read as one colour
   const j = 0.92 + s.jit * 0.16; wallCol.multiplyScalar(j);
   const area = Math.abs(signedArea(ring));
@@ -171,7 +172,7 @@ function addBuilding(B, b, ring, holes, s, collide, extra = null) {
     inner = insetRing(ring, d);
     if (inner) { roof = 'mansard'; roofH = Math.min(d * Math.tan(32 * Math.PI / 180), H * 0.3); }
   }
-  if (roof === 'flat') roofCol = lin(s.type === 4 ? s.roof : '#9a968e').multiplyScalar(0.9 + s.jit * 0.15); // gravel / membrane
+  if (roof === 'flat') roofCol = decode(s.type === 4 ? s.roof : '#9a968e').multiplyScalar(0.9 + s.jit * 0.15); // gravel / membrane
   const eave = roof === 'flat' ? top : top - roofH;
   const wallTop = eave;
   const roofY = roof === 'flat' ? top - (H > 6 ? 0.45 : 0.05) : eave;

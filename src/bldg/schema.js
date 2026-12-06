@@ -14,18 +14,18 @@ const TOP = {
   name: 'str', sources: 'arr', wall: 'hex', trim: 'hex', roof: 'hex', roofColor: 'hex', base: 'hex', height: 'num', windows: 'obj', roofSpec: 'obj',
   features: 'arr', notes: 'str', parts: 'arr', footprint: 'ring', hide: 'bool', minHeight: 'num', baseLevel: 'any',
 };
-const WINDOWS = { type: 'enum:' + WINDOW_TYPES.join('|'), floors: 'num', floorHeight: 'num', width: 'num', spacing: 'num', groundFloor: 'enum:' + WINDOW_TYPES.join('|'), frame: 'hex', shutters: 'bool' };
+const WINDOWS = { type: 'enum:' + WINDOW_TYPES.join('|'), floors: 'num', floorHeight: 'num', width: 'num', spacing: 'num', groundFloor: 'enum:' + WINDOW_TYPES.join('|'), frame: 'hex', glass: 'hex', shutters: 'bool' };
 const ROOF = { shape: 'enum:' + ROOF_SHAPES.join('|'), pitch: 'num', ridge: 'enum:long|short', overhang: 'num', parapet: 'num', color: 'hex', rooftopUnits: 'num', slateBands: 'bool', rise: 'num', high: 'edge', deck: 'num', period: 'num' };
 const PART = { ring: 'ring', height: 'num', roof: 'obj', roofColor: 'hex', windows: 'obj', wall: 'hex', trim: 'hex', base: 'hex', minHeight: 'num', name: 'str', noBands: 'bool' };
 const F = { type: 'str', edge: 'edge', at: 'any', part: 'num', name: 'str', color: 'hex', width: 'num', height: 'num', depth: 'num' };
 export const FEATURES = {
-  portico: { columns: 'num', order: 'enum:doric|ionic|square', pediment: 'bool', steps: 'num' },
+  portico: { columns: 'num', order: 'enum:doric|ionic|corinthian|square', pediment: 'bool', steps: 'num', landing: 'num' },
   entrance: { canopy: 'bool', steps: 'num', ground: 'bool' },
   stairs: { rise: 'num', run: 'num', landing: 'num', from: 'pt', to: 'pt' },
   cupola: { size: 'num', spire: 'bool', clock: 'bool' },
-  dormers: { edges: 'edges', spacing: 'num' },
+  dormers: { edges: 'edges', spacing: 'num', head: 'enum:gable|round' },
   chimneys: { count: 'num' },
-  colonnade: { columns: 'num', order: 'enum:doric|ionic|square' },
+  colonnade: { columns: 'num', order: 'enum:doric|ionic|corinthian|square' },
   arcade: { arches: 'num' },
   archway: { toEdge: 'edge', from: 'pt', to: 'pt', toAt: 'num', arched: 'bool' },
   tower: { roof: 'enum:flat|pyramid|spire|mansard|dome', wall: 'hex', windows: 'obj' },

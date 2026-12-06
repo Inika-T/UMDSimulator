@@ -49,11 +49,11 @@ default 0.5.
 
 | type | fields | what it makes |
 |---|---|---|
-| `portico` | `edge`, `at`, `columns` (2 to 10), `width`, `depth`, `height`, `order` (`doric`/`ionic`/`square`), `pediment` (bool), `steps` (count) | columned porch with pediment and walkable steps |
+| `portico` | `edge`, `at`, `columns` (2 to 10), `width`, `depth`, `height`, `order` (`doric`/`ionic`/`corinthian`/`square`), `pediment` (bool), `steps` (count), `landing` (extra depth in metres at the middle tread) | columned porch with pediment and walkable steps |
 | `entrance` | `edge`, `at`, `width`, `height`, `canopy` (bool), `steps`, `color` | plain door surround, optional canopy, walkable steps |
 | `stairs` | `edge`, `at`, `width`, `rise` (m), `run` (m), `landing` | free-standing walkable exterior stair |
 | `cupola` | `at` (`center` or `[x,z]` game metres), `size`, `height`, `color`, `spire` (bool), `clock` (bool) | Georgian cupola |
-| `dormers` | `edges` (list), `spacing`, `width` | dormer windows on a pitched roof |
+| `dormers` | `edges` (list), `spacing`, `width`, `head` (`gable` or `round`) | dormer windows on a pitched roof |
 | `chimneys` | `count`, `color` | brick chimneys on the ridge |
 | `colonnade` | `edge`, `columns`, `height`, `depth` | a row of columns along a facade (no pediment) |
 | `arcade` | `edge`, `arches`, `height`, `depth` | ground floor arched loggia |
@@ -99,7 +99,7 @@ Check specs with `node tools/checkspecs.mjs [zone]`, look at them with `node too
   ridge. `overhang` on a `flat` roof makes a projecting roof slab. `high`: edge of the high side of a `shed` (default `N`). `period` (m): sawtooth tooth width (default 7).
   Pitched shapes need a roughly rectangular footprint (>= 80 % of its bounding box): otherwise gable/hip/gambrel
   become a hipped inset roof and shed/barrel/sawtooth become flat. For real ridges on L/U shapes use rectangular `parts`.
-- **windows**: `floors` without `floorHeight` spreads the floors over the height. For `curtain`, `frame` colours the mullions.
+- **windows**: `floors` without `floorHeight` spreads the floors over the height. For `curtain`, `frame` colours the mullions. Alternatively, `glass` tints the panels and leaves the mullions in the wall color.
 - **minHeight** (m, on the spec or a part): the block starts that high above the ground (cantilever, bridge);
   you can walk underneath. Parts also take `trim` and `base`.
 - **baseLevel** (spec): `'lowest'` starts the facade (window grid and `height`) at the lowest ground under the footprint

@@ -351,7 +351,7 @@ export function makePlayer(scene, col, height) {
     if (st.mode === 'jetpack' && wantsBoost && st.boomCd <= 0 && st.fuel > 0.05 && !st.frozen) {
       const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
       st.dashX += fx * 52; st.dashZ += fz * 52; st.facing = camYaw;
-      st.boomCd = 0.5; st.boomT = 1; st.shake += 0.5; st.boomN++; st.pushN++;
+      st.boomCd = 0.5; st.boomT = 1; st.shake += 0.5; st.boomN++;
       boom(fx, fz);
     }
     if (st.mode !== 'jetpack') st.dashX = st.dashZ = 0;
