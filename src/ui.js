@@ -306,7 +306,7 @@ export function makeUI() {
     const late = entry.semesters - ON_TIME;
     const b = ui.openModal(`<h2>${late > 0 ? 'You graduated!' : 'You graduated on time!'}</h2>
       <div class="big">${fmt(entry.time)}</div>
-      <p>${entry.semesters} semesters${late > 0 ? ` (${late} late${S.cursed ? `, ${S.cursed} from the Circle of Failure` : ''})` : ''}. Testudos found: ${S.statues.length}/7. Offerings left: ${S.offerings.length}.</p>
+      <p>${entry.semesters} semesters${late > 0 ? ` (${late} late${S.cursed ? `, ${S.cursed} from the Circle of Failure` : ''})` : ''}. Testudos found: ${S.statues.length}/7. Offerings left: ${S.offerings.length}.${entry.bonus ? ` Senior Year Panic handled: −${entry.bonus} s.` : ''}</p>
       <label style="opacity:.7;font-size:14px">Name for the leaderboard</label>
       <input type="text" maxlength="24" placeholder="Anonymous Terp" value="${esc(localStorage.getItem('umdsim.name') || '')}">
       <div class="actions"><button class="primary" data-save>Save to leaderboard</button><button data-again>New run</button></div>`, () => ui.onNewRun?.());
