@@ -19,6 +19,10 @@ export const POOLS = [
     { id: 'f-football', title: 'Go to a football game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Game day! Scan in at the student gate (E) and stay in the student section for the game.' },
     { id: 'f-waitlist', title: 'Waitlist Warrior: get into CMSC131', kind: 'waitlist', at: 'stamp', course: 'CMSC131', start: 47, hint: 'Mash T to refresh Testudo (any refresh might get you in), or have your advisor at Stamp sign you in (E).' },
     { id: 'f-heist', title: 'Dining Hall Heist: sneak a cookie and some fruit out of The Y', kind: 'heist', at: 'y', hint: 'The to-go station is by the door. Grab both (E) while the swipe checker looks away, then walk off.' },
+    { id: 'f-beach', title: 'Find La Plata Beach', kind: 'beach', steps: [
+      { title: 'Upperclassmen keep talking about "the beach". Start in the Heritage courtyard behind Pyon-Chen Hall', kind: 'archgo' },
+      { title: 'Walk through the Pyon-Chen archway to the beach, on foot', kind: 'archwalk' },
+    ] },
     { id: 'f-scoot', filler: true, title: 'Ride an e-scooter 400 m', kind: 'ride', mode: 'scooter', dist: 400, hint: 'E next to a parked e-scooter.' },
   ],
   [ // sophomore
@@ -37,6 +41,7 @@ export const POOLS = [
       { title: 'Go to the McKeldin Library end of the Mall', kind: 'gauntlet' },
       { title: 'Cross the Mall on foot to the far end. 3 flyers and you start over', kind: 'gauntrun' },
     ] },
+    { id: 's-volley', title: 'Pickup volleyball at La Plata Beach: win a game to 5', kind: 'volley', need: 4.4, ret: 0.5, spike: 0.15, hint: 'E at the south end of the west court to join. Get under the ball before it lands (the yellow ring). Sprint for the far ones.' },
     { id: 's-rush', filler: true, title: 'Rush week: walk down Fraternity Row', kind: 'visit', at: 'fratrow', r: 35 },
     { id: 's-bike', filler: true, title: 'Bike 800 m across campus', kind: 'ride', mode: 'bike', dist: 800, hint: 'E next to a parked bike.' },
   ],
@@ -51,6 +56,7 @@ export const POOLS = [
       { title: 'Someone dumped your laundry out of the dryer. Get to the laundry room at your dorm', kind: 'laundry' },
       { title: 'Pick up your clothes (E). All of them', kind: 'laundrypick' },
     ] },
+    { id: 'j-volley', title: 'La Plata Beach volleyball, against the club team', kind: 'volley', need: 4.9, ret: 0.62, spike: 0.3, club: true, hint: 'E at the south end of the west court. They hit faster and return more. A swim at Eppley refills your stamina.' },
     { id: 'j-fair', filler: true, title: 'Career fair at Xfinity Center', kind: 'interact', at: 'xfinity' },
     { id: 'j-clark', filler: true, title: 'Group project meeting at Clark Hall', kind: 'interact', at: 'clark' },
     // back from main
@@ -162,6 +168,42 @@ export const FIRE_LINES = {
 // Laundry Hostage: PIECES pieces scattered SPREAD m around the laundry room door; the last one is a sock, and when
 // you get within SNATCH m of it a squirrel runs off with it. Catch the squirrel.
 export const LAUNDRY = { SPREAD: [4, 14], SNATCH: 6, PIECES: ['hoodie', 'jeans', 'T-shirt', 'towel', 'sock'] };
+// La Plata Beach: through the Pyon-Chen Hall archway (its spec feature gives the passage) from the Heritage courtyard.
+// You have to be in the passage (within W m of its line) and come out more than OUT m past the beach end, on foot.
+export const BEACH = { NEAR: 9, W: 4, OUT: 3, BACK: 4 };
+export const BEACH_LINES = {
+  win: 'La Plata Beach! There is no water. There has never been water. It is a lawn with two volleyball courts and a hundred people in sunglasses acting like it is the Outer Banks.',
+  wheels: 'The archway is a walk-through. Off the wheels and walk it.',
+};
+// Pickup volleyball on La Plata Beach's west court (you play the south half). The other side hits the ball to a spot on
+// your half; it hangs in the air REACT + d / need seconds (d = how far the spot is from you, need from the quest:
+// 4.4 m/s is between a walk and a sprint, 4.9 is nearly a full sprint), so every ball is reachable if you go at once.
+// Be within REACH m when it lands and you dig it back; they return it with the quest's ret chance, else it's your point.
+// A return is a spike with the quest's spike chance: SPIKE times as fast and flatter, so the far ones get away.
+// First to TO wins. Leave the court (LEAVE m) or get on wheels and you forfeit.
+export const VOLLEY = { TO: 5, SPIKE: 1.6, REACT: 0.65, JITTER: 0.25, REACH: 1.7, ARC: 4.2, BACK_T: 1.1, PAUSE: 1.6, LEAVE: 16, NEAR: 4, AIM: 3, BUILD: 150 };
+export const VOLLEY_LINES = {
+  join: ['Two guys in matching tank tops wave you over. "We need a fourth." Your partner is on their phone.', 'A pickup game needs one more. Your partner is wearing jeans. In the sand. Good luck.'],
+  club: ['The club team is out here practicing. "Sure, play us." They are smiling in a scary way.'],
+  dig: ['Nice dig.', 'You bump it back. Your forearms are bright red.', 'Sand in your shoes, ball over the net.', 'You get a hand on it. It goes over. Somehow.'],
+  point: ['They hit it into Denton. Your point.', 'Their spike goes into the net. Your point.', 'They argue about whether it was in. It was out. Your point.', 'Their setter trips. Your point.'],
+  spiked: ['SPIKED. Right at your feet. Their point.', 'Their hitter yells "SEND IT" and buries it. Their point.', 'You see the spike coming. Your legs do not. Their point.'],
+  miss: ['It lands right next to you. Their point.', 'You dive and come up with a mouthful of sand. Their point.', 'Your partner yells "MINE" and does not move. Their point.'],
+  win: 'You win {us}–{them}. They ask if you are on the club team. You say "not yet".',
+  lose: 'You lose {us}–{them}. "Good game," they say, already looking for someone better. E for a rematch.',
+  forfeit: 'You walked off the court. The game goes on without you.',
+};
+// Pool Day at Eppley: the Outdoor Aquatic Center is open the first weeks of the Fall semester (before FALL_UNTIL of it)
+// and the last weeks of Spring (from SPRING_FROM). Rolled once (CHANCE) per semester while it's open. Swim SWIM m in the
+// pools. Any time in the water refills stamina (STAMINA.SWIM a second, player.js); finishing gives you swimmer's lungs:
+// sprinting costs LUNGS times the stamina for the rest of the semester.
+export const POOL = { CHANCE: 0.7, FALL_UNTIL: 0.2, SPRING_FROM: 0.8, SWIM: 50, LUNGS: 0.75 };
+export const POOL_QUEST = { id: 'e-pool', title: 'Bonus · Pool Day: swim 50 m at the Eppley outdoor pool', kind: 'pool', event: true, hint: 'In through the bathhouse archway behind Eppley. Swimming refills your stamina.' };
+export const POOL_LINES = {
+  open: 'The Eppley outdoor pool is open. It is 90 degrees and you have a 2 PM. Choose wisely.',
+  win: "Fifty meters. The lifeguard nods at you. You feel like you could sprint across campus. Swimmer's lungs: sprinting costs a quarter less stamina this semester.",
+  closed: 'The outdoor pool closed for the season. Your goggles go back in the drawer.',
+};
 export const CURSE_QUESTS = [
   { id: 'c-advising', title: 'Circle of Failure: see an advisor at Stamp', kind: 'interact', at: 'stamp', advising: true },
   { id: 'c-retake', title: 'Circle of Failure: retake the exam at Iribe', kind: 'retake', at: 'iribe', hint: 'A 🎲 roll, 70% plus luck.' },
