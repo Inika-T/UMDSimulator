@@ -8,7 +8,7 @@ import { friendMesh } from './henson.js';
 import { STAMINA } from './player.js';
 import { lin } from './gfx.js';
 import { seasonFor } from './seasons.js';
-import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -421,6 +421,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (here('retake')) { retake(here('retake')); return true; }
       if (here('beg')) { beg(here('beg')); return true; }
       if (here('buy')) { buyIceCream(here('buy')); return true; }
+      if (here('panic')) { const q = here('panic'), v = questView(q), last = q.prog >= q.steps.length - 1; ui.toast(o.it.name, v.line, last ? 'good' : undefined); if (last) { S.gradBonus = PANIC.BONUS; ui.toast('Senior panic: handled', `Job, gown, audit. ${PANIC.BONUS} seconds come off your graduation time.`, 'good'); } progress((x) => x.id === q.id); return true; }
       if (here('waitlist')) { const q = here('waitlist'); hideWaitMeter(); ui.toast('Your advisor', `One phone call and a signature. You're in ${q.course}. "Next time, just come see me first."`, 'good'); progress((v) => v.id === q.id); return true; }
       if (key === 'clarice') crawlVisit('Michelle Smith');
       if (here('answer')) { ui.toast('Crossword solved', `${o.it.name}. That's the answer. You fill in the last squares.`, 'good'); progress((q) => q.kind === 'answer' && q.at === key); return true; }
@@ -627,6 +628,14 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (nq !== snowQ) showKiosks(nq || null);
     if (nq && !winter) { ui.toast('Spring is here', 'The snow melted. The email never came. It never does.'); dropEvent(nq); showKiosks(null); }
     else if (nq && (rumorT -= t) <= 0) { rumorT = SNOW.RUMOR_EVERY[0] + Math.random() * (SNOW.RUMOR_EVERY[1] - SNOW.RUMOR_EVERY[0]); ui.toast('❄️ Snow day rumor', pickLine(SNOW_RUMORS)); }
+    // Senior Year Panic: the last semester before graduation (step in the Circle and it isn't anymore)
+    const last = S.sem === S.required - 1;
+    if (!ev.panic && S.started && last && !S.gradBonus) {
+      ev.panic = true; S.quests.push(newQuest(PANIC_QUEST)); save();
+      ui.toast('Senior Year Panic', 'Last semester. No job, no cap and gown, and nobody has checked your degree audit. Optional, but it pays.', 'warn');
+    }
+    const pq = S.quests.find((q) => q.kind === 'panic' && !q.done);
+    if (pq && !last) { ui.toast('Panic postponed', 'This is not your last semester anymore. The panic can wait.', 'warn'); dropEvent(pq); ev.panic = false; }
     const aq = openQ('am8');
     if (aq) {
       if (!pjWas) pajamas(true); // reloaded mid-run
@@ -808,7 +817,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
   function graduate() {
     S.finished = true; save();
-    const entry = { name: '', time: Math.round(S.runTime), semesters: S.sem, onTime: S.sem <= ON_TIME, date: new Date().toISOString().slice(0, 10), extra: S.sem - ON_TIME };
+    const entry = { name: '', time: Math.max(0, Math.round(S.runTime) - (S.gradBonus || 0)), bonus: S.gradBonus || 0, semesters: S.sem, onTime: S.sem <= ON_TIME, date: new Date().toISOString().slice(0, 10), extra: S.sem - ON_TIME };
     ui.graduation(entry, S);
   }
 
@@ -1022,7 +1031,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     goal: () => onScore('ludwig', 0), riddle: () => questView(openQ('answer') || {}).at, cool: () => { actCool = 0; fightCool = 0; thiefCool = 0; },
     blocker: () => blocker && { x: blocker.x, z: blocker.z }, dare: () => dare && { ...dare },
     // start a bonus quest now, whatever the clock or calendar says
-    event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } if (k === 'snow') return startSnow(player.st.pos); return k === 'am8' ? startAm8(player.st.pos) : null; },
+    event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } if (k === 'snow') return startSnow(player.st.pos); if (k === 'panic') { const q = newQuest(PANIC_QUEST); S.quests.push(q); return q; } return k === 'am8' ? startAm8(player.st.pos) : null; },
   };
   const game = {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, debug,

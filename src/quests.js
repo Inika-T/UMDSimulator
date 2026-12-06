@@ -106,6 +106,14 @@ export const SNOW_EMAILS = [
   'Inbox: a Diamondback newsletter and a club asking you to table. Still nothing.',
 ];
 export const SNOW_END = 'UMD Alert: "The University is OPEN and operating on a normal schedule. Please use caution on walkways." Classic.';
+// Senior Year Panic: your last semester only. Job fair, cap and gown, degree audit. Finishing it takes BONUS seconds
+// off your graduation time (the leaderboard score).
+export const PANIC = { BONUS: 60 };
+export const PANIC_QUEST = { id: 'e-panic', title: 'Bonus · Senior Year Panic', kind: 'panic', event: true, steps: [
+  { title: 'Find the job fair at Van Munching Hall (E)', kind: 'panic', at: 'vanmunching', line: 'You hand out four résumés and get one LinkedIn request. A recruiter says "great handshake." Progress.' },
+  { title: 'Pick up your cap and gown at the bookstore in Stamp (E)', kind: 'panic', at: 'stamp', line: 'The gown is three sizes too big. The cap does not fit any human head. Perfect.' },
+  { title: 'Get your degree audit signed by your advisor in Stamp (E)', kind: 'panic', at: 'stamp', line: 'Your advisor squints. "You need one more gen-ed." Long pause. "...Just kidding. Signed. Congratulations."' },
+] };
 export const CURSE_QUESTS = [
   { id: 'c-advising', title: 'Circle of Failure: see an advisor at Stamp', kind: 'interact', at: 'stamp', advising: true },
   { id: 'c-retake', title: 'Circle of Failure: retake the exam at Iribe', kind: 'retake', at: 'iribe', hint: 'A 🎲 roll, 70% plus luck.' },
