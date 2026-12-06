@@ -1,0 +1,439 @@
+# UMD Simulator: full game overview
+
+A detailed map of the whole game as it stands, for deciding what to change next. Snapshot of 6 Dec 2026, `main` at
+`efe6340` ("Merge beach-quests into main").
+
+## 0. Branches
+
+Every branch is now merged into `main`. Nothing is waiting to land.
+
+| Branch | Last commit | State |
+| --- | --- | --- |
+| `main` | `efe6340` | The playable game. Everything below describes `main`. |
+| `beach-quests` | `b9ebb97` | Merged (6 Dec): Find La Plata Beach, beach volleyball, Pool Day at Eppley. Safe to delete. |
+| `quests-more` | `f56092a` | Merged (`8a416eb`): Inika's quest system plus Batches 1–5 of new quests. Safe to delete. |
+| `quests-update-inika` (GitHub only) | `38d196e` | Merged through `quests-more`. Safe to delete. |
+| `buildings` | `c605014` local, `e039333` on GitHub | Merged: Kerry's building redesign, sidewalks, crossings, benches and racks. Safe to delete. |
+| `feature/landmarks-and-animations` | `d8defd6` | Merged long ago. Safe to delete. |
+| `mckeldin-library` (GitHub only) | `a952681` | Merged long ago. Safe to delete. |
+
+`CLAUDE.md` holds Kerry's notes for anyone merging into `main`: keep the five-tier fountain, the unlimited-fuel
+jetpack, the Iribe Center as it is, the building redesign, the regraded Heritage stair, merged sidewalks and zebra
+crossings, path-aligned benches and racks, and E to ride and dismount.
+
+Sections 13 and 14 hold the playtest results and the list of what is broken or needs deciding.
+
+---
+
+## 1. What the game is
+
+A walkable, 1:1, stylised University of Maryland, College Park, in three.js, in a desktop browser (no phone or touch
+support). You play one student from freshman fall to graduation. Each semester deals 3 quests (fall) or 4 (spring)
+from your year's pool, plus bonus quests that pop up when their moment comes. Finish the regular quests before the
+semester clock runs out. Graduating on time means 8 semesters. The Circle of Failure, by South Campus Dining, can push
+graduation back. The run timer feeds a leaderboard.
+
+Original brief: a clean 3D look like the Stanford and Purdue simulators; a normal day on the UMD campus; walk and ride
+around; interact with buildings; Testudo offerings and nose rubs; all 7 Testudo statues; jump in the McKeldin
+fountain; football and soccer games; the bars (Cornerstone, Turf, Looney's); the frats and Fraternity Row; the Circle
+of Failure adding quests and obstacles.
+
+## 2. Running, testing, debugging
+
+| Command | What it does | State |
+| --- | --- | --- |
+| `npm install` | three.js and esbuild (dev only) | |
+| `npm run serve` | Dev server on http://localhost:5173. Plain ES modules and an import map, no build step. | Works |
+| `node tools/test.mjs` | Unit checks for pure logic (ground tiles, sundial, nose rub, students, traffic, seasons, squirrels, Purple Line, work zones, raids, steam, quests, building specs) | Passes. Not wired to `npm test`. |
+| `npm run bake` | Re-download OpenStreetMap and elevation, rebuild `data/` (cached in `tools/cache/`) | Works |
+| `npm run build` | Bundle into `dist/` with hashed names, ready for any static host | Works: 1.33 MB JS, 3.32 MB total |
+| `npm run check` | Headless boot check of `dist/` | Needs Playwright. Never run. |
+| `node tools/checkspecs.mjs` | Validate every building spec | 0 errors |
+
+**Debug handles** (browser console, `window.sim`):
+- Movement: `sim.teleport(x, z, yaw)`, `sim.goto('stamp')` (any landmark key or Testudo name).
+- Time: `sim.hour(21)`, `sim.step(frames)` (run frames instantly), `sim.play()`.
+- Performance: `sim.bench(frames)` (ms per frame, draw calls, triangles, WebGL error), `sim.setQuality('high')`.
+- Game: `sim.game.S` (the whole save), `sim.game.debug`:
+  - `quest(id)` deals any pool, curse or trivia quest into this semester; `step(id)` completes one step;
+    `complete()` finishes the semester; `event(k)` starts a bonus quest now (`am8`, `shrine`, `snow`, `panic`,
+    `fire`, `pool`).
+  - `hour(h)`, `luck(n)`, `bless(n)`, `rubs(n)`, `slots(n)`, `give(item)`, `forceRoll(true|false)`, `cool()`.
+  - `circle()`, `dorms()`, `pickups()`, `court()`, `volley()`, `arch()`, `bathhouse()`.
+- World: `sim.seasons.apply('winter', 'Jan')`, `sim.npcs.people`, `sim.traffic`, `sim.squirrels`, `sim.lm`
+  (landmarks), `sim.props.bikes` / `.scooters`, `sim.bldg` (specs and their pools and courts), `sim.tour`,
+  `sim.huey`, `sim.shuttle`, `sim.henson`.
+
+**Coordinates:** metres, origin at the McKeldin Mall fountain, +x east, +z south (north is −z). McKeldin is at the
+west end of the Mall. Stamp is at about (−241, −234), La Plata Beach's courts at (−255, −734), the Eppley outdoor
+pools at about (−440, −815).
+
+**Saves** (`localStorage`): `umdsim.run` (the run), `umdsim.settings`, `umdsim.look` (character), `umdsim.name`,
+`umdsim.leaderboard`. A change to the quest pools' shape bumps `QUEST_VERSION` (now 5) and re-deals a saved run's
+current semester.
+
+## 3. Data pipeline (`tools/`)
+
+- `config.mjs`: origin (38.98599, −76.94186), core bounds (about 2.3 × 2.5 km, detailed) and outer bounds (horizon).
+- `fetch.mjs`: Overpass queries with mirror fallback and caching, Terrarium elevation tiles, a small PNG decoder.
+- `queries.mjs`: buildings, paths, roads, trees, benches, lamps, bins, racks, lawns, parking, water.
+- `bake.mjs`: writes `data/world.json.gz` (buildings, ways, areas, trees, points, landmarks, Testudos, stadiums, in
+  decimetre integers) and `data/terrain.bin.gz` (4 m core grid, 16 m outer grid).
+- Landmarks are pinned by OSM id (Stamp, the Y, McKeldin, Iribe, Clark, Van Munching, South Dining, Xfinity,
+  Cornerstone, Turf, the Clarice) or placed as points (Looney's, 251 North, SECU Stadium, the fountain, the Circle of
+  Failure, Ludwig Field, Fraternity Row, the Mitchell Building).
+- Building tools: `inventory.mjs`, `checkspecs.mjs`, `shoot.mjs` (screenshots), `pathcheck.mjs` (sidewalks and
+  crossings), `propcheck.mjs` (benches and racks).
+
+## 4. Code map (`src/`)
+
+Boot order (`main.js`): data → terrain → building specs → buildings and spec extras (pools, courts, custom pieces) →
+trees → landmarks → props → player → game → nose rub, students, traffic, weather, Purple Line, steam, seasons,
+squirrels, tour, Huey, Shuttle-UM, Henson, Turf friends → map → collisions with people and cars → loop.
+
+| File | Lines | Job |
+| --- | --- | --- |
+| `main.js` | 465 | Boot, renderer, quality presets and auto quality, sun and shadows, input, title screen, pause menu, main loop, `window.sim` |
+| `game.js` | 1511 | Quests and semesters, bonus quests, luck and rolls, bag and pickups, Testudo, offerings, fountain, game days, the Circle, every quest's own logic, save, graduation |
+| `quests.js` | 268 | Quest data only: the four year pools, bonus quests, curse quests, crossword clues, trivia, and every tuning number with a comment |
+| `bldg/render.js` | 1021 | Spec renderer: walls, windows, roofs, features (porticos, stairs, archways, cupolas…), pools, volleyball courts, signs |
+| `bldg/specs/*.js`, `bldg/custom/*.js` | | 420 researched building specs in 12 zones, and one-off shapes (pool deck, grandstand, piers) |
+| `bldg/schema.js`, `bldg/index.js` | 233 | Spec checking and loading |
+| `buildings.js` | 434 | All ~560 OSM buildings: spec'd ones through `bldg/`, the rest in generic styles |
+| `player.js` | 548 | Character and looks, 5 movement modes, momentum riding, huss, wheel fire, jetpack, stamina, ragdoll, camera |
+| `landmarks.js` | 515 | Testudos, the five-tier fountain, McKeldin portico, monument signs, bars, Greek letters, the Circle, SECU and Ludwig stands, interaction spots |
+| `mckeldin.js` | 569 | McKeldin facade and the walkable first floor with its spots (free shelf, Footnotes, Diamondback rack…) |
+| `npcs.js` | 375 | Students on the real footpaths |
+| `ui.js` | 356 | HUD, quest list, toasts, prompt, meter, minimap and big map, menus, settings, customize, leaderboard, graduation |
+| `terrain.js` | 319 | Painted ground, a sharp tile window around the camera, grass and pavers, zebra crossings |
+| `squirrels.js` | 294 | Foraging, staring, snack and item thieves, offering raids, fight blockers |
+| `props.js` | 285 | Lamps, benches, bins, racks (path-aligned), rideable bikes and e-scooters |
+| `paths.js` | 249 | Merged sidewalks and crossings |
+| `purpleline.js` | 238 | Purple Line tracks, wires, stations, work zones |
+| `gfx.js` | 236 | Palette, shared uniforms, time-of-day table, the lit shader |
+| `trees.js` | 225 | Instanced trees in three tiers, season colours, cherry blossoms |
+| `traffic.js` | 188 | Cars on 11 named campus roads |
+| `collision.js` | 170 | Walls, circles, walkable surfaces, hollows, pits (pools) |
+| `shuttle.js` | 135 | The Shuttle-UM bus loop |
+| `noserub.js` | 132 | The nose-rub animation and sparks |
+| `items.js` | 128 | Bag items, their models, flower beds, pickups |
+| `events.js` | 113 | Crowds, players, ball and scoreboard on game days |
+| `weather.js` | 112 | Leaves, petals or snow |
+| `seasons.js` | 100 | Season and month from the semester calendar |
+| `huey.js` | 99 | The UH-1H Huey helicopter |
+| `sundial.js` | 96 | The Class of 1965 sundial |
+| `bumps.js` | 95 | Knockdowns and crashes between you, students and cars |
+| `data.js`, `tour.js`, `kit.js`, `steam.js`, `sky.js`, `friends.js`, `henson.js`, `grades.js`, `leaderboard.js` | | Data loading, the campus tour, the geometry kit, steam, sky, avatars, the Henson memorial, the regraded Heritage stair, the leaderboard |
+
+Other docs: `README.md` (setup, controls, rules), `DESIGN.md` (art direction), `docs/landmarks.md` (landmark
+sources), `docs/buildings/` (`SPEC.md`, `PROGRESS.md`, research briefs and notes, `inventory.json`).
+
+## 5. Controls
+
+| Key | Action |
+| --- | --- |
+| WASD | Move. S brakes on a skateboard, e-scooter or bike. |
+| Mouse | Look. Click to capture, Esc to release and pause. Wheel zooms. |
+| Shift | Sprint (uses stamina) |
+| Space | Jump, or jetpack thrust |
+| R | Huss: run faster on foot, push the skateboard, pedal the bike, throttle the e-scooter. On the jetpack, the boom (a 52 m/s blast forward, 0.5 s cooldown). Hold to repeat. |
+| E | Use the nearest thing: a Testudo nose, a building, a McKeldin spot, a pickup, a quest thing (kiosk, laundry, cookie, volleyball game…), a parked bike or e-scooter. With nothing near, ride your own skateboard. E again gets off. |
+| O | Leave an offering at a Testudo (your snack first, else your oldest item) |
+| F | Eat your snack or food from your bag (+35 stamina) |
+| T | Refresh Testudo while on a waitlist (Waitlist Warrior) |
+| J | Jetpack on or off (landing puts you back on foot). Unlimited fuel. |
+| Q | Hide the quest list |
+| M | Campus map (does not pause) |
+
+Top speeds: walk 3, sprint 5.4, huss run 7, skateboard 9.5, e-scooter 13, bike 17 m/s. In water you're held to
+1.6 m/s.
+
+## 6. Core rules
+
+### 6.1 Clock and semesters
+- A semester is 12 real minutes, shown as 14 weeks and one day: the clock runs 8 AM → 2 AM. With Settings → Time of
+  day → Hold morning, quests that need a time of day (midnight fountain, fire alarm) can't be done.
+- The run clock starts at your first step and pauses in menus.
+- All regular quests done: finals passed, next semester. Bonus quests are optional and end with the semester.
+- Clock runs out: you repeat the semester, and graduation slips one semester.
+- 8 semesters (`S.required`) is on time. The Circle can add more.
+
+### 6.2 Dealing quests
+- Fall deals 3 (2 new + 1 easy filler), spring 4 (3 new + 1 filler), from your year's pool, never a quest you've
+  already had. Football is fall only.
+- Freshman fall always opens with the intro offering quest. The last semester always includes the trivia final until
+  you pass it.
+- Extra semesters reuse the pool once it runs dry.
+
+### 6.3 Luck, blessings and dice rolls
+- Some quests roll (🎲). The toast shows the odds and the result.
+- **Luck:** +3% per point, max 10 (+30%). The first 3 nose rubs each semester give +1 luck each, shared by all 7
+  statues; rubs 4–10 do nothing; after 10, Testudo is "overstimulated". Only 1 luck carries into the next semester.
+  Quests also give or take luck (8 AM Survival ±1, Finals Shrine +2, Turf trivia +1, library crawl −1).
+- **Blessings:** one per offering, max 2, +5% each. A failed roll spends one on a reroll.
+- Rolls cap at 95%.
+
+### 6.4 Testudo and offerings
+- **Nose rub (E):** a 1.7 s animation with sparks; luck as above. Walking within 6 m of a statue also counts it as
+  found.
+- **Offering (O):** uses your snack, or else your oldest bag item. Takes 10 s to settle; squirrels may raid it. Gives
+  a blessing.
+- **Shield:** 3 offerings in one semester and Testudo shields you from the middle of the Circle once that semester (it
+  costs a blessing if you have one).
+
+### 6.5 The Circle of Failure (south of South Campus Dining)
+- Within 14 m, once a semester: a curse quest and 2 construction obstacles.
+- In the middle (1.3 m), once a semester: +1 required semester, a curse quest and 3 obstacles, unless shielded.
+- A warning vignette grows from 22 m.
+- **Curse quests:** see an advisor at Stamp (E); retake the exam at Iribe (70% + luck, and on a fail a 50% "beg your
+  professor" roll); you lost your ID, get a new one at the Mitchell Building.
+
+### 6.6 The bag, items and snacks
+- 4 slots. Items: flower (black-eyed Susan), candle, apple, study notes, coffee, pen, Old Bay fries, The Diamondback, a
+  can of Old Bay, snack, textbook, sock.
+- Picked up (E) near quest spots, at six flower beds on the Mall, the McKeldin free shelf (now with textbooks), the
+  Diamondback rack, and Footnotes Café (coffee plus a walking boost).
+- Food places (the Y, South, 251 North, Stamp, Cornerstone, Turf, Looney's) send you off with a snack for 150 s. Eat it
+  with F (+35 stamina), offer it, or a squirrel steals it.
+
+### 6.7 Stamina
+- 100 max. Sprinting costs 5/s, each skateboard push 0.8, each huss 1.5. Walking refills 4/s, standing 8/s.
+- At 0 you're winded: no sprint or R until you're back to 20.
+- A snack gives 35. Swimming in an Eppley outdoor pool refills 20/s, even while holding sprint.
+- A drain (the winter cold during a fire alarm) also stops refills.
+- Pool Day's reward, swimmer's lungs, makes sprinting cost 0.75× for the rest of that semester.
+
+### 6.8 Crashes
+Students are solid and stop in front of you on foot. Hit one on wheels above a jog and you both ragdoll. Cars are
+solid; hit one fast and you ragdoll. A jetpack boom or hard landing knocks people over. Crashes cost only time (and
+an ice cream).
+
+### 6.9 Seasons (Settings → Season → Semester by default)
+- Fall semester: Aug (summer look) → Sep–Nov (fall colours, leaves) → Dec (winter).
+- Spring semester: Jan–Feb (winter, snow) → Mar–May (spring; cherries bloom Mar–Apr at Reckord Armory, Iribe,
+  Denton).
+- The season changes lawns, sun path, sky, crowd size, clothes and steam. Seasonal bonus quests follow the semester
+  calendar (Snow Day in winter, Pool Day in Aug–Sep and May).
+
+### 6.10 Graduation and leaderboard
+On graduation the Graduation results screen shows your time, semesters and on-time status, minus 60 s if you
+finished Senior Year Panic. Results are saved in the browser. Setting `LEADERBOARD_URL` POSTs
+`{name, time, semesters, onTime, date}`. There's no server and no shared board yet.
+
+## 7. Every quest
+
+Kinds in brackets. 🎲 means a dice roll. "Filler" means an easy quest; at most one per semester.
+
+### 7.1 Freshman
+
+| Quest | How it works |
+| --- | --- |
+| **Leave your first offering for Testudo** (intro, always first) | Pick something up (flower bed or free shelf), offer it at the McKeldin Testudo. A squirrel snatches it off the statue, and "Catch the squirrel that stole your offering" appears (4.0 m/s, a gold marker over it; huss to catch it). If it escapes, carry something near trees and another one tries. |
+| Solve the Diamondback crossword (easy) | Get the paper (McKeldin rack or a copy outside), read the clue, go to the building it names, press E. 6 easy clues. |
+| Win a fight with a squirrel 🎲 | While walking, a squirrel blocks your path every 40–70 s. E to fight: 60% + luck. |
+| Crash a campus tour on an e-scooter | The tour loops the Mall. Hit it on a scooter. 3 hits in a semester and e-scooters are impounded until next semester. |
+| Circle dare | A full lap around the Circle of Failure, on foot, between 14 m and 45 m from the middle. Step inside 14 m and the dare fails. |
+| Find the Muppets creator | Find the Jim Henson and Kermit memorial by Stamp and sit with them (E). No map star: finding it is the quest. |
+| Catch the Shuttle-UM | Board at a stop (Stamp, Xfinity Center or Iribe) with E while it waits; ride and get off at the named stop. |
+| Football game at SECU Stadium (fall only) | Game day: scan in at the student gate (E), stay in the student section for 30 s of the game. Run onto the field and security tackles you (2.8 s) and walks you back. |
+| **Waitlist Warrior: get into CMSC131** | You start at #47. Mash T to refresh: each refresh moves you −3 to +6 places, with a 2% (+0.3% per luck) chance someone drops and you're in. #0 also gets you in. Or have your advisor at Stamp sign you in (E). |
+| **Dining Hall Heist** | At The Y's door a swipe checker sweeps their gaze ±1.25 rad every 7 s, seeing 0.5 rad either side out to 10 m (a red cone). Grab the cookie and the fruit from the to-go station (E) unseen, then get 25 m from the door. Caught: a 20 s lecture and everything goes back. Win: the cookie is your snack and the apple goes in your bag. |
+| **Find La Plata Beach** | Upperclassmen keep talking about "the beach". Start in the Heritage courtyard behind Pyon-Chen Hall, then walk through the Pyon-Chen archway and out onto La Plata Beach, on foot. Coming from the beach side or going round doesn't count; wheels reset it. The beach has no water. |
+| Fillers | Rub the McKeldin Testudo's nose; grab a meal at The Y; find your way to Stamp; ride an e-scooter 400 m. |
+
+### 7.2 Sophomore
+
+| Quest | How it works |
+| --- | --- |
+| Catch a squirrel thief | Carry something near trees; a squirrel (4.4 m/s) grabs an item and runs. Catch it to get the item back. |
+| FEAR THE TURTLE at Ludwig Field | Soccer on at Ludwig. Press E within 3.5 s after a Terps goal. Not before. |
+| Be in the McKeldin fountain at midnight | In a basin of the five-tier fountain at 12:00 AM (the first 10 game minutes after midnight). Needs the running clock. |
+| Diamondback crossword (easy) | As freshman. |
+| Win a fight with a meaner squirrel 🎲 | 50% + luck. |
+| Maryland Dairy ice cream run | Buy one at Stamp (E), then deliver it to a friend at a building over 250 m away before it melts (distance ÷ 4.5 + 25 s). Wipe out and it's gone. |
+| Homecoming game at SECU Stadium (fall only) | As the freshman game. |
+| **Waitlist Warrior: get into STAT400** | Start at #63. |
+| **Flyer Gauntlet** | Club tablers line McKeldin Mall in staggered rows (every 36 m). From the library end, cross the Mall on foot to the far end. A tabler who sees you within 9 m steps out at 3.2 m/s (up to 6 m from the table); within 1.2 m you've got a flyer. 3 flyers and you start over. Leaving the Mall or getting on wheels restarts it. The start only counts on foot. |
+| **Pickup volleyball at La Plata Beach** | E at the south end of the west court to join (two opponents in tank tops, a teammate on their phone). The other side hits the ball to a spot on your half, shown by a yellow ring. Be within 1.7 m when it lands to dig it back. They return 50% of the time, and 15% of returns are spikes. First to 5. Lose and E for a rematch; leave the court or get on wheels and you forfeit. |
+| Fillers | Late-night food at 251 North; eat at South Campus Dining; rush week (walk down Fraternity Row); bike 800 m. |
+
+### 7.3 Junior
+
+| Quest | How it works |
+| --- | --- |
+| FEAR THE TURTLE, again | As sophomore. |
+| Catch a faster squirrel thief | 5.0 m/s. Huss (R) to catch it. |
+| Hard Diamondback crossword | 6 hard clues. |
+| Midnight dip in the McKeldin fountain | As sophomore. |
+| Double Circle dare | Two laps. |
+| Library crawl | McKeldin, Hornbake and the Michelle Smith library (at the Clarice) before midnight. Miss it and the libraries close: the quest ends, but it costs 1 luck. |
+| Rivalry game at SECU Stadium (fall only) | As the freshman game. |
+| **Laundry Hostage** | Someone dumped your laundry out of the dryer at a random dorm. Go to its laundry room, then pick up 5 pieces (hoodie, jeans, T-shirt, towel, sock) scattered 4–14 m from the door. Get within 6 m of the sock and a squirrel runs off with it: catch it. A dropped sock can be picked up again. |
+| **La Plata Beach volleyball, against the club team** | As sophomore, but harder: they return 62% of the time, 30% of returns are spikes, and balls fly faster. |
+| Fillers | Career fair at Xfinity Center; group project meeting at Clark Hall; case competition at Van Munching; rehearsal at the Clarice; skate 500 m. |
+
+### 7.4 Senior
+
+| Quest | How it works |
+| --- | --- |
+| Rub all 7 Testudos | McKeldin, Alumni Center, Maryland Stadium, Xfinity Center, Football Team House, Stamp, Van Munching. |
+| The helicopter rumor 🎲 | Find the Huey from the clue ("in the trees by the Manufacturing Building on Regents Drive"), then climb in and try to start it (50% + luck). |
+| Crash one last campus tour | As freshman. |
+| Fight the biggest squirrel on campus 🎲 | 40% + luck. |
+| Fly the jetpack over McKeldin Library | J for the jetpack; get 4 m above the roof. |
+| Trivia night at Terrapin's Turf 🎲 | Join James and Leeann on the patio (E). 55% to win (+1 luck); the quest counts either way. |
+| **Final exam: UMD trivia** (last semester, always) | At the McKeldin doors: 5 questions drawn from 14, 4 right to pass. |
+| Fillers | Celebrate 21 at Cornerstone; last call on Route 1 (Looney's). |
+
+### 7.5 Bonus quests (event quests)
+Optional, shown with a dashed gold box. The semester ends without them; an open one just goes away. Each is rolled at
+most once a semester.
+
+| Quest | When | How it works |
+| --- | --- | --- |
+| **8 AM Survival** | Start of the day (before 8:30 AM), 50%, not in your first semester | Your alarm didn't go off. Get to class at Iribe, Clark, Van Munching or the Clarice, 200–650 m away, in pajamas, in distance ÷ 2.8 + 20 s. Coffee or a snack on the way costs 10 s. +1 luck if you make it, −1 if not. |
+| **Finals Shrine** | Weeks 13–14 | Leave the McKeldin Testudo a snack, food, a textbook or a candle (O). +2 luck, and it counts as an offering. |
+| **Snow Day Rumor** | Spring semester, while it's winter (Jan–Feb), 60%, after the first 6% of the semester | Everyone swears class is canceled. Check your email at the 3 nearest of 8 kiosks (outside Stamp, Iribe, Clark, Van Munching, the Clarice, the Y, South, Mitchell). The email never comes. Rumors every 25–40 s. Dropped when spring arrives. |
+| **Senior Year Panic** | Your last semester | Job fair at Van Munching, cap and gown at the Stamp bookstore, degree audit at Stamp (all E). Takes 60 s off your graduation time. Dropped if the Circle adds a semester. |
+| **3 AM Fire Alarm** | After midnight, within 30 m of a dorm, 60% | Get to the assembly area (26 m out from the dorm, 12 m across) in 25 s and stay 30 s. Back within 5 m of the dorm or 12 m past the area and you fail. In winter the cold drains 2 stamina a second. |
+| **Pool Day at Eppley** | Aug–Sep of a fall semester (first 20%) or May of a spring one (last 20%), 70% | The outdoor pool is open. In through the bathhouse archway behind Eppley; swim 50 m in the pools (about 35 s). Swimming refills stamina. Reward: swimmer's lungs (sprinting costs 0.75× this semester). Dropped when the pool closes. |
+
+### 7.6 Quests kept in code but not in any pool
+Find 3 / 5 statues, check out a book at McKeldin, the all-nighter, any offering, jump in the fountain (became
+"midnight in the fountain"), Iribe, Turf (became trivia night). The code paths for these kinds still exist.
+
+## 8. Settings and character
+Quality (Auto, Low, Medium, High), Crowds (Off, Few, Normal, Busy), Season (Semester, Fall, Winter, Spring, Summer),
+Time of day (Runs, Hold morning), Mouse speed, Invert look, Field of view. Customize: skin, hair, hair style, top,
+bottoms. A name for the leaderboard.
+
+## 9. The world
+
+### 9.1 Buildings
+- Footprints and heights from OpenStreetMap. 420 of 587 campus buildings have a researched spec (12 zones): real wall,
+  trim and roof colours, height, window type (georgian, ribbon, curtain, storefront, house, garage, slit, arched), roof
+  shape (flat, gable, hip, mansard, gambrel, shed, barrel, sawtooth, dome…) and features (portico, pediment,
+  entrance, walkable stairs, terrace, cupola, dormers, chimneys, colonnade, arcade, walk-through archway, glass box,
+  signs).
+- The other 167 (mostly South Hill west and south-east) use 7 generic styles.
+- **McKeldin** is modelled in full: stone entrance pavilion, portico, pediment, terrace, and a walkable first floor
+  (service desk, carrels, Footnotes café, printers, lounges, microfilm, Media Viewing, Idea Forum, the free shelf, the
+  Diamondback rack).
+- Highlights: Iribe (Kerry's design, keep as is), Johnson-Whittle, Pyon-Chen and Yahentamitsi with walkable stairs;
+  the **Pyon-Chen archway** through to La Plata Beach; ESJ with its terrace and 21-step flight; the Clarice; the
+  Shipley Field grandstand; the regraded Heritage stair.
+- Collision follows the new shapes: stairs, terraces and archways are walkable.
+
+### 9.2 Landmarks and places
+- **Testudos (7):** bronze with patina and a worn brass nose.
+- **McKeldin fountain:** the five-tier ODK cascade down the Mall's slope (granite basins, tiled weirs, waterfall
+  sheets, a hedge planter uphill). You can jump into any basin; the falls shimmer.
+- **Sundial** (Class of 1965) with correct hour lines.
+- **SECU Stadium** bowl and student gate, **Ludwig Field** bleachers and scoreboard, with crowds and players on game
+  days.
+- **La Plata Beach:** the lawn north of Pyon-Chen with two sand volleyball courts.
+- **Eppley Outdoor Aquatic Center:** bathhouse with a walk-through archway, the L-shaped lap pool and diving well
+  (2.2 m), a round leisure pool, the fenced deck with a canopy, umbrellas and loungers, and its own sand volleyball
+  court. You can swim in both pools.
+- **Circle of Failure** roundel south of South Dining.
+- **UH-1H Huey** by the Manufacturing Building on Regents Drive (tailgaters on football days).
+- **Jim Henson and Kermit** memorial by Stamp. **James and Leeann** on the Turf patio.
+- **Purple Line:** tracks in Campus Drive, wires, two stations, three fenced work zones.
+- **Steam** from manholes and vents, strongest in winter.
+- **Street level:** one merged wide sidewalk where OSM had pairs (53 pairs), 726 zebra crossings with stop lines,
+  benches and racks aligned to paths, bikes and scooters lined up at rack ends.
+
+### 9.3 Life on campus
+- **Students:** up to ~150 near you on real footpaths (busiest at Stamp and the Mall): walking, sitting, on phones,
+  talking. Clothes change by season.
+- **Traffic:** up to ~26 cars on 11 named roads, right-hand lanes, stopping for you and students.
+- **Shuttle-UM:** loops Stamp → Xfinity Center → Iribe (3.6 km, 8.5 m/s, 14 s at stops). Board with E. Solid; brakes
+  for people.
+- **Campus tour:** a guide walking backwards and a group looping the Mall.
+- **Squirrels:** up to 24 near you. Forage, stare, steal snacks and items, raid offerings, pick fights.
+- **Quest people:** club tablers (Flyer Gauntlet), the swipe checker (Heist), volleyball players, the ice-cream
+  friend, the Mall flower beds, snow-day kiosks, the fire-alarm assembly ring, scattered laundry.
+- **Weather:** leaves, petals or snow. No rain.
+
+### 9.4 Performance
+About 7–8.5 ms a frame on High (1.5× pixel ratio): ~90–120 draw calls, ~2.2M triangles. 7.0 ms at La Plata Beach
+during a volleyball game. Auto quality lowers resolution when frames are slow. Quest props (tablers, heist, volleyball)
+are built only while their quest is open and you're near.
+
+## 10. HUD
+Top left: year and semester, week of 14, the graduation outlook, run time, luck and Testudos rubbed (x/7), rubs this
+semester (x/10), the bag. Below: the quest list (steps, hints, bonus quests in dashed gold). Top centre: toasts. Bottom
+centre: the E prompt and a progress meter (ice cream, 8 AM timer, waitlist number, volleyball score, swim distance).
+Bottom: movement modes. Bottom right: minimap with quest stars, the clock and month. M: the big map.
+
+## 11. History (most recent first)
+- 6 Dec: `beach-quests` merged: Find La Plata Beach, beach volleyball (sophomore and junior), Pool Day and swimming
+  for stamina.
+- 6 Dec: `quests-more` merged into `main` with Kerry's building work; Flyer Gauntlet start fix.
+- Batches 1–5 (on `quests-more`): stamina and snacks, quests back from `main` (football, jetpack, rides, fillers),
+  Waitlist Warrior, 8 AM Survival and the bonus-quest system, Finals Shrine, Snow Day Rumor, Senior Year Panic, Flyer
+  Gauntlet, Dining Hall Heist, 3 AM Fire Alarm, Laundry Hostage.
+- Inika's quest system: one day per semester, luck and rolls, the bag, multi-step quests, the Huey, the Shuttle-UM, the
+  tour, Henson, the trivia final.
+- Kerry on `main`: building redesign, the five-tier fountain, unlimited-fuel jetpack with the 52 m/s boom, E to ride and
+  dismount, the Heritage stair, sidewalks, crossings, benches and racks.
+- Earlier: McKeldin interior; landmarks and animations (sundial, nose rub, students, traffic, seasons, squirrels,
+  Purple Line, steam, raids); riding rework; crashes and ragdolls.
+
+## 12. Tuning numbers in one place
+All quest numbers live in `src/quests.js` with a comment above each:
+`WAITLIST`, `AM8`, `SHRINE`, `SNOW`, `PANIC`, `GAUNTLET`, `HEIST`, `FIRE`, `LAUNDRY`, `BEACH`, `VOLLEY`, `POOL`,
+`RETAKE`. Luck and the clock are in `game.js` (`LUCK`, `CLOCK`, `SHIELD_OFFERINGS`, `FIGHT_EVERY`); stamina in
+`player.js` (`STAMINA`).
+
+## 13. Playtest results
+In the in-app browser on High, driven by `window.sim` and real key presses. No long free play with mouse-look.
+
+- **Works:** boots clean with no console errors; tests and build pass; every quest in section 7 completed at least once,
+  including the fail paths (8 AM late, gauntlet reset, heist caught, fire alarm went back inside / wandered off / late,
+  volleyball loss and forfeit, Pool Day closing); the fountain splash in each tier; the fuel bar hidden; no interaction
+  spot inside a solid.
+- **Beach quests (6 Dec):** the archway completes only from the courtyard side on foot. Volleyball: a bot with a 0.45 s
+  reaction wins the sophomore game 5–1; against the club team a bot that reacts within 0.8 s rarely misses, at 1.0 s it
+  misses most balls. Pool Day: in through the bathhouse, stamina 10 → 100 in the water, 50 m in about 35 s, offered on
+  7 of 10 rolls.
+- **Not tested lately:** hitting a car; a full 8-semester run to graduation since the merges; the leaderboard POST.
+
+## 14. What is broken, unclear, or needs deciding
+
+### 14.1 Known bugs and rough edges
+
+| # | Where | Problem |
+| --- | --- | --- |
+| 1 | Shuttle-UM | The Stamp stop sits at the building's centroid. |
+| 2 | E prompt | A pickup near a door can catch the first E press instead of the building. |
+| 3 | Saves | Old saves keep stale hint text ("Press 3 next to a parked e-scooter"). |
+| 4 | Fire alarm | It can fire any time from 12 to 2 AM, not only around 3 AM. |
+| 5 | Heist | The swipe checker is partly hidden behind The Y's sign. |
+| 6 | Laundry | Pieces can land in the street. |
+| 7 | Meter | Ice cream and the bonus quests share one meter; two at once overwrite each other. |
+| 8 | Huey | The rumor says "a yellow Huey" but the model is black. |
+| 9 | Shuttle-UM | It can crawl behind people for a long time, and you can't get off between stops. |
+| 10 | Volleyball | Always the west court, assuming the net runs east–west (true in the spec). A reload mid-game restarts the game. |
+| 11 | Pool Day | The map star is worked out from the bathhouse's east wall rather than the archway spec. |
+| 12 | Seasons | A forced season shows its stand-in month whatever the semester ("Freshman Fall" with "Jan"). |
+| 13 | Crossword | The Iribe clue says "curvy glass building"; check it still fits Kerry's Iribe. |
+
+### 14.2 Design questions
+- **Shuttle wait:** the loop takes about 8 minutes, so missing the bus can cost most of a semester. Shorter loop, a
+  second bus, or the bus on the map?
+- **Volleyball difficulty:** tuned with a bot. Check with real mouse-look play whether the club team is fair.
+- **Crash consequences:** crashes cost only time. Should they cost more?
+- **The first thief chase:** it can get far ahead while the intro toasts play. A shorter head start?
+- **Teaching R:** the skateboard needs R to move and nothing on screen says so.
+- **Quest list height:** with bonus quests it gets tall and covers the left of the screen.
+
+### 14.3 Missing or to-do
+- **Branches:** delete the merged branches (section 0).
+- **Interiors:** only McKeldin's first floor.
+- **Buildings:** 167 without a spec; the per-zone render check in `docs/buildings/PROGRESS.md` is unfinished.
+- **Leaderboard:** no server and no shared board.
+- **Hosting:** not decided. `dist/` is ready for any static host.
+- **Tooling:** add `"test": "node tools/test.mjs"` to `package.json`; run `npm run check` once.
+- **Accuracy:** confirm the Circle of Failure location, the Looney's building, the Purple Line work zones.
+- **Polish:** say on the page that phones aren't supported; the README's quest summary is short.
