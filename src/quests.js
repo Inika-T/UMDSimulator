@@ -58,7 +58,7 @@ export const POOLS = [
     ] },
     { id: 'j-volley', title: 'La Plata Beach volleyball, against the club team', kind: 'volley', need: 4.9, ret: 0.62, spike: 0.3, club: true, hint: 'E at the south end of the west court. They hit faster and return more. A swim at Eppley refills your stamina.' },
     { id: 'j-fair', filler: true, title: 'Career fair at Xfinity Center', kind: 'interact', at: 'xfinity' },
-    { id: 'j-clark', filler: true, title: 'Group project meeting at Clark Hall', kind: 'interact', at: 'clark' },
+    { id: 'j-esj', filler: true, title: 'Group project meeting at ESJ', kind: 'interact', at: 'esj', hint: 'Edward St. John, on the north side of the Mall. Your group is in the study room off the lobby (E at the table).' },
     // back from main
     { id: 'j-football', title: 'Rivalry game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: "Student gate (E), student section, and maybe don't rush the field." },
     { id: 'j-vmh', filler: true, title: 'Case competition at Van Munching Hall', kind: 'interact', at: 'vanmunching' },

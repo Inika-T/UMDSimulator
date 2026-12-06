@@ -292,6 +292,14 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // ------------------------------------------------------------------ interaction targets
   function nearestInteract(px, pz) {
     const opts = [];
+    // inside a room, only the room's own things are in reach (the campus is far below)
+    const room = ext.rooms?.at(player.st.pos);
+    if (room) {
+      for (const sp of room.spots) { if (sp.when && !sp.when()) continue; const d = Math.hypot(px - sp.x, pz - sp.z); if (d < sp.r) opts.push({ d: d - (sp.first || 0), type: 'roomspot', sp, room, label: typeof sp.label === 'function' ? sp.label() : sp.label }); }
+      roomOpts?.(opts, px, pz, room);
+      opts.sort((a, b) => a.d - b.d);
+      return opts[0] || null;
+    }
     lm.testudos.forEach((t, i) => { const d = Math.hypot(px - t.x, pz - t.z); if (d < 3.4) opts.push({ d, type: 'testudo', i, label: `Rub Testudo's nose`, alt: 'Leave an offering' }); });
     for (const it of lm.interact) { const d = Math.hypot(px - it.x, pz - it.z); if (d < it.r) opts.push({ d, type: 'place', it, label: interactLabel(it) }); }
     // McKeldin's first floor is walkable: its desks, cafe, pods and shelves are the things to use inside
@@ -337,6 +345,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const verbs = { y: 'Grab food at The Y', south: 'Grab food at South Campus Dining', y251: 'Grab food at 251 North', stamp: 'Go into Stamp', iribe: 'Head into Iribe', clark: 'Head into Clark Hall', vanmunching: 'Head into Van Munching', clarice: 'Head into The Clarice', xfinity: 'Head into Xfinity Center', mitchell: 'Go into the Mitchell Building', hornbake: 'Go into Hornbake Library', esj: 'Go into ESJ', centreville: 'Go into Centreville Hall', secu: 'Scan your ID at the student gate' };
     if (it.bar) return `Go into ${it.name.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase())}`;
     if (it.greek) return `Knock at ${it.name}`;
+    if (it.room) return `Go into ${it.room.def.short || it.name}`;
     return verbs[it.key] || `Go into ${it.name}`;
   }
   const FLAVOR = {
@@ -455,31 +464,58 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       save();
       return true;
     }
-    if (o.type === 'place') return visitPlace(o.it, false);
+    if (o.type === 'place') { if (o.it.room) { enterRoom(o.it.key); return true; } return visitPlace(o.it, false); }
+    if (o.type === 'roomspot') {
+      const sp = o.sp;
+      if (sp.exit) { leaveRoom(); return true; }
+      if (sp.role && visitPlace(o.room.door, false, sp.role)) { save(); return true; }
+      const r = sp.use?.();
+      if (r) { ui.toast(r.title, r.text); if (r.item) give(r.item); if (r.q) progress((q) => r.q.includes(q.id)); }
+      save();
+      return true;
+    }
     return false;
   }
+  // ---- interiors (src/interiors.js): E at a door with a room behind it walks you in; E at its exit walks you out
+  const roomSeen = new Set();
+  function enterRoom(key) {
+    if (riding || player.st.mode !== 'walk') { park(); player.setMode('walk'); ui.setMode('walk'); }
+    const room = ext.rooms?.enter(key, player); if (!room) return false;
+    if (!roomSeen.has(key)) { roomSeen.add(key); ui.toast(room.def.short || room.name, room.def.welcome || `You walk into ${room.name}.`); }
+    visitPlace(room.door, false, 'enter');
+    return true;
+  }
+  function leaveRoom() { const room = ext.rooms?.leave(player); if (room) roomLeft?.(room); return !!room; }
+  let roomLeft = null; // set by a quest that cares when you walk out (the heist)
   // what happens at a place's door. E does all of it; just walking up to the door (auto) does the quest business only,
   // so a quest that sends you somewhere is done when you get to its door.
   const DOOR_KINDS = ['retake', 'beg', 'buy', 'panic', 'waitlist', 'answer', 'interact'];
-  function visitPlace(it, auto) {
+  // role: inside a building with an interior, the spot you pressed E at ('advisor', 'bookstore', 'dairy', 'food',
+  // 'meeting', ...; 'enter' = you just walked in). Only the business that belongs at that spot happens there, and
+  // false means "nothing for a quest here", so the spot's own line shows instead.
+  function visitPlace(it, auto, role) {
     {
-      const o = { it }, key = it.key;
+      const o = { it }, key = it.key, is = (r) => !role || role === r;
       if (auto && !S.quests.some((q) => { const v = questView(q); return !q.done && v.at === key && DOOR_KINDS.includes(v.kind); })) return false;
       const here = (kind) => S.quests.find((q) => { const v = questView(q); return !q.done && v.kind === kind && v.at === key; });
       // quest business at this door comes first
       if (key === 'secu') { studentGate(); return true; }
       if (here('retake')) { retake(here('retake')); return true; }
       if (here('beg')) { beg(here('beg')); return true; }
-      if (here('buy')) { buyIceCream(here('buy')); return true; }
-      if (here('panic')) { const q = here('panic'), v = questView(q), last = q.prog >= q.steps.length - 1; ui.toast(o.it.name, v.line, last ? 'good' : undefined); if (last) { S.gradBonus = PANIC.BONUS; ui.toast('Senior panic: handled', `Job, gown, audit. ${PANIC.BONUS} seconds come off your graduation time.`, 'good'); } progress((x) => x.id === q.id); return true; }
-      if (here('waitlist')) { const q = here('waitlist'); hideWaitMeter(); ui.toast('Your advisor', `One phone call and a signature. You're in ${q.course}. "Next time, just come see me first."`, 'good'); progress((v) => v.id === q.id); return true; }
+      if (is('dairy') && here('buy')) { buyIceCream(here('buy')); return true; }
+      if (here('panic') && is(questView(here('panic')).spot || role)) { const q = here('panic'), v = questView(q), last = q.prog >= q.steps.length - 1; ui.toast(o.it.name, v.line, last ? 'good' : undefined); if (last) { S.gradBonus = PANIC.BONUS; ui.toast('Senior panic: handled', `Job, gown, audit. ${PANIC.BONUS} seconds come off your graduation time.`, 'good'); } progress((x) => x.id === q.id); return true; }
+      if (is('advisor') && here('waitlist')) { const q = here('waitlist'); hideWaitMeter(); ui.toast('Your advisor', `One phone call and a signature. You're in ${q.course}. "Next time, just come see me first."`, 'good'); progress((v) => v.id === q.id); return true; }
       if (key === 'clarice') crawlVisit('Michelle Smith');
-      if (here('answer')) { ui.toast('Crossword solved', `${o.it.name}. That's the answer. You fill in the last squares.`, 'good'); progress((q) => q.kind === 'answer' && q.at === key); return true; }
-      const lines = S.quests.some((q) => !q.done && q.advising && q.at === key) ? ADVISOR_LINES : FLAVOR[key] || [`You visit ${o.it.name}.`];
+      if (is('enter') && here('answer')) { ui.toast('Crossword solved', `${o.it.name}. That's the answer. You fill in the last squares.`, 'good'); progress((q) => q.kind === 'answer' && q.at === key); return true; }
+      if (role === 'enter') return false;
+      const advising = S.quests.some((q) => !q.done && q.advising && q.at === key);
+      if (role === 'advisor') { if (!advising) return false; ui.toast('Your advisor', pickLine(ADVISOR_LINES)); progress((q) => q.kind === 'interact' && q.at === key && q.advising); return true; }
+      if (role && role !== 'food') { progress((q) => q.kind === 'interact' && q.at === key && !q.advising); return false; }
+      const lines = advising && !role ? ADVISOR_LINES : FLAVOR[key] || [`You visit ${o.it.name}.`];
       let line = lines[Math.floor(Math.random() * lines.length)];
       if (FOOD.has(key) || o.it.bar) { am8Stop('food'); S.snack = { name: SNACKS[Math.floor(Math.random() * SNACKS.length)], t: 150 }; line += ` You take ${S.snack.name} to go (F to eat it, or leave it for Testudo). Watch out for squirrels.`; }
       ui.toast(o.it.name, line);
-      progress((q) => q.kind === 'interact' && q.at === key);
+      progress((q) => q.kind === 'interact' && q.at === key && (!role || !q.advising));
       return true;
     }
   }
@@ -487,11 +523,13 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   function doorTick(p) {
     for (const it of lm.doors || []) {
       const d = Math.hypot(p.x - it.x, p.z - it.z), near = d < DOOR_NEAR && Math.abs(p.y - it.door.y) < 2.5;
+      if (it.room) continue; // a building you can walk into: its quests happen inside
       if (near && !it.wasNear && !player.st.rag) { it.wasNear = true; visitPlace(it, true); }
       else if (d > DOOR_NEAR + 3) it.wasNear = false;
     }
   }
   // ------------------------------------------------------------------ quest actions
+  let roomOpts = null; // extra E options inside a room (quest props placed there)
   const ext = { squirrels: null, tour: null, huey: null, events: null }; // set by main once they're built
   let introSnatch = null; // the first offering, waiting for its squirrel
   let blocker = null, fightCool = 20, thiefCool = 0, actCool = 0, goalWindow = 0, dare = null;
@@ -1359,6 +1397,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (brawl) brawlTick(dt);
     if (S.semTime > SEMESTER_SECONDS) failSemester();
     lm.mck?.tick(p, dt, ui);
+    ext.rooms?.tick(player);
     pickups.update(dt, S.runTime);
 
     // ride distances

@@ -13,6 +13,7 @@ import { buildProps } from './props.js';
 import { makePlayer, DEFAULT_LOOK } from './player.js';
 import { makeGame } from './game.js';
 import { placeDoors } from './doors.js';
+import { buildInteriors } from './interiors.js';
 import { makeNoseRub } from './noserub.js';
 import { makeNPCs } from './npcs.js';
 import { makeBumps } from './bumps.js';
@@ -100,6 +101,7 @@ async function boot() {
   setLoad(0.86, 'Placing Testudos…'); await frame();
   const lm = buildLandmarks({ world, height, col, scene, buildingsById, specs });
   placeDoors({ lm, doors: B.detail?.doors, col }); // the E spots move onto real doors
+  const interiors = buildInteriors({ scene, col, lm }); // rooms behind some of those doors
   const props = buildProps({ world, height, col, scene });
 
   setLoad(0.92, 'Waking up students…'); await frame();
@@ -136,7 +138,7 @@ async function boot() {
   const henson = buildHenson({ world, scene, col, height });
   const busPeople = [];
   const turfFriends = buildTurfFriends({ scene, col, height, lm });
-  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, courts: B.detail?.courts || [], pools: B.detail?.pools || [], specs });
+  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, courts: B.detail?.courts || [], pools: B.detail?.pools || [], specs, rooms: interiors });
   events.onScore = game.onScore;
   ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
 
@@ -478,7 +480,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
-    THREE, scene, camera, renderer, world, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
+    THREE, scene, camera, renderer, world, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => {
       const landmark = world.landmarks[key], l = landmark || lm.testudos.find(t => t.name.toLowerCase().includes(key));
