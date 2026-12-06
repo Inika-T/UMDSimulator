@@ -124,7 +124,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
   // quests that need more than their pool entry: the crossword becomes clue -> answer steps
   function setupQuest(q) {
-    if (q.kind === 'shuttle') q.steps = [{ title: 'Board the Shuttle-UM at a stop (Stamp, Xfinity Center or Iribe): E while it waits', kind: 'board' }, { title: 'Ride it and get off at your stop', kind: 'alight' }];
+    if (q.kind === 'shuttle') q.steps = [{ title: 'Board the Shuttle-UM at a stop (Stamp or Iribe): E while it waits', kind: 'board' }, { title: 'Ride it and get off at your stop', kind: 'alight' }];
     if (q.kind === 'dairy') q.steps = [{ title: 'Buy an ice cream at the Maryland Dairy, inside Stamp', kind: 'buy', at: 'stamp' }, { title: 'Deliver it to your friend before it melts', kind: 'deliver' }];
     if (q.kind === 'crawl') q.libs = [];
     if (q.kind === 'laundry' && homeDoor()) { const h = homeDoor(); q.dorm = { name: h.name, x: h.x, z: h.z, home: true }; q.steps[0].title = `Someone dumped your laundry out of the dryer. Get to the laundry room in ${h.name}, your dorm (go in, it is on the left)`; }
@@ -1256,8 +1256,10 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
 
   // ---- Shuttle-UM: ride between stops
   let onBus = false;
+  const TUITION_LUCK = 3;
   function board() {
     const bus = ext.shuttle?.st; if (!bus || !bus.waiting) return;
+    ext.shuttle.ride(true); // this bus is yours until you get off
     onBus = true; if (riding) park(); player.setMode('walk'); ui.setMode('walk'); player.ch.root.visible = false;
     const q = openQ('board');
     if (q) {
@@ -1268,10 +1270,21 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     }
     ui.toast('🚌 Shuttle-UM', `You tap your ID and grab a seat. Next stop: ${bus.next.name}. E to get off at a stop.`);
   }
+  // Hit by the Shuttle-UM: it always brakes for you, so you have to get in front of one at speed too late for it to
+  // stop. The campus legend pays out once a semester.
+  function busHit(hit) {
+    if (player.st.rag || onBus) return;
+    player.crash(Math.sin(hit.yaw) * hit.v * 1.1, 5.5, Math.cos(hit.yaw) * hit.v * 1.1, 2.4);
+    if (S.tuitionSem === S.sem) { ui.toast('🚌 Shuttle-UM', 'Hit again. The legend only pays out once a semester.', 'warn'); return; }
+    S.tuitionSem = S.sem; S.luck = Math.min(LUCK.CAP, S.luck + TUITION_LUCK);
+    ui.glow('The legend is true', 'FREE TUITION');
+    ui.toast('🚌 Hit by the Shuttle-UM', `Everyone knows the rule: get hit by a campus bus, get free tuition. The bursar disagrees, but Testudo is impressed. +${TUITION_LUCK} luck (luck ${S.luck}).`, 'good');
+    save();
+  }
   function leaveBus() {
     const bus = ext.shuttle?.st; if (!bus) return;
     if (!bus.waiting) { ui.toast('Shuttle-UM', `Wait for the next stop: ${bus.next.name}.`); return; }
-    onBus = false; player.ch.root.visible = true; player.teleport(bus.stop.x, bus.stop.z);
+    onBus = false; player.ch.root.visible = true; player.teleport(bus.stop.x, bus.stop.z); ext.shuttle.ride(false);
     const q = openQ('alight');
     if (q && questView(q).dest === bus.stop.name) { ui.toast('You made it', `${bus.stop.name}. Shuttle-UM: never early, never late (today).`, 'good'); progress((v) => v.id === q.id); }
     else ui.toast('Shuttle-UM', `You get off at ${bus.stop.name}.`);
@@ -1636,7 +1649,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, showGraduation, debug,
     roll, give, has, takeItem, refresh, addStep, progress, pickups, onScore,
     attach(o) { Object.assign(ext, o); },
-    get onBus() { return onBus; }, leaveBus,
+    get onBus() { return onBus; }, leaveBus, busHit,
     get busPrompt() { const b = ext.shuttle?.st; return b ? (b.waiting ? { label: `Get off at ${b.stop.name}` } : { label: `Next stop: ${b.next.name}`, key: '…' }) : null; },
     get turtleOpen() { return !!openQ('turtle'); },
     get hour() { return hourAt(S.semTime); },

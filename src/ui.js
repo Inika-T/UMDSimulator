@@ -51,6 +51,8 @@ export function makeUI() {
     if (text == null) { a.hidden = true; return; }
     a.hidden = false; a.querySelector('span').textContent = text; a.querySelector('i').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(0) + '%';
   };
+  // the same banner, but gold and glowing, and it stays up longer (free tuition)
+  ui.glow = (small, big) => { ui.banner(small, big); const b = $('#banner'); b.classList.add('glow'); setTimeout(() => b.classList.remove('glow'), 5200); showPopup(b, 5000); };
   ui.banner = (small, big) => {
     const b = $('#banner');
     b.querySelector('small').textContent = small;
@@ -193,6 +195,7 @@ export function makeUI() {
     for (const s of M.props.scooters) if (!s.taken && Math.abs(s.x - px) < 150 && Math.abs(s.z - pz) < 150) dot(s.x, s.z, 1.3, '#e21833');
     for (const s of M.props.bikes) if (!s.taken && Math.abs(s.x - px) < 150 && Math.abs(s.z - pz) < 150) dot(s.x, s.z, 1.3, '#2d6ad8');
     for (const t of M.lm.testudos) { dot(t.x, t.z, 3.2, '#111'); dot(t.x, t.z, 2.2, '#ffd200'); }
+    for (const b of ui.buses?.() || []) { dot(b.x, b.z, 4, '#fff'); dot(b.x, b.z, 2.8, '#a51e2a'); } // every Shuttle-UM bus
     ctx.restore();
     // quest markers clamped to the rim
     ctx.save();
@@ -224,6 +227,10 @@ export function makeUI() {
     for (const t of M.lm.testudos) { const [x, y] = P(t.x, t.z); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd200'; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); }
     for (const it of M.lm.interact) { if (it.greek) continue; const [x, y] = P(it.x, it.z); ctx.fillStyle = 'rgba(28,22,19,.75)'; const w = ctx.measureText(it.name).width + 10; ctx.fillRect(x - w / 2, y - 18, w, 16); ctx.fillStyle = '#fbf7ef'; ctx.fillText(it.name, x, y - 6); }
     for (const t of targets) if (t.x !== undefined) { const [x, y] = P(t.x, t.z); star(ctx, x, y, t.q.curse ? '#e21833' : '#ffd200', 9); }
+    // every Shuttle-UM bus, and its stops
+    for (const s of ui.busStops?.() || []) { const [bx, by] = P(s.x, s.z); ctx.fillStyle = '#fff'; ctx.fillRect(bx - 5, by - 5, 10, 10); ctx.fillStyle = '#a51e2a'; ctx.fillRect(bx - 3, by - 3, 6, 6); }
+    for (const b of ui.buses?.() || []) { const [bx, by] = P(b.x, b.z); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#a51e2a'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('UM', bx, by + 3); }
+    ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
     // you: a view cone where the camera looks (+x right, +z down; the camera looks along (sin yaw, cos yaw)), then the dot and a pointer
     const [x, y] = P(px, pz), a = Math.atan2(Math.cos(yaw), Math.sin(yaw));
     const cone = ctx.createRadialGradient(x, y, 4, x, y, 60);

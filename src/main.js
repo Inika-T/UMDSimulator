@@ -134,7 +134,8 @@ async function boot() {
   const tourGroup = makeTour({ world, scene, height });
   const huey = buildHuey({ scene, col, height, world });
   const stopAt = (key, name) => { const l = world.landmarks[key]; return l ? { key, name, x: l.x / 10, z: l.z / 10 } : null; };
-  const shuttle = makeShuttle({ world, scene, height, stops: [stopAt('stamp', 'Stamp Student Union'), stopAt('xfinity', 'Xfinity Center'), stopAt('iribe', 'Iribe Center')].filter(Boolean) });
+  const shuttle = makeShuttle({ world, scene, height, stops: [stopAt('stamp', 'Stamp Student Union'), stopAt('iribe', 'Iribe Center')].filter(Boolean), count: 3 }); // a short loop: a bus about every minute
+  ui.buses = () => shuttle?.buses.map((b) => b.st) || []; ui.busStops = () => shuttle?.stops || []; // for the maps
   const henson = buildHenson({ world, scene, col, height });
   const busPeople = [];
   const turfFriends = buildTurfFriends({ scene, col, height, lm });
@@ -387,7 +388,8 @@ async function boot() {
         game.update(dt, true);
       } else if (run) {
         const { propHit } = player.update(dt, input, camYawFor());
-        shuttle?.pushOut(player.st.pos); // no walking through the bus
+        const busHit = shuttle?.pushOut(player.st.pos); // no walking through a bus
+        if (busHit?.front && busHit.v > 6) game.busHit(busHit); // you got in front of one too late for it to stop
         bumps.update(propHit);
         rub.update(dt, input);
         game.update(dt, true);
@@ -426,10 +428,9 @@ async function boot() {
     huey?.setTailgate(events.events.secu?.on);
     huey?.update(dt);
     tourGroup?.update(run || mode === 'title' ? dt : 0, simTime);
-    if (shuttle) { // the bus brakes for students and for you in its lane
-      busPeople.length = 0; npcs.near(shuttle.st.x, shuttle.st.z, 30, busPeople);
-      if (mode === 'play' && !game.onBus) busPeople.push(player.st.pos);
-      shuttle.update(run || mode === 'title' ? dt : 0, busPeople);
+    if (shuttle) { // the buses brake for students and for you in their lane
+      shuttle.focus(player.st.pos.x, player.st.pos.z);
+      shuttle.update(run || mode === 'title' ? dt : 0, (x, z) => { busPeople.length = 0; return npcs.near(x, z, 30, busPeople); }, mode === 'play' && !game.onBus ? player.st.pos : null);
     }
     events.update(dt);
     if (lm.fountain) lm.fountain.jets.children.forEach((j, k) => { j.scale.y = 1 + 0.06 * Math.sin(simTime * 5 + k * 1.7); }); // falls shimmer over the weirs

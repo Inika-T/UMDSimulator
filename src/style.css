@@ -65,6 +65,8 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #banner { grid-row: 2; text-align: center; transition: opacity .4s; text-shadow: 0 2px 16px rgba(0,0,0,.45); }
 #hud[hidden] ~ #notices #banner { display: none; }
 #banner.out, #tip.out, #prompt.out { opacity: 0; }
+#banner.glow b { color: var(--gold); text-shadow: 0 0 12px #ffd200, 0 0 36px #ffb000, 0 0 70px #ff8a00; animation: glowpulse .7s ease-in-out infinite alternate; }
+@keyframes glowpulse { from { transform: scale(1); } to { transform: scale(1.08); } }
 #banner small { display: block; font-size: 14.5px; letter-spacing: .3em; text-transform: uppercase; opacity: .8; }
 #banner b { display: block; font-size: 42px; font-weight: 800; margin-top: 4px; }
 
