@@ -201,6 +201,7 @@ async function boot() {
     if (ui.modalOpen()) return;
     if (session?.active && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) { e.preventDefault(); for (const k in keys) keys[k] = false; session.ui.openChat(); return; }
     if (e.code === 'KeyG' && !e.repeat && session?.active) { session.give(); return; }
+    if (e.code === 'KeyL' && !e.repeat && session?.active) { openLobbyPanel(); return; }
     if (e.code === 'KeyM') { toggleMap(); return; }
     if (player.st.rag && (e.code === 'KeyE' || e.code === 'KeyJ')) return; // knocked down: no hopping on anything
     if (game.onBus) { if (e.code === 'KeyE') game.leaveBus(); return; } // on the Shuttle-UM: E gets off at a stop
@@ -274,13 +275,19 @@ async function boot() {
       if (a === 'title') { ui.closeModal(); toTitle(); }
     });
   }
+  // L, or the bar's Lobby button: the waiting room (with its settings) before the start, the lobby menu after.
+  // Either one frees the mouse so its buttons can be clicked.
+  function openLobbyPanel() {
+    if (session.st.phase === 'lobby') session.ui.lobby(); else lobbyMenu();
+    document.exitPointerLock?.();
+  }
   // Esc in a lobby: the campus keeps going while this is open
   function lobbyMenu() {
     const st = session.st, host = session.isHost;
     const b = ui.openModal(`<h2>Lobby ${st.code}</h2><p>${st.phase === 'lobby' ? (host ? 'You are the host: start the game when everyone is in.' : 'Waiting for the host to start.') : 'The campus keeps going while this is open.'}</p>
       <div class="actions" style="flex-direction:column;align-items:stretch">
         <button class="primary" data-a="resume">Resume</button>
-        ${st.phase === 'lobby' ? `<button data-a="lobby">${host ? 'Start the game · settings' : 'Waiting room'}</button>` : ''}${st.phase === 'results' ? '<button data-a="results">Final standings</button>' : ''}
+        ${st.phase === 'lobby' ? `<button data-a="lobby">${host ? 'Lobby & settings · start the game' : 'Waiting room'}</button>` : ''}${st.phase === 'results' ? '<button data-a="results">Final standings</button>' : ''}
         <button data-a="invite">Copy invite link</button><button data-a="map">Campus map</button><button data-a="settings">Settings</button>
         <button data-a="controls">Controls</button><button data-a="leaderboard">Leaderboard</button><button data-a="leave">Leave lobby</button></div>`, () => {});
     b.addEventListener('click', (e) => {
@@ -288,7 +295,7 @@ async function boot() {
       if (a === 'resume') { ui.closeModal(); canvas.requestPointerLock?.(); }
       if (a === 'lobby') session.ui.lobby();
       if (a === 'results') session.ui.results(st.results);
-      if (a === 'invite') { navigator.clipboard?.writeText(`${location.origin}${location.pathname}?join=${st.code}`); e.target.textContent = 'Copied'; }
+      if (a === 'invite') session.ui.copyInvite(e.target);
       if (a === 'map') { ui.closeModal(); toggleMap(); }
       if (a === 'settings') ui.settings(settings, onSettings, lobbyMenu);
       if (a === 'controls') ui.controls(lobbyMenu);
@@ -383,9 +390,9 @@ async function boot() {
     if (kind === 'back' && game.S.pos) player.teleport(game.S.pos[0], game.S.pos[1], game.S.pos[2]); else spawnAt(session.st.you);
     if (game.riding || player.st.mode !== 'walk') { player.setMode('walk'); }
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
-    canvas.requestPointerLock?.()?.catch?.(() => {});
+    if (session.st.phase === 'play') canvas.requestPointerLock?.()?.catch?.(() => {}); // the waiting room keeps the mouse free for its settings
     ui.startHud(game, player, game.hour);
-    ui.toast(`Lobby ${session.st.code}`, 'Enter to chat, Tab for the scoreboard, G to give your snack to someone next to you.');
+    ui.toast(`Lobby ${session.st.code}`, 'L for the lobby and its settings, Enter to chat, Tab for the scoreboard, G to give your snack to someone next to you.');
   }
   function startPlay() {
     if (game.S.finished) { game.showGraduation(); return; }
@@ -422,6 +429,7 @@ async function boot() {
     onEnter: enterLobby, onLeave: () => { setMode('walk'); toTitle(); }, spawn: spawnAt,
   });
   ui.map.others = () => session.dots();
+  session.ui.openMenu = openLobbyPanel;
 
   // ------------------------------------------------------------------ frame loop
   const clock = new THREE.Clock();

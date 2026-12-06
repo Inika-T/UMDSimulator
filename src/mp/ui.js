@@ -7,6 +7,8 @@ import { fmt } from '../game.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const el = (id, cls, parent = document.body) => { const d = document.createElement('div'); d.id = id; if (cls) d.className = cls; d.hidden = true; parent.append(d); return d; };
 const CHAT_SHOW = 12; // s a chat line stays up while you're not typing
+// back into the game after a lobby screen: the click that closed it lets us take the mouse again
+const lockMouse = () => document.getElementById('view')?.requestPointerLock?.()?.catch?.(() => {});
 
 export function makeMPUI({ ui }) {
   let S = null; // the session
@@ -22,9 +24,26 @@ export function makeMPUI({ ui }) {
   const link = () => `${location.origin}${location.pathname}?join=${S.st.code}`;
   const dot = (n) => `<i class="pdot" style="--c:${colorOf(n)}"></i>`;
   const secsLeft = () => Math.max(0, (S.st.semStart + S.st.semLen - S.net.now()) / 1000);
+  // one click, one answer: the button says Copied and one toast confirms. If the browser won't let us write the
+  // clipboard, the link appears in a box, selected, for Ctrl+C (never a browser dialog). Clicks while it's busy do nothing.
+  let copying = false;
   function copy(text, btn) {
-    const done = () => { if (btn) { const t = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = t; }, 1400); } };
-    navigator.clipboard?.writeText(text).then(done, () => { prompt('Copy this:', text); });
+    if (copying) return;
+    copying = true;
+    const label = btn?.textContent;
+    const ok = () => {
+      if (btn) btn.textContent = 'Copied ✓';
+      ui.toast('Invite link copied', text, 'good');
+      setTimeout(() => { copying = false; if (btn?.isConnected) btn.textContent = label; }, 1600);
+    };
+    const no = () => {
+      copying = false;
+      if (!btn?.isConnected) return;
+      const box = document.createElement('input');
+      box.type = 'text'; box.readOnly = true; box.value = text; box.className = 'mp-link'; box.title = 'Press Ctrl+C to copy';
+      btn.replaceWith(box); box.focus(); box.select();
+    };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(ok, no); else no();
   }
 
   // ------------------------------------------------------------------ Play: lobby or solo
@@ -83,7 +102,9 @@ export function makeMPUI({ ui }) {
       <div class="opts"><label>Semester length</label>${seg('semMin', SEM_MINUTES, ' min')}<label>Semesters</label>${seg('sems', SEM_COUNTS, '')}</div>
       <p class="note">${set.sems} semester${set.sems > 1 ? 's' : ''} of ${set.semMin} minutes, from Freshman Fall. Race quests go to whoever finishes first (${POINTS.RACE} points); everyone quests pay everyone, with a bonus for finishing first; team quests are shared.</p>
       <div class="actions">${host ? '<button class="primary" data-a="start">Start the game</button>' : '<span class="note">Waiting for the host to start…</span>'}
-        <button data-a="walk">Walk around while you wait</button><button data-a="leave">Leave lobby</button></div>`, () => { view = null; });
+        <button data-a="walk">Walk around while you wait</button><button data-a="leave">Leave lobby</button></div>
+      <p class="note">Press <span class="key">L</span> (or the Lobby button at the top right) to come back here.</p>`, () => { view = null; });
+    document.exitPointerLock?.(); // the settings need the mouse
     b.querySelectorAll('.seg').forEach((s) => s.addEventListener('click', (e) => {
       const v = e.target.dataset.v; if (v === undefined || !host) return;
       S.setSettings({ [s.dataset.k]: +v });
@@ -91,8 +112,8 @@ export function makeMPUI({ ui }) {
     b.addEventListener('click', (e) => {
       const a = e.target.dataset.a; if (!a) return;
       if (a === 'copy') copy(link(), e.target);
-      if (a === 'start') S.start();
-      if (a === 'walk') ui.closeModal();
+      if (a === 'start') { S.start(); ui.closeModal(); lockMouse(); }
+      if (a === 'walk') { ui.closeModal(); lockMouse(); }
       if (a === 'leave') { ui.closeModal(); S.leave(); }
     });
   }
@@ -123,11 +144,11 @@ export function makeMPUI({ ui }) {
     if (!S?.active) { bar.hidden = true; return; }
     const st = S.st, me = S.you;
     let mid;
-    if (st.phase === 'lobby') mid = S.isHost ? 'Waiting room · <b>Esc</b> to start' : 'Waiting for the host';
+    if (st.phase === 'lobby') mid = S.isHost ? 'Waiting room: you start the game' : 'Waiting for the host';
     else if (st.phase === 'results') mid = 'Game over';
     else { const now = S.net.now(); mid = now < st.semStart ? `${semName(st.sem)} starts in ${Math.ceil((st.semStart - now) / 1000)}` : `${semName(st.sem)} · ${fmt(secsLeft())} left`; }
     const place = me ? S.standings().findIndex((p) => p.n === me.n) + 1 : 0;
-    const html = `<span class="mp-code">${esc(st.code)}</span><span>${mid}</span><span>${S.onlineCount()} online</span>${me && st.phase !== 'lobby' ? `<span><b>${me.pts}</b> pts · #${place}</span>` : ''}<span class="key">Tab</span>`;
+    const html = `<span class="mp-code">${esc(st.code)}</span><span>${mid}</span><span>${S.onlineCount()} online</span>${me && st.phase !== 'lobby' ? `<span><b>${me.pts}</b> pts · #${place}</span>` : ''}<button data-a="menu">${st.phase === 'lobby' ? 'Lobby & settings' : 'Lobby'} <span class="key">L</span></button>`;
     if (bar.innerHTML !== html) bar.innerHTML = html;
     bar.hidden = false;
   }
@@ -169,12 +190,15 @@ export function makeMPUI({ ui }) {
     status.textContent = text || ''; status.hidden = !text || (s === 'connecting' && !S?.active);
   }
 
+  bar.addEventListener('click', (e) => { if (e.target.closest('[data-a=menu]')) api.openMenu?.(); });
   let barT = 0;
-  return {
+  const api = {
+    openMenu: null, // set by main.js: the waiting room, or the lobby menu once the game is on
     attach(session) { S = session; },
     playMenu, lobby, closeLobby, results, showScore, openChat,
     get typing() { return !input.hidden; },
     get view() { return view; },
+    copyInvite(btn) { if (S?.active) copy(link(), btn); },
     joinFailed: (t) => joinFailed(t),
     status: setStatus,
     chatLine: line,
@@ -187,4 +211,5 @@ export function makeMPUI({ ui }) {
       if (input.hidden && fade > 0 && (fade -= dt) <= 0) chat.classList.add('fade');
     },
   };
+  return api;
 }

@@ -118,7 +118,11 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
       Object.assign(st, { phase: 'play', sem: m.sem, semStart: m.semStart, semLen: m.semLen, board: m.board, results: null });
       told.clear(); claims.clear();
       applyPhase(false);
-      if (m.sem === 0) mui.closeLobby();
+      if (m.sem === 0) {
+        const waiting = mui.view === 'lobby';
+        mui.closeLobby();
+        if (waiting && !document.pointerLockElement) ui.toast('The game is starting', 'Click the game to look around.');
+      }
     },
     semEnd(m) {
       const place = m.standings.find((s) => s.n === st.you);
@@ -373,7 +377,7 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
   // the semester card in a lobby: your points and place, and the time left
   game.mpHud = () => {
     const p = me(); if (!p) return null;
-    if (st.phase === 'lobby') return { outlook: `Lobby ${st.code}: waiting for the host to start`, time: '' };
+    if (st.phase === 'lobby') return { outlook: session.isHost ? `Lobby ${st.code}: press L to change settings or start` : `Lobby ${st.code}: waiting for the host (L for the lobby)`, time: '' };
     const place = session.standings().findIndex((x) => x.n === p.n) + 1;
     const left = st.phase === 'play' ? fmt(Math.max(0, (st.semStart + st.semLen - net.now()) / 1000)) + ' left' : 'game over';
     return { outlook: `${p.pts} points · #${place} of ${session.standings().length} · semester ${st.sem + 1} of ${st.settings.sems}`, time: left };

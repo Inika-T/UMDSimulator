@@ -66,7 +66,15 @@ class Bot {
 const chromium = await loadChromium();
 const browser = await chromium.launch({ executablePath: chromeExe(), args: flag('swiftshader') ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+// note every mouse capture and release (headless has no real mouse to capture)
+await page.addInitScript(() => {
+  window.__pl = [];
+  const rq = HTMLCanvasElement.prototype.requestPointerLock, ex = Document.prototype.exitPointerLock;
+  HTMLCanvasElement.prototype.requestPointerLock = function (...a) { window.__pl.push('lock'); try { return rq.apply(this, a); } catch { return Promise.resolve(); } };
+  Document.prototype.exitPointerLock = function () { window.__pl.push('free'); return ex.call(this); };
+});
 const errors = [];
+let dialogs = 0; page.on('dialog', (d) => { dialogs++; d.dismiss(); });
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(e.message));
 const ev = (f, a) => page.evaluate(f, a);
@@ -84,6 +92,8 @@ const stopTrace = () => ev(() => { const t = window.__trace; window.__trace = nu
 const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * p))]; };
 
 let code, A, me;
+const click = async (sel) => { const b = await page.locator(sel).first().boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
+const mouse = () => ev(() => window.__pl.splice(0));
 await step('boot', async () => {
   const t0 = Date.now();
   await page.goto(BASE + '/');
@@ -94,10 +104,13 @@ await step('boot', async () => {
 });
 await step('create a lobby from the Play menu', async () => {
   await page.fill('#pname', 'Tester');
-  await ev(() => document.querySelector('[data-act=play]').click());
+  await click('[data-act=play]');
   await until(() => document.querySelector('[data-a=create]'));
-  await ev(() => { document.querySelector('[data-k=semMin] [data-v="3"]').click(); document.querySelector('[data-k=sems] [data-v="2"]').click(); document.querySelector('[data-a=create]').click(); });
+  await click('[data-k=semMin] [data-v="3"]'); await click('[data-k=sems] [data-v="2"]');
+  await mouse(); await click('[data-a=create]'); // a real click: the browser would let the game take the mouse
   await until(() => sim.session.active && document.querySelector('#modal .mp-code'));
+  await sleep(300);
+  assert.ok(!(await mouse()).includes('lock'), 'the waiting room keeps the mouse free for its settings');
   code = await ev(() => sim.session.st.code);
   me = await ev(() => sim.session.st.you);
   assert.deepEqual(await ev(() => sim.session.st.settings), { semMin: 3, sems: 2 });
@@ -115,14 +128,39 @@ await step('a bot joins and shows up with its name', async () => {
   await until(() => document.querySelector('#modal .mp-players')?.textContent.includes('Alpha'));
   return `player ${A.n}, in the waiting room list`;
 });
+await step('copy invite link: one answer however often the room redrew, never a browser dialog', async () => {
+  for (const v of [12, 3]) { await click(`#modal [data-k=semMin] [data-v="${v}"]`); await until((v) => sim.session.st.settings.semMin === v && document.querySelector(`#modal [data-k=semMin] [data-v="${v}"]`)?.classList.contains('on'), v); } // redraws
+  await click('#modal [data-a=copy]'); await sleep(300);
+  for (let i = 0; i < 3; i++) if (await ev(() => !!document.querySelector('#modal [data-a=copy]'))) await click('#modal [data-a=copy]');
+  await sleep(300);
+  const toasts = await ev(() => [...document.querySelectorAll('#toasts .toast b')].filter((b) => b.textContent === 'Invite link copied').length);
+  const box = await ev(() => document.querySelector('#modal input.mp-link')?.value || null);
+  assert.equal(dialogs, 0, 'no browser dialogs'); assert.ok(toasts === 1 || (toasts === 0 && box?.includes('?join=' + code)), `toasts ${toasts}, box ${box}`);
+  return toasts ? 'copied, one toast' : 'clipboard blocked here: the link is shown to copy, no dialog';
+});
+await step('the waiting room: Walk around takes the mouse; L and the Lobby button bring it back', async () => {
+  await click('#modal [data-a=walk]'); await sleep(150);
+  assert.ok(await ev(() => document.querySelector('#modal').hidden)); assert.ok((await mouse()).includes('lock'), 'Walk around captures the mouse');
+  await page.keyboard.press('KeyL');
+  await until(() => document.querySelector('#modal .mp-code'));
+  assert.ok((await mouse()).includes('free'), 'L frees the mouse');
+  await click('#modal [data-a=walk]'); await sleep(150); await ev(() => document.exitPointerLock());
+  await until(() => !document.querySelector('#modal').hidden); // releasing the mouse opens the lobby menu
+  await click('#mp-bar [data-a=menu]'); // the bar's button sits above it
+  await until(() => document.querySelector('#modal .mp-code'));
+  await ev(() => sim.ui.closeModal()); await mouse();
+  return 'ok';
+});
 await step('clock sync', async () => {
   await sleep(1800); // the browser's ping burst
   // two players' ideas of the room's clock should agree (the browser's vs the bot's; both measured from here)
-  const t0 = Date.now(), seen = await ev(() => sim.session.net.now()), half = (Date.now() - t0) / 2;
-  const err = seen - (A.now() - half);
-  // replies wait for the busy render thread, which skews the estimate a little; anything well inside the 110 ms the
-  // others are drawn behind (src/mp/remotes.js DELAY) only shifts that delay, never where they're drawn on their path
-  assert.ok(Math.abs(err) < 50, `browser clock off by ${err.toFixed(1)} ms`);
+  const reads = [];
+  for (let i = 0; i < 3; i++) { const t0 = Date.now(), seen = await ev(() => sim.session.net.now()), t1 = Date.now(); reads.push(seen - (A.now() - (t1 - t0) / 2)); await sleep(150); }
+  const err = reads.sort((a, b) => a - b)[1]; // the middle of three
+  // A reply that waits for the busy render thread makes the game think the room's clock is a little earlier than it is,
+  // never later. Behind only adds to the 110 ms others are drawn behind (src/mp/remotes.js DELAY); ahead would make
+  // the game guess past what it has heard, so that side is held tight.
+  assert.ok(err > -100 && err < 25, `browser clock off by ${err.toFixed(1)} ms`);
   return `browser vs bot ${err.toFixed(1)} ms, browser rtt ${(await ev(() => sim.session.net.stats.rtt)).toFixed(1)} ms`;
 });
 async function trackRun(label, speed, turn, opts = {}) {
@@ -229,8 +267,10 @@ await step('give: your item goes into the bot\'s bag; the bot gives one back', a
 });
 await step('knockdown: the bot hits you, you ragdoll', async () => {
   await sleep(2600); // the room's cooldown on being hit
+  const p = await ev(() => ({ x: sim.player.st.pos.x, z: sim.player.st.pos.z })); // the room checks the hitter is next to you
+  A.state(p.x + 1, p.z, 0); await sleep(400);
   A.send({ t: 'hit', to: me, vx: 6, vy: 4, vz: 0 });
-  await until(() => !!sim.player.st.rag);
+  await until(() => !!sim.player.st.rag, null, 5000);
   await until(() => !sim.player.st.rag, null, 8000);
   return 'down and back up';
 });
@@ -300,13 +340,15 @@ await step('a second real game joins mid-semester through the invite link: same 
   await ev(() => sim.teleport(12, 18, 0)); await sleep(700);
   const seen = await B.evaluate((n) => { const r = sim.session.remotes.list.get(n); return [r.cur.x, r.cur.z]; }, me);
   assert.ok(Math.hypot(seen[0] - 12, seen[1] - 18) < 0.05, `the second game sees you at ${seen}`);
-  const world = (p) => p.evaluate(() => ({ bus: [sim.shuttle.st.x, sim.shuttle.st.z], guide: [sim.tour.guide.x, sim.tour.guide.z], board: sim.game.S.quests.filter((q) => q.board).map((q) => q.id).join(), sem: sim.game.S.semTime }));
+  // each game says where the bus and the tour are and at what room time; a busy page answers late, so the distance
+  // allowed is what they move between the two answers (the bus at most ~10 m/s, the tour 1.1 m/s), plus a little
+  const world = (p) => p.evaluate(() => ({ t: sim.session.net.now(), bus: [sim.shuttle.st.x, sim.shuttle.st.z], guide: [sim.tour.guide.x, sim.tour.guide.z], board: sim.game.S.quests.filter((q) => q.board).map((q) => q.id).join(), sem: sim.game.S.semTime }));
   const [wa, wb] = await Promise.all([world(page), world(B)]);
-  const bus = Math.hypot(wa.bus[0] - wb.bus[0], wa.bus[1] - wb.bus[1]), guide = Math.hypot(wa.guide[0] - wb.guide[0], wa.guide[1] - wb.guide[1]);
-  assert.equal(wb.board, wa.board); assert.ok(bus < 1.5, `shuttle ${bus.toFixed(2)} m apart`); assert.ok(guide < 0.5, `tour ${guide.toFixed(2)} m apart`); assert.ok(Math.abs(wa.sem - wb.sem) < 1);
+  const dt = Math.abs(wa.t - wb.t) / 1000, bus = Math.hypot(wa.bus[0] - wb.bus[0], wa.bus[1] - wb.bus[1]), guide = Math.hypot(wa.guide[0] - wb.guide[0], wa.guide[1] - wb.guide[1]);
+  assert.equal(wb.board, wa.board); assert.ok(bus < 0.5 + 10 * dt, `shuttle ${bus.toFixed(2)} m apart, ${(dt * 1000).toFixed(0)} ms between reads`); assert.ok(guide < 0.2 + 1.2 * dt, `tour ${guide.toFixed(2)} m apart`); assert.ok(Math.abs(wa.sem - wb.sem) < 1 + 2 * dt);
   await ctx.close();
   await until((n) => !sim.session.remotes.list.has(n), bn);
-  return `player ${bn}; shuttle ${bus.toFixed(2)} m, tour ${guide.toFixed(2)} m apart; same board and clock`;
+  return `player ${bn}; shuttle ${bus.toFixed(2)} m, tour ${guide.toFixed(2)} m apart (reads ${(dt * 1000).toFixed(0)} ms apart); same board and clock`;
 });
 await step('reload: the invite link puts you back in, same player', async () => {
   for (const b of bots.slice(1)) b.close();

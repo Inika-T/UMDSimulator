@@ -49,6 +49,7 @@ For multiplayer locally, run the lobby Worker next to `npm run dev`: `npm run ro
 | Enter | In a lobby: chat |
 | Tab (hold) | In a lobby: the scoreboard |
 | G | In a lobby: give your snack (or the oldest thing in your bag) to the nearest player |
+| L | In a lobby: the waiting room and its settings (frees the mouse); once the game is on, the lobby menu |
 
 ## Multiplayer
 

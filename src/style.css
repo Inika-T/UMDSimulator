@@ -187,7 +187,7 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 .tag b { padding: 2px 8px 2px 7px; font-size: 15px; font-weight: 700; white-space: nowrap; background: rgba(28,22,19,.72); border-left: 4px solid var(--c, var(--red)); border-radius: 3px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
 .tag .bubble { max-width: 260px; padding: 6px 10px; font-size: 15px; line-height: 1.35; color: #1a1512; background: #fbf7ef; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,.3); overflow-wrap: anywhere; text-align: center; }
 .pdot { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(0,0,0,.35); vertical-align: 0; }
-#mp-bar { position: fixed; z-index: 20; right: 18px; top: 18px; max-width: calc(50vw - 276px); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 14px; align-items: center; padding: 7px 12px; font-size: 15px; } /* stays clear of the toasts in the middle */
+#mp-bar { position: fixed; z-index: 85; /* above the menus (#modal is 80): its Lobby button always works */ right: 18px; top: 18px; max-width: calc(50vw - 276px); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 14px; align-items: center; padding: 7px 12px; font-size: 15px; } /* stays clear of the toasts in the middle */
 #mp-bar span { opacity: .85; white-space: nowrap; }
 #mp-bar b { color: var(--gold); }
 .mp-code { font-weight: 800; letter-spacing: .12em; color: var(--gold); }
@@ -226,3 +226,7 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #modal .mp-players small.host { color: var(--gold); opacity: 1; }
 #modal .linkbtn { background: none; border: 0; padding: 0; font-weight: 600; color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
 #modal .seg button:disabled { cursor: default; opacity: .7; }
+#mp-bar button { display: flex; gap: 6px; align-items: center; background: rgba(251,247,239,.12); border: 0; border-radius: 3px; padding: 3px 9px; font-weight: 600; font-size: 14.5px; }
+#mp-bar button:hover { background: var(--red); }
+#modal .note .key { opacity: 1; }
+#modal input.mp-link { display: block; margin-top: 8px; font-size: 15px; }

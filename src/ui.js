@@ -257,9 +257,12 @@ export function makeUI() {
   };
 
   // ------------------------------------------------------------------ modals
-  const modal = $('#modal'), body = modal.querySelector('.body');
+  const modal = $('#modal');
+  let body = modal.querySelector('.body');
   let onClose = null;
-  ui.openModal = (html, close) => { body.innerHTML = html; modal.hidden = false; onClose = close; return body; };
+  // every modal gets a fresh body: click handlers added by one screen (or by an earlier draw of the same screen) must
+  // not pile up and fire again on the next one
+  ui.openModal = (html, close) => { const b = body.cloneNode(false); body.replaceWith(b); body = b; body.innerHTML = html; modal.hidden = false; onClose = close; return body; };
   ui.closeModal = () => { modal.hidden = true; const c = onClose; onClose = null; c && c(); };
   modal.querySelector('.close').onclick = () => ui.closeModal();
   modal.addEventListener('mousedown', (e) => { if (e.target === modal) ui.closeModal(); });
@@ -307,7 +310,9 @@ export function makeUI() {
     <span>T</span><span>Refresh Testudo while you're on a waitlist (mash it)</span>
     <span>Q</span><span>Show or hide quests</span>
     <span>M</span><span>Campus map</span>
-    <span>Esc</span><span>Pause</span></div>
+    <span>Esc</span><span>Pause (in a lobby: the lobby menu; the campus keeps going)</span>
+    <span>L</span><span>In a lobby: the waiting room and its settings, or the lobby menu once the game is on</span>
+    <span>Enter · Tab · G</span><span>In a lobby: chat · hold for the scoreboard · give your snack or oldest item to the player next to you</span></div>
 <p>Each semester is one long day, 8 AM to 2 AM. Rub a Testudo's nose for luck (the first 3 rubs each semester count), which raises the odds of every 🎲 roll. Offerings use up an item from your bag and earn Testudo's blessing; make 3 in one semester and Testudo shields you from the Circle of Failure once. Holding R near top speed uses stamina on foot, on a skateboard, or on a bike. Release R to recover quickly, or press F to eat a snack. Finish every quest before the semester runs out. Eight semesters means graduating on time. Stay away from the middle of the Circle of Failure by South Campus Dining Hall.</p>`, close);
 
   ui.settings = (settings, apply, close) => {
