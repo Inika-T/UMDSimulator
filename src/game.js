@@ -219,16 +219,6 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     progress((v) => v.kind === 'pickfirst');
     return true;
   }
-  // F: eat the snack in your hand, or else the first food in your bag (the squirrels lose interest)
-  function eat() {
-    let name = null;
-    if (S.snack) { name = S.snack.name; S.snack = null; }
-    else { const id = S.inv.find((x) => ITEMS[x]?.food); if (id) { takeItem(id); name = ITEMS[id].a; } }
-    if (!name) { ui.toast('Nothing to eat', 'Grab food at a dining hall or a restaurant on Route 1, or find something on the way.', 'warn'); return false; }
-    am8Stop('a snack');
-    ui.toast('Snack break', `You eat ${name}. The squirrels lose interest.`, 'good');
-    save(); return true;
-  }
   function takeItem(id) { const i = id ? S.inv.indexOf(id) : 0; if (i < 0 || !S.inv.length) return null; const [x] = S.inv.splice(i, 1); save(); return x; }
   // pickups near quest spots: fairly obvious, so the bag fills up as you play
   const at = (key, dx = 0, dz = 0) => { const s = spot(key); return s ? { x: s.x + dx, z: s.z + dz } : null; };
@@ -517,7 +507,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (role && role !== 'food') { progress((q) => q.kind === 'interact' && q.at === key && !q.advising); return false; }
       const lines = advising && !role ? ADVISOR_LINES : FLAVOR[key] || [`You visit ${o.it.name}.`];
       let line = lines[Math.floor(Math.random() * lines.length)];
-      if (FOOD.has(key) || o.it.bar) { am8Stop('food'); S.snack = { name: SNACKS[Math.floor(Math.random() * SNACKS.length)], t: 150 }; line += ` You take ${S.snack.name} to go (F to eat it, or leave it for Testudo). Watch out for squirrels.`; }
+      if (FOOD.has(key) || o.it.bar) { am8Stop('food'); S.snack = { name: SNACKS[Math.floor(Math.random() * SNACKS.length)], t: 150 }; line += ` You take ${S.snack.name} to go (O leaves it for Testudo). Watch out for squirrels.`; }
       ui.toast(o.it.name, line);
       progress((q) => q.kind === 'interact' && q.at === key && (!role || !q.advising));
       return true;
@@ -1034,7 +1024,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const out = () => {
       S.snack = { name: 'a cookie to go', t: 150 };
       const fruit = give('apple', true);
-      ui.toast('To go', `The cookie is your snack now (F to eat it).${fruit ? ' The apple is in your bag.' : ' No room for the apple, so you eat it on the spot.'} The swipe checker never saw a thing.`, 'good');
+      ui.toast('To go', `The cookie is your snack now.${fruit ? ' The apple is in your bag.' : ' No room for the apple, so you eat it on the spot.'} The swipe checker never saw a thing.`, 'good');
       clearHeist(); progress((v) => v.id === q.id);
     };
     if (h.room) { if (ext.rooms.current !== h.room) { if (g.cookie && g.fruit) out(); return; } }
@@ -1642,7 +1632,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   };
   const game = {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, showGraduation, debug,
-    roll, give, has, takeItem, eat, refresh, addStep, progress, pickups, onScore,
+    roll, give, has, takeItem, refresh, addStep, progress, pickups, onScore,
     attach(o) { Object.assign(ext, o); },
     get onBus() { return onBus; }, leaveBus,
     get busPrompt() { const b = ext.shuttle?.st; return b ? (b.waiting ? { label: `Get off at ${b.stop.name}` } : { label: `Next stop: ${b.next.name}`, key: '…' }) : null; },

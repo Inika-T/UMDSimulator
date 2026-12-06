@@ -134,15 +134,13 @@ sources), `docs/buildings/` (`SPEC.md`, `PROGRESS.md`, research briefs and notes
 | --- | --- |
 | WASD | Move. S brakes on a skateboard, e-scooter or bike. |
 | Mouse | Look. Click to capture, Esc to release and pause. Wheel zooms. |
-| Shift | Sprint on foot |
 | Space | Jump, or jetpack thrust |
-| R | Huss: run faster on foot, push the skateboard, pedal the bike, throttle the e-scooter. On the jetpack, the boom (a 52 m/s blast forward, 0.5 s cooldown). Hold to repeat. |
+| R | The one go-faster key. On foot it sprints and husses, and it pushes the skateboard, pedals the bike and throttles the e-scooter. On the jetpack, the boom (a 52 m/s blast forward, 0.5 s cooldown). Hold to repeat. |
+| 1 2 3 4 5 | Walk, skateboard, e-scooter, bike, jetpack. 3 and 4 need a parked one next to you. The key of the mode you're in puts you back on foot. |
 | E | Use the nearest thing: a Testudo nose, a building, a McKeldin spot, a pickup, a quest thing (kiosk, laundry, cookie, volleyball game…), a parked bike or e-scooter. With nothing near, ride your own skateboard. E again gets off. |
 | O | Leave an offering at a Testudo (your snack first, else your oldest item) |
-| F | Eat your snack or food from your bag (squirrels lose interest) |
 | T | Refresh Testudo while on a waitlist (Waitlist Warrior) |
-| J | Jetpack on or off (landing puts you back on foot). Unlimited fuel. |
-| I | Replay the controls card that appears when you get on a ride. |
+| Shift, J, I | Older keys that still work: sprint on foot, jetpack on or off (landing puts you back on foot, unlimited fuel), replay the ride's controls card. Not listed in the game. |
 | Q | Show or hide the quest list. It opens at the start of every semester. |
 | M | Campus map (does not pause) |
 
@@ -194,8 +192,8 @@ Top speeds: walk 3, sprint 5.4, huss run 7, e-scooter 13, skateboard 15, bike 17
   can of Old Bay, snack, textbook, sock.
 - Picked up (E) near quest spots, at six flower beds on the Mall, the McKeldin free shelf (now with textbooks), the
   Diamondback rack, and Footnotes Café (coffee plus a walking boost).
-- Food places (the Y, South, 251 North, Stamp, Cornerstone, Turf, Looney's) send you off with a snack for 150 s. Eat it
-  with F, offer it, or a squirrel steals it.
+- Food places (the Y, South, 251 North, Stamp, Cornerstone, Turf, Looney's) send you off with a snack for 150 s. Offer it,
+  let a squirrel steal it, or it's eaten when the time runs out.
 
 ### 6.7 Crashes
 Students are solid and stop in front of you on foot. Hit one on wheels above a jog and you both ragdoll.
@@ -381,8 +379,9 @@ Bottom: movement modes. Bottom right: minimap with quest stars, the clock and mo
 - 6 Dec: quest review for orientation (on `interiors`): advising moved to the Iribe Center, the heist reworded as
   taking food to go, the failed retake now goes to office hours, two squirrel quests dropped and squirrels notice
   you less (16 on screen, 8 m, one raider per offering), and two freshman quests added: First Look Fair and the
-  Eppley workout. Saves are dealt new quests (quest version 6). Stamina removed: sprinting and R are free, F just eats
-  the snack, and Pool Day and the winter fire alarm no longer touch it.
+  Eppley workout. Saves are dealt new quests (quest version 6). Stamina removed: sprinting and R are free, and
+  Pool Day and the winter fire alarm no longer touch it. Controls cut down: 1–5 pick how you get around again (E and J
+  still work), R is the one go-faster key, and F (eat) is gone.
 - 6 Dec: `interiors` branch: the Biology-Psychology Building, doors on every quest building, interiors for ESJ,
   Stamp, the Y and Centreville Hall, the Clark Hall quest moved to ESJ, Van Munching's ground floor and the Xfinity
   sign fixed.

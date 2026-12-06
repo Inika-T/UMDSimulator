@@ -26,20 +26,18 @@ The baked map data is checked in under `data/`, so you don't need to bake before
 
 | Key | Action |
 | --- | --- |
-| WASD | Move |
+| WASD | Move. S brakes on a skateboard, e-scooter or bike |
 | Mouse | Look (click the game to capture the mouse, Esc to release) |
-| Shift | Sprint / boost |
+| Hold R | Go faster: sprint on foot, push a skateboard, pedal a bike, throttle an e-scooter, boom forward with the jetpack |
 | Space | Jump / jetpack thrust |
-| Hold R | Huss while moving on foot, keep pushing a skateboard, pedal a bike, or throttle an e-scooter. With the jetpack, hold R to repeat the forward boom. Release to stop boosting. A tap gives one push, pedal stroke, or boom. |
-| S | Skateboard, e-scooter or bike: brake |
-| E | Interact: rub Testudo's nose, enter buildings, pick things up, ride the nearest bike or e-scooter (or get off). With nothing nearby, ride your skateboard |
+| E | Use whatever is next to you: rub Testudo's nose, enter buildings, pick things up, ride the nearest bike or e-scooter, or get off. With nothing nearby, ride your skateboard |
+| 1 2 3 4 5 | Walk, skateboard, e-scooter, bike, jetpack. 3 and 4 need a parked one next to you; the key of the mode you're in puts you back on foot |
 | O | Leave an offering at Testudo (your snack first, else your oldest item) |
-| F | Eat your snack (or food from your bag) before a squirrel gets it |
 | T | Refresh Testudo while you're on a waitlist (Waitlist Warrior: mash it) |
 | Q | Quest list |
 | M | Campus map |
-| J | Jetpack on / off (it comes off by itself when you land) |
-| I | Show the current ride's controls again |
+
+Shift (sprint), J (jetpack) and I (show the ride's controls card again) still work but you don't need them.
 
 ## Game rules
 

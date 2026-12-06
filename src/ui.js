@@ -56,8 +56,8 @@ export function makeUI() {
     showPopup(b, 3200);
   };
 
-  // modes bar: which one you're on, and how to get on each (E for anything you ride, J for the jetpack)
-  const modeKeys = { walk: '', skate: 'E', scooter: 'E', bike: 'E', jetpack: 'J' };
+  // modes bar: which one you're on, and the number key for each
+  const modeKeys = { walk: '1', skate: '2', scooter: '3', bike: '4', jetpack: '5' };
   $('#modes').innerHTML = Object.entries(modeKeys).map(([m, k]) => `<div data-m="${m}">${k ? `<span class="key">${k}</span>` : ''}${MODES[m].label}</div>`).join('');
   ui.mode = 'walk';
   ui.setMode = (m) => {
@@ -72,11 +72,11 @@ export function makeUI() {
 
   // Boarding and pressing I reuse the same fading controls card.
   const TIPS = {
-    huss: ['Press R to huss', ['Hold <b>R</b> while moving to keep speeding up.'], 'Tip'],
-    skate: ['Skateboard', ['Hold <b>R</b> to keep pushing, or tap for one push. Release to coast.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>E</b> picks your board back up.']],
-    scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>E</b> parks it. <b>E</b> next to a parked one hops on.']],
-    bike: ['Bike', ['Hold <b>R</b> to keep pedaling, or tap for one stroke. Release to coast.', '<b>S</b> brakes.', '<b>E</b> gets off. <b>E</b> next to a parked one hops on.']],
-    jetpack: ['Jetpack', ['Hold <b>Space</b> to thrust, let go to drop.', 'Tap <b>R</b> to boom forward once, or hold it to repeat.', 'Unlimited fuel. Land and you are back on foot, or press <b>J</b> to take it off.']],
+    huss: ['Hold R to go faster', ['It works on foot and on anything you ride.', '<b>1</b> to <b>5</b> switch how you get around.'], 'Tip'],
+    skate: ['Skateboard', ['Hold <b>R</b> to keep pushing, or tap for one push. Release to coast.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>E</b> or <b>1</b> picks your board back up.']],
+    scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>E</b> or <b>1</b> parks it. <b>E</b> next to a parked one hops on.']],
+    bike: ['Bike', ['Hold <b>R</b> to keep pedaling, or tap for one stroke. Release to coast.', '<b>S</b> brakes.', '<b>E</b> or <b>1</b> gets off. <b>E</b> next to a parked one hops on.']],
+    jetpack: ['Jetpack', ['Hold <b>Space</b> to thrust, let go to drop.', 'Tap <b>R</b> to boom forward once, or hold it to repeat.', 'Unlimited fuel. Land and you are back on foot, or press <b>J</b> (or <b>1</b>) to take it off.']],
   };
   ui.showQuests = () => { $('#questlist').hidden = false; };
   ui.showRideTip = (mode) => {
@@ -88,7 +88,7 @@ export function makeUI() {
     showTip('huss');
   };
   function showTip(m) {
-    const [title, lines, kicker = 'Press I for ride controls'] = TIPS[m], el = $('#tip');
+    const [title, lines, kicker = 'Controls'] = TIPS[m], el = $('#tip');
     el.innerHTML = `<small>${kicker}</small><b>${title}</b>${lines.map((l) => `<p>${l}</p>`).join('')}`;
     showPopup(el, 7500);
   }
@@ -122,7 +122,7 @@ export function makeUI() {
     $('#blessrow').hidden = !S.blessing; $('#bless').textContent = `${'✦'.repeat(S.blessing)} +${Math.round(S.blessing * LUCK.BLESS * 100)}% rolls`;
     $('#luck').textContent = `${S.luck}${S.luck >= LUCK.CAP ? ' (max)' : ''} · Testudos rubbed ${S.rubbed.length}/7`;
     $('#rubs').textContent = S.rubsSem >= LUCK.RUB_MAX ? 'Testudo needs a break' : `Rubs ${S.rubsSem}/${LUCK.RUB_MAX}`;
-    const snack = S.snack ? `<span class="snack" title="${esc(S.snack.name)} (F to eat)">${ITEMS.snack.icon}</span>` : '';
+    const snack = S.snack ? `<span class="snack" title="${esc(S.snack.name)}">${ITEMS.snack.icon}</span>` : '';
     const bag = snack + S.inv.map((id) => `<span title="${esc(ITEMS[id]?.name || id)}">${ITEMS[id]?.icon || '?'}</span>`).join('') + '<span class="empty">·</span>'.repeat(Math.max(0, S.slots - S.inv.length));
     if ($('#bag').innerHTML !== bag) $('#bag').innerHTML = bag;
     const list = $('#questlist');
@@ -270,20 +270,15 @@ export function makeUI() {
   };
 
   ui.controls = (close) => ui.openModal(`<h2>Controls</h2><div class="keys">
-    <span>W A S D</span><span>Move (camera-relative)</span>
-    <span>Mouse</span><span>Look (click the game to capture the mouse)</span>
-    <span>Shift</span><span>Sprint / go faster</span>
-    <span>Hold R</span><span>Huss while moving on foot, push a skateboard, pedal a bike, throttle an e-scooter, or repeatedly boom forward with the jetpack. Release to stop boosting.</span>
-    <span>S</span><span>Skateboard, e-scooter or bike: brake</span>
-    <span>Space</span><span>Jump · ollie · jetpack thrust</span>
-    <span>E</span><span>Interact · rub Testudo's nose · pick things up · ride the nearest bike or e-scooter, or get off · with nothing nearby, ride your skateboard</span>
-    <span>J</span><span>Jetpack on / off (it comes off by itself when you land)</span>
-    <span>I</span><span>Show controls for your current ride</span>
-    <span>O</span><span>Leave an offering at a Testudo (your snack first, else the oldest thing in your bag)</span>
-    <span>F</span><span>Eat your snack (or food from your bag) before a squirrel gets it</span>
-    <span>T</span><span>Refresh Testudo while you're on a waitlist (mash it)</span>
-    <span>Q</span><span>Show or hide quests</span>
-    <span>M</span><span>Campus map</span>
+    <span>W A S D</span><span>Move. S brakes on wheels.</span>
+    <span>Mouse</span><span>Look (click the game first)</span>
+    <span>Hold R</span><span>Go faster: sprint, push, pedal, throttle, jetpack boom</span>
+    <span>Space</span><span>Jump · jetpack thrust</span>
+    <span>E</span><span>Use whatever is next to you · get on or off a ride</span>
+    <span>1 2 3 4 5</span><span>Walk · skateboard · e-scooter · bike · jetpack (3 and 4 need a parked one next to you)</span>
+    <span>O</span><span>Leave an offering at a Testudo</span>
+    <span>T</span><span>Refresh Testudo while you're on a waitlist</span>
+    <span>Q · M</span><span>Quest list · campus map</span>
     <span>Esc</span><span>Pause</span></div>
 <p>Each semester is one long day, 8 AM to 2 AM. Rub a Testudo's nose for luck (the first 3 rubs each semester count), which raises the odds of every 🎲 roll. Offerings use up an item from your bag and earn Testudo's blessing; make 3 in one semester and Testudo shields you from the Circle of Failure once. Finish every quest before the semester runs out. Eight semesters means graduating on time. Stay away from the middle of the Circle of Failure by South Campus Dining Hall.</p>`, close);
 
