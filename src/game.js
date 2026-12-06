@@ -7,7 +7,8 @@ import { ITEMS, itemId, itemMesh, makePickups } from './items.js';
 import { friendMesh } from './henson.js';
 import { STAMINA } from './player.js';
 import { lin } from './gfx.js';
-import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { seasonFor } from './seasons.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -63,6 +64,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   });
   let S = load() || fresh();
   let pjWas = null, evMeter = false; // bonus quests: your clothes under the pajamas; a bonus timer is in the meter
+  let snowQ = null, kioskGroup = null; // the open Snow Day Rumor and its kiosks
   // older saves lack the newer fields: fill them in from a fresh run. A save dealt from older quest pools keeps its
   // semester, luck, bag and statues but gets this semester's quests dealt again from the current pools.
   function load() {
@@ -273,6 +275,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (dairy && friend.visible) { const d = Math.hypot(px - friend.position.x, pz - friend.position.z); if (d < 3) opts.push({ d: d - 5, type: 'deliver', label: 'Hand over the ice cream' }); }
     const bus = ext.shuttle?.st;
     if (bus && bus.waiting && !onBus) { const d = Math.hypot(px - bus.x, pz - bus.z); if (d < 7) opts.push({ d: d - 2, type: 'board', label: `Board the Shuttle-UM (next stop: ${bus.next.name})` }); }
+    if (snowQ) for (const k of snowQ.kiosks) { if (k.done) continue; const d = Math.hypot(px - k.x, pz - k.z); if (d < 3) opts.push({ d: d - 4, type: 'kiosk', k, label: 'Check your email at the kiosk' }); }
     if (ext.turfFriends) { const d = Math.hypot(px - ext.turfFriends.x, pz - ext.turfFriends.z); if (d < 3.5) opts.push({ d, type: 'turf', label: open('turf') ? 'Join James and Leeann for trivia (🎲)' : 'Say hi to James and Leeann' }); }
     const sec = lm.stands.secu;
     if (sec && gameDay() && !rush && sec.inBowl(px, pz) && sec.inStudent(px, pz)) opts.push({ d: 9, type: 'leave-secu', label: 'Leave the stadium' });
@@ -396,6 +399,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (o.type === 'henson') { ui.flash('rub'); ui.toast('📸 Photo with Jim Henson and Kermit', pickLine(['Kermit is right: it\'s not easy being green. It is easy being a Terp.', 'You sit, smile, and the photo comes out great. Henson was a Terp too.']), 'good'); progress((q) => q.kind === 'henson'); return true; }
     if (o.type === 'deliver') { deliver(); return true; }
     if (o.type === 'turf') { turfTrivia(); return true; }
+    if (o.type === 'kiosk') { checkKiosk(o.k); return true; }
     if (o.type === 'leave-secu') { const g = lm.stands.secu.gate; player.teleport(g.x, g.z); ui.toast('SECU Stadium', 'You squeeze down the row and out the student gate.'); return true; }
     if (o.type === 'board') { board(); return true; }
     if (o.type === 'spot') {
@@ -561,7 +565,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
   function meter(text, f) { if (dairy) return; evMeter = text != null; ui.setMeter(text, f); }
   function dropEvent(q) { const i = S.quests.indexOf(q); if (i >= 0) S.quests.splice(i, 1); save(); }
-  function endEvents() { pajamas(false); if (evMeter) meter(null); }
+  function endEvents() { pajamas(false); if (evMeter) meter(null); if (snowQ) showKiosks(null); }
   // ---- 8 AM Survival: your alarm didn't go off; get to class across campus, in pajamas, before the timer runs out
   function startAm8(p) {
     const opts = AM8.CLASSES.map((k) => lm.interact.find((i) => i.key === k)).filter(Boolean).map((it) => ({ it, d: Math.hypot(it.x - p.x, it.z - p.z) }));
@@ -575,6 +579,36 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     save(); return q;
   }
   function am8Stop(what) { const q = openQ('am8'); if (!q) return; q.t -= AM8.STOP; ui.toast(`⏰ −${AM8.STOP} s`, `You stop for ${what}. Worth it? ${Math.max(0, Math.ceil(q.t))} s left.`, 'warn'); }
+  // ---- Snow Day Rumor: everyone swears class is canceled; check the email kiosks outside 3 buildings. It never comes.
+  let rumorT = 0;
+  const kioskMesh = (() => { const k = new Kit(); k.box(0.12, 1.1, 0.12, '#3a3a3a', 0, 0.55, 0); k.box(0.62, 0.46, 0.12, '#1c1c1c', 0, 1.3, 0, 0, -0.25); k.box(0.54, 0.38, 0.02, '#7fb0d8', 0, 1.31, 0.065, 0, -0.25); k.box(0.62, 0.08, 0.13, '#e21833', 0, 1.56, 0, 0, -0.25); return k.mesh('kiosk'); })();
+  function startSnow(p) {
+    const opts = SNOW.PLACES.map((k) => lm.interact.find((i) => i.key === k)).filter(Boolean).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 3);
+    if (opts.length < 3) return null;
+    // each kiosk stands a few metres beside its building's door, facing out
+    const kiosks = opts.map((it) => { for (const [dx, dz] of [[3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, 3]]) { const x = it.x + dx, z = it.z + dz; if (!col.solidAt(x, z)) return { key: it.key, name: it.name, x, z, done: false }; } return { key: it.key, name: it.name, x: it.x, z: it.z, done: false }; });
+    const q = newQuest(SNOW_QUEST, { kiosks });
+    S.quests.push(q); save();
+    ui.toast('❄️ SNOW DAY?!', `${pickLine(SNOW_RUMORS)} Check your email at the kiosks outside ${kiosks.map((k) => k.name).join(', ')}.`, 'warn');
+    return q;
+  }
+  function showKiosks(q) {
+    if (kioskGroup) { scene.remove(kioskGroup); kioskGroup = null; }
+    snowQ = q;
+    if (!q) return;
+    kioskGroup = new THREE.Group(); kioskGroup.name = 'snow-kiosks';
+    for (const k of q.kiosks) { const m = kioskMesh.clone(); const it = lm.interact.find((i) => i.key === k.key); m.position.set(k.x, col.groundAt(k.x, k.z, height(k.x, k.z) + 0.5), k.z); if (it) m.rotation.y = Math.atan2(it.x - k.x, it.z - k.z); /* screen toward the door, where you walk up */ kioskGroup.add(m); }
+    scene.add(kioskGroup);
+  }
+  function checkKiosk(k) {
+    const q = snowQ; if (!q || k.done) return;
+    k.done = true;
+    const n = q.kiosks.filter((x) => x.done).length;
+    if (n < 3) { ui.toast(`📧 Kiosk ${n}/3: ${k.name}`, SNOW_EMAILS[n - 1] || SNOW_EMAILS[0]); save(); return; }
+    S.luck = Math.min(LUCK.CAP, S.luck + 1);
+    ui.toast('📧 Kiosk 3/3: the email', `${SNOW_END} +1 luck for believing (luck ${S.luck}).`, 'good');
+    progress((v) => v.id === q.id);
+  }
   function eventsTick(p, t) {
     if (S.evSem !== S.sem) { S.evSem = S.sem; S.ev = {}; }
     const ev = S.ev, h = hourAt(S.semTime);
@@ -586,6 +620,13 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       ev.shrine = true; S.quests.push(newQuest(SHRINE_QUEST)); save();
       ui.toast('Finals week', 'The McKeldin Testudo is buried in offerings: snacks, textbooks, candles. Leave one for extra luck (O).', 'warn');
     }
+    // Snow Day Rumor: Spring semester, while it's still winter
+    const frac = S.semTime / SEMESTER_SECONDS, winter = S.sem % 2 === 1 && seasonFor(true, frac).season === 'winter';
+    if (!('snow' in ev) && S.started && winter && frac >= SNOW.FROM) { ev.snow = Math.random() < SNOW.CHANCE; if (ev.snow) { startSnow(p); rumorT = SNOW.RUMOR_EVERY[0]; } save(); }
+    const nq = openQ('snow');
+    if (nq !== snowQ) showKiosks(nq || null);
+    if (nq && !winter) { ui.toast('Spring is here', 'The snow melted. The email never came. It never does.'); dropEvent(nq); showKiosks(null); }
+    else if (nq && (rumorT -= t) <= 0) { rumorT = SNOW.RUMOR_EVERY[0] + Math.random() * (SNOW.RUMOR_EVERY[1] - SNOW.RUMOR_EVERY[0]); ui.toast('❄️ Snow day rumor', pickLine(SNOW_RUMORS)); }
     const aq = openQ('am8');
     if (aq) {
       if (!pjWas) pajamas(true); // reloaded mid-run
@@ -957,6 +998,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (q.kind === 'dare' && lm.circle) return { q, x: lm.circle.x, z: lm.circle.z };
       if (q.kind === 'turtle' && lm.stands.ludwig) return { q, x: lm.stands.ludwig.cx, z: lm.stands.ludwig.cz };
       if (q.kind === 'tour' && ext.tour) return { q, x: ext.tour.guide.x, z: ext.tour.guide.z };
+      if (q.kind === 'snow' && q.kiosks) { const p = player.st.pos, k = q.kiosks.filter((x) => !x.done).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return k ? { q, x: k.x, z: k.z } : { q }; }
       if (q.kind === 'turf' && ext.turfFriends) return { q, x: ext.turfFriends.x, z: ext.turfFriends.z };
       if (q.kind === 'hueystart' && ext.huey) return { q, x: ext.huey.x, z: ext.huey.z };
       if (q.kind === 'trivia' && lm.mckeldinDoor) return { q, ...lm.mckeldinDoor };
@@ -980,7 +1022,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     goal: () => onScore('ludwig', 0), riddle: () => questView(openQ('answer') || {}).at, cool: () => { actCool = 0; fightCool = 0; thiefCool = 0; },
     blocker: () => blocker && { x: blocker.x, z: blocker.z }, dare: () => dare && { ...dare },
     // start a bonus quest now, whatever the clock or calendar says
-    event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } return k === 'am8' ? startAm8(player.st.pos) : null; },
+    event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } if (k === 'snow') return startSnow(player.st.pos); return k === 'am8' ? startAm8(player.st.pos) : null; },
   };
   const game = {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, debug,

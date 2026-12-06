@@ -89,6 +89,23 @@ export const AM8_LINES = {
 // a textbook or a candle. It's a normal offering (it counts toward the 3 for the shield) plus LUCK luck.
 export const SHRINE = { FROM_WEEK: 13, LUCK: 2, ITEMS: ['textbook', 'candle'] };
 export const SHRINE_QUEST = { id: 'e-shrine', title: 'Bonus · Finals Shrine: leave McKeldin Testudo a snack, a textbook or a candle', kind: 'shrine', statue: 'McKeldin', event: true, hint: 'O at the statue. The free shelf in McKeldin has textbooks and candles; dining halls hand out snacks.' };
+// Snow Day Rumor: Spring semester only, while it's still winter (Jan-Feb). Rolled once (CHANCE) after FROM of the
+// semester. Everyone says class is canceled; check your email at the kiosks outside the 3 nearest of PLACES. The
+// email never comes. Rumors repeat every RUMOR_EVERY seconds (random in the range) while it's open.
+export const SNOW = { CHANCE: 0.6, FROM: 0.06, PLACES: ['stamp', 'iribe', 'clark', 'vanmunching', 'clarice', 'y', 'south', 'mitchell'], RUMOR_EVERY: [25, 40] };
+export const SNOW_QUEST = { id: 'e-snow', title: 'Bonus · Snow Day Rumor: check your email at 3 kiosks', kind: 'snow', event: true };
+export const SNOW_RUMORS = [
+  'A guy in shorts and a Canada Goose jacket swears class is canceled. "My RA said so."',
+  'Overheard by Stamp: "The president is literally typing the email right now."',
+  'Someone on the Mall: "If it sticks by noon they HAVE to cancel." It is not sticking.',
+  'Your group chat: 47 messages, all screenshots of a weather app.',
+  'A grad student walks by: "They never cancel. I have been here six years."',
+];
+export const SNOW_EMAILS = [
+  'Inbox: "Reminder: your parking permit expires soon." Nothing about snow.',
+  'Inbox: a Diamondback newsletter and a club asking you to table. Still nothing.',
+];
+export const SNOW_END = 'UMD Alert: "The University is OPEN and operating on a normal schedule. Please use caution on walkways." Classic.';
 export const CURSE_QUESTS = [
   { id: 'c-advising', title: 'Circle of Failure: see an advisor at Stamp', kind: 'interact', at: 'stamp', advising: true },
   { id: 'c-retake', title: 'Circle of Failure: retake the exam at Iribe', kind: 'retake', at: 'iribe', hint: 'A 🎲 roll, 70% plus luck.' },
