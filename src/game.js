@@ -10,6 +10,7 @@ import { STAMINA } from './player.js';
 import { lin } from './gfx.js';
 import { seasonFor } from './seasons.js';
 import { BRAWL } from './squirrels.js';
+import { addScore, submitRemote } from './leaderboard.js';
 import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
@@ -1247,9 +1248,16 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   function finishSemester() {
     S.semTimes.push(Math.round(S.semTime));
     const was = S.sem;
+    // every passed semester goes on that semester's leaderboard (extra semesters past Senior Spring don't)
+    let place = '';
+    if (was < 8) {
+      const entry = { name: (() => { try { return localStorage.getItem('umdsim.name') || ''; } catch { return ''; } })(), slot: was, time: Math.round(S.semTime), date: new Date().toISOString().slice(0, 10) };
+      const { saved, rank } = addScore(entry); submitRemote(saved); S.lastBoard = { slot: was, id: saved.id };
+      if (rank) place = ` #${rank} on the ${semName(was)} leaderboard.`;
+    }
     S.sem++;
     if (S.sem >= S.required) return graduate();
-    ui.toast('Finals passed!', `${semName(was)} done in ${fmt(S.semTime)}.`, 'good');
+    ui.toast('Finals passed!', `${semName(was)} done in ${fmt(S.semTime)}.${place}`, 'good');
     dealQuests();
   }
   function failSemester() {
@@ -1263,7 +1271,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     S.graduatedOn = new Date().toISOString().slice(0, 10);
     S.finished = true; save();
     ui.onGraduate();
-    ui.toast(S.sem <= ON_TIME ? 'You graduated on time!' : 'You graduated!', 'Open Graduation results to save your time to the leaderboard.', 'good');
+    ui.toast(S.sem <= ON_TIME ? 'You graduated on time!' : 'You graduated!', 'Your semester times are on the leaderboard.', 'good');
   }
   function showGraduation() {
     const entry = { name: '', time: Math.max(0, Math.round(S.runTime) - (S.gradBonus || 0)), bonus: S.gradBonus || 0, semesters: S.sem, onTime: S.sem <= ON_TIME, date: S.graduatedOn, extra: S.sem - ON_TIME };

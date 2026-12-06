@@ -3,7 +3,7 @@ import { LOOKS, MODES } from './player.js';
 import { fmt, SEMESTER_SECONDS, ON_TIME, LUCK, questView } from './game.js';
 import { ITEMS } from './items.js';
 import { decodeRing } from './data.js';
-import { loadBoard, addScore, submitRemote } from './leaderboard.js';
+import { loadBoard, SLOTS } from './leaderboard.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -320,29 +320,28 @@ export function makeUI() {
     });
   };
 
-  ui.leaderboard = (highlight, close) => {
-    const rows = loadBoard();
-    ui.openModal(`<h2>Leaderboard</h2><p>Fastest real-time graduations on this computer. Run time counts from your first step to graduation (pauses while the game is paused).</p>
-      ${rows.length ? `<table><tr><th>#</th><th>Name</th><th>Time</th><th>Semesters</th><th>Date</th></tr>${rows.slice(0, 15).map((r, i) => `<tr class="${highlight && r.id === highlight ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.name || 'Anonymous Terp')}</td><td>${fmt(r.time)}</td><td>${r.semesters}${r.onTime ? '' : ' (late)'}</td><td>${r.date}</td></tr>`).join('')}</table>` : '<p>No graduates yet. Be the first.</p>'}`, close);
+  // one board per semester: a tab for each, fastest first. highlight: { slot, id } of a row to mark (yours, just now)
+  ui.leaderboard = (highlight, close, slot = highlight?.slot ?? 0) => {
+    const rows = loadBoard(slot);
+    const b = ui.openModal(`<h2>Leaderboard</h2><p>Fastest semesters on this computer. Every time you pass finals, that semester's time is saved here (it pauses while the game is paused).</p>
+      <div class="opts"><label>Your name</label><input type="text" maxlength="24" placeholder="Anonymous Terp" value="${esc(localStorage.getItem('umdsim.name') || '')}" data-name></div>
+      <div class="seg">${SLOTS.map((n, i) => `<button data-slot="${i}" class="${i === slot ? 'on' : ''}">${n}</button>`).join('')}</div>
+      ${rows.length ? `<table><tr><th>#</th><th>Name</th><th>Time</th><th>Date</th></tr>${rows.slice(0, 15).map((r, i) => `<tr class="${highlight && r.id === highlight.id ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.name || 'Anonymous Terp')}</td><td>${fmt(r.time)}</td><td>${r.date}</td></tr>`).join('')}</table>` : `<p>Nobody has finished ${SLOTS[slot]} yet.</p>`}`, close);
+    const nameBox = b.querySelector('[data-name]');
+    nameBox.onchange = () => localStorage.setItem('umdsim.name', nameBox.value.trim().slice(0, 24)); // used for your next semesters
+    b.querySelectorAll('[data-slot]').forEach((x) => { x.onclick = () => { nameBox.onchange(); ui.leaderboard(highlight, close, +x.dataset.slot); }; });
   };
 
   ui.graduation = (entry, S) => {
     document.exitPointerLock?.();
     const late = entry.semesters - ON_TIME;
+    const splits = (S.semTimes || []).map((t, i) => `<tr><td>${i + 1}</td><td>${fmt(t)}</td></tr>`).join('');
     const b = ui.openModal(`<h2>${late > 0 ? 'You graduated!' : 'You graduated on time!'}</h2>
       <div class="big">${fmt(entry.time)}</div>
-      <p>${entry.semesters} semesters${late > 0 ? ` (${late} late${S.cursed ? `, ${S.cursed} from the Circle of Failure` : ''})` : ''}. Testudos found: ${S.statues.length}/7. Offerings left: ${S.offerings.length}.${entry.bonus ? ` Senior Year Panic handled: −${entry.bonus} s.` : ''}</p>
-      <label style="opacity:.7;font-size:14px">Name for the leaderboard</label>
-      <input type="text" maxlength="24" placeholder="Anonymous Terp" value="${esc(localStorage.getItem('umdsim.name') || '')}">
-      <div class="actions"><button class="primary" data-save>Save to leaderboard</button><button data-again>New run</button></div>`);
-    b.querySelector('[data-save]').onclick = () => {
-      const name = b.querySelector('input').value.trim().slice(0, 24);
-      localStorage.setItem('umdsim.name', name);
-      const saved = addScore({ ...entry, name });
-      submitRemote(saved);
-      ui.onNewRun?.();
-      ui.leaderboard(saved.id);
-    };
+      <p>${entry.semesters} semesters${late > 0 ? ` (${late} late${S.cursed ? `, ${S.cursed} from the Circle of Failure` : ''})` : ''}. Testudos found: ${S.statues.length}/7. Offerings left: ${S.offerings.length}.${entry.bonus ? ` Senior Year Panic handled: −${entry.bonus} s.` : ''} Each semester you passed is already on the leaderboard.</p>
+      ${splits ? `<table><tr><th>Semester</th><th>Time</th></tr>${splits}</table>` : ''}
+      <div class="actions"><button class="primary" data-board>Leaderboard</button><button data-again>New run</button></div>`);
+    b.querySelector('[data-board]').onclick = () => { ui.onNewRun?.(); ui.leaderboard(S.lastBoard || null); };
     b.querySelector('[data-again]').onclick = () => { ui.closeModal(); ui.onNewRun?.(); };
   };
 
