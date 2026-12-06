@@ -39,7 +39,7 @@ The baked map data is checked in under `data/`, so you don't need to bake before
 | Q | Quest list |
 | M | Campus map |
 | J | Jetpack on / off (it comes off by itself when you land) |
-| 1 – 5 | Walk, skateboard, e-scooter, bike (next to a parked one), jetpack. The key of the mode you're in puts you back on foot |
+| I | Show the current ride's controls again |
 
 ## Game rules
 

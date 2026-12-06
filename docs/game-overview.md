@@ -134,16 +134,16 @@ sources), `docs/buildings/` (`SPEC.md`, `PROGRESS.md`, research briefs and notes
 | --- | --- |
 | WASD | Move. S brakes on a skateboard, e-scooter or bike. |
 | Mouse | Look. Click to capture, Esc to release and pause. Wheel zooms. |
-| Shift | Sprint (uses stamina) |
+| Shift | Sprint on foot |
 | Space | Jump, or jetpack thrust |
 | R | Huss: run faster on foot, push the skateboard, pedal the bike, throttle the e-scooter. On the jetpack, the boom (a 52 m/s blast forward, 0.5 s cooldown). Hold to repeat. |
 | E | Use the nearest thing: a Testudo nose, a building, a McKeldin spot, a pickup, a quest thing (kiosk, laundry, cookie, volleyball game…), a parked bike or e-scooter. With nothing near, ride your own skateboard. E again gets off. |
 | O | Leave an offering at a Testudo (your snack first, else your oldest item) |
 | F | Eat your snack or food from your bag (+35 stamina) |
 | T | Refresh Testudo while on a waitlist (Waitlist Warrior) |
-| 1 – 5 | Walk, skateboard, e-scooter, bike (next to a parked one), jetpack. The key of the mode you're in puts you back on foot. |
 | J | Jetpack on or off (landing puts you back on foot). Unlimited fuel. |
-| Q | Hide the quest list |
+| I | Replay the controls card that appears when you get on a ride. |
+| Q | Expand or collapse the quest list. It starts minimized. |
 | M | Campus map (does not pause) |
 
 Top speeds: walk 3, sprint 5.4, huss run 7, skateboard 9.5, e-scooter 13, bike 17 m/s. In water you're held to
@@ -198,7 +198,8 @@ Top speeds: walk 3, sprint 5.4, huss run 7, skateboard 9.5, e-scooter 13, bike 1
   with F (+35 stamina), offer it, or a squirrel steals it.
 
 ### 6.7 Stamina
-- 100 max. Sprinting costs 5/s, each skateboard push 0.8, each huss 1.5. Walking refills 4/s, standing 8/s.
+- Stamina tops out at 100. Holding R in the top 10% of your speed range costs 6.5 points per second on foot and 6.4 on a skateboard or bike.
+- Releasing R restores 25 points per second, even while moving. Walking or coasting refills an empty bar in four seconds.
 - At 0 you're winded: no sprint or R until you're back to 20.
 - A snack gives 35. Swimming in an Eppley outdoor pool refills 20/s, even while holding sprint.
 - A drain (the winter cold during a fire alarm) also stops refills.
@@ -367,8 +368,9 @@ are built only while their quest is open and you're near.
 
 ## 10. HUD
 Top left: year and semester, week of 14, the graduation outlook, run time, luck and Testudos rubbed (x/7), rubs this
-semester (x/10), the bag. Below: the quest list (steps, hints, bonus quests in dashed gold). Top centre: toasts. Bottom
-centre: the E prompt and a progress meter (ice cream, 8 AM timer, waitlist number, volleyball score, swim distance).
+semester (x/10), the bag. The minimized Quests panel sits below the semester card. Press Q to show steps, hints and
+bonus quests in dashed gold. Each start shows “Press R to huss.” Location banners and notifications have separate
+space beside the quest panel. The E prompt and activity progress meter appear near the bottom centre.
 Bottom: movement modes. Bottom right: minimap with quest stars, the clock and month. M: the big map.
 
 ## 11. History (most recent first)
@@ -412,7 +414,7 @@ In the in-app browser on High, driven by `window.sim` and real key presses. No l
 | --- | --- | --- |
 | 1 | Shuttle-UM | The Stamp stop sits at the building's centroid. |
 | 2 | E prompt | A pickup near a door can catch the first E press instead of the building. |
-| 3 | Saves | Old saves keep stale hint text ("Press 3 next to a parked e-scooter"). |
+| 3 | Saves | Loading a saved campus tour quest refreshes its e-scooter hint to show E. |
 | 4 | Fire alarm | It can fire any time from 12 to 2 AM, not only around 3 AM. |
 | 5 | Heist | The swipe checker is partly hidden behind The Y's sign. |
 | 6 | Laundry | Pieces can land in the street. |
@@ -431,8 +433,6 @@ In the in-app browser on High, driven by `window.sim` and real key presses. No l
 - **Volleyball difficulty:** tuned with a bot. Check with real mouse-look play whether the club team is fair.
 - **Crash consequences:** crashes cost only time. Should they cost more?
 - **The first thief chase:** it can get far ahead while the intro toasts play. A shorter head start?
-- **Teaching R:** the skateboard needs R to move and nothing on screen says so.
-- **Quest list height:** with bonus quests it gets tall and covers the left of the screen.
 
 ### 14.3 Missing or to-do
 - **Branches:** delete the merged branches (section 0).
