@@ -370,7 +370,15 @@ export function makePlayer(scene, col, height) {
     const prevX = st.pos.x, prevY = st.pos.y, prevZ = st.pos.z;
     const knockDecay = Math.exp(-dt * (st.onGround ? 5 : 0.3)); // a fling carries in the air, the ground stops it
     st.knockX *= knockDecay; st.knockZ *= knockDecay;
-    st.pos.x += (mx * st.speed + st.dashX + st.knockX) * dt; st.pos.z += (mz * st.speed + st.dashZ + st.knockZ) * dt;
+    {
+      // a fast move (the jetpack boom, a crash fling) goes in short steps, each pushed out of the walls, so it can't
+      // jump clean over a wall in one frame
+      const stepX = (mx * st.speed + st.dashX + st.knockX) * dt, stepZ = (mz * st.speed + st.dashZ + st.knockZ) * dt;
+      const far = Math.hypot(stepX, stepZ), flung = Math.hypot(st.dashX + st.knockX, st.dashZ + st.knockZ) * dt;
+      const n = flung > 0.3 ? Math.ceil(far / 0.25) : 1; // riding speed alone keeps the one-step move (crash checks need it)
+      for (let i = 0; i < n; i++) { st.pos.x += stepX / n; st.pos.z += stepZ / n; if (n > 1) col.resolve(st.pos, 0.45); }
+      if (n > 1 && Math.hypot(st.pos.x - prevX, st.pos.z - prevZ) < far * 0.5) st.dashX = st.dashZ = 0; // hit a wall: the boom is spent
+    }
 
     // vertical
     if (st.mode === 'jetpack') {
