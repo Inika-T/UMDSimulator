@@ -134,7 +134,7 @@ async function boot() {
   const henson = buildHenson({ world, scene, col, height });
   const busPeople = [];
   const turfFriends = buildTurfFriends({ scene, col, height, lm });
-  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, courts: B.detail?.courts || [], specs });
+  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, courts: B.detail?.courts || [], pools: B.detail?.pools || [], specs });
   events.onScore = game.onScore;
   ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
 
@@ -324,6 +324,7 @@ async function boot() {
         rub.update(dt, input);
         game.update(dt, true);
         B.detail?.tick(player, ui); // spec'd pools: swim + splash
+        player.st.swim = !!B.detail?.pools.some((pl) => pl.inside); // in a pool: stamina comes back
         game.S.pos = [player.st.pos.x, player.st.pos.z, player.st.facing];
       }
       input.push = false; // one push per R press

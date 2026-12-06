@@ -147,7 +147,7 @@ export const MODES = {
 };
 // stamina 0..100: sprinting (Shift) and hussing / pushing / pedalling with R use it up; it refills when you take it
 // easy. At 0 you're winded: no sprint and no R until it's back to WINDED_UNTIL. A snack gives SNACK back.
-export const STAMINA = { MAX: 100, SPRINT: 5, HUSS: 1.5, PUSH: 0.8, REGEN_MOVE: 4, REGEN_REST: 8, WINDED_UNTIL: 20, SNACK: 35 };
+export const STAMINA = { MAX: 100, SPRINT: 5, HUSS: 1.5, PUSH: 0.8, REGEN_MOVE: 4, REGEN_REST: 8, WINDED_UNTIL: 20, SNACK: 35, SWIM: 20 };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const HUSS_INTERVAL = 1 / 7;
 const NO_INPUT = { f: false, b: false, l: false, r: false, run: false, jump: false, push: false, throttle: false };
@@ -161,7 +161,7 @@ export function makePlayer(scene, col, height) {
 
   const st = {
     pos: new THREE.Vector3(0, 0, 0), vel: new THREE.Vector3(), yaw: 0, facing: 0, onGround: true, mode: 'walk',
-    phase: 0, speed: 0, fuel: 1, splash: 0, frozen: false, lean: 0, airTime: 0, inWater: false,
+    phase: 0, speed: 0, fuel: 1, splash: 0, frozen: false, lean: 0, airTime: 0, inWater: false, swim: false, sprintMul: 1,
     // hustle builds with every R press and cools off; heat 0..1 drives wheel fire; shake = camera kick
     hustle: 0, pushT: 0, pushN: 0, heat: 0, shake: 0, time: 0, runBoost: 0,
     // jetpack boom (R): horizontal dash velocity that decays, cooldown, and a 1 -> 0 flare timer
@@ -359,7 +359,8 @@ export function makePlayer(scene, col, height) {
     // take theirs as they happen.
     const sprinting = footed && input.run && len > 0 && !st.frozen && st.onGround;
     const pedalling = P && !P.hold && (input.push || (P.autoRate && input.throttle));
-    if (sprinting) addStamina(-STAMINA.SPRINT * dt);
+    if (st.swim) addStamina(STAMINA.SWIM * dt); // swimming in a pool (main.js sets st.swim) gets it back fast
+    else if (sprinting) addStamina(-STAMINA.SPRINT * (st.sprintMul ?? 1) * dt);
     else if (!pedalling && !st.drain) addStamina((len > 0 || st.speed > 0.5 ? STAMINA.REGEN_MOVE : STAMINA.REGEN_REST) * dt);
     if (st.drain) addStamina(-st.drain * dt); // a drain (the cold, say) also stops you getting it back
     st.hustle = Math.max(0, st.hustle - dt * 2.5); // stop hussing and it cools off

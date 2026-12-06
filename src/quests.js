@@ -56,7 +56,7 @@ export const POOLS = [
       { title: 'Someone dumped your laundry out of the dryer. Get to the laundry room at your dorm', kind: 'laundry' },
       { title: 'Pick up your clothes (E). All of them', kind: 'laundrypick' },
     ] },
-    { id: 'j-volley', title: 'La Plata Beach volleyball, against the club team', kind: 'volley', need: 4.9, ret: 0.62, spike: 0.3, club: true, hint: 'E at the south end of the west court. They hit faster and return more.' },
+    { id: 'j-volley', title: 'La Plata Beach volleyball, against the club team', kind: 'volley', need: 4.9, ret: 0.62, spike: 0.3, club: true, hint: 'E at the south end of the west court. They hit faster and return more. A swim at Eppley refills your stamina.' },
     { id: 'j-fair', filler: true, title: 'Career fair at Xfinity Center', kind: 'interact', at: 'xfinity' },
     { id: 'j-clark', filler: true, title: 'Group project meeting at Clark Hall', kind: 'interact', at: 'clark' },
     // back from main
@@ -192,6 +192,17 @@ export const VOLLEY_LINES = {
   win: 'You win {us}–{them}. They ask if you are on the club team. You say "not yet".',
   lose: 'You lose {us}–{them}. "Good game," they say, already looking for someone better. E for a rematch.',
   forfeit: 'You walked off the court. The game goes on without you.',
+};
+// Pool Day at Eppley: the Outdoor Aquatic Center is open the first weeks of the Fall semester (before FALL_UNTIL of it)
+// and the last weeks of Spring (from SPRING_FROM). Rolled once (CHANCE) per semester while it's open. Swim SWIM m in the
+// pools. Any time in the water refills stamina (STAMINA.SWIM a second, player.js); finishing gives you swimmer's lungs:
+// sprinting costs LUNGS times the stamina for the rest of the semester.
+export const POOL = { CHANCE: 0.7, FALL_UNTIL: 0.2, SPRING_FROM: 0.8, SWIM: 50, LUNGS: 0.75 };
+export const POOL_QUEST = { id: 'e-pool', title: 'Bonus · Pool Day: swim 50 m at the Eppley outdoor pool', kind: 'pool', event: true, hint: 'In through the bathhouse archway behind Eppley. Swimming refills your stamina.' };
+export const POOL_LINES = {
+  open: 'The Eppley outdoor pool is open. It is 90 degrees and you have a 2 PM. Choose wisely.',
+  win: "Fifty meters. The lifeguard nods at you. You feel like you could sprint across campus. Swimmer's lungs: sprinting costs a quarter less stamina this semester.",
+  closed: 'The outdoor pool closed for the season. Your goggles go back in the drawer.',
 };
 export const CURSE_QUESTS = [
   { id: 'c-advising', title: 'Circle of Failure: see an advisor at Stamp', kind: 'interact', at: 'stamp', advising: true },
