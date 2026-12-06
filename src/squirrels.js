@@ -6,11 +6,7 @@ import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { Kit } from './kit.js';
 import { litMaterial, U } from './gfx.js';
 
-export const SQ = { MAX: 24, R: 70, NOTICE: 11, CHASE: 4.6, CREEP: 0.8, HOP: 2.2, FLEE: 5.5, GIVEUP: 7, THIEF_T: 25, CATCH: 1.3,
-  // the first theft (your first offering): it gloats on its hind legs before it runs, and gives up later
-  FIRST_WAIT: 1.5, FIRST_T: 50,
-  // a thief can only be grabbed at more than walking pace (walk tops out at 3 m/s): sprint, huss or ride to catch it
-  CATCH_SPEED: 3.6 };
+export const SQ = { MAX: 24, R: 70, NOTICE: 11, CHASE: 4.6, CREEP: 0.8, HOP: 2.2, FLEE: 5.5, GIVEUP: 7, THIEF_T: 25, CATCH: 1.3 };
 // modes that belong to a quest: never scared off by a rush, never despawned for distance
 const QUEST_MODES = new Set(['grab', 'thief', 'block', 'snatch']);
 const FUR = '#8b857e', BELLY = '#e6dfd2', TAIL = '#9c968e', DARK = '#5e5650';
@@ -142,8 +138,6 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
   }
 
   function update(dt, px, pz, playerSpeed, density = 1) {
-    // in reach of a thief: only a sprint, huss or ride grabs it, never a walk
-    const fastEnough = () => playerSpeed > SQ.CATCH_SPEED;
     const want = Math.round(SQ.MAX * density);
     for (let n = 0; n < 2 && list.length < want; n++) spawn(px, pz);
     const snack = game.snack;
@@ -225,22 +219,17 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
           const left = move(s, s.tx, s.tz, speed, dt);
           if (left < 0.45 || s.t <= 0) {
             const id = game.onSnatch?.();
-            Object.assign(s, { mode: 'thief', item: id || 'flower', t: SQ.FIRST_T, wait: SQ.FIRST_WAIT, slow: 3.5, head: Math.atan2(s.x - px, s.z - pz), turn: 1.2 });
+            Object.assign(s, { mode: 'thief', item: id || 'flower', t: SQ.THIEF_T * 1.4, slow: 3.5, head: Math.atan2(s.x - px, s.z - pz), turn: 1.2 });
           }
           break;
         }
         case 'thief': { // zig-zag away from you with the loot; it tires after a while. Get close and you grab it back
-          if (s.wait > 0) { // the first thief: up on its hind legs with your offering, staring you down, then it bolts
-            s.wait -= dt; s.pitch = -1.05; face(s, px, pz);
-            if (d < SQ.CATCH && fastEnough()) { game.recoverItem?.(s.item); s.item = null; s.wait = 0; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
-            break;
-          }
           s.pitch = 0; s.t -= dt; s.turn -= dt; s.slow = Math.max(0, (s.slow || 0) - dt);
           if (s.turn <= 0) { s.turn = 0.5 + rnd() * 0.5; s.head = Math.atan2(s.x - px, s.z - pz) + (rnd() - 0.5) * 1.8; }
           // just after a grab it scampers off slowly, then picks up speed
-          speed = (game.thiefSpeed || 4.4) * (s.t < 10 ? 0.8 : 1) * (s.slow > 0 ? 0.4 + 0.6 * (1 - s.slow / 3.5) : 1);
+          speed = (game.thiefSpeed || 4.4) * (s.t < SQ.THIEF_T - 15 ? 0.8 : 1) * (s.slow > 0 ? 0.4 + 0.6 * (1 - s.slow / 3.5) : 1);
           if (move(s, s.x + Math.sin(s.head) * 4, s.z + Math.cos(s.head) * 4, speed, dt) < 0) s.turn = 0; // a wall: turn
-          if (d < SQ.CATCH && fastEnough()) { game.recoverItem?.(s.item); s.item = null; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
+          if (d < SQ.CATCH) { game.recoverItem?.(s.item); s.item = null; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
           else if (s.t <= 0) { game.thiefEscaped?.(s.item); s.item = null; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
           break;
         }
