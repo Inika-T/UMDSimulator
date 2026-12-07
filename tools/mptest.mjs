@@ -126,7 +126,7 @@ await step('a bot joins and shows up with its name', async () => {
   await until((n) => sim.session.remotes.list.get(n)?.cur && sim.session.remotes.list.get(n).ch.root.visible, A.n);
   assert.equal(await ev((n) => {
     const r = sim.session.remotes.list.get(n);
-    return r.bar.isSprite && r.bar.visible && r.bar.parent === r.ch.root && r.bar.name;
+    return r.bar.el.className === "ptag" && !r.bar.el.hidden && r.bar.parent === r.ch.root && r.bar.el.textContent;
   }, A.n), 'Alpha');
   await until(() => document.querySelector('#modal .mp-players')?.textContent.includes('Alpha'));
   return `player ${A.n}, in the waiting room list`;

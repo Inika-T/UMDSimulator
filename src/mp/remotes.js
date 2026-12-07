@@ -12,36 +12,27 @@ export const colorOf = (n) => COLORS[(n - 1) % COLORS.length];
 const UP = new THREE.Quaternion(), _q = new THREE.Quaternion(), _c = new THREE.Vector3(), _v = new THREE.Vector3();
 const lerpA = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
-// Draw the name once. The billboard is part of the avatar's render pass, so both
-// use the same camera transform even during a fast turn.
-// The texture is drawn RES times larger than it shows on screen, so the text stays sharp (and the sprite is scaled back
-// down by RES in update()). Sizes below are screen pixels at full size.
-export const BAR_RES = 2;
-function nameBar(name, color, isHint = false) {
-  const R = BAR_RES, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
-  const font = `bold ${(isHint ? 21 : 24) * R}px Arial, sans-serif`, stripe = 7 * R, pad = 13 * R;
-  ctx.font = font;
-  canvas.width = Math.ceil(ctx.measureText(name).width) + stripe + pad * 2;
-  canvas.height = (isHint ? 34 : 40) * R;
-  ctx.fillStyle = 'rgba(28,22,19,.9)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = color; ctx.fillRect(0, 0, stripe, canvas.height);
-  ctx.font = font; ctx.textBaseline = 'middle'; ctx.fillStyle = isHint ? '#ffd200' : '#fff';
-  ctx.fillText(name, stripe + pad, canvas.height / 2 + R);
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 8;
-  const bar = new THREE.Sprite(new THREE.SpriteMaterial({ map, sizeAttenuation: false, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
+// Name tags and the action line under them are DOM text (like chat and the HUD), not sprites in the 3D picture: the
+// 3D canvas is drawn at a reduced resolution and stretched, which made sprite text soft. Each remote keeps an invisible
+// anchor object on its avatar (r.bar over the head, r.actionBar for the keys under it); update() projects the anchor to
+// the screen and moves the text there, on whole pixels so it stays sharp.
+export const TAG_H = 36; // px: the name tag's height (the chat bubble sits above it; see .ptag in style.css)
+function nameBar(name, color, layer, isHint = false) {
+  const bar = new THREE.Object3D();
   bar.name = name;
-  bar.center.set(0.5, isHint ? 1 : 0);
-  bar.frustumCulled = false; // screen-sized sprites can straddle the edge of the frame
-  bar.renderOrder = 100;
+  const el = document.createElement('div');
+  el.className = isHint ? 'ptag hint' : 'ptag';
+  el.style.borderLeftColor = color;
+  el.textContent = name;
+  el.hidden = true;
+  layer.append(el);
+  bar.el = el;
   return bar;
 }
 
 function discardBar(bar) {
   bar.removeFromParent();
-  bar.material.map.dispose();
-  bar.material.dispose();
+  bar.el?.remove();
 }
 
 // a state array (rules.js) -> object
@@ -73,7 +64,7 @@ export function makeRemotes({ scene, now }) {
     if (!r.bar || r.name !== p.name) {
       if (r.bar) discardBar(r.bar);
       r.name = p.name; r.color = colorOf(p.n);
-      r.bar = nameBar(r.name, r.color);
+      r.bar = nameBar(r.name, r.color, layer);
       r.ch.root.add(r.bar);
     }
     const look = p.look || DEFAULT_LOOK, key = JSON.stringify(look);
@@ -187,11 +178,10 @@ export function makeRemotes({ scene, now }) {
   // every frame: place everyone, then their labels
   function update(dt, camera) {
     const t = now() - DELAY, W = innerWidth, H = innerHeight;
-    camera.updateWorldMatrix(true, false); // chat projects before the renderer updates the camera
-    const pixel = 2 / (H * camera.projectionMatrix.elements[5]);
+    camera.updateWorldMatrix(true, false); // labels project before the renderer updates the camera
     for (const r of list.values()) {
       const s = sample(r, t);
-      if (!s) { r.ch.root.visible = false; r.bubble.hidden = true; continue; }
+      if (!s) { r.ch.root.visible = false; r.bubble.hidden = true; r.on = false; r.bar.el.hidden = true; continue; }
       r.cur = s; r.at = t; // (tests compare the drawn spot with where they really were at t)
       const onBus = !!(s.flags & F.BUS);
       const d = camera.position.distanceTo(_v.set(s.x, s.y, s.z));
@@ -201,40 +191,47 @@ export function makeRemotes({ scene, now }) {
       r.bubbleT -= dt;
       const { bar, bubble, ch } = r;
       bar.visible = !onBus && d <= 320;
-      if (!bar.visible) { bubble.hidden = true; continue; }
-      // Head in avatar-local coordinates, with vertical clearance even during a ragdoll.
-      bar.position.copy(ch.head.position).applyQuaternion(ch.body.quaternion).add(ch.body.position);
-      bar.position.y += 0.34;
-      const k = Math.max(0.8, Math.min(1, 30 / Math.max(1, d)));
-      const image = bar.material.map.image;
-      bar.scale.set(image.width * pixel * k / BAR_RES, image.height * pixel * k / BAR_RES, 1);
-      bar.material.opacity = d > 200 ? Math.max(0.35, 1 - (d - 200) / 120) : 1;
-      if (r.bubbleT <= 0) { bubble.hidden = true; continue; }
-      bar.getWorldPosition(_v).project(camera);
-      bubble.hidden = _v.z < -1 || _v.z > 1 || Math.abs(_v.x) > 1.2 || Math.abs(_v.y) > 1.2;
-      if (!bubble.hidden) {
-        const x = (_v.x + 1) * W / 2, y = (1 - _v.y) * H / 2 - (image.height / BAR_RES + 4) * k;
-        bubble.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) scale(${k})`;
-        bubble.style.opacity = bar.material.opacity;
+      r.on = false;
+      if (bar.visible) {
+        // Head in avatar-local coordinates, with vertical clearance even during a ragdoll.
+        bar.position.copy(ch.head.position).applyQuaternion(ch.body.quaternion).add(ch.body.position);
+        bar.position.y += 0.34;
+        bar.getWorldPosition(_v).project(camera);
+        r.on = _v.z > -1 && _v.z < 1 && Math.abs(_v.x) < 1.2 && Math.abs(_v.y) < 1.2;
+        r.sx = snap((_v.x + 1) * W / 2); r.sy = snap((1 - _v.y) * H / 2);
+        r.fade = d > 200 ? Math.max(0.35, 1 - (d - 200) / 120) : 1;
       }
+      place(bar, r, -TAG_H);
+      if (!r.on || r.bubbleT <= 0) { bubble.hidden = true; continue; }
+      bubble.hidden = false;
+      bubble.style.transform = `translate(${snap(r.sx - bubble.offsetWidth / 2)}px, ${snap(r.sy - TAG_H - 4 - bubble.offsetHeight)}px)`;
+      bubble.style.opacity = r.fade;
     }
   }
+  // a CSS length rounded to a whole DEVICE pixel (on a 125% or 200% screen a whole CSS pixel is not one)
+  const snap = (v) => Math.round(v * devicePixelRatio) / devicePixelRatio;
+  // put a label's text on whole screen pixels (a half pixel makes text soft): dy is its top edge relative to the anchor
+  function place(bar, r, dy) {
+    const el = bar.el, show = !!bar.visible && r.on === true;
+    el.hidden = !show;
+    if (!show) return;
+    if (!bar.wpx) bar.wpx = el.offsetWidth;
+    el.style.transform = `translate(${snap(r.sx - bar.wpx / 2)}px, ${snap(r.sy + dy)}px)`;
+    el.style.opacity = r.fade;
+  }
+  // the keys you can press on the player in front of you, under their name tag
   function setActions(r, text) {
     if (!text) {
-      if (r.actionBar) r.actionBar.visible = false;
+      if (r.actionBar) { r.actionBar.visible = false; r.actionBar.el.hidden = true; }
       return;
     }
     if (r.actionBar?.name !== text) {
       if (r.actionBar) discardBar(r.actionBar);
-      r.actionBar = nameBar(text, r.color, true);
+      r.actionBar = nameBar(text, r.color, layer, true);
       r.ch.root.add(r.actionBar);
     }
-    const hint = r.actionBar, bar = r.bar;
-    hint.visible = bar.visible;
-    hint.position.copy(bar.position);
-    const pixel = bar.scale.y / bar.material.map.image.height;
-    const image = hint.material.map.image;
-    hint.scale.set(image.width * pixel, image.height * pixel, 1);
+    r.actionBar.visible = r.bar.visible;
+    place(r.actionBar, r, 0);
   }
   function say(n, text) {
     const r = list.get(n); if (!r) return;
