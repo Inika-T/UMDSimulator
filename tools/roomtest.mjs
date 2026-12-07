@@ -123,7 +123,11 @@ test('only the host starts or changes settings', () => {
   b.say({ t: 'settings', semMin: 12, sems: 8 }); assert.deepEqual(w.room.room.settings, { semMin: 3, sems: 2 });
   a.say({ t: 'settings', semMin: 12, sems: 99 }); assert.deepEqual(w.room.room.settings, { semMin: 12, sems: 2 });
   b.say({ t: 'start' }); assert.equal(w.room.room.phase, 'lobby');
+  assert.match(last(b.c, 'err')?.message || '', /Only the host \(Alex\)/, 'a refused Start is answered, not ignored');
   a.say({ t: 'start' }); assert.equal(w.room.room.phase, 'play');
+  clear(a.c); a.say({ t: 'start' });
+  assert.equal(last(a.c, 'welcome')?.phase, 'play', 'Start once it is going: the whole picture again');
+  assert.equal(last(a.c, 'welcome').board.length, w.room.room.board.length);
 });
 
 // ------------------------------------------------------------------ positions

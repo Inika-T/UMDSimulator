@@ -61,6 +61,7 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #quests li.curse::before { border-color: var(--red); }
 #quests li.event::before { border-style: dashed; border-color: var(--gold); } /* a bonus quest: optional */
 #quests li small { display: block; opacity: .6; font-size: 13px; }
+#quests li.note { padding-left: 0; opacity: .7; font-style: italic; } #quests li.note::before { display: none; } /* a lobby's waiting room: no quests yet */
 
 #notices { position: fixed; z-index: 60; pointer-events: none; inset: 14px 0 auto; margin-inline: auto; width: min(480px, calc(100vw - 752px)); display: grid; grid-template-rows: minmax(calc(22vh - 22px), auto) auto; gap: 8px; overflow-wrap: anywhere; }
 #banner { grid-row: 2; text-align: center; transition: opacity .4s; text-shadow: 0 2px 16px rgba(0,0,0,.45); }

@@ -1705,15 +1705,13 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
   // the lobby's semester and board (entries: { id, type, filler, need }); a reload mid-semester keeps your progress
   function mpSemester(sem, sems, board, running) {
-    const same = S.sem === sem && S.quests.filter((q) => q.board).map((q) => q.id).join() === board.map((e) => e.id).join();
+    const known = board.filter((e) => QUEST_BY_ID.has(e.id)); // (a quest this version doesn't have: the session warns)
+    const same = S.sem === sem && S.quests.filter((q) => q.board).map((q) => q.id).join() === known.map((e) => e.id).join();
     S.required = sems; S.started = running;
     if (same) return false;
     attend = 0; ui.setAttend(null); endEvents(); clearObstacles();
     S.sem = sem;
-    S.quests = board.map((e) => {
-      const def = QUEST_BY_ID.get(e.id); if (!def) return null;
-      return Object.assign(setupQuest(newQuest(def)), { board: true, mpType: e.type, filler: !!e.filler, need: e.need });
-    }).filter(Boolean);
+    S.quests = known.map((e) => Object.assign(setupQuest(newQuest(QUEST_BY_ID.get(e.id))), { board: true, mpType: e.type, filler: !!e.filler, need: e.need }));
     S.ev = {}; S.evSem = sem; S.semTime = 0; S.rubsSem = 0; S.luck = Math.min(S.luck, LUCK.CARRY);
     S.rideDist = { scooter: 0, bike: 0, skate: 0 }; S.tourHits = 0; S.offersSem = 0; S.obstacles = 0;
     ui.showQuests?.(); save();

@@ -265,9 +265,11 @@ const HANDLERS = {
     r.settings = cleanSettings({ ...r.settings, ...m });
     this.cast({ t: 'settings', settings: r.settings }); this.save();
   },
-  start(p) {
+  start(p, m, conn) {
     const r = this.room;
-    if (r.host !== p.pid || r.phase !== 'lobby') return;
+    // a refused Start is answered, so the game never sits in a "started" lobby with no quests
+    if (r.phase !== 'lobby') return this.to(conn, this.welcome(p.n)); // already going: the whole picture again
+    if (r.host !== p.pid) return this.to(conn, { t: 'err', code: 'start', message: `Only the host (${this.player(this.hostN())?.name || 'nobody yet'}) can start the game.` });
     r.gameId = `${r.code}-${this.io.now()}`;
     this.beginSemester(0, START_DELAY);
   },

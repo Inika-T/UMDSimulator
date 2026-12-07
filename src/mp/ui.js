@@ -112,7 +112,7 @@ export function makeMPUI({ ui }) {
     b.addEventListener('click', (e) => {
       const a = e.target.dataset.a; if (!a) return;
       if (a === 'copy') copy(link(), e.target);
-      if (a === 'start') { S.start(); ui.closeModal(); lockMouse(); }
+      if (a === 'start' && S.start()) { ui.closeModal(); lockMouse(); } // (no connection: it stays open, with a toast)
       if (a === 'walk') { ui.closeModal(); lockMouse(); }
       if (a === 'leave') { ui.closeModal(); S.leave(); }
     });

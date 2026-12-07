@@ -4,13 +4,15 @@
 import { makeNet } from './net.js';
 import { makeRemotes, colorOf } from './remotes.js';
 import { makeMPUI } from './ui.js';
-import { MODES, F, SEND_HZ, IDLE_HZ, POINTS, MIN_CLAIM, semName, questPoints } from './rules.js';
+import { MODES, F, SEND_HZ, IDLE_HZ, POINTS, MIN_CLAIM, semName, questPoints, QUEST_BY_ID } from './rules.js';
 import { SEMESTER_SECONDS, fmt } from '../game.js';
 import { ITEMS } from '../items.js';
 import { online } from '../online.js';
 
 const PID_KEY = 'umdsim.pid', SAVE_KEY = 'umdsim.mp';
 const GIVE_R = 3.5, GIFT_WAIT = 10000;
+const START_WAIT = 4000; // ms after pressing Start with no semester from the room: say so and reopen the waiting room
+const HEAL_EVERY = 1000, SYNC_GAP = 5000; // ms between checks that your quest list is the lobby's board; between asks for the picture
 const WHY = { race: 'race won', quest: 'quest', 'team-add': 'Testudo for the team', team: 'team quest', bonus: 'bonus quest', 'curse-cleared': 'curse cleared', 'circle-near': 'near the Circle', 'circle-mid': 'the Circle of Failure', board: 'board cleared early' };
 const r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* private mode */ } } };
@@ -25,6 +27,7 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
   const st = { code: null, you: null, host: null, phase: null, settings: null, sem: 0, semStart: 0, semLen: 1, epoch: 0, seed: 0, board: [], results: null, status: 'closed', started: false };
   const players = new Map(); // n -> { n, name, look, pts, q, online, signed }
   let active = false, lastSend = 0, lastSent = null, countdown = null, lastSync = 0;
+  let startAt = 0, healAt = 0, unknownSem = -1; // when you pressed Start; the next board check; the semester we warned about
   const claims = new Map(); // qid -> { msg, at } claims to send again (a "too early" / "too fast" answer)
   const gifts = new Map(); // gid -> { item, label, to, at } things you're handing over
   const touched = new Map(); // ride -> { x, z, ry } where a bike or scooter stood before the lobby moved it
@@ -78,8 +81,11 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
   // ------------------------------------------------------------------ messages from the room
   function onMessage(m) {
     if (Array.isArray(m)) { if (m[0] === 's') remotes.push(m); return; }
-    const h = HANDLERS[m.t]; if (h) h(m);
+    const h = HANDLERS[m.t]; if (!h) return;
+    // one bad message must not leave you half in a semester: log it and ask the room for the whole picture again
+    try { h(m); } catch (e) { console.error(`[lobby] ${m.t} message failed`, e); askSync(); }
   }
+  function askSync() { if (performance.now() - lastSync < SYNC_GAP) return; lastSync = performance.now(); net.send({ t: 'sync' }); }
   const HANDLERS = {
     welcome(m) {
       const first = !active;
@@ -115,6 +121,7 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
     },
     settings(m) { st.settings = m.settings; mui.refresh(); },
     sem(m) {
+      startAt = 0;
       Object.assign(st, { phase: 'play', sem: m.sem, semStart: m.semStart, semLen: m.semLen, board: m.board, results: null });
       told.clear(); claims.clear();
       applyPhase(false);
@@ -204,11 +211,15 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
     },
     offer(m) { game.placeOffering(m.ti, m.kind, true); },
     tour(m) { tour?.scatterAt?.(m.x, m.z); },
-    err(m) { ui.toast('Lobby', m.message || m.code, 'warn'); },
+    err(m) {
+      ui.toast(m.code === 'start' ? "The game didn't start" : 'Lobby', m.message || m.code, 'warn');
+      if (m.code === 'start') { startAt = 0; if (st.phase === 'lobby') mui.lobby(); }
+    },
   };
 
   // the semester as the room has it: waiting room, a semester (maybe still counting down), or the results
-  function applyPhase(first) {
+  // heal: only putting your quest list back in step with the board (no countdown toast, no lining up again)
+  function applyPhase(first, heal = false) {
     const S = game.S;
     if (st.phase === 'lobby') {
       game.mpLobby(st.settings.sems);
@@ -218,6 +229,10 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
     if (st.phase === 'results') { S.started = false; mui.results(st.results); return; }
     const running = net.now() >= st.semStart;
     const fresh = game.mpSemester(st.sem, st.settings.sems, st.board, running);
+    // a board from a newer (or older) version of the game, e.g. a preview deploy sharing the lobby server: say so
+    // instead of quietly showing fewer quests
+    const unknown = st.board.filter((e) => !QUEST_BY_ID.has(e.id));
+    if (unknown.length && unknownSem !== st.sem) { unknownSem = st.sem; ui.toast('Reload the page', `This lobby runs a newer version of the game: ${unknown.length} of its ${st.board.length} quests are missing here.`, 'warn'); }
     // the room's view of the board: races already claimed, team progress, what you already finished
     for (const e of st.board) {
       const q = myQuest(e.id); if (!q) continue;
@@ -225,7 +240,8 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
       if (e.type === 'all' && e.done.includes(st.you)) q.done = true;
       if (e.type === 'team' && e.have.length >= e.need) q.done = true;
     }
-    if (fresh) {
+    if (fresh && heal) console.warn('[lobby] your quest list was out of step with the lobby board: dealt it again');
+    if (fresh && !heal) {
       if (st.sem === 0 && !first) spawn?.(st.you); // everyone lines up on McKeldin Mall for the start
       const races = st.board.filter((e) => e.type === 'race').length;
       ui.toast(`${semName(st.sem)} begins`, `${st.board.length} quests for the lobby${races ? `, ${races} of them races: first to finish wins` : ''}.`, 'good');
@@ -282,9 +298,20 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
       if (now < st.semStart) { const k = Math.ceil((st.semStart - now) / 1000); if (k !== countdown && k <= 5) { countdown = k; ui.banner(semName(st.sem), String(k)); } }
     } else S.semTime = 0;
     // the semester should be over and the room hasn't said so (a missed message, a late alarm): ask for the picture
-    if (st.phase === 'play' && now > st.semStart + st.semLen + 3000 && performance.now() - lastSync > 5000) { lastSync = performance.now(); net.send({ t: 'sync' }); }
-    // claims the room asked us to send again
+    if (st.phase === 'play' && now > st.semStart + st.semLen + 3000) askSync();
     const t = performance.now();
+    // your quest list is the room's board, whatever happened to it in between (a failed message, a stray reset)
+    if (st.phase === 'play' && t >= healAt) {
+      healAt = t + HEAL_EVERY;
+      const want = st.board.filter((e) => QUEST_BY_ID.has(e.id)).map((e) => e.id).join();
+      if (S.quests.filter((q) => q.board).map((q) => q.id).join() !== want) applyPhase(false, true);
+    }
+    // pressed Start and nothing came back (a dropped line, or the room said no and that got lost too)
+    if (startAt && t - startAt > START_WAIT) {
+      startAt = 0;
+      if (st.phase === 'lobby') { ui.toast("The game didn't start", 'The lobby never answered. Check your connection and press Start again.', 'warn'); mui.lobby(); }
+    }
+    // claims the room asked us to send again
     for (const [qid, c] of claims) { if (c.sem !== st.sem) { claims.delete(qid); continue; } if (c.at && t >= c.at) { c.at = 0; net.send(c.msg); } }
     for (const [gid, g] of gifts) if (t - g.at > GIFT_WAIT) { gifts.delete(gid); restoreGift(g); }
     sendState(playing);
@@ -349,7 +376,12 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
     get isHost() { return active && st.host === st.you; },
     get you() { return me(); },
     onlineCount, nameOf, colorOf, join, leave, update, hint, give, hit,
-    start() { net.send({ t: 'start' }); },
+    // false (and a toast) when the message couldn't go out: the waiting room stays open
+    start() {
+      if (!net.send({ t: 'start' })) { ui.toast("Couldn't start", 'The connection to the lobby dropped. Wait a moment and press Start again.', 'warn'); return false; }
+      startAt = performance.now();
+      return true;
+    },
     again() { net.send({ t: 'again' }); },
     setSettings(s) { net.send({ t: 'settings', ...s }); },
     chat(text) { if (text.trim()) net.send({ t: 'chat', text: text.trim().slice(0, 140) }); },
@@ -377,10 +409,10 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
   // the semester card in a lobby: your points and place, and the time left
   game.mpHud = () => {
     const p = me(); if (!p) return null;
-    if (st.phase === 'lobby') return { outlook: session.isHost ? `Lobby ${st.code}: press L to change settings or start` : `Lobby ${st.code}: waiting for the host (L for the lobby)`, time: '' };
+    if (st.phase === 'lobby') return { outlook: session.isHost ? `Lobby ${st.code}: press L to change settings or start` : `Lobby ${st.code}: waiting for the host (L for the lobby)`, time: '', wait: session.isHost ? 'Quests are dealt when you start the game (L).' : 'Quests are dealt when the host starts the game.' };
     const place = session.standings().findIndex((x) => x.n === p.n) + 1;
     const left = st.phase === 'play' ? fmt(Math.max(0, (st.semStart + st.semLen - net.now()) / 1000)) + ' left' : 'game over';
-    return { outlook: `${p.pts} points · #${place} of ${session.standings().length} · semester ${st.sem + 1} of ${st.settings.sems}`, time: left };
+    return { outlook: `${p.pts} points · #${place} of ${session.standings().length} · semester ${st.sem + 1} of ${st.settings.sems}`, time: left, wait: st.phase === 'play' ? 'Dealing the lobby\'s quests…' : null };
   };
   return session;
 }

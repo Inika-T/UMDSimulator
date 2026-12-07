@@ -172,6 +172,8 @@ export function makeUI() {
       const state = [q.done && 'done', q.curse && 'curse', q.event && 'event', q.lostTo && 'lost', q.won && 'won'].filter(Boolean);
       return { id: q.id, title: q.title, state, lines: small };
     });
+    // a lobby with no quests yet (the waiting room): say when they come, rather than an empty list
+    if (!quests.length && mh?.wait) quests.push({ id: 'mp-wait', title: mh.wait, state: ['note'], lines: [] });
     // the <QuestList> component redraws only when something on the list actually changed
     const sig = JSON.stringify(quests);
     if (sig !== questSig) { questSig = sig; questStore.set(quests); }
