@@ -229,9 +229,10 @@ The client doesn't reconnect after these; after any other drop it retries with b
 
 ## Quest rules
 
-Each semester the room deals the board (`dealBoard` in `src/mp/rules.js`): 4 quests in Fall, 5 in Spring, from that
+Each semester the room deals the board (`dealBoard` in `src/mp/rules.js`): 3 quests in Fall, 4 in Spring, from that
 year's pool, no repeats within a game, at least one race and at most two (so there's always something everyone can
-still finish). In the last semester of a game of 4 or more, the UMD trivia final is on the board.
+still finish). Starred quests (`star: true` in `src/quests.js`, the most fun ones) are dealt first, then the other new
+quests, and fillers only when nothing else is left (`dealOrder`, shared with the solo deal). In the last semester of a game of 4 or more, the UMD trivia final is on the board.
 
 - **Race.** Alice and Sam both start "Find La Plata Beach". Sam reaches the archway first: the room awards Sam 300
   points and tells everyone. Alice's game closes the quest ("Sam got there first") and cleans up its pieces. If Alice

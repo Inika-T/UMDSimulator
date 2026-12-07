@@ -1,22 +1,23 @@
 // Quest data: the year pools, curse quests, Diamondback crossword riddles and the senior trivia final.
 // Rules and per-frame checks live in game.js; this file is only what the quests are.
 
-// Each semester deals from its year's pool: 3 in Fall, 4 in Spring. Mostly the new discovery / luck quests, with
-// a couple of easy ones per year (filler: true; at most one per semester). Later years bring back new quests in harder versions (own ids, so each counts).
+// Each semester deals from its year's pool: 3 in Fall, 4 in Spring (solo and lobbies alike). The starred quests (star:
+// true, the ones picked as the most fun) are dealt first, then the other new quests, and the easy ones (filler: true)
+// only when nothing else is left. Later years bring back new quests in harder versions (own ids, so each counts).
 // q: { id, title, kind, ...params }. hint: a line under the title in the quest list.
 export const POOLS = [
   [ // freshman
     { id: 'f-cross', title: 'Solve the Diamondback crossword', kind: 'crossword', tier: 'easy' },
-    { id: 'f-fight', title: 'Win a fight with a squirrel', kind: 'fight', base: 0.6 },
-    { id: 'f-tour', title: 'Crash a campus tour on an e-scooter', kind: 'tour', hint: 'The tour loops around McKeldin Mall. Press E next to a parked e-scooter.' },
-    { id: 'f-dare', title: 'Circle dare: walk a lap around the Circle of Failure', kind: 'dare', laps: 1, hint: 'Stay outside 14 m of the middle, on foot. Step inside and the dare (and you) fail.' },
+    { id: 'f-fight', star: true, title: 'Win a fight with a squirrel', kind: 'fight', base: 0.6 },
+    { id: 'f-tour', star: true, title: 'Crash a campus tour on an e-scooter', kind: 'tour', hint: 'The tour loops around McKeldin Mall. Press E next to a parked e-scooter.' },
+    { id: 'f-dare', star: true, title: 'Circle dare: walk a lap around the Circle of Failure', kind: 'dare', laps: 1, hint: 'Stay outside 14 m of the middle, on foot. Step inside and the dare (and you) fail.' },
     { id: 'f-henson', title: 'Find the Muppets creator', kind: 'henson', hint: 'Go say hi to Kermit and his creator. They\'re near Stamp.' },
     { id: 'f-shuttle', title: 'Catch the Shuttle-UM', kind: 'shuttle' },
     { id: 'f-rub', filler: true, title: "Rub the McKeldin Testudo's nose for luck", kind: 'rub', statue: 'McKeldin' },
     { id: 'f-y', filler: true, title: 'Grab a meal at The Y', kind: 'interact', at: 'y' },
     { id: 'f-stamp', filler: true, title: 'Find your way to Stamp', kind: 'visit', at: 'stamp', r: 25 },
     // back from main
-    { id: 'f-football', title: 'Go to a football game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Game day! Scan in at the student gate (E) and stay in the student section for the game.' },
+    { id: 'f-football', star: true, title: 'Go to a football game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Game day! Scan in at the student gate (E) and stay in the student section for the game.' },
     { id: 'f-waitlist', title: 'Waitlist Warrior: get into CMSC131', kind: 'waitlist', at: 'iribe', course: 'CMSC131', start: 47, hint: 'Mash T to refresh Testudo (any refresh might get you in), or have your advisor sign you in: advising is at the Iribe Center.' },
     { id: 'f-heist', title: 'Take a cookie and an apple to go from The Y', kind: 'heist', at: 'y', hint: 'Go into The Y. The to-go station is on the left, past the swipe desk. Grab both (E) while the swipe checker looks away, then walk back out the door.' },
     { id: 'f-beach', title: 'Find La Plata Beach', kind: 'beach', steps: [
@@ -28,65 +29,73 @@ export const POOLS = [
     { id: 'f-scoot', filler: true, title: 'Ride an e-scooter 400 m', kind: 'ride', mode: 'scooter', dist: 400, hint: 'E next to a parked e-scooter.' },
   ],
   [ // sophomore
-    { id: 's-thief', title: 'Catch a squirrel thief', kind: 'thief', speed: 4.4, hint: 'Carry something in your bag near the trees. When a squirrel grabs it, chase it down.' },
+    { id: 's-thief', star: true, title: 'Catch a squirrel thief', kind: 'thief', speed: 4.4, hint: 'Carry something in your bag near the trees. When a squirrel grabs it, chase it down.' },
     { id: 's-turtle', title: 'FEAR THE TURTLE at a Ludwig Field soccer game', kind: 'turtle', hint: 'Be at Ludwig Field and press E right after the Terps score. Not before.' },
-    { id: 's-fountain', title: 'Be in the McKeldin fountain at midnight', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM. The clock is under the minimap.' },
+    { id: 's-fountain', star: true, title: 'Be in the McKeldin fountain at midnight', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM. The clock is under the minimap.' },
     { id: 's-cross', title: 'Solve the Diamondback crossword', kind: 'crossword', tier: 'easy' },
     { id: 's-dairy', title: 'Maryland Dairy ice cream run', kind: 'dairy' },
     { id: 's-251', filler: true, title: 'Late-night food at 251 North', kind: 'interact', at: 'y251' },
     { id: 's-south', filler: true, title: 'Eat at South Campus Dining Hall', kind: 'interact', at: 'south' },
     // back from main
-    { id: 's-football', title: 'Homecoming game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Scan in at the student gate (E) and stay in the student section.' },
+    { id: 's-football', star: true, title: 'Homecoming game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Scan in at the student gate (E) and stay in the student section.' },
     { id: 's-waitlist', title: 'Waitlist Warrior: get into STAT400', kind: 'waitlist', at: 'iribe', course: 'STAT400', start: 63, hint: 'Mash T to refresh Testudo, or get your advisor to sign you in: advising is at the Iribe Center.' },
     { id: 's-flyers', title: 'Flyer Gauntlet: cross McKeldin Mall without taking 3 flyers', kind: 'gauntlet', steps: [
       { title: 'Go to the McKeldin Library end of the Mall', kind: 'gauntlet' },
       { title: 'Cross the Mall on foot to the far end. 3 flyers and you start over', kind: 'gauntrun' },
     ] },
-    { id: 's-volley', title: 'Pickup volleyball at La Plata Beach: win a game to 5', kind: 'volley', need: 4.4, ret: 0.5, spike: 0.15, hint: 'E at the south end of the west court to join. Get under the ball before it lands (the yellow ring). Sprint for the far ones.' },
+    { id: 's-volley', star: true, title: 'Pickup volleyball at La Plata Beach: win a game to 5', kind: 'volley', need: 4.4, ret: 0.5, spike: 0.15, hint: 'E at the south end of the west court to join. Get under the ball before it lands (the yellow ring). Sprint for the far ones.' },
     { id: 's-rush', filler: true, title: 'Rush week: walk down Fraternity Row', kind: 'visit', at: 'fratrow', r: 35 },
     { id: 's-bike', filler: true, title: 'Bike 800 m across campus', kind: 'ride', mode: 'bike', dist: 800, hint: 'E next to a parked bike.' },
   ],
   [ // junior
     { id: 'j-turtle', title: 'FEAR THE TURTLE at Ludwig Field, again', kind: 'turtle', hint: 'Press E right after the Terps score.' },
     { id: 'j-cross', title: 'Solve the hard Diamondback crossword', kind: 'crossword', tier: 'hard' },
-    { id: 'j-fountain', title: 'Midnight dip in the McKeldin fountain', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM.' },
-    { id: 'j-dare', title: 'Double Circle dare: two laps around the Circle of Failure', kind: 'dare', laps: 2, hint: 'Two laps outside 14 m, on foot.' },
+    { id: 'j-fountain', star: true, title: 'Midnight dip in the McKeldin fountain', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM.' },
+    { id: 'j-dare', star: true, title: 'Double Circle dare: two laps around the Circle of Failure', kind: 'dare', laps: 2, hint: 'Two laps outside 14 m, on foot.' },
     { id: 'j-library', title: 'Library crawl: McKeldin, Hornbake and the Michelle Smith library, before midnight', kind: 'crawl' },
     { id: 'j-laundry', title: 'Laundry Hostage: rescue your clothes', kind: 'laundry', steps: [
       { title: 'Someone dumped your laundry out of the dryer. Get to the laundry room at your dorm', kind: 'laundry' },
       { title: 'Pick up your clothes (E). All of them', kind: 'laundrypick' },
     ] },
-    { id: 'j-volley', title: 'La Plata Beach volleyball, against the club team', kind: 'volley', need: 4.9, ret: 0.62, spike: 0.3, club: true, hint: 'E at the south end of the west court. They hit faster and return more. Sprint for the far ones.' },
+    { id: 'j-volley', star: true, title: 'La Plata Beach volleyball, against the club team', kind: 'volley', need: 4.9, ret: 0.62, spike: 0.3, club: true, hint: 'E at the south end of the west court. They hit faster and return more. Sprint for the far ones.' },
     { id: 'j-fair', filler: true, title: 'Career fair at Xfinity Center', kind: 'interact', at: 'xfinity' },
     { id: 'j-esj', filler: true, title: 'Group project meeting at ESJ', kind: 'interact', at: 'esj', hint: 'Edward St. John, on the north side of the Mall. Your group is in the study room off the lobby (E at the table).' },
     // back from main
-    { id: 'j-football', title: 'Rivalry game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Scan in at the student gate (E) and stay in the student section.' },
+    { id: 'j-football', star: true, title: 'Rivalry game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Scan in at the student gate (E) and stay in the student section.' },
     { id: 'j-vmh', filler: true, title: 'Case competition at Van Munching Hall', kind: 'interact', at: 'vanmunching' },
     { id: 'j-clarice', filler: true, title: 'Rehearsal at The Clarice', kind: 'interact', at: 'clarice' },
     { id: 'j-skate', filler: true, title: 'Skate 500 m', kind: 'ride', mode: 'skate', dist: 500, hint: 'Press 2 to drop your board and hop on.' },
   ],
   [ // senior (the trivia final is added to the last semester on its own)
-    { id: 'n-t7', title: 'Rub all 7 Testudos', kind: 'rubbed7' },
-    { id: 'n-huey', title: 'The helicopter rumor', kind: 'huey', steps: [
+    { id: 'n-t7', star: true, title: 'Rub all 7 Testudos', kind: 'rubbed7' },
+    { id: 'n-huey', star: true, title: 'The helicopter rumor', kind: 'huey', steps: [
       { title: 'Find the helicopter: "a black Huey hides in the trees by the Manufacturing Building on Regents Drive"', kind: 'hueyfind' },
       { title: 'Climb into the cockpit and try to start it', kind: 'hueystart' },
     ] },
-    { id: 'n-tour', title: 'Crash one last campus tour', kind: 'tour', hint: 'On an e-scooter, around McKeldin Mall.' },
-    { id: 'n-fight', title: 'Fight the biggest squirrel on campus', kind: 'fight', base: 0.4 },
+    { id: 'n-tour', star: true, title: 'Crash one last campus tour', kind: 'tour', hint: 'On an e-scooter, around McKeldin Mall.' },
+    { id: 'n-fight', star: true, title: 'Fight the biggest squirrel on campus', kind: 'fight', base: 0.4 },
     { id: 'n-corner', filler: true, title: 'Celebrate 21 at Cornerstone', kind: 'interact', at: 'cornerstone' },
     { id: 'n-looneys', filler: true, title: 'Last call on Route 1', kind: 'interact', at: 'looneys' },
     // back from main
     { id: 'n-fly', title: 'Fly the jetpack over McKeldin Library', kind: 'fly', at: 'mckeldin', hint: 'J for the jetpack, Space to climb. Get well above the roof.' },
-    { id: 'n-turf', title: "Trivia night at Terrapin's Turf with James and Leeann", kind: 'turf', hint: "They're on the patio out front. Press E to join their team (🎲)." },
+    { id: 'n-turf', star: true, title: "Trivia night at Terrapin's Turf with James and Leeann", kind: 'turf', hint: "They're on the patio out front. Press E to join their team (🎲)." },
   ],
 ];
+// A pool in the order it should be dealt: starred quests, then other new quests, then fillers, each group shuffled.
+// rng: a () -> [0, 1) source (the lobby server passes its own).
+export function dealOrder(list, rng = Math.random) {
+  const mix = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  return [...mix(list.filter((q) => q.star && !q.filler)), ...mix(list.filter((q) => !q.star && !q.filler)), ...mix(list.filter((q) => q.filler))];
+}
+// how a quest ranks in that order (0 starred, 1 other new, 2 filler)
+export const dealTier = (q) => (q.filler ? 2 : q.star ? 0 : 1);
 // Freshman Fall always opens with these: your first offering (which a squirrel snatches), then the chase.
 export const INTRO_QUEST = { id: 'f-first-offer', title: 'Leave your first offering for Testudo', kind: 'intro', intro: true, steps: [
   { title: 'Find something to offer: pick a flower on the Mall, or grab something off the free shelf in McKeldin', kind: 'pickfirst' },
   { title: 'Leave it at the McKeldin Testudo (O)', kind: 'offer', statue: 'McKeldin' },
 ] };
 export const CHASE_QUEST = { id: 'f-chase', title: 'Bonus · Catch the squirrel that stole your offering', kind: 'thief', event: true, speed: 4.6, scripted: true, hint: 'Follow the yellow marker near the McKeldin Testudo. Huss (R) to catch the squirrel.' };
-export const TRIVIA_QUEST = { id: 'n-trivia', title: 'Final exam: UMD trivia', kind: 'trivia', at: 'mckeldin', hint: 'At the McKeldin Library doors. 4 of 5 right to pass.' };
+export const TRIVIA_QUEST = { id: 'n-trivia', star: true, title: 'Final exam: UMD trivia', kind: 'trivia', at: 'mckeldin', hint: 'At the McKeldin Library doors. 4 of 5 right to pass.' };
 
 // Bonus quests: they only show up while their moment lasts (event: true) and they're optional. The semester ends
 // when every regular quest is done; an open bonus quest just goes away with it.

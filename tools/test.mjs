@@ -32,6 +32,21 @@ import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, RIDDLES, TRIVIA, TRIVIA_N, TRIVIA_PA
     ui: { setAttend() {}, toast() {} },
   });
   assert.equal(game.S.quests.length, 3, 'a new game opens with three fall quests');
+  // every later semester: 3 or 4 quests, starred ones first, fillers only once the new quests run out
+  const ui = new Proxy({}, { get: () => () => {} });
+  for (let k = 0; k < 40; k++) {
+    const g = makeGame({ world: { landmarks: {}, buildings: [], places: [] }, lm: { interact: [], testudos: [], stands: {} }, scene, col, height, player: makePlayer(scene, col, height), props: {}, ui });
+    for (let sem = 1; sem < 8; sem++) {
+      for (const q of g.S.quests) q.done = true;
+      g.debug.complete();
+      const S = g.S; assert.equal(S.sem, sem, 'the semester moved on');
+      const dealt = S.quests.filter((q) => !q.event && !q.curse && q.id !== TRIVIA_QUEST.id);
+      assert.equal(S.quests.filter((q) => !q.event && !q.curse).length, sem % 2 ? 4 : 3, `solo semester ${sem} size`);
+      const left = POOLS[Math.floor(sem / 2)].filter((q) => !S.used.includes(q.id) && (sem % 2 === 0 || !q.fallOnly));
+      if (dealt.some((q) => !q.star)) assert.deepEqual(left.filter((q) => q.star).map((q) => q.id), [], `solo semester ${sem}: a starred quest was skipped`);
+      if (dealt.some((q) => q.filler)) assert.deepEqual(left.filter((q) => !q.filler).map((q) => q.id), [], `solo semester ${sem}: a filler before the new quests ran out`);
+    }
+  }
 }
 
 // Exercise the same movement -> impact -> dismount sequence as the game loop.

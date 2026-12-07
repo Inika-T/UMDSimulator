@@ -12,7 +12,7 @@ import { BRAWL } from './squirrels.js';
 import { addScore } from './leaderboard.js';
 import { online } from './online.js';
 import { QUEST_BY_ID, POINTS } from './mp/rules.js';
-import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, FAIR_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { POOLS, dealOrder, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, FAIR_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 import { DOOR_NEAR, HOME } from './doors.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
@@ -110,20 +110,17 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     attend = 0;
     ui.setAttend(null);
     const y = yearOf(S.sem), fall = S.sem % 2 === 0;
-    // every semester is mostly new quests: Fall 2 new + 1 easy filler, Spring 3 new + 1 filler. The final semester's
-    // trivia exam takes one of the new slots, until you pass it.
+    // 3 quests in Fall, 4 in Spring: starred quests first, then other new ones, fillers last (quests.js dealOrder).
+    // The final semester's trivia exam takes one of the slots, until you pass it.
     const n = fall ? 3 : 4, ok = (q) => !S.used.includes(q.id) && (fall || !q.fallOnly);
-    const news = POOLS[y].filter((q) => !q.filler && ok(q)), fills = POOLS[y].filter((q) => q.filler && ok(q));
-    const draw = (from) => from.splice(Math.floor(Math.random() * from.length), 1)[0];
+    const order = dealOrder(POOLS[y].filter(ok));
     const pick = [];
     // the very first semester opens with your first offering (a squirrel steals it; catching it becomes a quest)
-    if (S.sem === 0 && !S.introDone) { pick.push(INTRO_QUEST); const fair = news.findIndex((q) => q.kind === 'fair'); if (fair >= 0) pick.push(news.splice(fair, 1)[0]); /* your first fall: the First Look Fair */ while (pick.length < n && news.length) pick.push(draw(news)); }
+    if (S.sem === 0 && !S.introDone) { pick.push(INTRO_QUEST); const fair = order.find((q) => q.kind === 'fair'); if (fair) pick.push(fair); /* your first fall: the First Look Fair */ }
     if (S.sem >= S.required - 1 && !S.triviaDone) pick.push(TRIVIA_QUEST);
-    while (pick.length < n - 1 && news.length) pick.push(draw(news));
-    while (pick.length < n && fills.length) pick.push(draw(fills));
-    while (pick.length < n && news.length) pick.push(draw(news)); // no fillers left: another new one
+    for (const q of order) { if (pick.length >= n) break; if (!pick.includes(q)) pick.push(q); }
     // reuse if the pool ran dry (extra semesters)
-    while (pick.length < n) { const all = POOLS[y].filter((q) => !pick.includes(q) && (fall || !q.fallOnly)); pick.push(all[Math.floor(Math.random() * all.length)]); }
+    while (pick.length < n) { const all = dealOrder(POOLS[y].filter((q) => !pick.includes(q) && (fall || !q.fallOnly))); if (!all.length) break; pick.push(all[0]); }
     endEvents(); // open bonus quests end with the semester
     S.quests = pick.map((q) => setupQuest(newQuest(q)));
     S.ev = {}; S.evSem = S.sem;

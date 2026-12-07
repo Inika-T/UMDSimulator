@@ -1,7 +1,7 @@
 // Multiplayer rules shared by the game (src/mp/*) and the room server (server/room.js): quest types, points,
 // lobby settings, room codes and the semester deal. Pure data and functions, no DOM or three.js, so the
 // Cloudflare Worker bundles it as is.
-import { POOLS, TRIVIA_QUEST } from '../quests.js';
+import { POOLS, TRIVIA_QUEST, dealOrder, dealTier } from '../quests.js';
 
 export const MP_VERSION = 1; // bump when the wire protocol changes: older tabs are asked to reload
 export const MAX_PLAYERS = 8;
@@ -54,31 +54,36 @@ const YEARS = ['Freshman', 'Sophomore', 'Junior', 'Senior'];
 export const yearOf = (sem) => Math.min(3, Math.floor(sem / 2));
 export const semName = (sem) => `${YEARS[yearOf(sem)]} ${sem % 2 ? 'Spring' : 'Fall'}`;
 
-// The lobby's quests for one semester: like the solo deal (src/game.js dealQuests) but one more quest, at least one
-// race when the pool has one, no intro tutorial, and the trivia final in the last semester of a 4+ semester game.
+// The lobby's quests for one semester: 3 in Fall, 4 in Spring, like solo (no intro tutorial). Starred quests first,
+// then other new ones, fillers last (quests.js dealOrder); one or two races (MAX_RACES), at least one while the
+// pool has one; the trivia final takes a slot in the last semester of a 4+ semester game.
 // used: quest ids dealt earlier this game (not dealt again while the pool lasts). Returns board entries.
 export function dealBoard(sem, used, sems, rng = Math.random) {
   const y = yearOf(sem), fall = sem % 2 === 0, pool = POOLS[y];
-  const n = fall ? 4 : 5;
-  const ok = (q) => !used.includes(q.id) && (fall || !q.fallOnly);
-  const news = pool.filter((q) => !q.filler && ok(q)), fills = pool.filter((q) => q.filler && ok(q));
-  const draw = (from) => from.splice(Math.floor(rng() * from.length), 1)[0];
+  const n = fall ? 3 : 4;
+  const fits = (q) => fall || !q.fallOnly;
+  const order = dealOrder(pool.filter((q) => !used.includes(q.id) && fits(q)), rng);
+  const isRace = (q) => questType(q) === 'race';
+  const races = () => pick.filter(isRace).length;
   const pick = [];
   if (sems >= 4 && sem === sems - 1) pick.push(TRIVIA_QUEST);
-  const races = news.filter((q) => questType(q) === 'race');
-  if (races.length) { const r = draw(races); news.splice(news.indexOf(r), 1); pick.push(r); }
   // at most MAX_RACES winner-takes-all quests a semester, so everyone has quests they can still finish
-  const raceFull = () => pick.filter((q) => questType(q) === 'race').length >= MAX_RACES;
-  while (pick.length < n - 1 && news.length) {
-    const calm = news.filter((q) => questType(q) !== 'race');
-    if (raceFull() && calm.length) { const q = draw(calm); news.splice(news.indexOf(q), 1); pick.push(q); } else pick.push(draw(news));
+  for (const q of order) { if (pick.length >= n) break; if (!isRace(q) || races() < MAX_RACES) pick.push(q); }
+  // at least one race: it replaces the pick that would have been dealt last
+  const race = !races() && order.find((q) => isRace(q) && !pick.includes(q));
+  if (race) {
+    if (pick.length < n) pick.push(race);
+    else {
+      let worst = -1;
+      pick.forEach((q, i) => { if (q !== TRIVIA_QUEST && (worst < 0 || dealTier(q) >= dealTier(pick[worst]))) worst = i; });
+      if (worst >= 0) pick[worst] = race;
+    }
   }
-  while (pick.length < n && fills.length) pick.push(draw(fills));
-  while (pick.length < n && news.length) pick.push(draw(news));
-  while (pick.length < n) { // the pool ran dry (long games): reuse
-    const all = pool.filter((q) => !pick.includes(q) && (fall || !q.fallOnly));
-    if (!all.length) break;
-    pick.push(all[Math.floor(rng() * all.length)]);
+  for (const q of order) { if (pick.length >= n) break; if (!pick.includes(q)) pick.push(q); } // the race cap gives way to a full board
+  while (pick.length < n) { // the pool ran dry (long games): deal one again
+    const again = dealOrder(pool.filter((q) => fits(q) && !pick.includes(q)), rng);
+    if (!again.length) break;
+    pick.push(again[0]);
   }
   return pick.map((q) => {
     const type = questType(q);

@@ -3,7 +3,8 @@
 // Usage: node tools/roomtest.mjs
 import assert from 'node:assert/strict';
 import { RoomCore, IDLE_LIFE } from '../server/room.js';
-import { MP_VERSION, MAX_PLAYERS, POINTS, START_DELAY, BREAK, MIN_CLAIM, questPoints, dealBoard, QUEST_BY_ID, questType } from '../src/mp/rules.js';
+import { POOLS } from '../src/quests.js';
+import { MP_VERSION, MAX_PLAYERS, POINTS, START_DELAY, BREAK, MIN_CLAIM, questPoints, dealBoard, QUEST_BY_ID, questType, yearOf } from '../src/mp/rules.js';
 
 const tests = [];
 const test = (name, f) => tests.push([name, f]);
@@ -47,7 +48,7 @@ test('deal: right size, a race, no repeats, fall-only respected', () => {
     const used = [];
     for (let sem = 0; sem < 8; sem++) {
       const b = dealBoard(sem, used, 8, rng);
-      assert.equal(b.length, sem % 2 === 0 ? 4 : 5, `size sem ${sem}`);
+      assert.equal(b.length, sem % 2 === 0 ? 3 : 4, `size sem ${sem}: 3 in Fall, 4 in Spring`);
       assert.equal(new Set(b.map((e) => e.id)).size, b.length, 'no duplicate in one board');
       for (const e of b) { const q = QUEST_BY_ID.get(e.id); assert.ok(q, e.id); assert.equal(e.type, questType(q)); if (sem % 2) assert.ok(!q.fallOnly, 'fall-only in spring'); if (e.type === 'team') assert.ok(e.need > 0); }
       if (sem === 7) assert.ok(b.some((e) => e.id === 'n-trivia'), 'final exam in the last semester');
@@ -60,6 +61,26 @@ test('deal: every board has a race quest, and at most two (while the pool allows
     const b = dealBoard(sem, [], 8), races = b.filter((e) => e.type === 'race').length;
     assert.ok(races >= 1, `sem ${sem}`); assert.ok(races <= 2, `sem ${sem}: ${races} races`);
   }
+});
+test('deal: starred quests first, fillers only when nothing else is left', () => {
+  let s = 3; const rng = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let k = 0; k < 300; k++) {
+    const used = [];
+    for (let sem = 0; sem < 8; sem++) {
+      const b = dealBoard(sem, used, 8, rng).map((e) => QUEST_BY_ID.get(e.id));
+      const left = POOLS[yearOf(sem)].filter((q) => !used.includes(q.id) && !b.includes(q) && (sem % 2 === 0 || !q.fallOnly));
+      const races = b.filter((q) => questType(q) === 'race').length;
+      // a starred quest is only left out for the board's other stars, or because the race limit was reached
+      // (or for the one race every lobby board gets, when no starred race was left)
+      const forced = races === 1 && b.some((q) => questType(q) === 'race' && !q.star) && !left.some((q) => q.star && questType(q) === 'race');
+      const plain = b.filter((q) => !q.star).length - (forced ? 1 : 0);
+      if (plain > 0) for (const q of left.filter((x) => x.star)) assert.ok(questType(q) === 'race' && races >= 2, `sem ${sem}: ${q.id} left out for ${b.map((x) => x.id)}`);
+      if (b.some((q) => q.filler)) assert.deepEqual(left.filter((q) => !q.filler).map((q) => q.id), [], `sem ${sem}: a filler while new quests were left`);
+      used.push(...b.map((q) => q.id));
+    }
+  }
+  const first = dealBoard(0, [], 2, () => 0.5).map((e) => QUEST_BY_ID.get(e.id));
+  assert.ok(first.every((q) => q.star), 'Freshman Fall: all starred (there are four)');
 });
 test('points table', () => {
   assert.equal(questPoints({ type: 'race' }), 300);
