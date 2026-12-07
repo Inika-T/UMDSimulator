@@ -20,7 +20,7 @@ const PART = { ring: 'ring', height: 'num', roof: 'obj', roofColor: 'hex', windo
 const F = { type: 'str', edge: 'edge', at: 'any', part: 'num', name: 'str', color: 'hex', width: 'num', height: 'num', depth: 'num' };
 export const FEATURES = {
   portico: { columns: 'num', order: 'enum:doric|ionic|corinthian|square', pediment: 'bool', steps: 'num', landing: 'num' },
-  entrance: { canopy: 'bool', steps: 'num', ground: 'bool' },
+  entrance: { canopy: 'bool', steps: 'num', ground: 'bool', floorY: 'num' },
   stairs: { rise: 'num', run: 'num', landing: 'num', from: 'pt', to: 'pt' },
   cupola: { size: 'num', spire: 'bool', clock: 'bool' },
   dormers: { edges: 'edges', spacing: 'num', head: 'enum:gable|round' },

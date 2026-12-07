@@ -2,6 +2,7 @@
 // Research notes: docs/buildings/research/north-campus-east.md
 // Also covers the North Campus dorms just west of the zone line that the task assigned here (La Plata Hall etc.).
 import { unproj } from '../../data.js';
+import { HERITAGE } from '../../grades.js';
 const campusRing = points => points.map(([x, z]) => unproj(x, z));
 
 // Inner ring of OSM relation 2909990, in campus metres. The four wings
@@ -51,6 +52,8 @@ export default {
       { type: 'tower', edge: 'W', at: 0.7, width: 3.2, height: 9.2, wall: '#a04a34', roof: 'flat', windows: { type: 'none' } },
       { type: 'entrance', edge: 'N', at: 0.6, width: 6, height: 4.0, canopy: true, ground: true, color: HC_DARK },
       { type: 'entrance', edge: 'facing:-300,-545', at: 0.5, width: 4, height: 3.6, canopy: true, ground: true, color: HC_DARK },
+      // The west door across from Johnson-Whittle opens onto the top landing of the Heritage stair.
+      { type: 'entrance', edge: 'facing:-273.6,-569', at: 0.07, width: 3.6, height: 3.6, canopy: true, floorY: HERITAGE.U, color: HC_DARK },
       // the stair between the dining hall and Johnson-Whittle: the walk between them is at Stadium Drive level (regraded
       // in src/grades.js) and one standard flight at its north end (OSM steps 1056440490) climbs to the plaza, between
       // brick retaining blocks. Rise = plaza 7.05 - walk 4.15; landing runs to the first terrain grid row.

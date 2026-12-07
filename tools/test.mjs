@@ -18,6 +18,7 @@ import { makeBumps } from '../src/bumps.js';
 import { llRing, pickEdge } from '../src/bldg/render.js';
 import { pip } from '../src/buildings.js';
 import stampZone from '../src/bldg/specs/stamp-hornbake.js';
+import mallZone from '../src/bldg/specs/mckeldin-mall.js';
 import { makeGame, hourAt, semTimeAt, rollChance, rubResult, questView, LUCK, SEMESTER_SECONDS } from '../src/game.js';
 import { ITEMS, itemId, LEGACY_OFFERINGS } from '../src/items.js';
 import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, RIDDLES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from '../src/quests.js';
@@ -183,6 +184,22 @@ for (const fps of [30, 60, 120]) {
   const compressed = p.cam.cur;
   p.updateCamera(camera, 1 / 60);
   assert.ok(p.cam.cur > compressed && p.cam.cur < 2, 'the camera eases back out when the wall clears');
+}
+
+// From ESJ's lower court, only the glazed teaching block closes the recess beside the brick wing.
+{
+  const walls = mallZone[476961971].parts.flatMap(part => {
+    const ring = llRing(part.ring);
+    return ring.map((p, i) => [p, ring[(i + 1) % ring.length]]);
+  });
+  for (const x of [-33, -30, -28]) {
+    const hits = walls.filter(([[ax, az], [bx, bz]]) => {
+      if ((ax > x) === (bx > x)) return false;
+      const z = az + (bz - az) * (x - ax) / (bx - ax);
+      return z > -124 && z < -118;
+    });
+    assert.equal(hits.length, 1, 'a single wall must face the ESJ lower court');
+  }
 }
 
 // Each Clarice roof must triangulate over its own footprint, with the music courtyard open to the sky.

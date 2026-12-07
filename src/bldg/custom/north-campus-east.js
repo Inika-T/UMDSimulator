@@ -133,6 +133,8 @@ function heritageStair(ctx) {
     k.box(w, H.U - 0.1 - base, d, brick, xc, (H.U - 0.1 + base) / 2, zc);
     k.box(w + 0.1, 0.12, d + 0.15, cap, xc, H.U - 0.04, zc); // stone cap along the plaza edge
     ctx.addSolid({ ring: [[a, z1], [b, z1], [b, z0], [a, z0]], holes: [], base, top: H.U, bottomY: base - 1, name: 'Heritage stair wall' });
+    // The cap carries the upper walkway even beneath the dining hall entrance canopy.
+    ctx.addSurface({ bb: [a, z1, b, z0], at: () => H.U });
   }
 }
 

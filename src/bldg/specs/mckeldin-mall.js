@@ -58,7 +58,7 @@ export default {
         roof: { shape: 'flat', parapet: 0.6, color: '#6f8a4a' },
         windows: { type: 'georgian', floors: 2, floorHeight: 3.8, width: 1.4, spacing: 3.2 } },
       // Holzapfel Hall (1930s Georgian, renovated with ESJ): west wing
-      { ring: [[38.9870843, -76.9422541], [38.9870843, -76.9421720], [38.9869975, -76.9421720], [38.9869957, -76.9422599], [38.9869034, -76.9422552], [38.9869034, -76.9421605], [38.9870843, -76.9421605]],
+      { ring: [[38.9870843, -76.9421720], [38.9869975, -76.9421720], [38.9869957, -76.9422599], [38.9869034, -76.9422552], [38.9869034, -76.9421605], [38.9870843, -76.9421605]],
         height: 12, wall: '#9c4a35',
         roof: { shape: 'hip', pitch: 32, overhang: 0.4, color: SLATE },
         windows: { type: 'georgian', floors: 3, floorHeight: 3.8, width: 1.3, spacing: 3.3 } },

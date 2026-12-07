@@ -535,7 +535,7 @@ const FEAT = {
     const e = E.edge(f.edge, f.part), P = e.at(f.at ?? 0.5), { kit } = E, ry = Math.atan2(e.nx, e.nz);
     const w = f.width ?? 2.4, h = f.height ?? 3.2, steps = f.steps ?? 0, hex = f.color || E.trim;
     // ground: true = a lower-level door on a sloped site, at the local ground in front of it (no podium)
-    const floorY = f.ground ? E.g(W(e, P, 0, 0.5)) : steps ? podium(E, e, P, w + 1.4, 1.8, steps, STONE) : Math.max(E.base, E.g(W(e, P, 0, 0.5)));
+    const floorY = f.floorY ?? (f.ground ? E.g(W(e, P, 0, 0.5)) : steps ? podium(E, e, P, w + 1.4, 1.8, steps, STONE) : Math.max(E.base, E.g(W(e, P, 0, 0.5))));
     const bx = (sw, hh, d, c, s, y, o) => { const [x, z] = W(e, P, s, o); kit.box(sw, hh, d, c, x, y, z, ry); };
     noteDoor(E, e, P, floorY, w, 'entrance');
     bx(w, h, 0.12, '#3b3530', 0, floorY + h / 2, 0.06);
