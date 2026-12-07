@@ -363,7 +363,7 @@ bottoms. A name for the leaderboard.
   maps. Board with E, get off at a stop. They wait 1.5 s behind students, then roll on; they always stop for you. Get
   in front of one too late for it to stop and you are flung; once a semester that pays FREE TUITION (+3 luck).
 - **Cameos:** Samarth at Ludwig Field, Thomas by Shipley Field, Alan outside Iribe: E for a line each.
-- **Sound:** generated effects (`src/sound.js`), switched on the title screen.
+- **Sound and music:** all generated (`src/sound.js`, `src/audio/`, `src/soundscape.js`); footsteps by surface, rides, jetpack, ambience, quest sounds and time-of-day music. Switches on the title screen, volumes in Settings. See `docs/sound.md`.
 - **Campus tour:** a guide walking backwards and a group looping the Mall.
 - **Squirrels:** up to 24 near you. Forage, stare, steal snacks and items, raid offerings, pick fights.
 - **Quest people:** club tablers (Flyer Gauntlet), the swipe checker (Heist), volleyball players, the ice-cream

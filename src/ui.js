@@ -28,13 +28,34 @@ export function makeUI() {
       }, 400));
     }, duration));
   }
+  // which sound a toast makes, by its title: outcomes get their own (a quest, a finished semester, a squirrel...), anything
+  // else just chimes by kind (good / bad / warn / tick). First match wins.
+  const TOAST_FX = [
+    [/Quest complete|You got it first|Team quest complete|First to finish|board cleared|Senior panic: handled|Retake passed/, 'quest'],
+    [/Finals passed/, 'semester'], [/graduated/i, 'grad'], [/ begins$/, 'go'],
+    [/Semester over|Ice cream lost|^You lose|Retake failed|Forfeit|time's up|beat you to it|Squirrel thief/, 'fail'],
+    [/Step \d+\/|Signed up|Kiosk \d|Team progress|is ahead|Handed over|Testudos rubbed|Testudo found|Second place/, 'coin'],
+    [/Picked up|^To go/, 'pick'], [/Snack break/, 'eat'], [/Offering left|Finals Shrine/, 'offer'], [/rub Testudo/, 'rub'],
+    [/overstimulated|not impressed|Their point|Circle of Failure|^Warning|^Sputter/, 'groan'],
+    [/FIRE ALARM/, 'siren'], [/8 AM Survival/, 'alarm'],
+    [/SQUIRREL!|^Squirrel!/, 'snatch'], [/Squirrel fight/, 'chitter'],
+    [/GOAL|Your team wins|^You win|RUSH THE FIELD|SNOW DAY\?!|Your point|Student section/, 'cheer'],
+    [/Pickup volleyball|Back in the game|^🏐 Game/, 'whistle'], [/STRIKE|TACKLED/, 'hit'],
+    [/Diamondback|This is the place/, 'page'], [/Laundry/, 'laundry'], [/Maryland Dairy/, 'icecream'],
+    [/Shuttle-UM|You made it/, 'busDoor'], [/ joined$| is back$/, 'join'], [/ left$|Left the lobby/, 'leave'],
+    [/^🎁 From/, 'gift'], [/^Lobby [A-Z0-9]{5}$/, 'join'], [/Spring is here/, 'tweet'], [/Henson/, 'sparkle'],
+  ];
+  const toastFx = (title, kind) => { for (const [re, fx] of TOAST_FX) if (re.test(title)) return fx; return kind === 'good' ? 'good' : kind === 'bad' ? 'bad' : kind === 'warn' ? 'warn' : 'tick'; };
   const toasts = $('#toasts');
   ui.toast = (title, text = '', kind = '') => {
     const d = document.createElement('div');
     d.className = 'toast panel ' + kind;
     d.innerHTML = `<b></b><span></span>`;
     d.querySelector('b').textContent = title; d.querySelector('span').textContent = text;
-    ui.sound?.(kind === 'good' ? 'good' : kind === 'bad' ? 'bad' : kind === 'warn' ? 'warn' : 'tick');
+    const fx = toastFx(title, kind);
+    ui.sound?.(fx);
+    if (fx === 'rub' && /\+1 luck/.test(text)) ui.sound?.('luck');
+    if (fx === 'quest' || fx === 'semester' || fx === 'grad') ui.musicDuck?.();
     toasts.prepend(d);
     while (toasts.children.length > 4) toasts.lastChild.remove();
     showPopup(d, kind === 'bad' ? 6000 : 4500, true);

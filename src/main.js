@@ -35,6 +35,8 @@ import { makeShuttle } from './shuttle.js';
 import { buildHenson } from './henson.js';
 import { buildTurfFriends, buildCameos } from './friends.js';
 import { makeSound } from './sound.js';
+import { makeSoundscape } from './soundscape.js';
+import { makeSurfaceMap } from './audio/surface.js';
 import { makeSession } from './mp/session.js';
 import { makeBuildingLabels } from './labels.js';
 import { normCode, CODE_RE } from './mp/rules.js';
@@ -121,6 +123,10 @@ async function boot() {
   const rub = makeNoseRub({ scene, lm, player, col });
   game.onRub = rub.start;
   const npcs = makeNPCs({ world, height, col, scene });
+  { // a student knocked flying thumps where they were (bumps.js and the jetpack both go through npcs.knock)
+    const knock = npcs.knock;
+    npcs.knock = (n, vx, vy, vz) => { ui.soundAt?.('bump', n.x, n.z, { power: Math.min(1, Math.hypot(vx, vz) / 10), ref: 9, range: 60 }); return knock(n, vx, vy, vz); };
+  }
   const traffic = makeTraffic({ world, height, scene });
   const applyCrowd = () => { npcs.setDensity(settings.crowd); traffic.setDensity(settings.crowd); };
   applyCrowd();
@@ -143,7 +149,11 @@ async function boot() {
   const huey = buildHuey({ scene, col, height, world });
   const stopAt = (key, name) => { const l = world.landmarks[key]; return l ? { key, name, x: l.x / 10, z: l.z / 10 } : null; };
   const shuttle = makeShuttle({ world, scene, height, stops: [stopAt('stamp', 'Stamp Student Union'), stopAt('iribe', 'Iribe Center')].filter(Boolean), count: 3 }); // a short loop: a bus about every minute
-  const sound = makeSound(() => settings.sound !== false); ui.sound = sound.play; // generated effects; the title screen has the switch
+  const sound = makeSound(() => settings.sound !== false, () => settings.music !== false); ui.sound = sound.play; ui.soundAt = sound.playAt; // generated effects and music; the title screen has the switches
+  sound.setVolume(settings.sfxVol ?? 1, settings.musicVol ?? 1);
+  const soundscape = makeSoundscape({ sound, surface: makeSurfaceMap(T.coreCanvas, T.coreBox), player, game, interiors, weather, shuttle, traffic, npcs, lm, events, camera }); // what you hear, frame by frame
+  addEventListener('click', (e) => { if (e.target.closest?.('button, [role=button], .key-btn')) sound.play('click'); }, true); // every menu button
+  ui.musicDuck = () => soundscape.music.duck(); // fanfares lower the music for a moment
   addEventListener('pointerdown', () => sound.unlock(), true); addEventListener('keydown', () => sound.unlock(), true); // browsers want a click first
   ui.buses = () => shuttle?.buses.map((b) => b.st) || []; ui.busStops = () => shuttle?.stops || []; // for the maps
   ui.doneQuests = () => game.S.quests.filter((q) => q.done).map((q) => q.id); // finished ones leave a green star
@@ -269,7 +279,7 @@ async function boot() {
   }
   function setMode(m) { if (game.riding && game.riding.kind !== m) game.park(); player.setMode(m); ui.setMode(m); }
   function toggleMap() {
-    mapOpen = !mapOpen; $('#bigmap').hidden = !mapOpen;
+    mapOpen = !mapOpen; $('#bigmap').hidden = !mapOpen; sound.play('map');
     if (mapOpen && document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {});
   }
 
@@ -340,7 +350,7 @@ async function boot() {
       if (a === 'leave') { ui.closeModal(); session.leave(); }
     });
   }
-  function onSettings() { saveSettings(); applyCrowd(); quality = settings.quality === 'auto' ? quality : settings.quality; renderScale = 1; applyQuality(); }
+  function onSettings() { sound.setVolume(settings.sfxVol ?? 1, settings.musicVol ?? 1); saveSettings(); applyCrowd(); quality = settings.quality === 'auto' ? quality : settings.quality; renderScale = 1; applyQuality(); }
   ui.onNewRun = () => { game.reset(); spawn(); setMode('walk'); toTitle(); };
   ui.onGraduate = toTitle;
 
@@ -464,8 +474,12 @@ async function boot() {
     if (a === 'settings') ui.settings(settings, onSettings, () => {});
     if (a === 'controls') ui.controls(() => {});
     if (a === 'sound') { settings.sound = settings.sound === false; saveSettings(); soundLabel(); sound.unlock(); sound.play('good'); }
+    if (a === 'music') { settings.music = settings.music === false; saveSettings(); soundLabel(); sound.unlock(); }
   });
-  const soundLabel = () => { menu.querySelector('[data-act=sound]').textContent = `Sound: ${settings.sound === false ? 'off' : 'on'}`; };
+  const soundLabel = () => {
+    menu.querySelector('[data-act=sound]').textContent = `Sound: ${settings.sound === false ? 'off' : 'on'}`;
+    menu.querySelector('[data-act=music]').textContent = `Music: ${settings.music === false ? 'off' : 'on'}`;
+  };
   soundLabel();
 
   session = makeSession({
@@ -535,11 +549,7 @@ async function boot() {
         camera.position.copy(busEye);
         camera.lookAt(busEye.x + Math.sin(player.cam.yaw) * cp, busEye.y - Math.sin(player.cam.pitch), busEye.z + Math.cos(player.cam.yaw) * cp);
       } else busYaw = null;
-      if (player.st.pushN !== lastPush) { lastPush = player.st.pushN; say('Huss'); sound.play('huss'); }
-      if (player.st.boomN !== lastBoom) { lastBoom = player.st.boomN; sound.play('boom'); }
-      if (!!player.st.rag !== wasRag) { wasRag = !!player.st.rag; if (wasRag) sound.play('crash'); }
-      // footsteps: one every stride while you're on foot and on the ground
-      if (run && player.st.mode === 'walk' && player.st.onGround && !game.onBus && player.st.speed > 0.8) { stride += player.st.speed * dt; if (stride > (player.st.speed > 4 ? 1.5 : 0.85)) { stride = 0; sound.play('step'); } }
+      if (player.st.pushN !== lastPush) { lastPush = player.st.pushN; say('Huss'); } // (its sound, and the other movement sounds, are in src/soundscape.js)
       if (saying) { hussAt.set(player.st.pos.x, player.st.pos.y + 1.2, player.st.pos.z).project(camera); ui.huss((hussAt.x + 1) / 2 * innerWidth, (1 - hussAt.y) / 2 * innerHeight, saying); saying = null; }
     } else if (mode === 'title') {
       // flyover: circle each landmark in turn
@@ -636,6 +646,7 @@ async function boot() {
       }
     }
     session.update(dt, camera, run);
+    soundscape.update(dt, { mode, run, hour, thrust: !!input.jump });
     B.updateVisibility(camera.position.x, camera.position.z, PRESETS[quality].buildings);
     const flying = mode === 'play' && player.st.mode === 'jetpack' && !player.st.onGround;
     const fastFlight = flying && (player.st.vel.y > 1 || Math.hypot(player.st.dashX, player.st.dashZ) > 18);
@@ -700,7 +711,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
-    THREE, scene, camera, renderer, world, session, online, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
+    sound, soundscape, THREE, scene, camera, renderer, world, session, online, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => {
       const landmark = world.landmarks[key], l = landmark || lm.testudos.find(t => t.name.toLowerCase().includes(key));

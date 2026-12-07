@@ -192,7 +192,7 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
       game.mpLoseRide(s);
       ui.toast(`${nameOf(m.by)} is on that ${s.kind === 'bike' ? 'bike' : 'e-scooter'}`, 'Find another one.', 'warn');
     },
-    chat(m) { mui.chatLine(m); if (m.n !== st.you) remotes.say(m.n, m.text); },
+    chat(m) { mui.chatLine(m); if (m.n !== st.you) { remotes.say(m.n, m.text); sound?.play('chat'); } },
     gift(m) {
       const S = game.S, it = ITEMS[m.item];
       let ok = false;

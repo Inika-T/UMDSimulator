@@ -546,11 +546,12 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   function enterRoom(key, entrance) {
     if (riding || player.st.mode !== 'walk') { park(); player.setMode('walk'); ui.setMode('walk'); }
     const room = ext.rooms?.enter(key, player, entrance); if (!room) return false;
+    ui.sound?.('door');
     if (!roomSeen.has(key)) { roomSeen.add(key); ui.toast(room.def.short || room.name, room.def.welcome || `You walk into ${room.name}.`); }
     visitPlace(room.door, false, 'enter');
     return true;
   }
-  function leaveRoom() { const room = ext.rooms?.leave(player); if (room) roomLeft?.(room); return !!room; }
+  function leaveRoom() { const room = ext.rooms?.leave(player); if (room) { ui.sound?.('doorClose'); roomLeft?.(room); } return !!room; }
   let roomLeft = null; // set by a quest that cares when you walk out (the heist)
   // what happens at a place's door. E does all of it; just walking up to the door (auto) does the quest business only,
   // so a quest that sends you somewhere is done when you get to its door.
@@ -1202,6 +1203,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const c = vb.c, p = player.st.pos;
     let best = null, bd = -1; // they aim for the gap: the farthest of a few spots on your half
     for (let i = 0; i < VOLLEY.AIM; i++) { const x = c.cx + (Math.random() * 2 - 1) * 3.6, z = c.cz + 1.2 + Math.random() * 6.4, d = Math.hypot(x - p.x, z - p.z); if (d > bd) { bd = d; best = [x, z]; } }
+    ui.soundAt?.('hit', hitter.x, hitter.z, { power: spike ? 1 : 0.6, ref: 12 });
     vb.hitter = hitter; vb.from.set(hitter.x, c.top + (spike ? 3.1 : 2.3), hitter.z); vb.to.set(best[0], c.top + 0.15, best[1]);
     vb.T = VOLLEY.REACT + Math.random() * VOLLEY.JITTER + bd / ((q.need || 4.4) * (spike ? VOLLEY.SPIKE : 1)); vb.t = 0; vb.phase = 'in'; vb.spike = !!spike;
     vb.ring.position.set(best[0], c.top + 0.03, best[1]); vb.ring.visible = true; vb.ball.visible = true;
@@ -1232,7 +1234,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (s < 1) return;
     if (vb.phase === 'in') {
       vb.ring.visible = false;
+      ui.soundAt?.('bump', vb.to.x, vb.to.z, { power: 0.7, ref: 12 });
       if (Math.hypot(p.x - vb.to.x, p.z - vb.to.z) < VOLLEY.REACH) { // dug it: back over to the nearer of them
+        ui.sound?.('hit', { power: 0.7 });
         const tx = c.cx + (Math.random() * 2 - 1) * 3.4, tz = c.cz - 1.5 - Math.random() * 5.5;
         const o = vb.opp.reduce((a, x) => (Math.hypot(x.hx - tx, x.hz - tz) < Math.hypot(a.hx - tx, a.hz - tz) ? x : a));
         o.tx = tx; o.tz = tz; vb.hitter = o;
@@ -1693,6 +1697,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
   // the events module tells us when someone scores
   function onScore(key, team) {
+    const stand = lm.stands[key]; if (stand) { ui.soundAt?.('whistle', stand.cx, stand.cz, { ref: 40, range: 300 }); ui.soundAt?.('cheer', stand.cx, stand.cz, { ref: 40, range: 300 }); }
     if (key !== 'ludwig' || team !== 0) return;
     const p = player.st.pos;
     if (openQ('turtle') && atLudwig(p.x, p.z)) { goalWindow = 3.5; ui.toast('GOAL! TERPS SCORE!', 'NOW! Press E!', 'good'); }

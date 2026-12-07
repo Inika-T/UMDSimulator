@@ -17,6 +17,8 @@ export function Settings({ settings, apply }) {
   const [sens, setSens] = useField(settings, 'sens', apply);
   const [invert, setInvert] = useField(settings, 'invert', apply);
   const [fov, setFov] = useField(settings, 'fov', apply);
+  const [sfxVol, setSfxVol] = useField(settings, 'sfxVol', apply);
+  const [musicVol, setMusicVol] = useField(settings, 'musicVol', apply);
   return (
     <>
       <h2>Settings</h2>
@@ -28,6 +30,8 @@ export function Settings({ settings, apply }) {
         <Row label="Mouse speed"><Slider label="Mouse speed" min={0.3} max={2.5} step={0.1} value={sens} onChange={setSens} /></Row>
         <Row label="Invert look"><Segmented label="Invert look" options={ON_OFF} value={!!invert} onChange={setInvert} /></Row>
         <Row label="Field of view"><Slider label="Field of view" min={45} max={80} step={1} value={fov} onChange={setFov} /></Row>
+        <Row label="Sound volume"><Slider label="Sound volume" min={0} max={1} step={0.05} value={sfxVol ?? 1} onChange={setSfxVol} /></Row>
+        <Row label="Music volume"><Slider label="Music volume" min={0} max={1} step={0.05} value={musicVol ?? 1} onChange={setMusicVol} /></Row>
       </div>
     </>
   );

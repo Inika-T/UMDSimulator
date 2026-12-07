@@ -6,3 +6,5 @@ campus-simulator/
 *.log
 .dev.vars
 .wrangler/
+
+tools/sounds-out/

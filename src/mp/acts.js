@@ -141,11 +141,13 @@ export function makeActs({ net, remotes, player, game, ui, me, nameOf, inRoom = 
     carry(m) {
       if (m.ok === false) { askedAt = 0; ui.toast(`Can't pick ${nameOf(m.n)} up`, { busy: 'Someone is already on a head there (or they are down or on the bus).', far: 'Get closer.', gone: "They're gone." }[m.why] || 'Try again.', 'warn'); return; }
       pairs.set(m.by, m.n);
+      soundAt('lift', m.by);
       if (m.by === me()) { carrying = m.n; askedAt = 0; ui.toast(`You picked up ${nameOf(m.n)}`, 'Z drops them, X throws them. Doors and the bus put them down.', 'good'); }
       else if (m.n === me()) becomeCarried(m.by);
     },
     drop(m) {
       if (pairs.get(m.by) === m.n) pairs.delete(m.by);
+      soundAt(m.how === 'throw' ? 'throw' : 'drop', m.by);
       if (m.by === me() && carrying === m.n) { carrying = null; if (m.how === 'jump') ui.toast(`${nameOf(m.n)} jumped off`, ''); }
       if (m.n === me()) release(m.how, m);
     },
@@ -171,14 +173,20 @@ export function makeActs({ net, remotes, player, game, ui, me, nameOf, inRoom = 
       if (carrying != null) letGo('rag');
       game.park?.();
       player.crash(dx * 7, 5, dz * 7, 1.6);
+      sound?.play('ko');
       ui.toast('Knocked down', `${nameOf(from)} landed ${ACT.KO_HITS} in a row.`, 'bad');
     } else { st.knockX += dx * 4.5; st.knockZ += dz * 4.5; st.shake += 0.5; }
   }
 
   // ------------------------------------------------------------------ effects
+  // play a sound where player n is (you: right here)
+  function soundAt(name, n, opts) {
+    const c = chOf(n); if (!c) return;
+    if (n === me()) sound?.play(name, opts); else sound?.playAt(name, c.root.position.x, c.root.position.z, { ref: 8, ...opts });
+  }
   function show(a, from, to) {
-    if (a === 'punch') { anims(from).punch = 0.3; burst(to, '💥', 1, 0.7); sound?.play('punch'); }
-    else if (a === 'kiss') { anims(to).blush = 4; burst(to, '❤️', 4, 1.6); burst(from, '💕', 1, 1.4); sound?.play('kiss'); }
+    if (a === 'punch') { anims(from).punch = 0.3; burst(to, '💥', 1, 0.7); soundAt('punch', to); }
+    else if (a === 'kiss') { anims(to).blush = 4; burst(to, '❤️', 4, 1.6); burst(from, '💕', 1, 1.4); soundAt('kiss', to); }
   }
   function burst(n, emoji, count, dur) {
     for (let i = 0; i < count; i++) {

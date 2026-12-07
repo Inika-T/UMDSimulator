@@ -23,6 +23,10 @@ import { makeGame, hourAt, semTimeAt, rollChance, rubResult, questView, LUCK, SE
 import { ITEMS, itemId, LEGACY_OFFERINGS } from '../src/items.js';
 import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, RIDDLES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from '../src/quests.js';
 import { makeBuildingLabels, LABELS } from '../src/labels.js';
+import fs from 'node:fs';
+import { NAMES as FX_NAMES, SURFACES as STEP_SURFACES } from '../src/audio/fx.js';
+import { SURFACE, STEP_OF, floorOf, makeSurfaceMap } from '../src/audio/surface.js';
+import { LEVEL } from '../src/audio/levels.js';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 
@@ -664,5 +668,24 @@ for (const [id, it] of Object.entries(ITEMS)) assert.ok(it.name && it.a && it.ic
   for (const tier of ['easy', 'hard']) for (const r of RIDDLES[tier]) assert.ok(r.at && r.clue.length > 20, 'riddles have a place and a clue');
   for (const t of TRIVIA) { assert.equal(t.a.length, 4, t.q); assert.equal(new Set(t.a).size, 4, 'answers are distinct: ' + t.q); }
   assert.ok(TRIVIA.length >= TRIVIA_N && TRIVIA_PASS <= TRIVIA_N, 'enough trivia questions');
+}
+{ // sound: every effect the game asks for exists, the ground is told apart by its painted colour, trims point at real effects
+  const known = new Set(FX_NAMES), used = new Map();
+  const files = [...fs.readdirSync('src').map((f) => 'src/' + f), ...fs.readdirSync('src/mp').map((f) => 'src/mp/' + f)].filter((f) => f.endsWith('.js'));
+  for (const f of files) {
+    const text = fs.readFileSync(f, 'utf8');
+    for (const m of text.matchAll(/(?:sound\??\.(?:play|playAt)|ui\.sound\??\.|ui\.soundAt\??\.|\bsoundAt|\bsnd)\(\s*'([A-Za-z]+)'/g)) used.set(m[1], f);
+  }
+  const toasts = fs.readFileSync('src/ui.js', 'utf8').match(/const TOAST_FX = \[[\s\S]*?\n  \];/)[0];
+  for (const m of toasts.matchAll(/, '([A-Za-z]+)']/g)) used.set(m[1], 'src/ui.js (toast table)');
+  for (const [n, f] of used) assert.ok(known.has(n), `sound "${n}" (${f}) is not an effect in src/audio/fx.js`);
+  assert.ok(used.size > 40, 'found the sounds the game asks for');
+  for (const k of Object.keys(LEVEL)) assert.ok(known.has(k) || /^(step|land):/.test(k), `level trim for unknown effect ${k}`);
+  for (const s of Object.values(STEP_OF)) assert.ok(STEP_SURFACES.includes(s), `footstep surface ${s} exists`);
+  const at = (hex) => { const n = parseInt(hex.slice(1), 16); return SURFACE[makeSurfaceMap(null, { x0: 0, z0: 0, x1: 1, z1: 1 }).classify(n >> 16, (n >> 8) & 255, n & 255)]; };
+  assert.equal(at('#7f9a4c'), 'grass'); assert.equal(at('#5e9a45'), 'grass'); assert.equal(at('#5a5e62'), 'asphalt'); assert.equal(at('#62666a'), 'asphalt');
+  assert.equal(at('#cfc6b6'), 'pave'); assert.equal(at('#c7bcaa'), 'pave'); assert.equal(at('#4e7f8a'), 'water'); assert.equal(at('#c9b38f'), 'sand');
+  assert.equal(at('#a08e72'), 'gravel'); assert.equal(at('#a6503c'), 'brick');
+  assert.equal(floorOf('#b98b5c'), 'wood'); assert.equal(floorOf('#dbd6cb'), 'tile'); assert.equal(floorOf(undefined), 'tile');
 }
 console.log('tools/test.mjs: all checks passed');

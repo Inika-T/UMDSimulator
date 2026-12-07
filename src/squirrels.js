@@ -171,6 +171,12 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
     return best;
   }
 
+  // what a squirrel says when it starts doing something (spatial: only when near enough to hear)
+  function squirrelSound(s) {
+    const fx = { stare: Math.random() < 0.5 ? 'chitter' : null, flee: 'squeak', forage: Math.random() < 0.6 ? 'nibble' : null, brawl: 'chitter', chase: 'chitter', thief: 'chitter', grab: 'chitter', raid: 'nibble' }[s.mode];
+    if (fx) ui.soundAt?.(fx, s.x, s.z, { ref: 7, range: 40 });
+  }
+
   function update(dt, px, pz, playerSpeed, density = 1) {
     const want = Math.round(SQ.MAX * density);
     for (let n = 0; n < 2 && list.length < want; n++) spawn(px, pz);
@@ -185,6 +191,7 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
       const s = list[k], d = Math.hypot(px - s.x, pz - s.z);
       let speed = 0, gone = false;
       s.calm = Math.max(0, s.calm - dt);
+      if (s.mode !== s._m) { s._m = s.mode; if (d < 26) squirrelSound(s); } // a new behaviour: a little noise, if it is near
       const canNotice = s.calm <= 0 && d < SQ.NOTICE && rnd() < dt * (snack ? 0.6 : 0.1); // even a snack is not noticed at once
       const rushed = d < 2.4 && playerSpeed > 0.5 && s.mode !== 'chase' && !QUEST_MODES.has(s.mode);
       if (rushed && s.mode !== 'flee' && s.mode !== 'climb') { s.mode = 'flee'; s.bait = null; } // run at it to save your offering

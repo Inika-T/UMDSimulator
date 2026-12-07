@@ -65,7 +65,7 @@ Shift (sprint), J (jetpack) and I (show the ride's controls card again) still wo
 - **Purple Line.** Tracks along Campus Drive with wires, two stations and three fenced work zones.
 - **Doors and interiors.** Quest buildings have real doors. You can walk into Stamp, The Y, ESJ, Centreville Hall (your dorm) and the first floor of McKeldin.
 - **Friends.** James and Leeann at Terrapin's Turf, Samarth at the soccer field, Thomas by the baseball field, Alan outside Iribe.
-- **Sound.** Generated effects (no music). Switch it on or off on the title screen.
+- **Sound and music.** Everything is generated in the browser (no audio files): footsteps for each surface, wheels, a jetpack engine, wind at speed, birds and crickets, a fountain, the bus, doors, squirrels, quest and lobby sounds, and calm background music that follows the time of day. Sound and music each switch on or off on the title screen, with volume sliders in Settings. See `docs/sound.md`.
 
 ## Settings
 
