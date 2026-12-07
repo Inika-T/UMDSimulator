@@ -242,8 +242,8 @@ export function makeActs({ net, remotes, player, game, ui, me, nameOf, inRoom = 
 
   // the bottom prompt while you carry someone or ride a head
   function hint() {
-    if (carriedBy != null) return { keys: [['Space', `Jump off ${nameOf(carriedBy)}`]], stay: true };
-    if (carrying != null) return { keys: [['Z', `Drop ${nameOf(carrying)}`], ['X', 'Throw']], stay: true };
+    if (carriedBy != null) return { keys: [['Space', 'Jump off']], stay: true };
+    if (carrying != null) return { keys: [['Z', 'Drop'], ['X', 'Throw']], stay: true };
     return null;
   }
   // out of the lobby: everyone down, effects gone

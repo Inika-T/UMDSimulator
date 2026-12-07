@@ -110,8 +110,9 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #modes div.on { opacity: 1; background: rgba(251,247,239,.12); }
 #modes { width: max-content; max-width: calc(100vw - 24px); }
 #modes.passenger [data-m], #modes #prompt:empty { display: none; }
-#modes #prompt { opacity: 1; flex-wrap: wrap; }
-#prompt > span { display: inline-flex; align-items: center; gap: 6px; }
+#modes #prompt { opacity: 1; flex-wrap: wrap; gap: 6px 26px; padding: 6px 16px; }
+#prompt > span { display: inline-flex; align-items: center; gap: 8px; font-size: 15.5px; white-space: nowrap; }
+#prompt .key { font-size: 13.5px; padding: 0 .5em; }
 #fuel { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: 200px; height: 5px; background: rgba(0,0,0,.35); border-radius: 3px; overflow: hidden; }
 #fuel i { display: block; height: 100%; background: var(--gold); }
 /* "Huss" pops off the rider on each stroke: the outer element eases out sideways while the inner one

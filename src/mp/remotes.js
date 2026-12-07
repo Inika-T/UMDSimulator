@@ -14,18 +14,22 @@ const lerpA = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
 // Draw the name once. The billboard is part of the avatar's render pass, so both
 // use the same camera transform even during a fast turn.
+// The texture is drawn RES times larger than it shows on screen, so the text stays sharp (and the sprite is scaled back
+// down by RES in update()). Sizes below are screen pixels at full size.
+export const BAR_RES = 2;
 function nameBar(name, color, isHint = false) {
-  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
-  const font = isHint ? 'bold 25px Arial, sans-serif' : 'bold 30px Arial, sans-serif';
+  const R = BAR_RES, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+  const font = `bold ${(isHint ? 21 : 24) * R}px Arial, sans-serif`, stripe = 7 * R, pad = 13 * R;
   ctx.font = font;
-  canvas.width = Math.ceil(ctx.measureText(name).width) + 38;
-  canvas.height = isHint ? 36 : 44;
-  ctx.fillStyle = 'rgba(28,22,19,.86)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = color; ctx.fillRect(0, 0, 8, canvas.height);
+  canvas.width = Math.ceil(ctx.measureText(name).width) + stripe + pad * 2;
+  canvas.height = (isHint ? 34 : 40) * R;
+  ctx.fillStyle = 'rgba(28,22,19,.9)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = color; ctx.fillRect(0, 0, stripe, canvas.height);
   ctx.font = font; ctx.textBaseline = 'middle'; ctx.fillStyle = isHint ? '#ffd200' : '#fff';
-  ctx.fillText(name, 22, canvas.height / 2 + 1);
+  ctx.fillText(name, stripe + pad, canvas.height / 2 + R);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
   const bar = new THREE.Sprite(new THREE.SpriteMaterial({ map, sizeAttenuation: false, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
   bar.name = name;
   bar.center.set(0.5, isHint ? 1 : 0);
@@ -201,15 +205,15 @@ export function makeRemotes({ scene, now }) {
       // Head in avatar-local coordinates, with vertical clearance even during a ragdoll.
       bar.position.copy(ch.head.position).applyQuaternion(ch.body.quaternion).add(ch.body.position);
       bar.position.y += 0.34;
-      const k = Math.max(0.55, Math.min(1, 30 / Math.max(1, d)));
+      const k = Math.max(0.8, Math.min(1, 30 / Math.max(1, d)));
       const image = bar.material.map.image;
-      bar.scale.set(image.width * pixel * k / 2, image.height * pixel * k / 2, 1);
+      bar.scale.set(image.width * pixel * k / BAR_RES, image.height * pixel * k / BAR_RES, 1);
       bar.material.opacity = d > 200 ? Math.max(0.35, 1 - (d - 200) / 120) : 1;
       if (r.bubbleT <= 0) { bubble.hidden = true; continue; }
       bar.getWorldPosition(_v).project(camera);
       bubble.hidden = _v.z < -1 || _v.z > 1 || Math.abs(_v.x) > 1.2 || Math.abs(_v.y) > 1.2;
       if (!bubble.hidden) {
-        const x = (_v.x + 1) * W / 2, y = (1 - _v.y) * H / 2 - (image.height / 2 + 4) * k;
+        const x = (_v.x + 1) * W / 2, y = (1 - _v.y) * H / 2 - (image.height / BAR_RES + 4) * k;
         bubble.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) scale(${k})`;
         bubble.style.opacity = bar.material.opacity;
       }
