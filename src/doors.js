@@ -1,8 +1,6 @@
 // Doors: every "go in" spot on campus sits at a real door.
-// The building specs draw the doors (src/bldg/render.js notes each `entrance` and `portico` it builds). This picks one
-// of a building's doors for each place the game cares about and moves that place's E spot (lm.interact) onto its
-// doorstep, so quests, map stars and the E prompt all point at a door you can see. Walking up to the door is enough
-// for a quest that wants you there (game.js: doorTick); buildings with an interior are entered through the same door.
+// The renderer records the door positions it draws. Map stars and quests use the main doorstep;
+// buildings with interiors accept E at any of their entrances.
 
 // key -> which building, and which of its doors. `near` = the door closest to that point (default: closest to where
 // the monument sign's E spot was); `kind` = only that kind of door.
@@ -31,15 +29,18 @@ export function placeDoors({ lm, doors = [], col }) {
   const placed = [];
   for (const d of DOORS) {
     let it = lm.interact.find((i) => i.key === d.key);
-    let opts = doors.filter((x) => d.b.test(x.name || ''));
-    if (d.kind && opts.some((x) => x.kind === d.kind)) opts = opts.filter((x) => x.kind === d.kind);
+    const opts = doors.filter((x) => d.b.test(x.name || ''));
     if (!opts.length) { if (!it) console.warn(`[doors] no door for ${d.name}`); continue; }
     const to = d.near || (it ? [it.x, it.z] : [opts[0].x, opts[0].z]);
-    opts.sort((a, b) => Math.hypot(a.x - to[0], a.z - to[1]) - Math.hypot(b.x - to[0], b.z - to[1]));
-    const door = opts[0];
-    const x = door.x + door.nx * DOOR_STEP, z = door.z + door.nz * DOOR_STEP;
+    // Keep the original map/quest destination first, but retain every physical entrance.
+    opts.sort((a, b) => Number(b.kind === d.kind) - Number(a.kind === d.kind)
+      || Math.hypot(a.x - to[0], a.z - to[1]) - Math.hypot(b.x - to[0], b.z - to[1]));
+    const entrances = opts.map((door) => {
+      const x = door.x + door.nx * DOOR_STEP, z = door.z + door.nz * DOOR_STEP;
+      return { x, z, door: { ...door, y: col.groundAt(x, z, door.y + 0.6) } };
+    });
     if (!it) { it = { key: d.key, name: d.name }; lm.interact.push(it); }
-    Object.assign(it, { x, z, r: DOOR_R, door: { x: door.x, z: door.z, nx: door.nx, nz: door.nz, y: col.groundAt(x, z, door.y + 0.6) } });
+    Object.assign(it, entrances[0], { r: DOOR_R, entrances });
     placed.push(it);
   }
   lm.doors = placed;

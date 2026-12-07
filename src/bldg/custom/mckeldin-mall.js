@@ -276,6 +276,7 @@ export default {
     const pierTop = upper + 9.2, attic = pierTop + 2.6, pier = 1.1;
     const spacing = (southEdge - portalNorth - pier) / 3;
     function doubleDoor(x, z, floor, width) {
+      ctx.addDoor(x, z, -1, 0, floor, width);
       box(x - 0.08, x, floor, floor + 2.35, z - width / 2, z + width / 2, frame);
       for (const side of [-1, 1]) {
         const center = z + side * width / 4;

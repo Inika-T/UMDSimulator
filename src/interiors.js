@@ -145,7 +145,7 @@ export function buildInteriors({ scene, col, lm }) {
     try { const room = makeRoom(def, cx, cz, scene, col); room.door = it; it.room = room; rooms.set(def.key, room); }
     catch (e) { console.error(`[interiors] ${def.key} failed:`, e); }
   }
-  let cur = null;
+  let cur = null, returnDoor = null;
   function show(room) { if (cur) cur.group.visible = false; cur = room; if (cur) cur.group.visible = true; }
   return {
     rooms,
@@ -153,8 +153,9 @@ export function buildInteriors({ scene, col, lm }) {
     has: (key) => rooms.has(key),
     // which room a position is in (by height and footprint), or null
     at: (p) => (cur && p.y > ROOM_Y - 2 ? cur : null),
-    enter(key, player) {
+    enter(key, player, entrance) {
       const room = rooms.get(key); if (!room) return null;
+      returnDoor = entrance || room.door;
       show(room);
       player.teleport(room.start.x, room.start.z, 0);
       player.st.pos.y = ROOM_Y + 0.02; player.st.onGround = true;
@@ -163,7 +164,7 @@ export function buildInteriors({ scene, col, lm }) {
     },
     leave(player) {
       const room = cur; if (!room) return null;
-      const it = room.door, D = it.door;
+      const it = returnDoor, D = it.door;
       player.teleport(it.x, it.z, Math.atan2(D.nx, D.nz));
       player.st.pos.y = D.y + 0.02;
       if (player.cam) player.cam.yaw = Math.atan2(D.nx, D.nz);

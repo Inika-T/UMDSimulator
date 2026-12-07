@@ -806,6 +806,7 @@ export function makeCtx(E, feature) {
   const S = E.S;
   return {
     THREE, Kit, mat, lin, PAL, signMaterial, waterMaterial, kit: E.kit, scene: S.scene, col: S.col, height: S.height,
+    addDoor: (x, z, nx, nz, y, w) => noteDoor(E, { nx, nz }, [x, z], y, w, 'entrance'),
     addSolid: (s) => S.col.addSolid({ holes: [], bottomY: (s.base ?? 0) - 3, ...s }), addSurface: (s) => S.col.addSurface(s), addCircle: (...a) => S.col.addCircle(...a),
     block: (ring, o = {}) => { const blk = addBlock(S, E.key, { ring, base: o.base ?? E.base, low: o.low ?? (o.base ?? E.base) - 0.6, height: o.height ?? 6, minHeight: o.minHeight, wall: o.wall || E.wall, trim: o.trim || E.trim, roofHex: E.roofHex, windows: o.windows, roof: o.roof, gen: E.gen, id: E.id, name: E.name }); E.blocks.push(blk); return blk; },
     sign: (text, edge, o = {}) => FEAT.sign(E, { ...o, text, edge }),

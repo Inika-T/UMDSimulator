@@ -159,7 +159,11 @@ export function makeUI() {
     if (html === lastPrompt) return;
     lastPrompt = html;
     p.innerHTML = html;
-    showPopup(p, 5000);
+    if (o.entrance || o.sp?.exit) {
+      clearTimeout(expiry.get(p));
+      p.classList.remove('out');
+      p.hidden = false;
+    } else showPopup(p, 5000);
   };
 
   // ------------------------------------------------------------------ minimap

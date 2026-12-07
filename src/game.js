@@ -318,7 +318,18 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       return opts[0] || null;
     }
     lm.testudos.forEach((t, i) => { const d = Math.hypot(px - t.x, pz - t.z); if (d < 3.4) opts.push({ d, type: 'testudo', i, label: `Rub Testudo's nose`, alt: 'Leave an offering' }); });
-    for (const it of lm.interact) { const d = Math.hypot(px - it.x, pz - it.z); if (d < it.r) opts.push({ d: it.door ? d - 2.5 : d, type: 'place', it, label: interactLabel(it) }); }
+    for (const it of lm.interact) {
+      if (it.room) {
+        for (const entrance of it.entrances) {
+          const d = Math.hypot(px - entrance.x, pz - entrance.z);
+          if (d < it.r && Math.abs(player.st.pos.y - entrance.door.y) < 3)
+            opts.push({ d: d - 2.5, type: 'place', it, entrance, label: interactLabel(it) });
+        }
+      } else {
+        const d = Math.hypot(px - it.x, pz - it.z);
+        if (d < it.r) opts.push({ d: it.door ? d - 2.5 : d, type: 'place', it, label: interactLabel(it) });
+      }
+    }
     // McKeldin's first floor is walkable: its desks, cafe, pods and shelves are the things to use inside
     if (lm.mck && lm.mck.inside(player.st.pos)) for (const sp of lm.mck.spots) { const d = Math.hypot(px - sp.x, pz - sp.z); if (d < sp.r) opts.push({ d, type: 'spot', sp, label: sp.label }); }
     // a parked bike or e-scooter within reach: E hops on (as on main)
@@ -482,7 +493,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       save();
       return true;
     }
-    if (o.type === 'place') { if (o.it.room) { enterRoom(o.it.key); return true; } return visitPlace(o.it, false); }
+    if (o.type === 'place') { if (o.it.room) { enterRoom(o.it.key, o.entrance); return true; } return visitPlace(o.it, false); }
     if (o.type === 'roomspot') {
       const sp = o.sp;
       if (sp.exit) { leaveRoom(); return true; }
@@ -496,9 +507,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
   // ---- interiors (src/interiors.js): E at a door with a room behind it walks you in; E at its exit walks you out
   const roomSeen = new Set();
-  function enterRoom(key) {
+  function enterRoom(key, entrance) {
     if (riding || player.st.mode !== 'walk') { park(); player.setMode('walk'); ui.setMode('walk'); }
-    const room = ext.rooms?.enter(key, player); if (!room) return false;
+    const room = ext.rooms?.enter(key, player, entrance); if (!room) return false;
     if (!roomSeen.has(key)) { roomSeen.add(key); ui.toast(room.def.short || room.name, room.def.welcome || `You walk into ${room.name}.`); }
     visitPlace(room.door, false, 'enter');
     return true;
