@@ -38,6 +38,11 @@ export function makeUI() {
   };
   ui.flash = (kind) => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = kind; };
   ui.splash = () => { ui.flash('splash'); ui.sound?.('splash'); };
+  ui.showCatch = (text) => {
+    const message = $('#catch-message');
+    message.textContent = text;
+    showPopup(message, 1500);
+  };
   ui.setCircleWarning = (k) => { $('#circlefx').style.opacity = String(Math.max(0, Math.min(1, k)) * 0.9); };
   ui.setAttend = (q, f) => {
     const a = $('#attend');

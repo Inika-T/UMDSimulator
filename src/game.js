@@ -82,6 +82,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
         if (q.advising) q.title = CURSE_QUESTS.find((def) => def.advising).title;
         else q.hint = QUEST_BY_ID.get(q.id)?.hint || 'For advising, go to the Iribe Center.';
       }
+      if (q.id === CHASE_QUEST.id) Object.assign(q, CHASE_QUEST);
       if (q.id === PANIC_QUEST.id) q.steps = PANIC_QUEST.steps.map((step) => ({ ...step }));
     }
   }
@@ -721,7 +722,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
   function meter(text, f) { evMeter = text != null; ui.setMeter(text, f); }
   function dropEvent(q) { const i = S.quests.indexOf(q); if (i >= 0) S.quests.splice(i, 1); save(); }
-  function endEvents() { pajamas(false); if (evMeter) meter(null); if (snowQ) showKiosks(null); if (fireRing) fireRingMesh(null); }
+  function endEvents() { ext.squirrels?.clearOfferingRunner(); introSnatch = null; pajamas(false); if (evMeter) meter(null); if (snowQ) showKiosks(null); if (fireRing) fireRingMesh(null); }
   // ---- 8 AM Survival: your alarm didn't go off; get to class across campus, in pajamas, before the timer runs out
   function startAm8(p) {
     const opts = AM8.CLASSES.map((k) => lm.interact.find((i) => i.key === k)).filter(Boolean).map((it) => ({ it, d: Math.hypot(it.x - p.x, it.z - p.z) }));
@@ -1334,8 +1335,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     introSnatch = null; S.introDone = true;
     offeringGroups[f.ti].remove(f.mesh);
     for (let i = S.offerings.length - 1; i >= 0; i--) if (S.offerings[i][0] === f.ti && S.offerings[i][1] === f.kind) { S.offerings.splice(i, 1); break; }
-    S.quests.push(newQuest(CHASE_QUEST));
-    ui.toast('SQUIRREL!', `A squirrel just grabbed ${ITEMS[f.kind].a} off the statue! Catch it!`, 'bad');
+    S.quests.push(newQuest(CHASE_QUEST, { offeringItem: f.kind }));
+    ui.toast('SQUIRREL!', `A squirrel just grabbed ${ITEMS[f.kind].a} off the statue! Catch it for a bonus.`, 'bad');
     progress((v) => v.id === f.quest);
     save();
     return f.kind;
@@ -1461,23 +1462,10 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (S.started) { S.runTime += dt; if (!mp) S.semTime += dt; } // a lobby's clock is set from the room every frame
     if (S.snack && (S.snack.t -= dt) <= 0) S.snack = null; // you ate it on the way
     if (settling && (settling.t -= dt) <= 0) settling = null; // set down: safe now
-    // the first offering: after a beat, a squirrel runs in from the nearest tree for it
     if (introSnatch && !introSnatch.sent && (introSnatch.t -= dt) <= 0) {
       introSnatch.sent = true;
-      const t = lm.testudos[introSnatch.ti], w = introSnatch.mesh.getWorldPosition(new THREE.Vector3());
-      // come from off to the side, not from behind you, from a spot with a clear straight run to the statue
-      const a0 = Math.atan2(p.x - t.x, p.z - t.z) + Math.PI * 0.6;
-      const clearRun = (x, z) => { const L = Math.hypot(w.x - x, w.z - z); for (let u = 0; u < L - 1.6; u += 0.4) if (col.solidAt(x + (w.x - x) * u / L, z + (w.z - z) * u / L)) return false; return true; };
-      let sx = t.x + Math.sin(a0) * 10, sz = t.z + Math.cos(a0) * 10;
-      search: for (const r of [10, 8, 12, 6]) for (let k = 0; k < 16; k++) {
-        const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8), x = t.x + Math.sin(a) * r, z = t.z + Math.cos(a) * r;
-        if (clearRun(x, z)) { sx = x; sz = z; break search; }
-      }
-      // with the loot it runs off down McKeldin Mall: to a point 40 m from the statue toward the fountain
-      const f = lm.fountain, fd = f ? Math.hypot(f.cx - t.x, f.cz - t.z) : 0;
-      const goal = f && fd > 1 ? { x: t.x + (f.cx - t.x) / fd * Math.min(40, fd - 15), z: t.z + (f.cz - t.z) / fd * Math.min(40, fd - 15) } : null;
-      const sq = ext.squirrels?.spawnSnatcher(sx, sz, w.x, w.z, goal);
-      if (!sq) onSnatch(); // no squirrel to spare: it still vanishes, and the chase starts from the statue
+      // Even if a runner cannot spawn yet, the required offering still counts.
+      if (!ext.squirrels?.spawnOfferingRunner(lm.testudos[introSnatch.ti])) onSnatch();
     }
     if (rush) rushTick(dt);
     if (tablers || (S.quests.some((q) => !q.done && (q.kind === 'gauntlet' || q.kind === 'fair')))) gauntletTick(dt);
@@ -1578,8 +1566,15 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     }
     // squirrel thief: the squirrels come for your bag while the quest is open
     const tq = openQ('thief');
-    // (the scripted first chase only goes back to "any squirrel, any item" if that first thief got away)
-    game.thiefWanted = !!tq && (!tq.scripted || tq.escaped) && S.inv.length > 0 && thiefCool <= 0;
+    if (tq?.scripted) {
+      // Older saves may have already finished every required quest.
+      if (!mp && S.quests.every((q) => q.done || q.event)) { finishSemester(); return; }
+      if (!ext.squirrels?.offeringRunner) {
+        const statue = lm.testudos.find((t) => t.name.includes('McKeldin'));
+        if (statue) ext.squirrels?.spawnOfferingRunner(statue, tq.offeringItem || 'flower');
+      }
+    }
+    game.thiefWanted = !!tq && !tq.scripted && S.inv.length > 0 && thiefCool <= 0;
     game.thiefSpeed = tq?.speed || 4.4;
     // fight: a squirrel steps into your path now and then while you walk
     const fq = openQ('fight'), sq = ext.squirrels;
@@ -1791,7 +1786,18 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     // the squirrel thief: takes a random item, you can win it back by catching the squirrel
     thiefWanted: false, thiefSpeed: 4.4, onSnatch,
     stealItem() { if (!S.inv.length) return null; const id = takeItem(S.inv[Math.floor(Math.random() * S.inv.length)]); ui.toast('Squirrel thief!', `A squirrel grabbed ${ITEMS[id].a} and ran. Chase it down!`, 'bad'); return id; },
-    recoverItem(id) { if (id === 'sock' && laundry) return laundrySock(true); if (S.inv.length < S.slots) S.inv.push(id); ui.toast('Got it back', `You tackle-hug the air and come up with ${ITEMS[id].a}. The squirrel is furious.`, 'good'); progress((q) => q.kind === 'thief'); save(); },
+    recoverItem(id, offering = false) {
+      if (!offering && id === 'sock' && laundry) return laundrySock(true);
+      const fits = S.inv.length < S.slots;
+      if (fits) S.inv.push(id);
+      if (offering) {
+        ui.showCatch(fits ? `You caught the squirrel and retrieved ${ITEMS[id].a}!` : 'You caught the squirrel! Your bag is full.');
+      } else {
+        ui.toast('Got it back', `You tackle-hug the air and come up with ${ITEMS[id].a}. The squirrel is furious.`, 'good');
+      }
+      progress((q) => q.kind === 'thief' && !!q.scripted === offering);
+      save();
+    },
     thiefEscaped(id) { if (id === 'sock' && laundry) return laundrySock(false); thiefCool = 15; const tq = openQ('thief'); if (tq) tq.escaped = true; ui.toast('It got away', `The squirrel is up a tree with ${ITEMS[id].a}. Another one will try soon.`, 'bad'); save(); },
     stealSnack() { const s = S.snack; if (!s) return null; S.snack = null; S.squirrelThefts = (S.squirrelThefts || 0) + 1; save(); return s.name; },
   };

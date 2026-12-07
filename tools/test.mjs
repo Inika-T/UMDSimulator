@@ -373,6 +373,34 @@ for (let h = 7; h < 12; h++) assert.ok(Math.abs(hourAngle(h) + hourAngle(24 - h)
   S.apply('fall', 'Oct');
   assert.equal(SKY.decl, -9, 'mid-October sun'); assert.equal(trees.mid[0].material.uniforms.uBare.value, 0);
 }
+{ // The offering thief keeps its marker and a walkable route even with another thief and a fresh offering nearby.
+  const height = () => 0, col = makeCollision(height), recovered = [];
+  col.addCircle(0, 0, 1.1, 0.9);
+  col.addSolid({ ring: [[-1, 7], [1, 7], [1, 16], [-1, 16]], top: 12, bottomY: -1 });
+  const trees = { trunks: { grid: new Map([['0,0', [0]]]), xs: [0], zs: [0] } };
+  const game = { onSnatch: () => 'candle', recoverItem: (item) => recovered.push(item) };
+  const sq = makeSquirrels({ scene: new THREE.Scene(), trees, height, col, game, ui: {} });
+  sq.spawnThief(20, 0, 'sock', 100, 0);
+  const runner = sq.spawnOfferingRunner({ x: 0, y: 0, z: 0, ry: 0 });
+  let furthest = 0;
+  for (let i = 0; i < 1200; i++) {
+    sq.update(0.05, 100, 0, 0, 0);
+    if (i === 200) sq.raid(runner.x, runner.z);
+    assert.equal(sq.thief, runner);
+    assert.ok(sq.marker.visible && sq.marker.position.x === runner.x && sq.marker.position.z === runner.z);
+    assert.ok(!col.solidAt(runner.x, runner.z));
+    const pos = { x: runner.x, y: 0, z: runner.z };
+    col.resolve(pos, 0.32);
+    assert.ok(Math.hypot(pos.x - runner.x, pos.z - runner.z) < 0.001, 'player can walk here');
+    furthest = Math.max(furthest, Math.hypot(runner.x, runner.z));
+  }
+  assert.ok(furthest > 10 && furthest <= 18.001, 'takes a clear route around the building within the chase radius');
+  assert.equal(runner.mode, 'offeringThief');
+  sq.update(0.05, runner.x, runner.z, 0, 0);
+  assert.deepEqual(recovered, ['candle']);
+  assert.equal(sq.offeringRunner, null);
+  assert.equal(sq.marker.visible, false);
+}
 { // squirrels: capped, only steal food you are carrying, run from a player who charges them
   const grid = new Map(), xs = [], zs = [];
   for (let x = -90; x <= 90; x += 9) for (let z = -90; z <= 90; z += 9) {

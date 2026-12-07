@@ -136,6 +136,14 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 
 #circlefx { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(120, 0, 20, .65) 100%); opacity: 0; transition: opacity .4s; }
 #flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+#catch-message {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1;
+  width: min(90vw, 36em); text-align: center; text-wrap: balance; color: #fff;
+  font-size: clamp(20px, 3vw, 36px); line-height: 1.2; font-weight: 700;
+  text-shadow: 0 1px 4px #17130f, 0 2px 12px #17130f; pointer-events: none;
+  transition: opacity .4s ease-out;
+}
+#catch-message.out { opacity: 0; }
 #flash.rub { animation: rub .6s; background: radial-gradient(circle, rgba(255,210,0,.55), transparent 60%); }
 #flash.curse { animation: rub 1.4s; background: rgba(120, 0, 20, .6); }
 #flash.splash { animation: rub .9s; background: radial-gradient(circle, rgba(180,230,255,.6), rgba(120,180,220,.3)); }
