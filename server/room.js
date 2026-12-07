@@ -10,7 +10,7 @@
 import {
   MP_VERSION, MAX_PLAYERS, SEM_MINUTES, SEM_COUNTS, DEFAULT_SETTINGS, START_DELAY, BREAK, MIN_CLAIM, POINTS,
   BONUS_RE, MAX_BONUS, questPoints, dealBoard, semName, MODES, STATE_LEN, RAG_LEN, cleanName, cleanChat, cleanLook,
-  VEH_RE, ITEM_RE,
+  VEH_RE, ITEM_RE, ACT, DROPS, F,
 } from '../src/mp/rules.js';
 
 export const IDLE_LIFE = 6 * 3600e3; // a room nobody is in is deleted after this long
@@ -30,6 +30,7 @@ export class RoomCore {
     this.byConn = new Map(); // socket -> { n } once it said hello, { ident } before
     this.live = new Map(); // player number -> { s, at, chat: [], hitAt, hitTakenAt, tourAt, questAt }
     this.gifts = new Map(); // gift id -> { from, to }
+    this.carry = new Map(); // carrier n -> passenger n (who is on whose head; gone with the sockets, like positions)
     this.pending = []; // promises the Durable Object should wait for (the results write)
     this.sent = 0; // messages sent (tests, stats)
   }
@@ -88,7 +89,7 @@ export class RoomCore {
       t: 'welcome', v: MP_VERSION, you: n, code: r.code, host: this.hostN(), phase: r.phase, settings: r.settings,
       sem: r.sem, semStart: r.semStart, semLen: r.semLen, epoch: r.epoch, seed: r.seed, board: r.board.map((e) => this.boardView(e)),
       players: Object.values(r.players).map((p) => this.view(p)), veh: r.veh, offerings: r.offerings, chat: r.chat,
-      states, results: r.results, now,
+      states, results: r.results, now, carry: [...this.carry],
     };
   }
 
@@ -137,6 +138,7 @@ export class RoomCore {
     p.online = false;
     // a bike or e-scooter they were on stays where they left it
     for (const [id, v] of Object.entries(this.room.veh)) if (v.by === n) this.parkVeh(id, v, l?.s ? l.s[2] : v.x, l?.s ? l.s[4] : v.z, l?.s ? l.s[5] : v.ry);
+    this.uncarry(n, 'left'); // a passenger is let go when either of them leaves
     for (const [gid, g] of this.gifts) if (g.to === n || g.from === n) { this.gifts.delete(gid); if (g.to === n) this.toN(g.from, { t: 'giveResult', gid, ok: false, why: 'left' }); }
     if (this.room.phase === 'lobby' && p.pts === 0) delete this.room.players[p.pid]; // left the waiting room: off the list
     if (!this.room.players[this.room.host]?.online) { const next = this.online().sort((a, b) => a.n - b.n)[0]; this.room.host = next?.pid ?? null; }
@@ -242,6 +244,10 @@ export class RoomCore {
   raw(conn, s) { try { this.io.send(conn, s); this.sent++; } catch { /* closing */ } }
   cast(msg, except = null) { const s = JSON.stringify(msg); for (const [k, c] of this.conns) if (k !== except) this.raw(c, s); }
   dist(a, b) { const sa = this.live.get(a)?.s, sb = this.live.get(b)?.s; return sa && sb ? Math.hypot(sa[2] - sb[2], sa[3] - sb[3], sa[4] - sb[4]) : Infinity; }
+  // the pair n is part of (as carrier or passenger), or null
+  pairOf(n) { for (const [by, p] of this.carry) if (by === n || p === n) return [by, p]; return null; }
+  uncarry(n, how, v = {}) { const pr = this.pairOf(n); if (!pr) return; this.carry.delete(pr[0]); this.cast({ t: 'drop', by: pr[0], n: pr[1], how, ...v }); }
+  flags(n) { return this.live.get(n)?.s?.[11] ?? 0; }
   parkVeh(id, v, x, z, ry) {
     v.by = null;
     if (num(x, 6000) && num(z, 6000)) { v.x = +x.toFixed(2); v.z = +z.toFixed(2); v.ry = num(ry, 100) ? +ry.toFixed(3) : 0; }
@@ -249,7 +255,7 @@ export class RoomCore {
   }
 }
 
-function liveFor() { return { s: null, at: 0, chat: [], hitAt: 0, hitTakenAt: 0, tourAt: 0, questAt: 0 }; }
+function liveFor() { return { s: null, at: 0, chat: [], hitAt: 0, hitTakenAt: 0, tourAt: 0, questAt: 0, actAt: {} }; }
 export function cleanSettings(s) {
   const semMin = SEM_MINUTES.includes(s?.semMin) ? s.semMin : DEFAULT_SETTINGS.semMin;
   const sems = SEM_COUNTS.includes(s?.sems) ? s.sems : DEFAULT_SETTINGS.sems;
@@ -399,6 +405,33 @@ const HANDLERS = {
     if (now - a.hitAt < HIT_COOL || now - b.hitTakenAt < HIT_TAKEN_COOL || this.dist(p.n, to.n) > HIT_RANGE) return;
     a.hitAt = now; b.hitTakenAt = now;
     this.toN(to.n, { t: 'hit', from: p.n, vx: m.vx, vy: m.vy, vz: m.vz });
+  },
+  // ---- just for fun: punch, kiss, pick up and carry (src/mp/acts.js). No points, nothing changes hands.
+  act(p, m) {
+    const to = this.player(m.to), now = this.io.now(), a = m.a;
+    if ((a !== 'punch' && a !== 'kiss') || !to?.online || to.n === p.n || this.dist(p.n, to.n) > ACT.SERVER_R) return;
+    const l = this.live.get(p.n);
+    if (now - (l.actAt[a] || 0) < (a === 'punch' ? ACT.PUNCH_COOL : ACT.KISS_COOL) - 50) return; // (a little slack for jitter)
+    l.actAt[a] = now;
+    this.cast({ t: 'act', a, from: p.n, to: to.n }, p.n);
+  },
+  carry(p, m) {
+    const to = this.player(m.to), no = (why) => this.toN(p.n, { t: 'carry', ok: false, n: m.to, why });
+    if (!to?.online || to.n === p.n) return no('gone');
+    if (this.pairOf(p.n) || this.pairOf(to.n)) return no('busy');
+    if ((this.flags(p.n) | this.flags(to.n)) & (F.BUS | F.RAG)) return no('busy');
+    if (this.dist(p.n, to.n) > ACT.SERVER_R) return no('far');
+    this.carry.set(p.n, to.n);
+    this.cast({ t: 'carry', by: p.n, n: to.n });
+  },
+  // either of the two can end it: the carrier drops or throws, the passenger jumps off; doors, the bus, a knockdown
+  drop(p, m) {
+    const pr = this.pairOf(p.n); if (!pr || !DROPS.includes(m.how) || m.how === 'left') return;
+    if (m.how === 'throw') {
+      if (pr[0] !== p.n || !num(m.vx, ACT.MAX_V) || !num(m.vy, ACT.MAX_V) || !num(m.vz, ACT.MAX_V)) return;
+      return this.uncarry(p.n, 'throw', { vx: m.vx, vy: m.vy, vz: m.vz });
+    }
+    this.uncarry(p.n, m.how);
   },
   // a Testudo offering: everyone sees it on the statue
   offer(p, m) {

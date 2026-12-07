@@ -185,11 +185,12 @@ export function makeUI() {
   ui.prompt = (o) => {
     const p = $('#prompt');
     if (!o) { lastPrompt = ''; p.hidden = true; return; }
-    const html = `<span><span class="key">${esc(o.key || 'E')}</span>${esc(o.label)}</span>${o.alt ? `<span><span class="key">O</span>${esc(o.alt)}</span>` : ''}`;
+    const keys = o.keys || [[o.key || 'E', o.label], ...(o.alt ? [['O', o.alt]] : [])]; // keys: [[key, label], ...]
+    const html = keys.map(([k, l]) => `<span><span class="key">${esc(k)}</span>${esc(l)}</span>`).join('');
     if (html === lastPrompt) return;
     lastPrompt = html;
     p.innerHTML = html;
-    if (o.entrance || o.sp?.exit) {
+    if (o.entrance || o.sp?.exit || o.stay) {
       clearTimeout(expiry.get(p));
       p.classList.remove('out');
       p.hidden = false;

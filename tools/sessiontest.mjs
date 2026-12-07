@@ -14,8 +14,9 @@ class El {
   set innerHTML(h) { this._html = h; this.sub.clear(); }
   get innerHTML() { return this._html; }
   get firstChild() { return this.children[0] || null; }
-  get lastChild() { if (!this.children.length) this.children.push(new El()); return this.children.at(-1); }
+  get lastChild() { return (this._last ||= new El()); } // (innerHTML isn't parsed: a stand-in for the last element it made)
   append(...c) { this.children.push(...c); }
+  prepend(...c) { this.children.unshift(...c); }
   after() {}
   remove() {}
   replaceWith() {}
@@ -37,7 +38,7 @@ globalThis.fetch = async () => ({ status: 200 });
 globalThis.setTimeout = () => 0; globalThis.clearTimeout = () => {};
 
 const { RoomCore } = await import('../server/room.js');
-const { START_DELAY, MIN_CLAIM, DEFAULT_SETTINGS } = await import('../src/mp/rules.js');
+const { START_DELAY, MIN_CLAIM, DEFAULT_SETTINGS, ACT } = await import('../src/mp/rules.js');
 const THREE = await import('three');
 const { makeCollision } = await import('../src/collision.js');
 const { makePlayer } = await import('../src/player.js');
@@ -82,15 +83,20 @@ function tab(w, name) {
   const game = use(() => makeGame({ world: { landmarks: {}, buildings: [], places: [] }, lm: { interact: [], testudos: [], stands: {} }, scene, col, height, ui, player, props }));
   const session = use(() => makeSession({
     scene, game, player, props, ui, input: {}, getLook: () => null, getName: () => name,
-    onEnter: () => {}, onLeave: () => {}, spawn: () => {},
+    onEnter: () => {}, onLeave: () => {}, spawn: () => {}, inRoom: () => me.inRoom,
   }));
-  return {
-    name, game, session, toasts, ui, use,
+  const me = {
+    name, game, session, toasts, ui, use, player, inRoom: false,
+    key: (code) => use(() => session.key(code)),
+    me: () => session.st.you,
+    // stand at (x, z) facing yaw (0 = +z), the camera looking the same way
+    place(x, z, yaw = 0) { player.teleport(x, z, yaw); player.cam.yaw = yaw; player.ch.root.position.copy(player.st.pos); player.ch.root.rotation.y = yaw; }, // (player.update would move the model)
     join() { use(() => session.join('TERP4')); },
-    frame(dt = 1 / 30) { use(() => session.update(dt, camera, true)); },
+    frame(dt = 1 / 30) { use(() => { if (session.carried) session.ride(); session.update(dt, camera, true); }); }, // (like main.js)
     quests: () => game.S.quests.filter((q) => q.board),
     said: (re) => toasts.some((x) => re.test(x)),
   };
+  return me;
 }
 // run every tab's messages (each under its own storage) until the network is quiet
 function settle(w, tabs) {
@@ -198,6 +204,80 @@ test('a board quest this version does not know: the rest are kept and the player
   assert.deepEqual(host.quests().map((x) => x.id), known);
   assert.equal(host.quests()[0], q, 'not dealt again because of the unknown one');
   assert.ok(host.said(/Reload the page: .*1 of its/), host.toasts.join(' | '));
+});
+
+// ------------------------------------------------------------------ punch, kiss, carry (src/mp/acts.js)
+// two players face to face on the Mall, the host 2 m behind the friend's front: the host faces +z, the friend faces back
+function faceOff() {
+  const l = lobby(), { w, host, friend, both } = l;
+  host.place(0, 0, 0); friend.place(0, 2, Math.PI);
+  for (let i = 0; i < 15; i++) { wait(100); settle(w, both); } // standing still long enough that nobody looks like they're walking
+  return l;
+}
+const step = (w, tabs, ms = 50, n = 6) => { for (let i = 0; i < n; i++) { wait(ms); settle(w, tabs); } };
+
+test('facing someone: X K Z under their name, nothing for someone behind you', () => {
+  const { w, host, friend, both } = faceOff();
+  assert.equal(host.session.acts.target?.n, friend.me());
+  const tag = host.session.remotes.list.get(friend.me()).acts;
+  assert.match(tag.textContent, /^X Punch · K Kiss · Z Pick up$/);
+  host.place(0, 0, Math.PI); step(w, both); // turned away (and 2 m off): nobody
+  assert.equal(host.session.acts.target, null);
+  assert.equal(host.session.remotes.list.get(friend.me()).acts.textContent, '');
+});
+test('punch staggers, three in a row knock them down; a kiss blushes', () => {
+  const { w, host, friend, both } = faceOff();
+  host.key('KeyX'); step(w, both, 50, 2);
+  assert.ok(friend.player.st.knockZ > 2, `pushed away from the puncher (${friend.player.st.knockZ})`);
+  assert.equal(friend.player.st.rag, null);
+  host.key('KeyX'); step(w, both, 50, 2); assert.equal(friend.player.st.rag, null, 'the cooldown ate that one');
+  step(w, both, 100, 4); host.key('KeyX'); step(w, both, 100, 5); host.key('KeyX'); step(w, both, 50, 2);
+  assert.ok(friend.player.st.rag, 'down after three');
+  assert.ok(friend.said(/Knocked down: Host landed 3/), friend.toasts.join(' | '));
+  host.key('KeyK'); step(w, both, 50, 2);
+  assert.ok(friend.said(/Host kissed you/));
+  assert.ok(friend.player.ch.cheeks?.visible, 'blushing');
+  assert.ok(host.session.remotes.list.get(friend.me()).ch.cheeks?.visible, 'and everyone sees it');
+});
+test('pick up: the passenger rides on the head, the prompts say how to get off, bumps leave them alone', () => {
+  const { w, host, friend, both } = faceOff();
+  host.key('KeyZ'); step(w, both);
+  assert.equal(host.session.acts.carrying, friend.me()); assert.ok(friend.session.carried);
+  assert.equal(friend.player.st.mode, 'walk');
+  host.place(10, 5, 0.5); step(w, both, 60, 8); // the carrier walks off
+  const fp = friend.player.st.pos;
+  assert.ok(Math.hypot(fp.x - 10, fp.z - 5) < 0.5 && fp.y > 0.7, `on the head: ${fp.x.toFixed(2)}, ${fp.y.toFixed(2)}, ${fp.z.toFixed(2)}`);
+  const seen = host.session.remotes.list.get(friend.me()).ch.root.position;
+  assert.ok(Math.hypot(seen.x - 10, seen.z - 5) < 0.5 && seen.y > 0.7, 'the carrier sees them up there too');
+  assert.equal(friend.player.ch.legL.rotation.x, -1.45, 'sitting');
+  assert.deepEqual(friend.session.hint().keys[0][0], 'Space');
+  assert.deepEqual(host.session.hint().keys.map((k) => k[0]), ['Z', 'X']);
+  assert.equal(host.session.near(10, 5, 6, []).length, 0, 'you never bump into your own passenger');
+  assert.equal(friend.use(() => friend.session.give()), false, 'no gifts from up there');
+  friend.key('Space'); step(w, both);
+  assert.ok(!friend.session.carried); assert.equal(host.session.acts.carrying, null);
+  assert.ok(friend.player.st.vel.y > 0, 'a hop off');
+});
+test('Z drops, X throws (a ragdoll), a door or a disconnect puts them down', () => {
+  const { w, host, friend, both } = faceOff();
+  const again = () => { friend.player.st.rag = null; friend.place(0, 2, Math.PI); host.place(0, 0, 0); step(w, both, 100, 15); host.key('KeyZ'); step(w, both); assert.ok(friend.session.carried, 'picked up'); };
+  again(); host.key('KeyZ'); step(w, both);
+  assert.ok(!friend.session.carried, 'dropped'); assert.equal(friend.player.st.rag, null);
+  again(); host.key('KeyX'); step(w, both);
+  assert.ok(!friend.session.carried && friend.player.st.rag, 'thrown');
+  wait(ACT.PUNCH_COOL); again(); host.inRoom = true; step(w, both); host.inRoom = false;
+  assert.ok(!friend.session.carried, 'the carrier went through a door');
+  again(); host.use(() => host.session.leave(true)); step(w, [friend]);
+  assert.ok(!friend.session.carried, 'the carrier left');
+  assert.ok(friend.said(/Your ride left the lobby/));
+});
+test('a passenger who reconnects is not stuck in the air', () => {
+  const { w, host, friend, both } = faceOff();
+  host.key('KeyZ'); step(w, both); assert.ok(friend.session.carried);
+  friend.session.net.drop(); step(w, both);
+  assert.equal(host.session.acts.carrying, null, 'the room let go when the passenger dropped');
+  friend.use(() => friend.session.join('TERP4')); step(w, both);
+  assert.ok(!friend.session.carried);
 });
 
 let passed = 0;

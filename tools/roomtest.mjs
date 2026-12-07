@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { RoomCore, IDLE_LIFE } from '../server/room.js';
 import { POOLS } from '../src/quests.js';
-import { MP_VERSION, MAX_PLAYERS, POINTS, START_DELAY, BREAK, MIN_CLAIM, questPoints, dealBoard, QUEST_BY_ID, questType, yearOf } from '../src/mp/rules.js';
+import { MP_VERSION, MAX_PLAYERS, POINTS, START_DELAY, BREAK, MIN_CLAIM, questPoints, dealBoard, QUEST_BY_ID, questType, yearOf, ACT } from '../src/mp/rules.js';
 
 const tests = [];
 const test = (name, f) => tests.push([name, f]);
@@ -387,6 +387,52 @@ test('offerings and tour crashes reach the others; offerings are kept for lateco
   assert.equal(all(b.c, 'tour').length, 1);
   assert.deepEqual(w.join('Kim').w.offerings, [[2, 'flower']]);
 });
+// ------------------------------------------------------------------ punch, kiss, carry
+test('act: punch and kiss reach everyone else, in range, with a cooldown', () => {
+  const w = world();
+  const a = w.join('Alex'), b = w.join('Sam'), c = w.join('Kim');
+  a.state(st(0, 0, w.t)); b.state(st(2, 0, w.t)); c.state(st(50, 0, w.t)); clear(a.c, b.c, c.c);
+  a.say({ t: 'act', a: 'punch', to: b.n });
+  assert.deepEqual(last(b.c, 'act'), { t: 'act', a: 'punch', from: a.n, to: b.n });
+  assert.ok(last(c.c, 'act'), 'onlookers see it too'); assert.equal(last(a.c, 'act'), undefined, 'not echoed to the puncher');
+  a.say({ t: 'act', a: 'punch', to: b.n }); assert.equal(all(b.c, 'act').length, 1, 'cooldown');
+  w.wait(ACT.PUNCH_COOL); a.say({ t: 'act', a: 'kiss', to: b.n }); assert.equal(last(b.c, 'act').a, 'kiss');
+  w.wait(1000); a.say({ t: 'act', a: 'kiss', to: c.n }); assert.equal(all(c.c, 'act').length, 2, 'out of range: nothing');
+  w.wait(1000); a.say({ t: 'act', a: 'lick', to: b.n }); a.say({ t: 'act', a: 'punch', to: a.n });
+  assert.equal(all(b.c, 'act').length, 2, 'unknown acts and yourself: nothing');
+});
+test('carry: one passenger each, no chains, told to everyone; either can end it', () => {
+  const w = world();
+  const a = w.join('Alex'), b = w.join('Sam'), c = w.join('Kim');
+  for (const [p, x] of [[a, 0], [b, 1], [c, 2]]) p.state(st(x, 0, w.t));
+  clear(a.c, b.c, c.c);
+  a.say({ t: 'carry', to: b.n });
+  for (const p of [a, b, c]) assert.deepEqual(last(p.c, 'carry'), { t: 'carry', by: a.n, n: b.n });
+  c.say({ t: 'carry', to: b.n }); assert.equal(last(c.c, 'carry').why, 'busy', 'already carried');
+  c.say({ t: 'carry', to: a.n }); assert.equal(last(c.c, 'carry').why, 'busy', 'busy carrying');
+  b.say({ t: 'carry', to: c.n }); assert.equal(last(b.c, 'carry').why, 'busy', 'a passenger carries nobody');
+  assert.deepEqual(c.w ? w.join('Lee').w.carry : null, [[a.n, b.n]], 'latecomers see who is on whose head');
+  b.say({ t: 'drop', how: 'jump' });
+  assert.deepEqual(last(c.c, 'drop'), { t: 'drop', by: a.n, n: b.n, how: 'jump' });
+  a.say({ t: 'carry', to: b.n }); b.say({ t: 'drop', how: 'throw', vx: 9, vy: 7, vz: 0 });
+  assert.equal(w.room.carry.size, 1, 'only the carrier throws');
+  a.say({ t: 'drop', how: 'throw', vx: 99, vy: 7, vz: 0 }); assert.equal(w.room.carry.size, 1, 'a wild throw is refused');
+  a.say({ t: 'drop', how: 'throw', vx: 12, vy: 7, vz: 1 });
+  assert.deepEqual(last(b.c, 'drop'), { t: 'drop', by: a.n, n: b.n, how: 'throw', vx: 12, vy: 7, vz: 1 });
+});
+test('carry: refused far away, on the bus or knocked down; leaving lets the passenger go', () => {
+  const w = world();
+  const a = w.join('Alex'), b = w.join('Sam');
+  a.state(st(0, 0, w.t)); b.state(st(30, 0, w.t));
+  a.say({ t: 'carry', to: b.n }); assert.equal(last(a.c, 'carry').why, 'far');
+  const bus = st(1, 0, w.t); bus[11] = 1 | 8; b.state(bus);
+  a.say({ t: 'carry', to: b.n }); assert.equal(last(a.c, 'carry').why, 'busy', 'on the bus');
+  b.state(st(1, 0, w.t)); a.say({ t: 'carry', to: b.n }); assert.equal(w.room.carry.get(a.n), b.n);
+  clear(b.c); w.room.close(a.c);
+  assert.deepEqual(last(b.c, 'drop'), { t: 'drop', by: a.n, n: b.n, how: 'left' });
+  assert.equal(w.room.carry.size, 0);
+});
+
 test('ping is answered with the server time', () => {
   const w = world();
   const a = w.join('Alex'); a.say({ t: 'ping', c: 123 });
@@ -395,7 +441,7 @@ test('ping is answered with the server time', () => {
 test('garbage never throws', () => {
   const w = world();
   const a = w.join('Alex');
-  for (const s of ['', '{', '[', 'null', '[1,2]', '{"t":"quest"}', '{"t":"ride","id":5}', '{"t":"give"}', '{"t":"team","add":"x"}', '{"t":"__proto__"}', '{"t":"constructor"}', 'x'.repeat(5000)]) w.room.message(a.c, s);
+  for (const s of ['', '{', '[', 'null', '[1,2]', '{"t":"quest"}', '{"t":"ride","id":5}', '{"t":"give"}', '{"t":"team","add":"x"}', '{"t":"__proto__"}', '{"t":"constructor"}', '{"t":"act"}', '{"t":"act","a":"punch","to":"x"}', '{"t":"carry","to":null}', '{"t":"drop","how":"throw"}', '{"t":"drop","how":"__proto__"}', 'x'.repeat(5000)]) w.room.message(a.c, s);
   w.room.message({ got: [] }, '{"t":"chat","text":"who am i"}');
   assert.equal(w.room.player(a.n).online, true);
 });

@@ -136,7 +136,8 @@ Lobby codes are 5 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (no I, O, 0
 
 ## WebSocket protocol
 
-JSON text frames. Version `MP_VERSION = 1` (`src/mp/rules.js`); a client on another version is told to reload.
+JSON text frames. Version `MP_VERSION = 2` (`src/mp/rules.js`; 2 added punch, kiss and carry); a client on another
+version is told to reload.
 
 ### Position frames
 
@@ -151,7 +152,7 @@ room → others:  ['s', n, t, x, y, z, ...]
 
 - `t`: the sender's estimate of the server clock (ms). The room clamps it to [now − 2 s, now + 0.2 s].
 - `mode`: index into `['walk', 'scooter', 'bike', 'skate', 'jetpack']`.
-- `flags`: bits `GROUND 1, THRUST 2, BOOM 4, BUS 8, RAG 16, WATER 32`.
+- `flags`: bits `GROUND 1, THRUST 2, BOOM 4, BUS 8, RAG 16, WATER 32, CARRIED 64`.
 - The ragdoll tail is the body's quaternion, its height and the phase (0 flying, 1 lying, 2 getting up).
 - A frame is about 80 bytes. The room drops any frame that isn't 12 or 18 finite numbers, is longer than 400
   characters, or puts you more than 6 km from the origin.
@@ -163,7 +164,7 @@ room → others:  ['s', n, t, x, y, z, ...]
 | `hello` | `v, pid, name, look` | first message | joins (or rejoins) the lobby; answered with `welcome` |
 | `ping` | `c` (client clock) | any time | `pong {c, s}` |
 | `settings` | `semMin, sems` | host, waiting room | `settings` to all |
-| `start` | | host, waiting room | first semester begins after a 3.5 s countdown |
+| `start` | | host, waiting room | first semester begins after a 3.5 s countdown (not the host: an `err` `start` says who is; already playing: a fresh `welcome`) |
 | `again` | | host, results | back to the waiting room; points reset; a fresh `welcome` to each |
 | `leave` | | any | closes the socket (in the waiting room you're also taken off the list) |
 | `quest` | `qid, sem` | play | claims a race quest or finishes an everyone quest |
@@ -179,12 +180,15 @@ room → others:  ['s', n, t, x, y, z, ...]
 | `hit` | `to, vx, vy, vz` | within 5 m | knocks the other player down |
 | `offer` | `ti, kind` | any | a Testudo offering everyone sees |
 | `tour` | `x, z` | any | you scattered the campus tour; everyone sees it fly |
+| `act` | `a: punch\|kiss, to` | within 6 m; 400 / 800 ms apart | relayed to everyone else as `act` |
+| `carry` | `to` | within 6 m; neither of you carrying or carried, on the bus or knocked down | `carry` to everyone (or `carry {ok: false, why}` to you) |
+| `drop` | `how, vx?, vy?, vz?` | the carrier or the passenger | `drop` to everyone. `how`: `drop`, `throw` (carrier only, with a velocity), `jump`, `door`, `bus`, `rag` |
 
 ### Room → client
 
 | Type | Fields | When |
 |---|---|---|
-| `welcome` | `v, you, code, host, phase, settings, sem, semStart, semLen, epoch, seed, board, players, veh, offerings, chat, states, results, now` | after `hello`, and after `again` |
+| `welcome` | `v, you, code, host, phase, settings, sem, semStart, semLen, epoch, seed, board, players, veh, offerings, chat, states, results, now, carry` | after `hello`, after `again`, after a `sync`, and after a `start` that came too late |
 | `pong` | `c, s` | answer to `ping` |
 | `join` / `left` | `p, back, host` / `n, host, gone` | someone joined, came back, or left (`host` is the current host's number) |
 | `settings` | `settings` | the host changed them |
@@ -202,10 +206,21 @@ room → others:  ['s', n, t, x, y, z, ...]
 | `gift` / `giveResult` | `gid, from, name, item, label?` / `gid, ok, to?, why?` | an offered item / the answer (`why`: `far`, `gone`, `full`, `left`, `bad`) |
 | `hit` | `from, vx, vy, vz` | you were knocked down |
 | `offer` / `tour` | `n, ti, kind` / `n, x, z` | another player's offering / tour crash |
-| `err` | `code, message` | `version`, `bad`, `full`, `slow` |
+| `act` | `a, from, to` | someone punched or kissed someone |
+| `carry` / `drop` | `by, n` / `by, n, how, vx?, vy?, vz?` | `n` is now on `by`'s head / off it (`how: left` when either one left) |
+| `err` | `code, message` | `version`, `bad`, `full`, `slow`, `start` |
 
 Close codes: `4000` old version, `4001` the same player opened another tab, `4002` bad hello, `4003` lobby full.
 The client doesn't reconnect after these; after any other drop it retries with backoff (0.8 s doubling to 8 s).
+
+## Player interactions
+
+Just for fun: no points, nothing changes hands but a gift (`src/mp/acts.js`). Face another player within 3.5 m and the
+keys show under their name: **X** punch (a stagger; three inside 5 s knock them down), **K** kiss (hearts and a blush
+everyone sees), **Z** pick up (instant), **G** give. A passenger sits on the carrier's head, drawn from the carrier's
+head on every screen, so it holds on while they walk, ride or fly the jetpack. The carrier has **Z** drop and **X**
+throw (a ragdoll); the passenger has **Space** to jump off. The passenger comes off at a door, on the bus, when the
+carrier is knocked down, or when either of them leaves; nobody bumps into their own passenger.
 
 ## Who decides what
 
@@ -332,7 +347,8 @@ has a built-in `WebSocket`, so a bot is `new WebSocket('ws://127.0.0.1:8788/api/
 
 | Command | What it covers |
 |---|---|
-| `node tools/roomtest.mjs` | The room's rules with a fake clock and fake sockets: joining, rejoin, host hand-off, full lobbies, the clock, race / everyone / team quests, points, bikes, chat limits, gifts, hits, results written once, garbage input |
+| `node tools/roomtest.mjs` | The room's rules with a fake clock and fake sockets: joining, rejoin, host hand-off, full lobbies, the clock, the deal, race / everyone / team quests, points, bikes, chat limits, gifts, hits, punch / kiss / carry, results written once, garbage input |
+| `node tools/sessiontest.mjs` | Real game sessions (`src/mp/session.js` and `src/game.js`) against the real room in Node, over fake sockets with a fake clock and DOM: Start and the quest board on every player, a refused or lost Start, a board that drifts, unknown quests, and punch / kiss / carry between two players |
 | `node tools/apitest.mjs` | The API on a real SQLite database: lobby creation and codes, the socket hand-off and its identity headers, cross-site refusal, the multiplayer board and its idempotent writes |
 | `node tools/clocktest.mjs` | The shared world: two shuttles, tours and game-day goal schedules at very different frame rates end up identical |
 | `npm test` | All of the above plus the game's own checks |

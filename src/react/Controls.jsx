@@ -18,6 +18,8 @@ const KEYS = [
   ['Esc', 'Pause (in a lobby: the lobby menu; the campus keeps going)'],
   ['L', 'In a lobby: the waiting room and its settings, or the lobby menu once the game is on'],
   ['Enter · Tab · G', 'In a lobby: chat · hold for the scoreboard · give your snack or oldest item to the player next to you'],
+  ['X · K · Z', 'In a lobby, facing another player: punch (three in a row knocks them down) · kiss · pick them up. Carrying: Z drops them, X throws them'],
+  ['Space (carried)', 'On someone\'s head: jump off'],
 ];
 
 function KeyRow({ keys, does }) {

@@ -4,6 +4,7 @@
 import { makeNet } from './net.js';
 import { makeRemotes, colorOf } from './remotes.js';
 import { makeMPUI } from './ui.js';
+import { makeActs } from './acts.js';
 import { MODES, F, SEND_HZ, IDLE_HZ, POINTS, MIN_CLAIM, semName, questPoints, QUEST_BY_ID } from './rules.js';
 import { SEMESTER_SECONDS, fmt } from '../game.js';
 import { ITEMS } from '../items.js';
@@ -23,7 +24,7 @@ function myPid() {
   return p;
 }
 
-export function makeSession({ scene, game, player, props, ui, tour, shuttle, events, input, getLook, getName, onEnter, onLeave, spawn }) {
+export function makeSession({ scene, game, player, props, ui, tour, shuttle, events, input, getLook, getName, onEnter, onLeave, spawn, inRoom, sound }) {
   const st = { code: null, you: null, host: null, phase: null, settings: null, sem: 0, semStart: 0, semLen: 1, epoch: 0, seed: 0, board: [], results: null, status: 'closed', started: false };
   const players = new Map(); // n -> { n, name, look, pts, q, online, signed }
   let active = false, lastSend = 0, lastSent = null, countdown = null, lastSync = 0;
@@ -36,6 +37,8 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
   const net = makeNet({ onMessage, onStatus });
   const remotes = makeRemotes({ scene, now: () => net.now() });
   const mui = makeMPUI({ ui, session: null });
+  // punch, kiss, pick up and carry (src/mp/acts.js)
+  const acts = makeActs({ net, remotes, player, game, ui, sound, inRoom, me: () => st.you, nameOf: (n) => nameOf(n), canGive: () => !!giftable() });
 
   const me = () => players.get(st.you);
   const nameOf = (n) => players.get(n)?.name || 'Someone';
@@ -55,6 +58,7 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
     if (!st.code) return;
     net.close();
     active = false; st.code = null; st.phase = null; st.status = 'closed';
+    acts.reset();
     remotes.clear(); players.clear(); claims.clear(); told.clear();
     for (const [gid, g] of gifts) { restoreGift(g); gifts.delete(gid); }
     tour?.setClock?.(null); shuttle?.setClock?.(null); events?.setClock?.(null);
@@ -93,6 +97,7 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
       players.clear(); remotes.clear();
       for (const p of m.players) { players.set(p.n, p); if (p.n !== st.you && p.online) remotes.add(p); }
       for (const s of m.states) remotes.push(['s', ...s]);
+      acts.sync(m.carry);
       if (first) {
         active = true;
         let saved = null;
@@ -204,12 +209,13 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
       else { restoreGift(g); ui.toast("Couldn't give it", { full: `${nameOf(g.to)} has no room.`, far: 'Get closer.', gone: "They're gone." }[m.why] || 'Try again.', 'warn'); }
     },
     hit(m) {
-      if (player.st.rag) return;
+      if (player.st.rag || acts.carriedBy != null) return; // (up on a head, a bump can't reach you)
       game.park();
       player.crash(m.vx, m.vy, m.vz, 1.6);
       ui.toast('Ooof', `${nameOf(m.from)} ran you over.`, 'bad');
     },
     offer(m) { game.placeOffering(m.ti, m.kind, true); },
+    ...acts.handlers, // act, carry, drop
     tour(m) { tour?.scatterAt?.(m.x, m.z); },
     err(m) {
       ui.toast(m.code === 'start' ? "The game didn't start" : 'Lobby', m.message || m.code, 'warn');
@@ -316,12 +322,13 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
     for (const [gid, g] of gifts) if (t - g.at > GIFT_WAIT) { gifts.delete(gid); restoreGift(g); }
     sendState(playing);
     remotes.update(dt, camera);
+    acts.update(dt, camera);
     mui.tick(dt);
   }
   function sendState(playing) {
     const p = player.st, t = performance.now();
     const mode = Math.max(0, MODES.indexOf(p.mode));
-    let flags = (p.onGround ? F.GROUND : 0) | (p.mode === 'jetpack' && input.jump ? F.THRUST : 0) | (p.boomT > 0 ? F.BOOM : 0) | (game.onBus ? F.BUS : 0) | (p.rag ? F.RAG : 0) | (p.inWater || p.swim ? F.WATER : 0);
+    let flags = (p.onGround ? F.GROUND : 0) | (p.mode === 'jetpack' && input.jump ? F.THRUST : 0) | (p.boomT > 0 ? F.BOOM : 0) | (game.onBus ? F.BUS : 0) | (p.rag ? F.RAG : 0) | (p.inWater || p.swim ? F.WATER : 0) | (acts.carriedBy != null ? F.CARRIED : 0);
     const a = ['s', Math.round(net.now()), r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r3(p.facing), mode, r2(p.speed), r3(p.lean), r2(p.pushT > 0 ? Math.sin(Math.PI * (1 - p.pushT)) : 0), r2(p.heat), flags];
     if (p.rag) {
       const q = player.ch.body.quaternion, cy = player.ch.body.position.y + 0.95 * (1 - 2 * (q.x * q.x + q.z * q.z)); // body centre height
@@ -341,14 +348,11 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
     if (S.snack) return { item: 'snack', label: S.snack.name };
     const id = S.inv[0]; return id ? { item: id, label: ITEMS[id]?.a || id } : null;
   }
-  function hint() {
-    if (!active || st.phase === 'results') return null;
-    const p = player.st.pos, o = remotes.near(p.x, p.y, p.z, GIVE_R, nearOut)[0], g = o && giftable();
-    return o && g ? { key: 'G', label: `Give ${o.name} ${g.label}` } : null;
-  }
+  // the bottom prompt: carrying someone or riding a head (the keys for a player you face are under their name)
+  function hint() { return active ? acts.hint() : null; }
   function give() {
-    if (!active) return false;
-    const p = player.st.pos, o = remotes.near(p.x, p.y, p.z, GIVE_R, nearOut)[0];
+    if (!active || acts.carriedBy != null) return false;
+    const p = player.st.pos, o = acts.target || remotes.near(p.x, p.y, p.z, GIVE_R, nearOut).find((x) => x.n !== acts.carrying);
     if (!o) { ui.toast('Nobody to give it to', 'Stand next to another player and press G.', 'warn'); return false; }
     const g = giftable();
     if (!g) { ui.toast('Nothing to give', 'Your bag is empty.', 'warn'); return false; }
@@ -375,7 +379,10 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
     get active() { return active; },
     get isHost() { return active && st.host === st.you; },
     get you() { return me(); },
-    onlineCount, nameOf, colorOf, join, leave, update, hint, give, hit,
+    onlineCount, nameOf, colorOf, join, leave, update, hint, give, hit, acts,
+    get carried() { return active && acts.carriedBy != null; },
+    ride: () => active && acts.ride(), // while carried: put you on your carrier's head (main.js, instead of moving you)
+    key: (code) => active && st.phase !== null && acts.key(code),
     // false (and a toast) when the message couldn't go out: the waiting room stays open
     start() {
       if (!net.send({ t: 'start' })) { ui.toast("Couldn't start", 'The connection to the lobby dropped. Wait a moment and press Start again.', 'warn'); return false; }
@@ -385,7 +392,8 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
     again() { net.send({ t: 'again' }); },
     setSettings(s) { net.send({ t: 'settings', ...s }); },
     chat(text) { if (text.trim()) net.send({ t: 'chat', text: text.trim().slice(0, 140) }); },
-    near: (x, z, r, out) => remotes.near(x, player.st.pos.y, z, r, out),
+    // other players to bump into: never the one on your head (or whose head you're on)
+    near(x, z, r, out) { remotes.near(x, player.st.pos.y, z, r, out); const k = out.findIndex((o) => o.n === acts.partner()); if (k >= 0) out.splice(k, 1); return out; },
     dots: () => remotes.dots(),
     standings() { return [...players.values()].filter((p) => p.online || p.pts).sort((a, b) => b.pts - a.pts || a.n - b.n); },
     // the line under a board quest in the quest list

@@ -3,7 +3,7 @@
 // Cloudflare Worker bundles it as is.
 import { POOLS, TRIVIA_QUEST, dealOrder, dealTier } from '../quests.js';
 
-export const MP_VERSION = 1; // bump when the wire protocol changes: older tabs are asked to reload
+export const MP_VERSION = 2; // bump when the wire protocol changes: older tabs are asked to reload (2: punch, kiss, carry)
 export const MAX_PLAYERS = 8;
 export const CODE_LEN = 5;
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no I, O, 0 or 1 to misread
@@ -99,7 +99,7 @@ QUEST_BY_ID.set('j-clark', { id: 'j-clark', filler: true, title: 'Group project 
 
 // player state on the wire: ['s', t, x, y, z, facing, mode, speed, lean, push, heat, flags, (ragdoll: qx, qy, qz, qw, cy, phase)]
 export const MODES = ['walk', 'scooter', 'bike', 'skate', 'jetpack'];
-export const F = { GROUND: 1, THRUST: 2, BOOM: 4, BUS: 8, RAG: 16, WATER: 32 };
+export const F = { GROUND: 1, THRUST: 2, BOOM: 4, BUS: 8, RAG: 16, WATER: 32, CARRIED: 64 };
 export const STATE_LEN = 12, RAG_LEN = 18;
 export const SEND_HZ = 15, IDLE_HZ = 3;
 
@@ -118,5 +118,10 @@ export function cleanLook(look) {
   for (const k of LOOK_KEYS) { const v = look[k]; if (!Number.isInteger(v) || v < 0 || v > 31) return null; out[k] = v; }
   return out;
 }
+// Player interactions, just for fun (src/mp/acts.js, the room's act / carry / drop): R m to reach someone you're facing
+// (within FACE rad of where you or your camera point; the room allows SERVER_R for lag), cooldowns in ms, KO_HITS
+// punches inside KO_MS knock you down, a throw leaves at THROW m/s (UP up). DROPS: why a passenger comes off.
+export const ACT = { R: 3.5, FACE: 1.3, SERVER_R: 6, PUNCH_COOL: 400, KISS_COOL: 800, KO_HITS: 3, KO_MS: 5000, THROW: 13, UP: 7, MAX_V: 40 };
+export const DROPS = ['drop', 'throw', 'jump', 'door', 'bus', 'rag', 'left'];
 export const VEH_RE = /^(bike|scooter):\d{1,4}$/;
 export const ITEM_RE = /^[a-z]{2,16}$/;

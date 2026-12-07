@@ -36,8 +36,9 @@ export function makeRemotes({ scene, now }) {
       scene.add(ch.root);
       const tag = document.createElement('div'); tag.className = 'tag';
       tag.innerHTML = '<b></b><span class="bubble" hidden></span>';
+      const acts = document.createElement('span'); acts.className = 'acts'; acts.hidden = true; tag.prepend(acts); // the keys for X K Z G (column-reverse: under the name)
       layer.append(tag);
-      r = { n: p.n, ch, V, tag, buf: [], cur: null, phase: 0, time: 0, bubbleT: 0, px: 0, pz: 0, speed: 0, look: null };
+      r = { n: p.n, ch, V, tag, acts, buf: [], cur: null, phase: 0, time: 0, bubbleT: 0, px: 0, pz: 0, speed: 0, look: null };
       list.set(p.n, r);
     }
     r.name = p.name; r.color = colorOf(p.n);

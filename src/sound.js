@@ -38,6 +38,8 @@ export function makeSound(isOn) {
     huss: (t) => { hiss(t, 0.16, { vol: 0.07, freq: 700, f1: 1800, q: 1.2 }); },
     boom: (t) => { tone(t, 120, 0.5, { vol: 0.4, f1: 38 }); hiss(t, 0.45, { vol: 0.22, freq: 900, f1: 120, q: 0.5, kind: 'lowpass' }); },
     crash: (t) => { tone(t, 90, 0.25, { vol: 0.35, f1: 45 }); hiss(t, 0.18, { vol: 0.2, freq: 500, q: 0.6, kind: 'lowpass' }); },
+    punch: (t) => { tone(t, 170, 0.1, { vol: 0.3, f1: 70 }); hiss(t, 0.07, { vol: 0.14, freq: 1400, q: 0.8 }); },
+    kiss: (t) => { tone(t, 900, 0.07, { type: 'sine', vol: 0.07, f1: 1500 }); tone(t + 0.09, 1300, 0.12, { type: 'sine', vol: 0.06, f1: 1900 }); },
     step: (t) => { hiss(t, 0.06, { vol: 0.05, freq: 260 + Math.random() * 120, q: 1.5, kind: 'lowpass' }); },
   };
   return {

@@ -219,6 +219,9 @@ async function boot() {
     if (e.code === 'KeyG' && !e.repeat && session?.active) { session.give(); return; }
     if (e.code === 'KeyL' && !e.repeat && session?.active) { openLobbyPanel(); return; }
     if (e.code === 'KeyM') { toggleMap(); return; }
+    // in a lobby: X punch, K kiss, Z pick up (drop / throw while carrying); Space jumps off a head (src/mp/acts.js)
+    if (session?.key(e.code)) { e.preventDefault(); return; }
+    if (session?.carried && e.code !== 'KeyQ' && e.code !== 'KeyI') return; // on someone's head: Space is the way down
     const want = MODE_KEYS[e.code];
     if (player.st.rag && (e.code === 'KeyE' || e.code === 'KeyJ' || want)) return; // knocked down: no hopping on anything
     if (game.onBus) { if (e.code === 'KeyE') game.leaveBus(); return; } // on the Shuttle-UM: E gets off at a stop
@@ -421,7 +424,7 @@ async function boot() {
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
     if (session.st.phase === 'play') canvas.requestPointerLock?.()?.catch?.(() => {}); // the waiting room keeps the mouse free for its settings
     ui.startHud(game, player, game.hour);
-    ui.toast(`Lobby ${session.st.code}`, 'L for the lobby and its settings, Enter to chat, Tab for the scoreboard, G to give your snack to someone next to you.');
+    ui.toast(`Lobby ${session.st.code}`, 'L for the lobby and its settings, Enter to chat, Tab for the scoreboard. Face another player: X punch, K kiss, Z pick up, G give.');
   }
   function startPlay() {
     if (game.S.finished) { game.showGraduation(); return; }
@@ -459,6 +462,7 @@ async function boot() {
     scene, game, player, props, ui, tour: tourGroup, shuttle, events, input,
     getLook: () => ({ ...look }), getName: () => (online.username || nameIn.value.trim()).slice(0, 20),
     onEnter: enterLobby, onLeave: () => { setMode('walk'); toTitle(); }, spawn: spawnAt,
+    inRoom: () => !!interiors.current, sound,
   });
   ui.map.others = () => session.dots();
   session.ui.openMenu = openLobbyPanel;
@@ -492,7 +496,10 @@ async function boot() {
       input.l = !!(keys.KeyA || keys.ArrowLeft); input.r = !!(keys.KeyD || keys.ArrowRight);
       input.run = !!(keys.KeyR || keys.ShiftLeft || keys.ShiftRight); // R is the one go-faster key (Shift still sprints)
       input.jump = !!keys.Space; input.throttle = !!keys.KeyR;
-      if (run && game.onBus && shuttle) { // riding the Shuttle-UM: you go where the bus goes
+      if (run && session.carried) { // on someone's head: you go where they go
+        session.ride();
+        game.update(dt, true);
+      } else if (run && game.onBus && shuttle) { // riding the Shuttle-UM: you go where the bus goes
         player.teleport(shuttle.st.x, shuttle.st.z, shuttle.st.yaw);
         game.update(dt, true);
       } else if (run) {
@@ -589,7 +596,7 @@ async function boot() {
 
     if (mode === 'play') {
       hudT += dt;
-      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? (game.onBus ? game.busPrompt : game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : player.st.mode === 'jetpack' ? null : game.hint(player.st.pos.x, player.st.pos.z) || session.hint()) : null); }
+      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? (session.hint() || (game.onBus ? game.busPrompt : game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : player.st.mode === 'jetpack' ? null : game.hint(player.st.pos.x, player.st.pos.z))) : null); } // (carrying or carried comes first)
       if (ui.mode !== player.st.mode) ui.setMode(player.st.mode); // e.g. the jetpack dropping you back to walking on landing
       if (simTime >= nextMap) {
         nextMap = simTime + 1 / 20;
