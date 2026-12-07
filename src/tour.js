@@ -37,6 +37,7 @@ export function makeTour({ world, scene, height }) {
     people.push({ m, guide, back: guide ? 0 : 2.6 + Math.floor((i - 1) / 3) * 1.0, side: guide ? 0 : ((i - 1) % 3 - 1) * 0.8 + (Math.random() - 0.5) * 0.3, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, state: 'walk', t: 0, ph: Math.random() * 6 });
   }
   let s = 0, scatterT = 0, cool = 0;
+  let clock = null; // in a lobby: () => shared world seconds, so every player sees the tour in the same place
 
   function slot(p) {
     const q = at(s - p.back);
@@ -53,7 +54,8 @@ export function makeTour({ world, scene, height }) {
   }
   function update(dt, t) {
     cool = Math.max(0, cool - dt);
-    if (scatterT > 0) scatterT -= dt; else s += SPEED * dt;
+    if (clock) { s = SPEED * clock(); if (scatterT > 0) scatterT -= dt; } // shared: the slots don't wait for the scattered
+    else if (scatterT > 0) scatterT -= dt; else s += SPEED * dt;
     for (const p of people) {
       const w = slot(p);
       if (p.state === 'fly') {
@@ -79,6 +81,9 @@ export function makeTour({ world, scene, height }) {
     for (const p of people) if (p.state === 'walk' && Math.hypot(p.x - px, p.z - pz) < 1.1) { scatter(px, pz); return true; }
     return false;
   }
+  // another player's hit (multiplayer): the tour scatters away from (x, z) here too
+  function scatterAt(x, z) { if (cool > 0) return false; scatter(x, z); return true; }
+  function setClock(fn) { clock = fn || null; }
   update(0, 0);
-  return { update, hit, people, group, get guide() { return people[0]; }, at };
+  return { update, hit, scatterAt, setClock, people, group, get guide() { return people[0]; }, at };
 }

@@ -1,15 +1,19 @@
-# Deploys the game to https://umdsimulator.pages.dev on every push to main (and from the Actions tab by hand).
-# Tests must pass first. New files in migrations/ are applied to the live database before the site goes up.
-# Needs repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (docs/HOSTING.md).
+# Deploys on every push to main (production: https://umdsimulator.pages.dev) and to multiplayer (a preview:
+# https://multiplayer.umdsimulator.pages.dev), and from the Actions tab by hand.
+# Tests must pass first. New files in migrations/ are applied to the live database (they only add tables). Then the
+# multiplayer Worker umdsim-rooms (wrangler.rooms.toml) goes up before the site, because Pages binds to it by name.
+# Needs repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (docs/HOSTING.md). The token needs
+# Cloudflare Pages: Edit, D1: Edit, and Workers Scripts: Edit (for umdsim-rooms and its Durable Objects).
 name: Deploy
 
 on:
   push:
-    branches: [main]
+    branches: [main, multiplayer]
   workflow_dispatch:
 
+# one queue per branch: a preview push never cancels or holds up a production deploy
 concurrency:
-  group: deploy
+  group: deploy-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -34,5 +38,9 @@ jobs:
           exit 1
       - name: Update the database
         run: npx --yes wrangler@4 d1 migrations apply umdsim --remote
-      - name: Build and deploy
-        run: npm run build && npx --yes wrangler@4 pages deploy --branch main --commit-dirty=true
+      # umdsim-rooms is one Worker for every branch: a preview deploy also changes the lobbies production uses. Once
+      # main has multiplayer, keep preview branches protocol-compatible (MP_VERSION in src/mp/rules.js).
+      - name: Deploy the multiplayer Worker
+        run: npx --yes wrangler@4 deploy -c wrangler.rooms.toml
+      - name: Build and deploy the site
+        run: npm run build && npx --yes wrangler@4 pages deploy --branch ${{ github.ref_name }} --commit-dirty=true

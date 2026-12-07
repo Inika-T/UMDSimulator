@@ -4,12 +4,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { handle, MIN_TIME, MIN_REAL, TOP, RENAME_EVERY } from '../server/api.js';
+import { writeResults } from '../server/mpdb.js';
+import { RoomCore } from '../server/room.js';
+import { CODE_RE } from '../src/mp/rules.js';
 
 // --- D1 stand-in: prepare().bind().first()/all()/run(), batch()
 function d1() {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');
-  db.exec(fs.readFileSync('migrations/0001_init.sql', 'utf8'));
+  for (const f of fs.readdirSync('migrations').filter((x) => x.endsWith('.sql')).sort()) db.exec(fs.readFileSync('migrations/' + f, 'utf8'));
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async () => db.prepare(sql).get(...args) ?? null,
@@ -20,7 +23,23 @@ function d1() {
   return { raw: db, prepare: (sql) => stmt(sql), batch: async (list) => { db.exec('BEGIN'); try { const r = list.map((s) => s.exec()); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 }
 
-const env = { DB: d1(), DEV_LOGIN: '1' };
+// --- Durable Object stand-in for the lobbies: the real room rules, and a note of every WebSocket hand-off
+const rooms = new Map(), sockets = [];
+const ROOMS = {
+  idFromName: (name) => name,
+  get: (id) => ({
+    fetch: async (input, init) => {
+      const req = input instanceof Request ? input : new Request(input, init), path = new URL(req.url).pathname;
+      if (!rooms.has(id)) rooms.set(id, new RoomCore({ now: () => Date.now(), rng: Math.random, send() {}, close() {}, persist() {}, alarm() {}, wipe() {}, results: async () => {} }));
+      const core = rooms.get(id);
+      if (path === '/init') { const b = await req.json(); const ok = core.init(b.code, b.settings); return Response.json({ ok }, { status: ok ? 200 : 409 }); }
+      if (path === '/info') return Response.json(core.info());
+      if (path === '/ws') { sockets.push({ id, headers: Object.fromEntries(req.headers) }); return Response.json({ ws: true }); }
+      return new Response('nope', { status: 404 });
+    },
+  }),
+};
+const env = { DB: d1(), DEV_LOGIN: '1', ROOMS };
 const ORIGIN = 'https://umdsimulator.pages.dev';
 let clock = 1_800_000_000_000;
 Date.now = () => clock;
@@ -141,6 +160,45 @@ assert.deepEqual((await anon.get('/api/users/alice')).data.look, { skin: 1, hair
 // --- old tickets get dropped
 for (let i = 0; i < 25; i++) await alice.post('/api/runs/start', { slot: 1 });
 assert.ok(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM tickets WHERE user_id = 'dev:alice'").get().n <= 20);
+
+// --- multiplayer lobbies
+assert.equal((await anon.get('/api/me')).data.rooms, true);
+let cr = await alice.post('/api/rooms', { semMin: 3, sems: 4 });
+assert.equal(cr.status, 201); const code = cr.data.code; assert.match(code, CODE_RE);
+let info = await anon.get('/api/rooms/' + code.toLowerCase());
+assert.equal(info.status, 200, 'codes are case-insensitive'); assert.deepEqual(info.data.settings, { semMin: 3, sems: 4 }); assert.equal(info.data.phase, 'lobby');
+assert.deepEqual((await anon.get('/api/rooms/' + (await anon.post('/api/rooms', { semMin: 99, sems: -1 })).data.code)).data.settings, { semMin: 6, sems: 2 }, 'bad settings fall back to the defaults');
+assert.equal((await anon.get('/api/rooms/ABC')).status, 404, 'malformed code');
+assert.equal((await anon.get('/api/rooms/' + (code === 'ZZZZZ' ? 'YYYYY' : 'ZZZZZ'))).status, 404, 'no such lobby');
+assert.equal((await alice.post('/api/rooms', {}, { Origin: 'https://evil.example' })).status, 403, 'cross-site lobby');
+assert.equal((await anon.get(`/api/rooms/${code}/ws`)).status, 426, 'needs an upgrade');
+assert.equal((await alice.get(`/api/rooms/${code}/ws`, { Upgrade: 'websocket', Origin: 'https://evil.example' })).status, 403, 'cross-site socket');
+await alice.get(`/api/rooms/${code.toLowerCase()}/ws`, { Upgrade: 'websocket', Origin: ORIGIN });
+let ws = sockets.at(-1);
+assert.equal(ws.id, code); assert.equal(ws.headers['x-umd-uid'], 'dev:alice'); assert.equal(ws.headers['x-umd-name'], 'alice');
+await anon.get(`/api/rooms/${code}/ws`, { Upgrade: 'websocket', 'X-Umd-Uid': 'dev:bob', 'X-Umd-Name': 'bobby' });
+ws = sockets.at(-1);
+assert.equal(ws.headers['x-umd-uid'], undefined, "a guest can't claim to be someone"); assert.equal(ws.headers['x-umd-name'], undefined);
+assert.equal((await handle(new Request(ORIGIN + '/api/rooms', { method: 'POST', body: '{}' }), { DB: env.DB })).status, 503, 'no rooms bound');
+
+// --- the multiplayer board
+const game = (id, rows, players = 2) => ({ gameId: id, code: 'TERP4', endedAt: 1000 + rows.length, sems: 2, players, winner: 'x', rows });
+assert.equal(await writeResults(env.DB, game('g1', [{ uid: 'dev:alice', pts: 900, place: 1, q: 5 }, { uid: 'dev:bob', pts: 400, place: 2, q: 3 }])), true);
+assert.equal(await writeResults(env.DB, game('g1', [{ uid: 'dev:alice', pts: 900, place: 1, q: 5 }])), false, 'a game is written once');
+await writeResults(env.DB, game('g2', [{ uid: 'dev:bob', pts: 1200, place: 1, q: 6 }], 1)); // alone in the lobby: no win
+await writeResults(env.DB, game('g3', [{ uid: 'dev:alice', pts: -80, place: 2, q: 0 }], 3));
+let mb = (await anon.get('/api/mpboard')).data;
+assert.deepEqual(mb.rows.map((x) => [x.username, x.best, x.games, x.wins, x.points]), [['bobby', 1200, 2, 0, 1600], ['alice', 900, 2, 1, 820]]);
+assert.deepEqual((await anon.get('/api/mpboard?by=wins')).data.rows.map((x) => x.username), ['alice', 'bobby']);
+assert.deepEqual((await anon.get('/api/mpboard?by=points')).data.rows.map((x) => x.username), ['bobby', 'alice']);
+assert.equal((await anon.get('/api/mpboard?by=nonsense')).data.by, 'best');
+for (let i = 0; i < 11; i++) await writeResults(env.DB, game('g4-' + i, [{ uid: 'dev:p' + i, pts: 2000 + i, place: 1, q: 9 }]));
+mb = (await alice.get('/api/mpboard')).data;
+assert.equal(mb.rows.length, TOP); assert.deepEqual([mb.me.rank, mb.me.username, mb.me.best], [13, 'alice', 900]);
+assert.equal((await alice.get('/api/mpboard?by=wins')).data.me.rank, 12, 'alice: 1 win, behind the 11 winners');
+assert.equal(mb.total, 13);
+assert.deepEqual((await anon.get('/api/users/alice')).data.mp, { games: 2, wins: 1, points: 820, best: 900 }, 'profiles show lobby games');
+assert.equal((await anon.get('/api/users/tie_er')).data.mp, null, 'never played a lobby');
 
 // --- sign out
 assert.equal((await alice.post('/api/auth/logout')).status, 200);

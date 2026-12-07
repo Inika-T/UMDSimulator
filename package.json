@@ -9,11 +9,13 @@
     "serve": "node tools/serve.mjs",
     "build": "node tools/build.mjs",
     "check": "node tools/check.mjs",
-    "test": "node tools/test.mjs && node tools/apitest.mjs",
+    "test": "node tools/test.mjs && node tools/apitest.mjs && node tools/roomtest.mjs && node tools/clocktest.mjs",
     "dev": "node tools/build.mjs && npx wrangler pages dev --port 8788",
     "deploy": "node tools/build.mjs && npx wrangler pages deploy --branch main",
     "db:local": "npx wrangler d1 migrations apply umdsim --local",
-    "db:remote": "npx wrangler d1 migrations apply umdsim --remote"
+    "db:remote": "npx wrangler d1 migrations apply umdsim --remote",
+    "rooms": "npx wrangler dev -c wrangler.rooms.toml --port 8787",
+    "test:mp": "node tools/mptest.mjs"
   },
   "devDependencies": {
     "esbuild": "0.24.2",

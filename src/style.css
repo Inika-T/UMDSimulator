@@ -182,3 +182,53 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #bigmap canvas { max-width: 92vw; max-height: 84vh; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.5); opacity: .92; }
 #bigmap p { opacity: .6; font-size: 14.5px; }
 [hidden] { display: none !important; }
+
+/* multiplayer: other players' name tags and chat bubbles, the lobby bar, the Tab scoreboard, chat, lobby screens */
+#tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; } /* right after the canvas: the HUD draws over it */
+.tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; transform-origin: 50% 100%; will-change: transform; }
+.tag b { padding: 2px 8px 2px 7px; font-size: 15px; font-weight: 700; white-space: nowrap; background: rgba(28,22,19,.72); border-left: 4px solid var(--c, var(--red)); border-radius: 3px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.tag .bubble { max-width: 260px; padding: 6px 10px; font-size: 15px; line-height: 1.35; color: #1a1512; background: #fbf7ef; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,.3); overflow-wrap: anywhere; text-align: center; }
+.pdot { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(0,0,0,.35); vertical-align: 0; }
+#mp-bar { position: fixed; z-index: 85; /* above the menus (#modal is 80): its Lobby button always works */ right: 18px; top: 18px; max-width: calc(50vw - 276px); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 14px; align-items: center; padding: 7px 12px; font-size: 15px; } /* stays clear of the toasts in the middle */
+#mp-bar span { opacity: .85; white-space: nowrap; }
+#mp-bar b { color: var(--gold); }
+.mp-code { font-weight: 800; letter-spacing: .12em; color: var(--gold); }
+#mp-status { position: fixed; z-index: 90; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 14px 20px; font-size: 18px; font-weight: 600; }
+#mp-score { position: fixed; z-index: 75; left: 50%; top: 12vh; transform: translateX(-50%); width: min(620px, 92vw); max-height: 76vh; overflow: auto; padding: 16px 20px; }
+#mp-score h3 { margin: 0 0 10px; font-size: 21px; }
+#mp-score h3 small { font-size: 15px; font-weight: 400; opacity: .7; margin-left: 8px; }
+#mp-score table { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+#mp-score td, #mp-score th { padding: 6px 4px; text-align: left; border-bottom: 1px solid rgba(251,247,239,.08); }
+#mp-score th { opacity: .6; font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; }
+#mp-score tr.me td { color: var(--gold); }
+#mp-score tr.off td { opacity: .45; }
+#mp-score small { opacity: .6; font-size: 12.5px; }
+.mp-quests { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14.5px; }
+.mp-quests li small { display: block; opacity: .7; }
+.mp-quests li.done { opacity: .5; }
+#chat { position: fixed; z-index: 30; right: 18px; bottom: 268px; width: min(340px, 40vw); display: flex; flex-direction: column; gap: 6px; transition: opacity .6s; }
+#chat.fade #chat-log { opacity: 0; }
+#chat-log { display: flex; flex-direction: column; gap: 3px; font-size: 15px; transition: opacity .6s; }
+#chat-log div { padding: 4px 9px; background: rgba(28,22,19,.62); border-radius: 3px; overflow-wrap: anywhere; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+#chat-log b { margin-right: 4px; }
+#chat-in { font: inherit; font-size: 15px; color: var(--ink); background: rgba(28,22,19,.85); border: 2px solid var(--gold); border-radius: 4px; padding: 7px 10px; outline: none; }
+#questlist li.lost { opacity: .45; text-decoration: line-through; text-decoration-color: rgba(251,247,239,.4); }
+#questlist li.won { color: var(--gold); }
+#modal .mp-h { margin: 18px 0 8px; font-size: 18px; }
+#modal .mp-h small { font-size: 14px; font-weight: 400; opacity: .65; margin-left: 6px; }
+#modal .mp-join { display: flex; gap: 8px; }
+#modal .mp-join input { flex: 1; font-size: 20px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+#modal .mp-join button { background: var(--red); border: 0; border-radius: 3px; padding: 8px 18px; font-weight: 700; }
+#modal .mp-join button:disabled, #modal .actions button:disabled { opacity: .5; cursor: default; }
+#modal .mp-new { margin-top: 10px; }
+#modal .mp-new summary { cursor: pointer; opacity: .8; }
+#modal .mp-code { font-size: 1.1em; }
+#modal .mp-players { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 6px; font-size: 17px; }
+#modal .mp-players small { opacity: .6; margin-left: 4px; }
+#modal .mp-players small.host { color: var(--gold); opacity: 1; }
+#modal .linkbtn { background: none; border: 0; padding: 0; font-weight: 600; color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
+#modal .seg button:disabled { cursor: default; opacity: .7; }
+#mp-bar button { display: flex; gap: 6px; align-items: center; background: rgba(251,247,239,.12); border: 0; border-radius: 3px; padding: 3px 9px; font-weight: 600; font-size: 14.5px; }
+#mp-bar button:hover { background: var(--red); }
+#modal .note .key { opacity: 1; }
+#modal input.mp-link { display: block; margin-top: 8px; font-size: 15px; }

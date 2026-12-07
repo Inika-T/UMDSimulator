@@ -34,6 +34,8 @@ import { makeShuttle } from './shuttle.js';
 import { buildHenson } from './henson.js';
 import { buildTurfFriends, buildCameos } from './friends.js';
 import { makeSound } from './sound.js';
+import { makeSession } from './mp/session.js';
+import { normCode, CODE_RE } from './mp/rules.js';
 
 const $ = (s) => document.querySelector(s);
 const loadBar = $('#loadbar b'), loadMsg = $('#loadmsg');
@@ -192,6 +194,10 @@ async function boot() {
   // the clock is the game's: one day per semester (8 AM to 2 AM), unless the settings hold it at morning
   const spawn = () => { player.teleport(42, -6, -Math.PI / 2); player.cam.yaw = -Math.PI / 2; player.cam.pitch = 0.18; };
   spawn();
+  // lobby players line up across the Mall in rows of four (n: their number in the lobby)
+  const spawnAt = (n) => { const k = (n - 1) % 8; player.teleport(42 + Math.floor(k / 4) * 2.5, -6 + ((k % 4) - 1.5) * 2.2, -Math.PI / 2); player.cam.yaw = -Math.PI / 2; player.cam.pitch = 0.18; };
+  // multiplayer: your lobby, once you're in one (src/mp/session.js). Made below, once the title screen exists.
+  let session = null;
   // every session starts on McKeldin Mall, the middle of campus (quest progress is kept)
 
   const running = () => mode === 'play' && !ui.modalOpen(); // the big map doesn't pause: you can move and look with it open
@@ -200,7 +206,11 @@ async function boot() {
     keys[e.code] = true;
     if (mode !== 'play') return;
     if (e.code === 'Escape') { if (mapOpen) toggleMap(); return; }
+    if (e.code === 'Tab' && session?.active) { e.preventDefault(); session.ui.showScore(true); return; }
     if (ui.modalOpen()) return;
+    if (session?.active && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) { e.preventDefault(); for (const k in keys) keys[k] = false; session.ui.openChat(); return; }
+    if (e.code === 'KeyG' && !e.repeat && session?.active) { session.give(); return; }
+    if (e.code === 'KeyL' && !e.repeat && session?.active) { openLobbyPanel(); return; }
     if (e.code === 'KeyM') { toggleMap(); return; }
     // 1-5 pick how you get around. E (ride the nearest thing, or get off) and J (jetpack) still work alongside them.
     const MODE_KEYS = { Digit1: 'walk', Digit2: 'skate', Digit3: 'scooter', Digit4: 'bike', Digit5: 'jetpack' };
@@ -235,8 +245,8 @@ async function boot() {
     }
     if (e.code === 'Space') e.preventDefault();
   });
-  addEventListener('keyup', (e) => { keys[e.code] = false; });
-  addEventListener('blur', () => { for (const key in keys) keys[key] = false; input.push = false; });
+  addEventListener('keyup', (e) => { keys[e.code] = false; if (e.code === 'Tab') session?.ui.showScore(false); });
+  addEventListener('blur', () => { for (const key in keys) keys[key] = false; input.push = false; session?.ui.showScore(false); });
   function toWalk() { if (game.riding) game.park(); if (player.st.mode !== 'walk') setMode('walk'); }
   function setMode(m) { if (game.riding && game.riding.kind !== m) game.park(); player.setMode(m); ui.setMode(m); }
   function toggleMap() {
@@ -268,6 +278,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) game.save(); });
 
   function pauseMenu() {
+    if (session?.active) { lobbyMenu(); return; }
     const b = ui.openModal(`<h2>Paused</h2><p>${game.semName(game.S.sem)} · run time is paused.</p>
       <div class="actions" style="flex-direction:column;align-items:stretch">
         <button class="primary" data-a="resume">Resume</button><button data-a="map">Campus map</button><button data-a="settings">Settings</button>
@@ -281,6 +292,34 @@ async function boot() {
       if (a === 'leaderboard') ui.leaderboard(null, pauseMenu);
       if (a === 'restart') { ui.closeModal(); game.reset(); spawn(); setMode('walk'); ui.startHud(game, player, game.hour); canvas.requestPointerLock?.(); }
       if (a === 'title') { ui.closeModal(); toTitle(); }
+    });
+  }
+  // L, or the bar's Lobby button: the waiting room (with its settings) before the start, the lobby menu after.
+  // Either one frees the mouse so its buttons can be clicked.
+  function openLobbyPanel() {
+    if (session.st.phase === 'lobby') session.ui.lobby(); else lobbyMenu();
+    document.exitPointerLock?.();
+  }
+  // Esc in a lobby: the campus keeps going while this is open
+  function lobbyMenu() {
+    const st = session.st, host = session.isHost;
+    const b = ui.openModal(`<h2>Lobby ${st.code}</h2><p>${st.phase === 'lobby' ? (host ? 'You are the host: start the game when everyone is in.' : 'Waiting for the host to start.') : 'The campus keeps going while this is open.'}</p>
+      <div class="actions" style="flex-direction:column;align-items:stretch">
+        <button class="primary" data-a="resume">Resume</button>
+        ${st.phase === 'lobby' ? `<button data-a="lobby">${host ? 'Lobby & settings · start the game' : 'Waiting room'}</button>` : ''}${st.phase === 'results' ? '<button data-a="results">Final standings</button>' : ''}
+        <button data-a="invite">Copy invite link</button><button data-a="map">Campus map</button><button data-a="settings">Settings</button>
+        <button data-a="controls">Controls</button><button data-a="leaderboard">Leaderboard</button><button data-a="leave">Leave lobby</button></div>`, () => {});
+    b.addEventListener('click', (e) => {
+      const a = e.target.dataset.a; if (!a) return;
+      if (a === 'resume') { ui.closeModal(); canvas.requestPointerLock?.(); }
+      if (a === 'lobby') session.ui.lobby();
+      if (a === 'results') session.ui.results(st.results);
+      if (a === 'invite') session.ui.copyInvite(e.target);
+      if (a === 'map') { ui.closeModal(); toggleMap(); }
+      if (a === 'settings') ui.settings(settings, onSettings, lobbyMenu);
+      if (a === 'controls') ui.controls(lobbyMenu);
+      if (a === 'leaderboard') ui.leaderboard(null, lobbyMenu, 0, 'mp');
+      if (a === 'leave') { ui.closeModal(); session.leave(); }
     });
   }
   function onSettings() { saveSettings(); applyCrowd(); quality = settings.quality === 'auto' ? quality : settings.quality; renderScale = 1; applyQuality(); }
@@ -322,8 +361,12 @@ async function boot() {
     if (online.me?.look) { Object.assign(look, online.me.look); player.ch.applyLook(look); try { localStorage.setItem('umdsim.look', JSON.stringify(look)); } catch { /* private mode */ } }
     else if (online.me) online.saveLook({ ...look });
     maybeAskName();
+    if (joinCode && online.rooms && mode === 'title') {
+      openPlay(joinCode);
+      if (online.me?.username || nameIn.value.trim()) joinLobby(joinCode).then((r) => r.message && session.ui.joinFailed(r.message));
+    }
   });
-  nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); startPlay(); } });
+  nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); openPlay(); } });
   const tour = ['mckeldin', 'stamp', 'secu', 'iribe', 'y', 'xfinity', 'clarice', 'south'].map((k) => world.landmarks[k]).filter(Boolean)
     .map((l) => ({ x: l.x / 10, z: l.z / 10 }));
   tour.unshift({ x: 0, z: 0 });
@@ -335,6 +378,40 @@ async function boot() {
     $('#toasts').hidden = !game.S.finished;
     loadName(); showAccount(); maybeAskName();
     menu.querySelector('[data-act=play]').textContent = game.S.finished ? 'Graduation results' : game.S.started ? 'Continue' : 'Play';
+  }
+  // Play (or Continue): a lobby with friends, or your solo run. Without the online server, straight to solo.
+  const joinCode = normCode(new URLSearchParams(location.search).get('join'));
+  function openPlay(code = '') {
+    if (!online.rooms) { startPlay(); return; }
+    session.ui.playMenu({
+      available: true, solo: game.S.finished ? 'Results' : game.S.started ? 'Continue' : 'Play', signedIn: !!online.me?.username,
+      name: nameIn.value, code, onSolo: startPlay, onCreate: createLobby, onJoin: joinLobby,
+      onName: (v) => { nameIn.value = v.slice(0, 24); saveName(); },
+    });
+  }
+  async function createLobby(set) {
+    const r = await online.createRoom(set);
+    if (!r.ok) return { ok: false, message: r.message };
+    session.join(r.data.code);
+    return { ok: false, message: `Lobby ${r.data.code} made. Joining…` };
+  }
+  async function joinLobby(code) {
+    if (!CODE_RE.test(code)) return { ok: false, message: 'Lobby codes are 5 letters and numbers.' };
+    const r = await online.roomInfo(code);
+    if (!r.ok) return { ok: false, message: r.status === 404 ? `No lobby with the code ${code}.` : r.message };
+    if (r.data.online >= r.data.max) return { ok: false, message: 'That lobby is full.' };
+    session.join(code);
+    return { ok: false, message: 'Joining…' };
+  }
+  // the room said welcome: into the world (kind: 'new', or 'back' after a reload with a run saved for this lobby)
+  function enterLobby(kind) {
+    if (ui.modalOpen()) ui.closeModal();
+    if (kind === 'back' && game.S.pos) player.teleport(game.S.pos[0], game.S.pos[1], game.S.pos[2]); else spawnAt(session.st.you);
+    if (game.riding || player.st.mode !== 'walk') { player.setMode('walk'); }
+    mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
+    if (session.st.phase === 'play') canvas.requestPointerLock?.()?.catch?.(() => {}); // the waiting room keeps the mouse free for its settings
+    ui.startHud(game, player, game.hour);
+    ui.toast(`Lobby ${session.st.code}`, 'L for the lobby and its settings, Enter to chat, Tab for the scoreboard, G to give your snack to someone next to you.');
   }
   function startPlay() {
     if (game.S.finished) { game.showGraduation(); return; }
@@ -354,7 +431,7 @@ async function boot() {
   }
   menu.addEventListener('click', (e) => {
     const a = e.target.dataset.act; if (!a) return;
-    if (a === 'play') startPlay();
+    if (a === 'play') openPlay();
     if (a === 'customize') { mode = 'customize'; title.classList.add('out'); ui.customize(look, () => { player.ch.applyLook(look); localStorage.setItem('umdsim.look', JSON.stringify(look)); }, () => { online.saveLook({ ...look }); toTitle(); }); }
     if (a === 'leaderboard') ui.leaderboard(null, loadName); // the board has its own name box: keep the two in step
     if (a === 'signin') online.signIn();
@@ -368,20 +445,28 @@ async function boot() {
   const soundLabel = () => { menu.querySelector('[data-act=sound]').textContent = `Sound: ${settings.sound === false ? 'off' : 'on'}`; };
   soundLabel();
 
+  session = makeSession({
+    scene, game, player, props, ui, tour: tourGroup, shuttle, events, input,
+    getLook: () => ({ ...look }), getName: () => (online.username || nameIn.value.trim()).slice(0, 20),
+    onEnter: enterLobby, onLeave: () => { setMode('walk'); toTitle(); }, spawn: spawnAt,
+  });
+  ui.map.others = () => session.dots();
+  session.ui.openMenu = openLobbyPanel;
+
   // ------------------------------------------------------------------ frame loop
   const clock = new THREE.Clock();
-  let hudT = 0, placeT = 0, lastPlace = null, autoT = 0, autoFrames = 0, autoMs = 0, simTime = 0;
+  let hudT = 0, placeT = 0, lastPlace = null, autoT = 0, autoFrames = 0, simTime = 0;
   const camYawFor = () => player.cam.yaw;
   let lastPush = 0, lastBoom = 0, wasRag = false, stride = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [];
   const say = (text) => { saying = text; }; // popped off the player after the camera moves this frame
-  const bumps = makeBumps({ player, npcs, traffic, game, col, height, say });
+  const bumps = makeBumps({ player, npcs, traffic, game, col, height, say, others: { near: (x, z, r, out) => (session.active ? session.near(x, z, r, out) : (out.length = 0, out)), hit: (n, vx, vy, vz) => session.hit(n, vx, vy, vz) } });
   let camOverride = null;
 
   function step(dt) {
     simTime += dt;
     U.uTime.value = simTime;
     const run = running();
-    game.clockHeld = settings.timeMode === 'hold';
+    game.clockHeld = settings.timeMode === 'hold' && !session.active; // a lobby shares one clock
     hour = game.clockHeld ? 9.0 : game.hour;
     applyTimeOfDay(hour);
 
@@ -468,7 +553,7 @@ async function boot() {
 
     if (mode === 'play') {
       hudT += dt;
-      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? (game.onBus ? game.busPrompt : game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : player.st.mode === 'jetpack' ? null : game.hint(player.st.pos.x, player.st.pos.z)) : null); }
+      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? (game.onBus ? game.busPrompt : game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : player.st.mode === 'jetpack' ? null : game.hint(player.st.pos.x, player.st.pos.z) || session.hint()) : null); }
       const targets = game.questTargets();
       if (ui.mode !== player.st.mode) ui.setMode(player.st.mode); // e.g. the jetpack dropping you back to walking on landing
       ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, targets);
@@ -481,30 +566,30 @@ async function boot() {
         if (n !== lastPlace) { lastPlace = n; if (pl && (IMPORTANT.has(n) || /Testudo|Circle|Mall|Fraternity|Field|Stadium/.test(n))) ui.banner(pl.k, n); }
       }
     }
+    session.update(dt, camera, run);
     renderer.render(scene, camera);
   }
 
   function loop() {
     requestAnimationFrame(loop);
     const dt = Math.min(clock.getDelta(), 0.05);
-    const t0 = performance.now();
-    step(dt);
-    // Auto quality: steer render scale from frame times, then step the preset
+    // Resizing clears the WebGL drawing buffer. Adjust quality before drawing this frame.
     if (settings.quality === 'auto' && mode === 'play') {
-      autoMs += performance.now() - t0 + dt * 1000 * 0; autoFrames++; autoT += dt;
+      autoFrames++; autoT += dt;
       if (autoT > 2) {
         const fps = autoFrames / autoT;
         if (fps < 45 && renderScale > 0.6) { renderScale -= 0.1; applyQuality(); }
         else if (fps < 45 && quality !== 'low') { quality = quality === 'high' ? 'medium' : 'low'; renderScale = 1; applyQuality(); }
         else if (fps > 58 && renderScale < 1) { renderScale = Math.min(1, renderScale + 0.05); applyQuality(); }
-        autoT = 0; autoFrames = 0; autoMs = 0;
+        autoT = 0; autoFrames = 0;
       }
     }
+    step(dt);
   }
 
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
-    THREE, scene, camera, renderer, world, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
+    THREE, scene, camera, renderer, world, session, online, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => {
       const landmark = world.landmarks[key], l = landmark || lm.testudos.find(t => t.name.toLowerCase().includes(key));

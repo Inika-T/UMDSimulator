@@ -11,6 +11,7 @@ import { seasonFor } from './seasons.js';
 import { BRAWL } from './squirrels.js';
 import { addScore } from './leaderboard.js';
 import { online } from './online.js';
+import { QUEST_BY_ID, POINTS } from './mp/rules.js';
 import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, FAIR_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 import { DOOR_NEAR, HOME } from './doors.js';
 
@@ -68,6 +69,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     ticket: null, // { id, sem, user }: the server's ticket for this semester, spent when its time goes on the global board
   });
   let S = load() || fresh();
+  // the multiplayer session while you're in a lobby (src/mp/session.js): the lobby owns the semester, the clock and
+  // the quest board; your bag, luck and progress inside a quest stay yours. null in solo play.
+  let mp = null;
   let pjWas = null, evMeter = false; // bonus quests: your clothes under the pajamas; a bonus timer is in the meter
   let snowQ = null, kioskGroup = null; // the open Snow Day Rumor and its kiosks
   // older saves lack the newer fields: fill them in from a fresh run. A save dealt from older quest pools keeps its
@@ -83,7 +87,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       return st;
     } catch { return null; }
   }
-  function save() { try { localStorage.setItem('umdsim.run', JSON.stringify(S)); } catch { /* private mode */ } }
+  function save() { if (mp) { mp.save(S); return; } try { localStorage.setItem('umdsim.run', JSON.stringify(S)); } catch { /* private mode */ } }
 
   const yearOf = (sem) => Math.min(3, Math.floor(sem / 2));
   const semName = (sem) => `${YEARS[yearOf(sem)]} ${sem % 2 ? 'Spring' : 'Fall'}${sem >= 8 ? ' (extra)' : ''}`;
@@ -201,7 +205,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (n > 14) m.position.set((Math.random() - 0.5) * 2.6, 0, 1.4 + Math.random() * 0.6); // spill onto the ground
     m.rotation.y = Math.random() * 6.28;
     g.add(m);
-    if (!quiet) { S.offerings.push([ti, kind]); save(); }
+    if (!quiet) { S.offerings.push([ti, kind]); save(); mp?.offer(ti, kind); }
     void t;
     return m;
   }
@@ -1305,6 +1309,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
   function rubbed(t) {
     if (!S.rubbed.includes(t.name)) { S.rubbed.push(t.name); ui.toast('Testudos rubbed', `${S.rubbed.length}/7`); }
+    mp?.teamAdd('rubbed7', t.name);
     progress((q) => q.kind === 'rubbed7' && S.rubbed.length >= 7);
   }
 
@@ -1312,12 +1317,15 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   let riding = null;
   function takeRide(s) {
     park();
+    if (mp && !mp.ride(s)) return; // someone in the lobby is on it
     props.setRide(s); player.setMode(s.kind); player.st.facing = s.ry; riding = s; ui.setMode(s.kind);
   }
   function park() {
     if (!riding) return;
     const p = player.st.pos;
-    props.setRide(riding, p.x + Math.sin(player.st.facing + 1.6) * 0.8, p.z + Math.cos(player.st.facing + 1.6) * 0.8, player.st.facing);
+    const x = p.x + Math.sin(player.st.facing + 1.6) * 0.8, z = p.z + Math.cos(player.st.facing + 1.6) * 0.8;
+    props.setRide(riding, x, z, player.st.facing);
+    mp?.park(riding, x, z, player.st.facing);
     riding = null;
   }
 
@@ -1335,12 +1343,15 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (q.steps && q.prog < q.steps.length - 1) {
         q.prog++;
         ui.toast(`Step ${q.prog}/${q.steps.length} done`, `${q.title}. Next: ${q.steps[q.prog].title}`, 'good');
+        if (mp && q.board) mp.step(q);
         continue;
       }
+      if (mp && q.board && q.mpType === 'team') continue; // the lobby completes team quests (src/mp/session.js)
       q.done = true;
       ui.toast('Quest complete', q.title, 'good');
+      if (mp) mp.done(q); // a race is claimed (or lost) by the lobby; bonus and curse quests score for you
     }
-    if (any) { save(); if (S.quests.every((q) => q.done || q.event)) finishSemester(); } // bonus quests are optional
+    if (any) { save(); if (!mp && S.quests.every((q) => q.done || q.event)) finishSemester(); } // bonus quests are optional; a lobby moves on together
     return any;
   }
   // add a step to the end of an open quest (a one-step quest becomes step 1 of 2)
@@ -1353,6 +1364,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // semester resumed after a reload still posts). Signed out, offline or past Senior Spring: no ticket, local board only.
   let ticketAsk = null;
   function ensureTicket() {
+    if (mp) return; // lobby games go on the multiplayer board, from the room
     const uid = online.userId, sem = S.sem;
     if (S.ticket && S.ticket.user !== uid) { S.ticket = null; save(); } // someone else signed in on this computer
     if (!uid || !online.username || S.finished || sem >= 8 || S.ticket?.sem === sem || ticketAsk === `${uid}:${sem}`) return;
@@ -1412,8 +1424,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   function update(dt, running) {
     if (!running || S.finished) return;
     const p = player.st.pos;
-    if (!S.started) { if (lastPos && Math.hypot(p.x - lastPos.x, p.z - lastPos.z) > 0.05) S.started = true; lastPos = p.clone(); }
-    if (S.started) { S.runTime += dt; S.semTime += dt; }
+    if (!S.started && !mp) { if (lastPos && Math.hypot(p.x - lastPos.x, p.z - lastPos.z) > 0.05) S.started = true; lastPos = p.clone(); }
+    if (S.started) { S.runTime += dt; if (!mp) S.semTime += dt; } // a lobby's clock is set from the room every frame
     if (S.snack && (S.snack.t -= dt) <= 0) S.snack = null; // you ate it on the way
     if (settling && (settling.t -= dt) <= 0) settling = null; // set down: safe now
     // the first offering: after a beat, a squirrel runs in from the nearest tree for it
@@ -1439,7 +1451,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (heist || openQ('heist')) heistTick(dt);
     if (vb || openQ('volley')) volleyTick(dt);
     if (brawl) brawlTick(dt);
-    if (S.semTime > SEMESTER_SECONDS) failSemester();
+    if (!mp && S.semTime > SEMESTER_SECONDS) failSemester();
     lm.mck?.tick(p, dt, ui);
     ext.rooms?.tick(player);
     pickups.update(dt, S.runTime);
@@ -1493,8 +1505,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       } else if (d < 1.3 && S.cursedSem !== S.sem) {
         // the curse (with fewer than 3 offerings this semester, or the shield already used)
         S.cursedSem = S.sem;
-        S.required++; S.cursed++;
-        ui.toast('You stepped in the Circle of Failure', 'You will not graduate on time. One extra semester added.', 'bad');
+        if (mp) mp.curse('mid'); else { S.required++; S.cursed++; }
+        ui.toast('You stepped in the Circle of Failure', mp ? `${POINTS.CIRCLE_MID} points, a curse quest and construction on campus.` : 'You will not graduate on time. One extra semester added.', 'bad');
         ui.flash('curse');
         addCurseQuest(); spawnObstacles(3);
         save();
@@ -1503,7 +1515,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       }
       if (d < 14 && S.circleNearSem !== S.sem && d >= 1.3) {
         S.circleNearSem = S.sem;
-        addCurseQuest(); spawnObstacles(2); ui.toast('A chill runs down your spine', "You're near the Circle of Failure. An extra quest was added and construction just popped up on campus.", 'bad');
+        addCurseQuest(); spawnObstacles(2); ui.toast('A chill runs down your spine', mp ? `${POINTS.CIRCLE_NEAR} points. Clear the extra quest for +${POINTS.CURSE_CLEARED}. Construction just popped up on campus.` : "You're near the Circle of Failure. An extra quest was added and construction just popped up on campus.", 'bad');
+        mp?.curse('near');
         save();
       }
       ui.setCircleWarning(d < 22 ? 1 - d / 22 : 0);
@@ -1551,6 +1564,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       S.tourHits++;
       ui.toast('STRIKE', pickLine(['The tour scatters like bowling pins. The guide keeps walking backwards, unbothered.', 'Visitors everywhere. "And to your left... a student on a scooter."', 'Everyone bounces. Nobody is hurt. The guide adds you to the script.']), 'good');
       progress((q) => q.kind === 'tour');
+      mp?.tourHit(p.x, p.z);
       if (S.tourHits >= 3) {
         S.impoundSem = S.sem; park(); player.setMode('walk'); ui.setMode('walk');
         ui.toast('Scooter impounded', 'Three tour groups in one semester. No e-scooters for you until next semester.', 'bad');
@@ -1628,6 +1642,71 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
   function reset() { localStorage.removeItem('umdsim.run'); S = fresh(); for (const g of offeringGroups) g.clear(); dealQuests(); }
 
+  // ------------------------------------------------------------------ multiplayer (src/mp/session.js drives these)
+  // everything a quest leaves lying around (meshes, meters, a squirrel blocking your way, the bus), put away
+  function tidy() {
+    if (riding) park();
+    if (onBus) { onBus = false; player.ch.root.visible = true; ext.shuttle?.ride(false); }
+    if (ext.rooms?.current) leaveRoom(); // back outside a building you'd walked into
+    if (blocker) { ext.squirrels?.release(blocker); blocker = null; }
+    introSnatch = null; brawl = null; rush = null; dare = null; settling = null; player.st.frozen = false;
+    dairy = null; friend.visible = false; laundryMeshes(null); clearTablers(); clearHeist(); clearVolley(); endEvents();
+    attend = 0; ui.setAttend(null); ui.setMeter(null); ui.setMeter(null, 0, 'ice'); waitShown = 0;
+  }
+  // into a lobby: a separate run (your solo save stays as it was). saved: this lobby's run from before a reload
+  function enterMP(session, saved) {
+    tidy(); mp = session;
+    for (const g of offeringGroups) g.clear();
+    clearObstacles();
+    S = Object.assign(fresh(), { introDone: true, required: 1 }, saved?.v === 1 ? saved : {});
+    S.started = false; S.finished = false;
+    if (S.obstacles) spawnObstacles(Math.min(6, S.obstacles));
+    return S;
+  }
+  // back to solo: your saved run, as you left it
+  function leaveMP() {
+    if (!mp) return;
+    tidy(); mp = null;
+    for (const g of offeringGroups) g.clear();
+    clearObstacles();
+    S = load() || fresh();
+    for (const [ti, kind] of S.offerings) if (lm.testudos[ti]) placeOffering(ti, kind, true);
+    if (!S.quests.length) dealQuests(); else if (S.obstacles) spawnObstacles(Math.min(6, S.obstacles));
+  }
+  // the lobby's semester and board (entries: { id, type, filler, need }); a reload mid-semester keeps your progress
+  function mpSemester(sem, sems, board, running) {
+    const same = S.sem === sem && S.quests.filter((q) => q.board).map((q) => q.id).join() === board.map((e) => e.id).join();
+    S.required = sems; S.started = running;
+    if (same) return false;
+    attend = 0; ui.setAttend(null); endEvents(); clearObstacles();
+    S.sem = sem;
+    S.quests = board.map((e) => {
+      const def = QUEST_BY_ID.get(e.id); if (!def) return null;
+      return Object.assign(setupQuest(newQuest(def)), { board: true, mpType: e.type, filler: !!e.filler, need: e.need });
+    }).filter(Boolean);
+    S.ev = {}; S.evSem = sem; S.semTime = 0; S.rubsSem = 0; S.luck = Math.min(S.luck, LUCK.CARRY);
+    S.rideDist = { scooter: 0, bike: 0, skate: 0 }; S.tourHits = 0; S.offersSem = 0; S.obstacles = 0;
+    ui.showQuests?.(); save();
+    return true;
+  }
+  // the waiting room (a new lobby, or Play again after the results): no quests, the clock held at 8 AM
+  function mpLobby(sems) {
+    attend = 0; ui.setAttend(null); endEvents(); clearObstacles();
+    Object.assign(S, { quests: [], started: false, semTime: 0, sem: 0, required: sems, obstacles: 0, ev: {}, evSem: -1 });
+    save();
+  }
+  // the room says this quest is over for you (a rival claimed the race, or the team finished it)
+  function mpClose(q, why) {
+    if (!q) return;
+    q.done = true; Object.assign(q, why);
+    save();
+  }
+  // the room gave the bike you grabbed to someone else first
+  function mpLoseRide(s) {
+    if (riding !== s) return;
+    riding = null; player.setMode('walk'); ui.setMode('walk');
+  }
+
   // debug handles (agent / testing)
   const debug = {
     complete: () => { for (const q of S.quests) q.done = true; finishSemester(); }, state: () => S, circle: () => { player.teleport(lm.circle.x, lm.circle.z); },
@@ -1657,6 +1736,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     get hour() { return hourAt(S.semTime); },
     clockHeld: false, // true while "Hold morning" is on: quests marked timed need the running clock
     get riding() { return riding; },
+    get mp() { return mp; },
+    enterMP, leaveMP, mpLobby, mpSemester, mpClose, mpLoseRide, placeOffering,
+    mpLine: null, // (quest) -> a line under a board quest in the list: who's ahead, who got it (set by the session)
     set onRub(f) { onRub = f; },
     get snack() { return S.snack || null; },
     set onOffer(f) { onOffer = f; },

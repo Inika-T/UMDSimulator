@@ -71,6 +71,26 @@ export function makeEvents({ lm, scene }) {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
   let onScore = null; // (event key, team 0 = Terps / 1 = visitors)
   const key = (e) => Object.keys(events).find((k) => events[k] === e);
+  // In a lobby the goals are the same for everyone (Fear the Turtle is a race): each whole second of the shared clock
+  // is one roll, decided by a hash of the lobby's seed, the field and the second, not by Math.random per frame.
+  let clock = null, lobbySeed = 0;
+  function setClock(fn, s = 0) { clock = fn || null; lobbySeed = s >>> 0; for (const e of Object.values(events)) e.k = null; }
+  for (const [k, e] of Object.entries(events)) e.id = [...k].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
+  function goal(e, team, pts) {
+    e.score[team] += pts;
+    onScore?.(key(e), team);
+    e.board.material = signMaterial(`TERPS ${e.score[0]}   VISITORS ${e.score[1]}`, { bg: '#111111', fg: '#ffd200', font: '700 92px Arial, sans-serif', glow: true });
+  }
+  function sharedGoals(e) {
+    const k = Math.floor(clock());
+    if (e.k == null || k < e.k || k - e.k > 10) { e.k = k; return; } // first look, or the clock jumped: start from here
+    while (e.k < k) {
+      const n = ++e.k * 4;
+      if (roll(lobbySeed, e.id, n) >= e.rate) continue;
+      const team = roll(lobbySeed, e.id, n + 1) < e.terps ? 0 : 1;
+      goal(e, team, e.kind === 'football' ? (roll(lobbySeed, e.id, n + 2) < 0.8 ? 7 : 3) : 1);
+    }
+  }
   // how often someone scores (per second) and how often it's the Terps
   function setRate(k, rate = 0.02, terps = 0.62) { const e = events[k]; if (e) { e.rate = rate; e.terps = terps; } }
   function setOn(key, on) {
@@ -100,14 +120,20 @@ export function makeEvents({ lm, scene }) {
       const bu = playU, bv = playV;
       if (e.rush) e.ball.position.set(e.rush.x + 0.3, e.rush.y + 1.1, e.rush.z); // tucked under your arm
       else e.ball.position.set(s.cx + s.lx * bu - s.lz * bv, s.base + 0.3 + Math.abs(Math.sin(e.t * 2.2)) * 3, s.cz + s.lz * bu + s.lx * bv);
-      if (e.board && Math.random() < dt * e.rate) {
+      if (!e.board) continue;
+      if (clock) sharedGoals(e);
+      else if (Math.random() < dt * e.rate) {
         const team = Math.random() < e.terps ? 0 : 1;
-        e.score[team] += e.kind === 'football' ? (Math.random() < 0.8 ? 7 : 3) : 1;
-        onScore?.(key(e), team);
-        e.board.material = signMaterial(`TERPS ${e.score[0]}   VISITORS ${e.score[1]}`, { bg: '#111111', fg: '#ffd200', font: '700 92px Arial, sans-serif', glow: true });
+        goal(e, team, e.kind === 'football' ? (Math.random() < 0.8 ? 7 : 3) : 1);
       }
     }
   }
-  return { setOn, setRate, rushAt, update, events, set onScore(f) { onScore = f; } };
+  return { setOn, setRate, rushAt, update, setClock, events, set onScore(f) { onScore = f; } };
+}
+// a small integer hash (murmur3's finaliser) of three ints -> [0, 1): the same in every browser
+function roll(a, b, c) {
+  let h = (a ^ Math.imul(b, 0x9e3779b1) ^ Math.imul(c, 0x85ebca77)) >>> 0;
+  h ^= h >>> 16; h = Math.imul(h, 0x7feb352d); h ^= h >>> 15; h = Math.imul(h, 0x846ca68b); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
 }
 void kitMaterial;

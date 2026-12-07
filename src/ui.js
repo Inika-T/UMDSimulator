@@ -130,11 +130,14 @@ export function makeUI() {
     $('#semname').textContent = game.semName(S.sem);
     $('#week').textContent = `Week ${Math.min(14, 1 + Math.floor((S.semTime / SEMESTER_SECONDS) * 14))} of 14`;
     $('#sembar').style.width = ((S.semTime / SEMESTER_SECONDS) * 100).toFixed(1) + '%';
-    $('#runtime').textContent = fmt(S.runTime);
     const late = S.required - ON_TIME;
-    const o = $('#outlook');
-    o.textContent = late > 0 ? `Graduating ${late} semester${late > 1 ? 's' : ''} late` : `Semester ${S.sem + 1} of ${ON_TIME}: on time`;
-    o.classList.toggle('late', late > 0);
+    const o = $('#outlook'), mh = game.mp && game.mpHud?.();
+    if (mh) { o.textContent = mh.outlook; $('#runtime').textContent = mh.time; o.classList.remove('late'); }
+    else {
+      $('#runtime').textContent = fmt(S.runTime);
+      o.textContent = late > 0 ? `Graduating ${late} semester${late > 1 ? 's' : ''} late` : `Semester ${S.sem + 1} of ${ON_TIME}: on time`;
+      o.classList.toggle('late', late > 0);
+    }
     $('#blessrow').hidden = !S.blessing; $('#bless').textContent = `${'✦'.repeat(S.blessing)} +${Math.round(S.blessing * LUCK.BLESS * 100)}% rolls`;
     $('#luck').textContent = `${S.luck}${S.luck >= LUCK.CAP ? ' (max)' : ''} · Testudos rubbed ${S.rubbed.length}/7`;
     $('#rubs').textContent = S.rubsSem >= LUCK.RUB_MAX ? 'Testudo needs a break' : `Rubs ${S.rubsSem}/${LUCK.RUB_MAX}`;
@@ -156,7 +159,8 @@ export function makeUI() {
       if (v.kind === 'waitlist' && !q.done && q.n != null) small.push(`Waitlist #${q.n} · ${q.refreshes} refreshes`);
       if (v.kind === 'rubbed7' && !q.done) small.push(`Testudos rubbed: ${S.rubbed.length}/7`);
       if (v.timed && !q.done && game.clockHeld) small.push('Needs the running clock: Settings → Time of day → Runs');
-      return `<li class="${q.done ? 'done' : ''} ${q.curse ? 'curse' : ''} ${q.event ? 'event' : ''}">${esc(q.title)}${small.map((t) => `<small>${t}</small>`).join('')}</li>`;
+      if (q.board && game.mpLine) small.push(esc(game.mpLine(q)));
+      return `<li class="${q.done ? 'done' : ''} ${q.curse ? 'curse' : ''} ${q.event ? 'event' : ''} ${q.lostTo ? 'lost' : ''} ${q.won ? 'won' : ''}">${esc(q.title)}${small.map((t) => `<small>${t}</small>`).join('')}</li>`;
     }).join('');
     if (list.innerHTML !== html) list.innerHTML = html;
     const h = Math.floor(hour), mm = Math.floor((hour - h) * 60);
@@ -220,6 +224,16 @@ export function makeUI() {
       if (d > lim) { rx *= lim / d; ry *= lim / d; }
       star(ctx, W / 2 + rx, W / 2 + ry, t.q.curse ? '#e21833' : '#ffd200');
     }
+    // the others in your lobby: a dot in their colour, on the rim when they're off the map
+    for (const o of M.others?.() || []) {
+      let dx = (o.x - px) * M.sx * scale, dz = (o.z - pz) * M.sz * scale;
+      const a = Math.PI + yaw, ca = Math.cos(a), sa = Math.sin(a);
+      let rx = dx * ca - dz * sa, ry = dx * sa + dz * ca;
+      const d = Math.hypot(rx, ry), lim = W / 2 - 8, far = d > lim;
+      if (far) { rx *= lim / d; ry *= lim / d; }
+      ctx.fillStyle = '#1c1c1c'; ctx.beginPath(); ctx.arc(W / 2 + rx, W / 2 + ry, far ? 5 : 6, 0, 7); ctx.fill();
+      ctx.fillStyle = o.color; ctx.beginPath(); ctx.arc(W / 2 + rx, W / 2 + ry, far ? 3.5 : 4.5, 0, 7); ctx.fill();
+    }
     // player arrow
     ctx.translate(W / 2, W / 2); ctx.rotate(facing - yaw);
     ctx.fillStyle = '#fbf7ef'; ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 2;
@@ -243,6 +257,11 @@ export function makeUI() {
     for (const s of ui.busStops?.() || []) { const [bx, by] = P(s.x, s.z); ctx.fillStyle = '#fff'; ctx.fillRect(bx - 5, by - 5, 10, 10); ctx.fillStyle = '#a51e2a'; ctx.fillRect(bx - 3, by - 3, 6, 6); }
     for (const b of ui.buses?.() || []) { const [bx, by] = P(b.x, b.z); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#a51e2a'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('UM', bx, by + 3); }
     ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+    for (const o of M.others?.() || []) {
+      const [x, y] = P(o.x, o.z);
+      ctx.fillStyle = '#1c1c1c'; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.fillStyle = o.color; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.fill();
+      const w = ctx.measureText(o.name).width + 10; ctx.fillStyle = 'rgba(28,22,19,.8)'; ctx.fillRect(x - w / 2, y + 9, w, 16); ctx.fillStyle = '#fbf7ef'; ctx.fillText(o.name, x, y + 21);
+    }
     // you: a view cone where the camera looks (+x right, +z down; the camera looks along (sin yaw, cos yaw)), then the dot and a pointer
     const [x, y] = P(px, pz), a = Math.atan2(Math.cos(yaw), Math.sin(yaw));
     const cone = ctx.createRadialGradient(x, y, 4, x, y, 60);
@@ -255,9 +274,12 @@ export function makeUI() {
   };
 
   // ------------------------------------------------------------------ modals
-  const modal = $('#modal'), body = modal.querySelector('.body');
+  const modal = $('#modal');
+  let body = modal.querySelector('.body');
   let onClose = null;
-  ui.openModal = (html, close) => { body.innerHTML = html; modal.hidden = false; onClose = close; return body; };
+  // every modal gets a fresh body: click handlers added by one screen (or by an earlier draw of the same screen) must
+  // not pile up and fire again on the next one
+  ui.openModal = (html, close) => { const b = body.cloneNode(false); body.replaceWith(b); body = b; body.innerHTML = html; modal.hidden = false; onClose = close; return body; };
   ui.closeModal = () => { modal.hidden = true; const c = onClose; onClose = null; c && c(); };
   modal.querySelector('.close').onclick = () => ui.closeModal();
   modal.addEventListener('mousedown', (e) => { if (e.target === modal) ui.closeModal(); });
@@ -300,7 +322,9 @@ export function makeUI() {
     <span>O</span><span>Leave an offering at a Testudo</span>
     <span>T</span><span>Refresh Testudo while you're on a waitlist</span>
     <span>Q · M</span><span>Quest list · campus map</span>
-    <span>Esc</span><span>Pause</span></div>
+    <span>Esc</span><span>Pause (in a lobby: the lobby menu; the campus keeps going)</span>
+    <span>L</span><span>In a lobby: the waiting room and its settings, or the lobby menu once the game is on</span>
+    <span>Enter · Tab · G</span><span>In a lobby: chat · hold for the scoreboard · give your snack or oldest item to the player next to you</span></div>
 <p>Each semester is one long day, 8 AM to 2 AM. Rub a Testudo's nose for luck (the first 3 rubs each semester count), which raises the odds of every 🎲 roll. Offerings use up an item from your bag and earn Testudo's blessing; make 3 in one semester and Testudo shields you from the Circle of Failure once. Finish every quest before the semester runs out. Eight semesters means graduating on time. Stay away from the middle of the Circle of Failure by South Campus Dining Hall.</p>`, close);
 
   ui.settings = (settings, apply, close) => {
@@ -340,15 +364,19 @@ export function makeUI() {
 
   // Two leaderboards: Global (each player's best per semester, top 10, plus your own place) and This computer (every
   // semester passed in this browser). One semester per tab. highlight: { slot, id } of a local row to mark (yours, just now)
-  let boardTab = 'global', modalReq = 0;
+  let boardTab = 'global', mpBy = 'best', modalReq = 0;
   const when = (unix) => new Date(unix * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   ui.leaderboard = (highlight, close, slot = highlight?.slot ?? 0, tab) => {
     if (tab) boardTab = tab;
     const t = online.available ? boardTab : 'local', req = ++modalReq;
-    const tabs = online.available ? `<div class="seg tabs">${[['global', 'Global'], ['local', 'This computer']].map(([k, n]) => `<button data-tab="${k}" class="${k === t ? 'on' : ''}">${n}</button>`).join('')}</div>` : '';
+    const tabs = online.available ? `<div class="seg tabs">${[['global', 'Global'], ['mp', 'Multiplayer'], ['local', 'This computer']].map(([k, n]) => `<button data-tab="${k}" class="${k === t ? 'on' : ''}">${n}</button>`).join('')}</div>` : '';
     const sems = `<div class="seg">${SLOTS.map((n, i) => `<button data-slot="${i}" class="${i === slot ? 'on' : ''}">${n}</button>`).join('')}</div>`;
     let html;
-    if (t === 'local') {
+    if (t === 'mp') {
+      html = `<p>Lobby games, for players signed in with Google: the best score in one game, games won (against at least one other player), or every point added up.</p>
+        ${online.me?.username ? '' : `<p class="note">${online.me ? 'Pick a username on the title screen' : 'Sign in on the title screen'} to get on this board.</p>`}
+        <div class="seg">${[['best', 'Best game'], ['wins', 'Wins'], ['points', 'Total points']].map(([k, n]) => `<button data-by="${k}" class="${k === mpBy ? 'on' : ''}">${n}</button>`).join('')}</div><div data-board><p class="note">Loading…</p></div>`;
+    } else if (t === 'local') {
       const rows = loadBoard(slot);
       html = `<p>Fastest semesters on this computer. Every time you pass finals, that semester's time is saved here (it pauses while the game is paused).</p>
         ${online.me ? '' : `<div class="opts"><label>Guest name</label><input type="text" maxlength="24" placeholder="Anonymous Terp" value="${esc(localStorage.getItem('umdsim.name') || '')}" data-name></div>`}
@@ -365,6 +393,21 @@ export function makeUI() {
     const again = (sl, tb) => { keepName(); ui.leaderboard(highlight, close, sl, tb); };
     b.querySelectorAll('[data-slot]').forEach((x) => { x.onclick = () => again(+x.dataset.slot); });
     b.querySelectorAll('[data-tab]').forEach((x) => { x.onclick = () => again(slot, x.dataset.tab); });
+    b.querySelectorAll('[data-by]').forEach((x) => { x.onclick = () => { mpBy = x.dataset.by; again(slot, 'mp'); }; });
+    if (t === 'mp') {
+      online.mpBoard(mpBy).then((r) => {
+        const box = b.querySelector('[data-board]');
+        if (req !== modalReq || modal.hidden || !box) return;
+        if (!r.ok) { box.innerHTML = `<p class="err">${esc(r.message)}</p>`; return; }
+        const row = (x) => `<tr class="${x.me ? 'me' : ''}"><td>${x.rank}</td><td><button class="who" data-who="${esc(x.username)}">${esc(x.username)}</button></td><td>${x.best}</td><td>${x.wins}</td><td>${x.games}</td><td>${x.points}</td></tr>`;
+        const { rows, me, total } = r.data;
+        box.innerHTML = rows.length
+          ? `<table><tr><th>#</th><th>Player</th><th>Best</th><th>Wins</th><th>Games</th><th>Points</th></tr>${rows.map(row).join('')}${me ? `<tr class="gap"><td colspan="6">⋯</td></tr>${row(me)}` : ''}</table><p class="note">${total} player${total === 1 ? '' : 's'} on this board.</p>`
+          : '<p>No lobby games on the board yet. Start one from Play.</p>';
+        box.querySelectorAll('[data-who]').forEach((x) => { x.onclick = () => ui.profile(x.dataset.who, close, () => ui.leaderboard(highlight, close, slot, 'mp')); });
+      });
+      return;
+    }
     if (t !== 'global') return;
     online.board(slot).then((r) => {
       const box = b.querySelector('[data-board]');
@@ -397,6 +440,7 @@ export function makeUI() {
           : `<div class="opts"><label>New username</label><input type="text" maxlength="20" autocomplete="off" spellcheck="false" value="${esc(p.username)}" data-u></div><p class="err" data-err hidden></p>`) : '';
         b.innerHTML = `<h2>${esc(p.username)} ${look}</h2>
           <p>Joined ${when(p.joined)}. Semesters passed: ${p.passed}.${me?.email ? ` Signed in as ${esc(me.email)} (only you see this).` : ''}</p>
+          ${p.mp ? `<p>Lobby games: ${p.mp.games}, won ${p.mp.wins}. Best game ${p.mp.best} points, ${p.mp.points} in all.</p>` : ''}
           <table><tr><th>Semester</th><th>Best</th><th>Place</th><th>Passed</th></tr>${SLOTS.map((n, i) => { const x = by.get(i); return `<tr><td>${n}</td><td>${x ? fmt(x.best) : '—'}</td><td>${x ? '#' + x.rank : ''}</td><td>${x ? x.runs : ''}</td></tr>`; }).join('')}</table>
           ${rename}<div class="actions">${me && me.renameAt <= now ? '<button class="primary" data-rename>Change username</button>' : ''}${me ? '<button data-signout>Sign out</button>' : ''}${backBtn}</div>`;
         const u = b.querySelector('[data-u]'), err = b.querySelector('[data-err]');

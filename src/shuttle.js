@@ -110,27 +110,55 @@ export function makeShuttle({ world, scene, height, stops, count = 3 }) {
     const dx = o.x - b.st.x, dz = o.z - b.st.z, u = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
     return u > BUS.LEN / 2 - 1 && u < BUS.LEN / 2 + look && side < BUS.W / 2 + 0.7;
   }
-  // near(x, z) -> students around a point; you: the player's position (or null while riding)
-  function update(dt, near, you) {
+  // one step of a bus's own motion: dwell at a stop, else drive toward the next one (halt = something is in the way)
+  function advance(b, dt, halt) {
+    if (b.dwell > 0) { b.dwell -= dt; b.waiting = true; b.v = 0; return; }
+    b.waiting = false;
+    const next = (b.at_ + 1) % stopList.length, target = stopList[next].s + (next === 0 ? L : 0);
+    const want = halt ? 0 : Math.min(SPEED, Math.sqrt(2 * 1.6 * Math.max(0, target - b.s)) + 0.8); // slow into the stop
+    b.v = want < b.v ? Math.max(want, b.v - BRAKE * dt) : Math.min(want, b.v + ACCEL * dt);
+    b.s = Math.min(target, b.s + b.v * dt);
+    if (b.s >= target - 1e-6) { b.at_ = next; b.s = stopList[next].s; b.dwell = DWELL; b.v = 0; }
+  }
+  // ---- In a lobby every player must see the same buses, so they run off the shared clock (Kerry's multiplayer): one
+  // lap of one bus is worked out once in fixed 1/HZ steps with nobody in the way, and at shared time t bus i is simply
+  // at step (t + i/COUNT of a lap) of that lap. No braking for people there (each player's crowd is their own).
+  const HZ = 30;
+  let clock = null, lapN = 0, lapS = null, lapV = null, lapAt = null, lapW = null;
+  function measureLap() {
+    const r = { s: 0, at_: 0, v: 0, dwell: DWELL, waiting: true }, S = [], V = [], A = [], W = [];
+    do { S.push(r.s); V.push(r.v); A.push(r.at_); W.push(r.dwell > 0 ? 1 : 0); advance(r, 1 / HZ, false); } while (!(r.at_ === 0 && r.dwell === DWELL) && S.length < 2e6);
+    lapN = S.length; lapS = Float64Array.from(S); lapV = Float64Array.from(V); lapAt = Int32Array.from(A); lapW = Uint8Array.from(W);
+  }
+  function syncTo(t) {
+    const k0 = ((Math.floor(t * HZ) % lapN) + lapN) % lapN;
     for (const b of buses) {
-      if (b.dwell > 0) { b.dwell -= dt; b.st.waiting = true; b.st.stop = stopList[b.at_]; b.v = 0; }
-      else {
-        b.st.waiting = false;
-        const next = (b.at_ + 1) % stopList.length, target = stopList[next].s + (next === 0 ? L : 0);
+      const k = (k0 + Math.round((b.i * lapN) / count)) % lapN;
+      b.s = lapS[k]; b.v = lapV[k]; b.at_ = lapAt[k]; b.dwell = lapW[k] ? DWELL : 0; b.waiting = !!lapW[k];
+      b.st.waiting = !!lapW[k]; b.st.stop = stopList[b.at_]; b.st.next = stopList[(b.at_ + 1) % stopList.length]; place(b);
+    }
+  }
+  function setClock(fn) {
+    clock = fn || null;
+    if (clock) { if (!lapN) measureLap(); syncTo(clock()); }
+  }
+  // near: (x, z) -> students around a point (or a plain list of them); you: the player's position (null while riding)
+  function update(dt, near, you) {
+    if (clock) return syncTo(clock());
+    for (const b of buses) {
+      let halt = false;
+      if (b.dwell <= 0) {
         // It always stops for you. For students it stops too, but only for HOLD s: then it rolls on for PASS s (they
         // step aside in their own time), so it can't sit behind a crowd for minutes.
         b.pass = Math.max(0, b.pass - dt);
-        const crowd = b.pass <= 0 && near && near(b.st.x, b.st.z).some((o) => ahead(b, o));
+        const people = typeof near === 'function' ? near(b.st.x, b.st.z) : near || [];
+        const crowd = b.pass <= 0 && people.some((o) => ahead(b, o));
         if (crowd) { b.held += dt; if (b.held > HOLD) { b.held = 0; b.pass = PASS; } } else b.held = Math.max(0, b.held - dt);
         const lead = buses.find((o) => o !== b && ((o.s - b.s + L) % L) < BUS.LEN + 8); // the bus in front, if it's close
-        const stop = (you && ahead(b, you)) || (crowd && b.pass <= 0) || !!lead;
-        const want = stop ? 0 : Math.min(SPEED, Math.sqrt(2 * 1.6 * Math.max(0, target - b.s)) + 0.8);
-        b.v = want < b.v ? Math.max(want, b.v - BRAKE * dt) : Math.min(want, b.v + ACCEL * dt);
-        b.s = Math.min(target, b.s + b.v * dt);
-        if (b.s >= target - 1e-6) { b.at_ = next; b.s = stopList[next].s; b.dwell = DWELL; b.v = 0; }
+        halt = (you && ahead(b, you)) || (crowd && b.pass <= 0) || !!lead;
       }
-      b.st.next = stopList[(b.at_ + 1) % stopList.length];
-      place(b);
+      advance(b, dt, halt);
+      b.st.waiting = b.dwell > 0; b.st.stop = stopList[b.at_]; b.st.next = stopList[(b.at_ + 1) % stopList.length]; place(b);
     }
   }
   // keep a walker at pos (Vector3) out of every bus body. Returns null, or { front, v, yaw } for the bus that pushed:
@@ -148,19 +176,20 @@ export function makeShuttle({ world, scene, height, stops, count = 3 }) {
     }
     return null;
   }
-  // the bus the game means by "the bus": the one you're riding, else the nearest one waiting at a stop, else the nearest
-  let riding = null, fx0 = 0, fz0 = 0;
+  // the bus the game means by "the bus": the one you're riding, else one waiting at a stop within reach of you (to
+  // board), else bus 0 (so every player in a lobby names the same bus)
+  let riding = null, fx0 = 1e9, fz0 = 1e9;
   const pick = () => {
     if (riding) return riding;
-    let best = null, bd = Infinity;
-    for (const b of buses) { const d = Math.hypot(b.st.x - fx0, b.st.z - fz0) + (b.st.waiting ? 0 : 1e5); if (d < bd) { bd = d; best = b; } }
-    return best;
+    let best = null, bd = 40;
+    for (const b of buses) { if (!b.st.waiting) continue; const d = Math.hypot(b.st.x - fx0, b.st.z - fz0); if (d < bd) { bd = d; best = b; } }
+    return best || buses[0];
   };
   buses.forEach(place);
   return {
-    update, pushOut, stops: stopList, buses, mesh: first, length: L,
-    get st() { return pick().st; }, get speed() { return pick().v; },
-    focus(x, z) { fx0 = x; fz0 = z; }, // where "nearest" is measured from (the player)
+    update, setClock, pushOut, stops: stopList, buses, mesh: first, length: L,
+    get st() { return pick().st; }, get speed() { return pick().v; }, get lap() { return lapN / HZ; },
+    focus(x, z) { fx0 = x; fz0 = z; }, // where "within reach" is measured from (the player)
     ride(on) { riding = on ? pick() : null; },
   };
 }

@@ -1,8 +1,12 @@
-// The online API: Google sign-in, usernames, semester tickets, the global per-semester leaderboard and profiles.
+// The online API: Google sign-in, usernames, semester tickets, the global per-semester leaderboard and profiles, and
+// the way into multiplayer lobbies (Durable Objects in the umdsim-rooms Worker, bound as env.ROOMS).
 // Runs as a Cloudflare Pages Function (functions/api/[[path]].js) over a D1 database bound as env.DB.
 // Plain Web APIs only (fetch, Request, Response, crypto.subtle), so tools/apitest.mjs runs it in Node too.
 //
-// Env: DB (D1), GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (secret), DEV_LOGIN='1' only in .dev.vars for local testing.
+// Env: DB (D1), ROOMS (Durable Object namespace), GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (secret), DEV_LOGIN='1' only
+// in .dev.vars for local testing.
+import { CODE_RE, makeCode, normCode } from '../src/mp/rules.js';
+import { mpBoard } from './mpdb.js';
 
 export const SLOTS = 8;                  // Freshman Fall ... Senior Spring
 export const TOP = 10;                   // rows on a board
@@ -216,7 +220,38 @@ async function profile(name, env, u) {
   const { results } = await env.DB.prepare('SELECT slot, best, best_at, runs FROM scores WHERE user_id = ? ORDER BY slot').bind(p.id).all();
   const semesters = [];
   for (const s of results) semesters.push({ slot: s.slot, best: s.best, runs: s.runs, at: s.best_at, rank: await rankOf(env, s.slot, s.best, s.best_at) });
-  return json({ username: p.username, joined: p.created_at, look: parseLook(p.look), semesters, passed: semesters.reduce((a, s) => a + s.runs, 0), me: !!u && u.id === p.id });
+  const m = await env.DB.prepare('SELECT games, wins, points, best FROM mp_stats WHERE user_id = ?').bind(p.id).first(); // lobby games (server/mpdb.js)
+  return json({ username: p.username, joined: p.created_at, look: parseLook(p.look), semesters, passed: semesters.reduce((a, s) => a + s.runs, 0), mp: m ? { games: m.games, wins: m.wins, points: m.points, best: m.best } : null, me: !!u && u.id === p.id });
+}
+
+// ------------------------------------------------------------------ multiplayer lobbies
+// A lobby is a Durable Object named by its code. The API makes them, says whether a code exists, and hands the game's
+// WebSocket to the right one, with who you are (from the session cookie) in headers only this Worker can set.
+const roomStub = (env, code) => env.ROOMS.get(env.ROOMS.idFromName(code));
+const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+const noRooms = () => fail(503, 'no_rooms', 'Multiplayer is not available on this server.');
+async function createRoom(req, env) {
+  const b = await body(req);
+  const settings = { semMin: b.semMin, sems: b.sems };
+  for (let i = 0; i < 6; i++) { // a fresh code; on the rare clash with a live lobby, another
+    const code = makeCode(rnd);
+    const r = await roomStub(env, code).fetch('https://room/init', { method: 'POST', body: JSON.stringify({ code, settings }) });
+    if (r.ok) return json({ code }, 201);
+  }
+  return fail(503, 'busy', 'Could not make a lobby. Try again.');
+}
+async function roomInfo(env, code) {
+  const info = await (await roomStub(env, code).fetch('https://room/info')).json();
+  return info.exists ? json(info) : fail(404, 'no_room', `No lobby with the code ${code}.`);
+}
+function roomSocket(req, url, env, u, code) {
+  if ((req.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return fail(426, 'upgrade', 'Expected a WebSocket.');
+  // browsers always send Origin on a WebSocket: another site can't open one with your cookie
+  const origin = req.headers.get('Origin');
+  if (origin && origin !== url.origin) return fail(403, 'bad_origin', 'Cross-site request refused.');
+  const headers = { Upgrade: 'websocket' };
+  if (u) { headers['X-Umd-Uid'] = u.id; if (u.username) headers['X-Umd-Name'] = u.username; }
+  return roomStub(env, code).fetch(new Request('https://room/ws', { headers }));
 }
 
 // ------------------------------------------------------------------ router
@@ -235,9 +270,18 @@ export async function handle(req, env) {
     if (m === 'GET' && path === '/api/auth/dev') return devLogin(url, env);
 
     const u = await currentUser(req, env);
-    if (m === 'GET' && path === '/api/me') return json({ user: u ? meView(u) : null, google: !!env.GOOGLE_CLIENT_ID, dev: env.DEV_LOGIN === '1' });
+    if (m === 'GET' && path === '/api/me') return json({ user: u ? meView(u) : null, google: !!env.GOOGLE_CLIENT_ID, dev: env.DEV_LOGIN === '1', rooms: !!env.ROOMS });
     if (m === 'GET' && path === '/api/board') return board(url, env, u);
     if (m === 'GET' && path.startsWith('/api/users/')) return profile(decodeURIComponent(path.slice('/api/users/'.length)), env, u);
+    if (m === 'GET' && path === '/api/mpboard') return json(await mpBoard(env.DB, url.searchParams.get('by'), u));
+    if (path === '/api/rooms' && m === 'POST') return env.ROOMS ? createRoom(req, env) : noRooms();
+    const rm = /^\/api\/rooms\/([^/]+)(\/ws)?$/.exec(path);
+    if (rm && m === 'GET') {
+      if (!env.ROOMS) return noRooms();
+      const code = normCode(decodeURIComponent(rm[1]));
+      if (!CODE_RE.test(code)) return fail(404, 'no_room', 'Lobby codes are 5 letters and numbers.');
+      return rm[2] ? roomSocket(req, url, env, u, code) : roomInfo(env, code);
+    }
 
     if (m === 'POST' && path === '/api/auth/logout') {
       const t = cookies(req).sid;

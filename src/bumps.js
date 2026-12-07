@@ -5,14 +5,16 @@
 //   jetpack: a boom blasts people near the nozzles away, the dash bowls over anyone in your path, and a hard
 //   landing knocks over whoever is underneath; while you're tumbling you can take others down with you
 //   cars: solid boxes that never move for you; hit one fast and you bounce off and ragdoll
+//   other players in your lobby (others: src/mp/session.js): solid like students; ride or blast into one and they
+//   go flying on their screen (the room passes the hit on, src/mp/session.js)
 import { CRASH_SPEED } from './collision.js';
 
 const RIDES = new Set(['skate', 'scooter', 'bike']);
 const BODY = 0.62; // your radius + theirs
 const NEAR = 6; // only students this close are considered at all
 
-export function makeBumps({ player, npcs, traffic, game, col, height, say }) {
-  const st = player.st, near = [];
+export function makeBumps({ player, npcs, traffic, game, col, height, say, others = null }) {
+  const st = player.st, near = [], onear = [];
   let lastBoom = st.boomN, lastVy = 0, wasGround = true;
 
   // knock everyone within r of (x, z) outward from it
@@ -23,6 +25,11 @@ export function makeBumps({ player, npcs, traffic, game, col, height, say }) {
       if (d > r) continue;
       const f = power * (1 - d / r * 0.5);
       npcs.knock(n, dx / d * f, up * (1 - d / r * 0.4), dz / d * f);
+    }
+    if (others) for (const o of others.near(x, z, r, onear)) {
+      if (o.rag) continue;
+      const dx = o.x - x, dz = o.z - z, d = o.d || 0.01, f = power * (1 - d / r * 0.5);
+      others.hit(o.n, dx / d * f, up * (1 - d / r * 0.4), dz / d * f);
     }
   }
 
@@ -72,6 +79,25 @@ export function makeBumps({ player, npcs, traffic, game, col, height, say }) {
       }
       if (dash > 6) { npcs.knock(n, st.dashX * 0.6 + nx * 3, 5, st.dashZ * 0.6 + nz * 3); continue; }
       // solid: step back out of them
+      p.x -= nx * (BODY - d); p.z -= nz * (BODY - d); moved = true;
+    }
+
+    // ---- other players: as solid as students; on wheels above a jog you both go down
+    if (others) for (const o of others.near(p.x, p.z, NEAR, onear)) {
+      if (o.rag || Math.abs(o.y - p.y) > 1.6) continue;
+      const dx = o.x - p.x, dz = o.z - p.z, d2 = dx * dx + dz * dz;
+      if (d2 > BODY * BODY) continue;
+      const d = Math.sqrt(d2) || 0.01, nx = dx / d, nz = dz / d;
+      if (rag) { if (v > 3) others.hit(o.n, vx * 0.6 + nx * 2, 3, vz * 0.6 + nz * 2); continue; }
+      if (RIDES.has(st.mode) && st.speed > 3) {
+        const s = st.speed;
+        others.hit(o.n, ux * s * 0.8 + nx * 1.5, 3 + s * 0.25, uz * s * 0.8 + nz * 1.5);
+        game.park();
+        player.crash(ux * s * 0.45, 4 + s * 0.15, uz * s * 0.45, 1.8);
+        say('Oof!');
+        return;
+      }
+      if (dash > 6) { others.hit(o.n, st.dashX * 0.6 + nx * 3, 5, st.dashZ * 0.6 + nz * 3); continue; }
       p.x -= nx * (BODY - d); p.z -= nz * (BODY - d); moved = true;
     }
 
