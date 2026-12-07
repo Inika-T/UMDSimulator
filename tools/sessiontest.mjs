@@ -258,6 +258,21 @@ test('pick up: the passenger rides on the head, the prompts say how to get off, 
   assert.ok(!friend.session.carried); assert.equal(host.session.acts.carrying, null);
   assert.ok(friend.player.st.vel.y > 0, 'a hop off');
 });
+test('carry on every ride: pick up from a skateboard, e-scooter, bike or jetpack, then ride off with them', () => {
+  for (const mode of ['skate', 'scooter', 'bike', 'jetpack']) {
+    const { w, host, friend, both } = faceOff();
+    host.player.setMode(mode); step(w, both, 100, 3);
+    host.key('KeyZ'); step(w, both);
+    assert.ok(friend.session.carried, `picked up from the ${mode}`);
+    assert.equal(host.player.st.mode, mode, `still on the ${mode}`);
+    for (let i = 1; i <= 10; i++) { host.place(i * 2, 3 + i, 0.3); if (mode === 'jetpack') host.player.st.pos.y = 6; step(w, both, 60, 1); }
+    step(w, both, 100, 12); // (the friend sees the host 110 ms late, a bit carried on: let it settle)
+    const fp = friend.player.st.pos, hp = host.player.st.pos;
+    assert.ok(friend.session.carried && Math.hypot(fp.x - hp.x, fp.z - hp.z) < 0.6 && fp.y > hp.y + 0.6, `still on the head on the ${mode}: ${fp.toArray().map((v) => v.toFixed(2))} vs ${hp.toArray().map((v) => v.toFixed(2))}`);
+    host.player.setMode('walk'); step(w, both);
+    assert.ok(friend.session.carried, `getting off the ${mode} keeps them on`);
+  }
+});
 test('Z drops, X throws (a ragdoll), a door or a disconnect puts them down', () => {
   const { w, host, friend, both } = faceOff();
   const again = () => { friend.player.st.rag = null; friend.place(0, 2, Math.PI); host.place(0, 0, 0); step(w, both, 100, 15); host.key('KeyZ'); step(w, both); assert.ok(friend.session.carried, 'picked up'); };

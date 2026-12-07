@@ -257,6 +257,11 @@ async function boot() {
   addEventListener('keyup', (e) => { keys[e.code] = false; if (e.code === 'Tab') session?.ui.showScore(false); });
   addEventListener('blur', () => { for (const key in keys) keys[key] = false; input.push = false; session?.ui.showScore(false); });
   function toWalk() { if (game.riding) game.park(); if (player.st.mode !== 'walk') setMode('walk'); }
+  // the bottom prompt with the carry keys added (carrying: Z drop, X throw beside the ride's own E; carried: Space)
+  function withCarry(base) {
+    const h = session?.hint(); if (!h) return base; if (!base) return h;
+    return { keys: [...h.keys, ...(base.keys || [[base.key || 'E', base.label], ...(base.alt ? [['O', base.alt]] : [])])], stay: true };
+  }
   function setMode(m) { if (game.riding && game.riding.kind !== m) game.park(); player.setMode(m); ui.setMode(m); }
   function toggleMap() {
     mapOpen = !mapOpen; $('#bigmap').hidden = !mapOpen;
@@ -596,7 +601,7 @@ async function boot() {
 
     if (mode === 'play') {
       hudT += dt;
-      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? (session.hint() || (game.onBus ? game.busPrompt : game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : player.st.mode === 'jetpack' ? null : game.hint(player.st.pos.x, player.st.pos.z))) : null); } // (carrying or carried comes first)
+      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? withCarry(session.carried ? null : game.onBus ? game.busPrompt : game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : player.st.mode === 'jetpack' ? null : game.hint(player.st.pos.x, player.st.pos.z)) : null); }
       if (ui.mode !== player.st.mode) ui.setMode(player.st.mode); // e.g. the jetpack dropping you back to walking on landing
       if (simTime >= nextMap) {
         nextMap = simTime + 1 / 20;
