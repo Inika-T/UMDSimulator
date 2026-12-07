@@ -16,7 +16,7 @@ import { makePlayer, MODES } from '../src/player.js';
 import { makeCollision } from '../src/collision.js';
 import { makeBumps } from '../src/bumps.js';
 import { llRing, pickEdge } from '../src/bldg/render.js';
-import { pip } from '../src/buildings.js';
+import { buildBuildings, pip } from '../src/buildings.js';
 import stampZone from '../src/bldg/specs/stamp-hornbake.js';
 import mallZone from '../src/bldg/specs/mckeldin-mall.js';
 import { makeGame, hourAt, semTimeAt, rollChance, rubResult, questView, LUCK, SEMESTER_SECONDS } from '../src/game.js';
@@ -184,6 +184,20 @@ for (const fps of [30, 60, 120]) {
   const compressed = p.cam.cur;
   p.updateCamera(camera, 1 / 60);
   assert.ok(p.cam.cur > compressed && p.cam.cur < 2, 'the camera eases back out when the wall clears');
+}
+
+// Chunk visibility follows the nearest wall, including after a teleport or a quality change.
+{
+  const hall = { id: 1, b: 0, lo: 0, h: 80, rs: 'flat', p: [0, 0, 2000, 0, 2000, 200, 0, 200] };
+  const campus = buildBuildings({ buildings: [hall] }, new THREE.Scene(), new Set());
+  const mesh = campus.group.children[0];
+  campus.updateVisibility(2000, 0, 100);
+  assert.equal(mesh.visible, false);
+  campus.updateVisibility(275, 0, 100);
+  assert.equal(mesh.visible, true, 'long wing returns as soon as its wall comes into view');
+  campus.updateVisibility(275, 0, 10);
+  assert.equal(mesh.visible, false, 'a range change takes effect while stationary');
+  assert.equal(campus.collide.length, 1, 'distance culling preserves the collision footprint');
 }
 
 // From ESJ's lower court, only the glazed teaching block closes the recess beside the brick wing.

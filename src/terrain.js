@@ -35,16 +35,16 @@ function bbox(p) {
   return b;
 }
 
-function paintGround(world, box, size, far, patches) {
+function paintGround(layers, box, size, far, patches) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = size;
-  paintInto(cv, world, box, far, patches);
+  paintInto(cv, layers, box, far, patches);
   return cv;
 }
 
 // Paints the ground for `box` (metres) into the whole of `cv`. The lawn underneath comes from `patches`, or is
 // copied from `lawn` ({cv, box}), a pre-painted patch layer, which is much cheaper for small tiles.
-function paintInto(cv, world, box, far, patches, lawn) {
+function paintInto(cv, layers, box, far, patches, lawn) {
   const size = cv.width;
   const ctx = cv.getContext('2d');
   const sx = size / (box.x1 - box.x0), sz = size / (box.z1 - box.z0);
@@ -66,7 +66,7 @@ function paintInto(cv, world, box, far, patches, lawn) {
   }
   const path = (p) => { ctx.beginPath(); for (let k = 0; k < p.length; k += 2) { const x = X(p[k] / 10), y = Z(p[k + 1] / 10); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } };
   const poly = (a) => { path(a.p); ctx.closePath(); for (const h of a.hl || []) { const pts = h; ctx.moveTo(X(pts[0] / 10), Z(pts[1] / 10)); for (let k = 2; k < pts.length; k += 2) ctx.lineTo(X(pts[k] / 10), Z(pts[k + 1] / 10)); ctx.closePath(); } };
-  for (const a of world.areas) {
+  for (const a of layers.areas) {
     if (!far && a.far) continue;
     if (!hits(a.p)) continue;
     ctx.fillStyle = AREA_COL[a.t] || PAL.lawn;
@@ -77,9 +77,9 @@ function paintInto(cv, world, box, far, patches, lawn) {
   // building aprons: a little paving hugging every footprint so walls meet the ground cleanly
   ctx.fillStyle = '#bfb5a4';
   ctx.strokeStyle = '#bfb5a4'; ctx.lineWidth = 2.2 * sx; ctx.lineJoin = 'round';
-  for (const b of world.buildings) { if (b.far && !far) continue; if (!far && b.t === 'house') continue; if (!hits(b.p)) continue; path(b.p); ctx.closePath(); ctx.stroke(); }
+  for (const b of layers.buildings) { if (b.far && !far) continue; if (!far && b.t === 'house') continue; if (!hits(b.p)) continue; path(b.p); ctx.closePath(); ctx.stroke(); }
   // roads, widest first so footpaths draw over road shoulders
-  const ways = walkways(world).filter((w) => (far || !w.far) && hits(w.p, m + w.w / 20)).sort((a, b) => b.w - a.w);
+  const ways = layers.ways.filter((w) => (far || !w.far) && hits(w.p, m + w.w / 20));
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const w of ways) {
     if (w.c === 'r' || w.c === 's') { // curbs
@@ -97,15 +97,15 @@ function paintInto(cv, world, box, far, patches, lawn) {
     for (const w of ways) if (w.c === 'r' && w.w >= 80) { path(w.p); ctx.stroke(); }
     ctx.setLineDash([]);
   }
-  paintCrossings(ctx, world, box, far, X, Z, sx);
+  paintCrossings(ctx, layers.crossings, box, far, X, Z, sx);
 }
 
 // Zebra crossings: the band over the road is set back to asphalt (the footway was painted across it), then white
 // bars 0.6 m wide with 0.6 m gaps, running along the road, fill the road width; a stop line before each approach on
 // two-lane roads. The band follows the footway direction, so skewed crossings are parallelograms. Under 3 px a
 // metre the bars would alias, so coarse canvases get a pale patch instead.
-function paintCrossings(ctx, world, box, far, X, Z, sx) {
-  for (const c of crossings(world)) {
+function paintCrossings(ctx, list, box, far, X, Z, sx) {
+  for (const c of list) {
     if ((c.far && !far) || c.x < box.x0 - 12 || c.x > box.x1 + 12 || c.z < box.z0 - 12 || c.z > box.z1 + 12) continue;
     const dx = c.dirx, dz = c.dirz, nx = -dz, nz = dx, k = c.crx * nx + c.crz * nz;
     const fx = c.crx / k, fz = c.crz / k; // one metre across the road, along the footway
@@ -155,17 +155,36 @@ export function paintedRect(has, wx, wz, n) {
   }
   return null;
 }
-function makeNear(world, patches, coreBox) {
+function makeNear(layers, patches, coreBox) {
   const { TILE_M, TILE_PX, N } = NEAR, SPAN = TILE_M * N;
+  // Four-by-four blocks of tiles share a feature list. Include the brush width across cell edges.
+  const cellSize = TILE_M * 4, cells = new Map();
+  const emptyLayers = () => ({ areas: [], buildings: [], ways: [], crossings: [] });
+  const empty = emptyLayers();
+  for (const [name, items] of Object.entries(layers)) {
+    for (const item of items) {
+      if (item.far || (name === 'buildings' && item.t === 'house')) continue;
+      const bounds = item.p ? bbox(item.p) : [item.x, item.z, item.x, item.z];
+      const pad = name === 'crossings' ? 12 : name === 'ways' ? 6 + item.w / 20 : 6;
+      for (let x = Math.floor((bounds[0] - pad) / cellSize); x <= Math.floor((bounds[2] + pad) / cellSize); x++) {
+        for (let z = Math.floor((bounds[1] - pad) / cellSize); z <= Math.floor((bounds[3] + pad) / cellSize); z++) {
+          const key = x + ',' + z;
+          if (!cells.has(key)) cells.set(key, emptyLayers());
+          cells.get(key)[name].push(item);
+        }
+      }
+    }
+  }
   // the lawn patches alone, 1024 px over the core (patches are 11 m across or more, so 2.5 m a pixel holds them)
   const lawn = { cv: document.createElement('canvas'), box: coreBox };
   lawn.cv.width = lawn.cv.height = 1024;
   lawn.cv.getContext('2d', { willReadFrequently: true });
-  paintInto(lawn.cv, { areas: [], buildings: [], ways: [] }, coreBox, false, patches);
+  paintInto(lawn.cv, empty, coreBox, false, patches);
   const big = document.createElement('canvas'); big.width = big.height = TILE_PX * N;
   const tex = new THREE.CanvasTexture(big);
-  tex.flipY = false; tex.anisotropy = 8; tex.colorSpace = THREE.NoColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.flipY = false; tex.colorSpace = THREE.NoColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  // This atlas changes a tile at a time. Use the mipmapped campus map where fine texels are too small to resolve.
+  tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
   const tile = document.createElement('canvas'); tile.width = tile.height = TILE_PX;
   tile.getContext('2d', { willReadFrequently: true }); // CPU raster: uploading a GPU canvas stalls for its flush
   const tileTex = new THREE.CanvasTexture(tile); // only a source for copyTextureToTexture, never bound
@@ -173,20 +192,26 @@ function makeNear(world, patches, coreBox) {
   const slots = new Array(N * N).fill(null); // which world tile each slot holds, as "ix,iz"
   const slotOf = (ix, iz) => ((iz % N + N) % N) * N + ((ix % N + N) % N);
   const dst = new THREE.Vector2();
-  let primed = false, completeX = null, completeZ = null;
+  let primed = false, completeX = null, completeZ = null, hasPaintedRect = false, nextUpload = 0;
 
   function paintTile(renderer, ix, iz) {
     const box = { x0: ix * TILE_M, z0: iz * TILE_M, x1: (ix + 1) * TILE_M, z1: (iz + 1) * TILE_M };
-    paintInto(tile, world, box, false, patches, lawn);
+    const key = Math.floor(box.x0 / cellSize) + ',' + Math.floor(box.z0 / cellSize);
+    paintInto(tile, cells.get(key) || empty, box, false, patches, lawn);
     const s = slotOf(ix, iz);
     renderer.copyTextureToTexture(tileTex, tex, null, dst.set((s % N) * TILE_PX, Math.floor(s / N) * TILE_PX));
     slots[s] = ix + ',' + iz;
   }
 
-  function update(x, z, renderer) {
+  function update(x, z, clearance, renderer, allowUpload) {
+    const detail = 1 - THREE.MathUtils.smoothstep(clearance, 18, 42);
+    uni.uNearOn.value = hasPaintedRect ? detail : 0;
+    if (!detail || !allowUpload) return;
     if (!primed) { primed = true; renderer.initTexture(tex); }
     const wx = Math.round(x / TILE_M) - N / 2, wz = Math.round(z / TILE_M) - N / 2; // window: tiles wx .. wx+N-1
     if (wx === completeX && wz === completeZ) return;
+    const now = performance.now();
+    if (now < nextUpload) return;
     const has = (ix, iz) => slots[slotOf(ix, iz)] === ix + ',' + iz;
     let next = null, best = Infinity;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -196,12 +221,15 @@ function makeNear(world, patches, coreBox) {
     }
     if (next) {
       paintTile(renderer, next[0], next[1]);
+      // Limit uploads during fast travel. The base map covers tiles that are still queued.
+      nextUpload = now + 32 + 64 * (1 - detail);
       completeX = completeZ = null;
     } else {
       completeX = wx; completeZ = wz;
     }
     const r = paintedRect(has, wx, wz, N);
-    uni.uNearOn.value = r ? 1 : 0;
+    hasPaintedRect = !!r;
+    uni.uNearOn.value = r ? detail : 0;
     if (r) uni.uNearBox.value.set(r[0] * TILE_M, r[1] * TILE_M, (r[2] + 1) * TILE_M, (r[3] + 1) * TILE_M);
   }
   return { uni, update };
@@ -213,15 +241,17 @@ export function buildTerrain(world, terrain, height, scene) {
   const outerBox = { x0: outer.x0, z0: outer.z0, x1: outer.x0 + (outer.nx - 1) * outer.step, z1: outer.z0 + (outer.nz - 1) * outer.step };
 
   const patches = makePatches(coreBox, 5000, 99);
-  const coreCanvas = paintGround(world, coreBox, 4096, false, patches);
-  const outerCanvas = paintGround(world, outerBox, 2048, true, makePatches(outerBox, 900, 77));
+  const layers = { areas: world.areas, buildings: world.buildings,
+    ways: [...walkways(world)].sort((a, b) => b.w - a.w), crossings: crossings(world) };
+  const coreCanvas = paintGround(layers, coreBox, 4096, false, patches);
+  const outerCanvas = paintGround(layers, outerBox, 2048, true, makePatches(outerBox, 900, 77));
   const tex = (cv) => {
     const t = new THREE.CanvasTexture(cv);
     t.flipY = false; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     return t;
   };
   const coreTex = tex(coreCanvas), outerTex = tex(outerCanvas);
-  const near = makeNear(world, patches, coreBox);
+  const near = makeNear(layers, patches, coreBox);
 
   // Surfaces are told apart by their painted colour (sRGB): lawn is green, asphalt dark grey, concrete pale and
   // unsaturated, brick paving terracotta. Each gets world-space detail that fades out once it is under a pixel.
@@ -256,7 +286,8 @@ export function buildTerrain(world, terrain, height, scene) {
       #ifdef NEAR
       vec2 ne = min(wp - uNearBox.xy, uNearBox.zw - wp); // metres inside the painted rectangle
       vec3 csN = texture2D(uNear, wp / uNearSpan).rgb;   // repeating: the wrap-around tile window
-      cs = mix(cs, csN, uNearOn * smoothstep(0.0, ${NEAR.FADE_M.toFixed(1)}, min(ne.x, ne.y)));
+      float resolved = 1.0 - smoothstep(0.16, 0.45, fw);
+      cs = mix(cs, csN, resolved * uNearOn * smoothstep(0.0, ${NEAR.FADE_M.toFixed(1)}, min(ne.x, ne.y)));
       #endif
       vec3 g = srgb2lin(cs);
       float mxc = max(cs.r, max(cs.g, cs.b)), sat = (mxc - min(cs.r, min(cs.g, cs.b))) / max(mxc, 1e-3), lum = dot(cs, vec3(0.3, 0.55, 0.15));
@@ -339,15 +370,12 @@ export function buildTerrain(world, terrain, height, scene) {
     return group;
   }
   const coreMesh = gridTiles(core, groundMat(coreTex, coreBox, near.uni), null, 0, 'ground-core');
-  // Only the first visible core tile in a frame can spend the texture painting budget.
-  let paintedFrame = -1;
-  const updateNear = (r, s, cam) => {
-    if (paintedFrame === r.info.render.frame) return;
-    paintedFrame = r.info.render.frame;
-    near.update(cam.position.x, cam.position.z, r);
-  };
-  for (const tile of coreMesh.children) tile.onBeforeRender = updateNear;
   const outerMesh = gridTiles(outer, groundMat(outerTex, outerBox), coreBox, 0.6, 'ground-outer');
   scene.add(coreMesh, outerMesh);
-  return { coreMesh, outerMesh, coreBox, outerBox, coreCanvas };
+  function updateDetail(position, renderer, allowUpload = true) {
+    const { x, y, z } = position;
+    const outside = x < coreBox.x0 || x > coreBox.x1 || z < coreBox.z0 || z > coreBox.z1;
+    near.update(x, z, outside ? Infinity : y - height(x, z), renderer, allowUpload);
+  }
+  return { coreMesh, outerMesh, coreBox, outerBox, coreCanvas, updateDetail };
 }

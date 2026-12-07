@@ -917,7 +917,7 @@ export function specBuilding(S, b, entry, ringOverride = null) {
 // ------------------------------------------------------------------ extras, kits, signs (after every building)
 export function specExtras(S) {
   S.signs ||= []; S.kitFor ||= (key) => { if (!S.kits.has(key)) S.kits.set(key, new Kit()); return S.kits.get(key); };
-  const out = { pools: [], courts: [], doors: (S.doors ||= []), tick: null };
+  const out = { pools: [], courts: [], doors: (S.doors ||= []), chunks: [], tick: null };
   S.specs.extras.forEach((x, i) => {
     try {
       if (x.kind === 'building') {
@@ -937,7 +937,10 @@ export function specExtras(S) {
     } catch (e) { console.error(`[bldg] extra ${x.name} (${x.kind}) failed:`, e); }
   });
   let t0 = performance.now();
-  for (const [key, kit] of S.kits) { const m = kit.mesh('bkit ' + key, !key.endsWith('f')); if (m) S.scene.add(m); }
+  for (const [key, kit] of S.kits) {
+    const m = kit.mesh('bkit ' + key, !key.endsWith('f'));
+    if (m) { S.scene.add(m); out.chunks.push(m); }
+  }
   tick(S, 'merge', t0); t0 = performance.now();
   buildSigns(S);
   tick(S, 'signs', t0);

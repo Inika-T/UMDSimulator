@@ -61,9 +61,9 @@ const look = Object.assign({}, DEFAULT_LOOK, JSON.parse(localStorage.getItem('um
 const MODE_KEYS = { Digit1: 'walk', Digit2: 'skate', Digit3: 'scooter', Digit4: 'bike', Digit5: 'jetpack' };
 
 const PRESETS = {
-  low: { dpr: 1, shadow: 512, trees: 160, scale: 0.8 },
-  medium: { dpr: 1.5, shadow: 1024, trees: 220, scale: 1 },
-  high: { dpr: 2, shadow: 2048, trees: 280, scale: 1 },
+  low: { dpr: 1, shadow: 512, trees: 160, buildings: 750, scale: 0.8 },
+  medium: { dpr: 1.5, shadow: 1024, trees: 220, buildings: 950, scale: 1 },
+  high: { dpr: 2, shadow: 2048, trees: 280, buildings: 1200, scale: 1 },
 };
 
 async function boot() {
@@ -174,8 +174,9 @@ async function boot() {
     const maxPx = quality === 'high' ? 3.7e6 : quality === 'medium' ? 2.3e6 : 1.0e6;
     let dpr = Math.min(devicePixelRatio, p.dpr) * renderScale * p.scale;
     const px = innerWidth * innerHeight * dpr * dpr; if (px > maxPx) dpr *= Math.sqrt(maxPx / px);
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(innerWidth, innerHeight, false);
+    if (canvas.width !== Math.floor(innerWidth * dpr) || canvas.height !== Math.floor(innerHeight * dpr) || renderer.getPixelRatio() !== dpr) {
+      renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr);
+    }
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     if (sun.shadow.mapSize.x !== p.shadow) { sun.shadow.mapSize.set(p.shadow, p.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
     renderer.shadowMap.needsUpdate = true;
@@ -569,6 +570,10 @@ async function boot() {
       }
     }
     session.update(dt, camera, run);
+    B.updateVisibility(camera.position.x, camera.position.z, PRESETS[quality].buildings);
+    const flying = mode === 'play' && player.st.mode === 'jetpack' && !player.st.onGround;
+    const fastFlight = flying && (player.st.vel.y > 1 || Math.hypot(player.st.dashX, player.st.dashZ) > 18);
+    T.updateDetail(camera.position, renderer, !fastFlight);
     renderer.render(scene, camera);
   }
 
@@ -587,6 +592,44 @@ async function boot() {
       }
     }
     step(dt);
+  }
+
+  // Prepare the campus around spawn while the loading screen is still up. A one-pixel pass
+  // uploads visible buffers and textures without shading an entire aerial view.
+  setLoad(0.96, 'Preparing campus graphics…'); await frame();
+  await renderer.compileAsync(scene, camera);
+  const radius = PRESETS[quality].buildings + 80;
+  const overview = new THREE.OrthographicCamera(-radius, radius, radius, -radius, 1, 550);
+  overview.position.set(player.st.pos.x, 350, player.st.pos.z);
+  overview.up.set(0, 0, -1);
+  overview.lookAt(overview.position.x, 0, overview.position.z);
+  const jetVisible = player.V.jetpack.visible;
+  try {
+    player.V.jetpack.visible = true;
+    B.updateVisibility(overview.position.x, overview.position.z, PRESETS[quality].buildings);
+    trees.update(overview.position.x, overview.position.z);
+    props.update(overview.position.x, overview.position.z);
+    T.updateDetail(player.st.pos, renderer);
+    ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, game.questTargets());
+    renderer.setScissor(0, 0, 1, 1);
+    renderer.setScissorTest(true);
+    renderer.render(scene, overview);
+  } finally {
+    renderer.setScissorTest(false);
+    player.V.jetpack.visible = jetVisible;
+  }
+  // Let uploads and the first full-size draw finish behind the loading screen. Poll the fence
+  // without blocking the browser's UI thread or carrying that work into the first input frame.
+  player.updateCamera(camera, 1 / 60);
+  renderer.render(scene, camera);
+  const readyFence = gl2.fenceSync(gl2.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (readyFence) {
+    gl2.flush();
+    try {
+      while (gl2.clientWaitSync(readyFence, 0, 0) === gl2.TIMEOUT_EXPIRED) await frame();
+    } finally {
+      gl2.deleteSync(readyFence);
+    }
   }
 
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)

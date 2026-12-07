@@ -291,7 +291,25 @@ export function buildBuildings(world, scene, skipIds, { specs = null, col = null
     group.add(m);
   }
   scene.add(group);
-  return { group, collide, tris, material: mat, detail };
+  const detailChunks = detail?.chunks || [];
+  for (const mesh of [...group.children, ...detailChunks]) mesh.geometry.computeBoundingBox();
+  let lastX = Infinity, lastZ = Infinity, lastDistance = 0;
+  function updateVisibility(x, z, distance) {
+    if (lastDistance === distance && Math.hypot(x - lastX, z - lastZ) < 20) return;
+    lastX = x; lastZ = z; lastDistance = distance;
+    // Test actual extents so a long wing is visible as soon as its nearest wall comes into range.
+    function update(meshes, range) {
+      for (const mesh of meshes) {
+        const { min, max } = mesh.geometry.boundingBox;
+        const dx = Math.max(min.x - x, x - max.x, 0), dz = Math.max(min.z - z, z - max.z, 0);
+        const limit = range + (mesh.visible ? 60 : 0);
+        mesh.visible = dx * dx + dz * dz <= limit * limit;
+      }
+    }
+    update(group.children, distance);
+    update(detailChunks, distance * 0.55);
+  }
+  return { group, collide, tris, material: mat, detail, updateVisibility };
 }
 
 // OSM building:part ways (b.part) that sit inside another building's outline and are no taller: drawn twice they

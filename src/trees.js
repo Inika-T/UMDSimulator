@@ -225,16 +225,14 @@ ${sh.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
     function addTree(i) {
       const dx = xs[i] - px, dz = zs[i] - pz, d2 = dx * dx + dz * dz;
       if (d2 > horizon2) return;
-      if (d2 < r2) {
-        const isNear = d2 < s2;
-        const im = (isNear ? near : mid)[kinds[i]], k = (isNear ? nc : mc)[kinds[i]]++;
-        im.instanceMatrix.array.set(mats.subarray(i * 16, i * 16 + 16), k * 16);
-        im.instanceColor.array.set(cols.subarray(i * 3, i * 3 + 3), k * 3);
-      } else {
-        const k = fc++;
-        far.instanceMatrix.array.set(mats.subarray(i * 16, i * 16 + 16), k * 16);
-        far.instanceColor.array.set(cols.subarray(i * 3, i * 3 + 3), k * 3);
-      }
+      let mesh, slot;
+      if (d2 < s2) { mesh = near[kinds[i]]; slot = nc[kinds[i]]++; }
+      else if (d2 < r2) { mesh = mid[kinds[i]]; slot = mc[kinds[i]]++; }
+      else { mesh = far; slot = fc++; }
+      // Write into the persistent instance buffers without allocating two array views per tree.
+      const matrix = mesh.instanceMatrix.array, color = mesh.instanceColor.array;
+      for (let j = 0; j < 16; j++) matrix[slot * 16 + j] = mats[i * 16 + j];
+      for (let j = 0; j < 3; j++) color[slot * 3 + j] = cols[i * 3 + j];
     }
     function upload(im, n) {
       im.count = n;
