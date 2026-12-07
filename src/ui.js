@@ -325,7 +325,7 @@ export function makeUI() {
     <span>Hold R</span><span>Huss while moving on foot, push a skateboard, pedal a bike, throttle an e-scooter, or repeatedly boom forward with the jetpack. Release to stop boosting.</span>
     <span>S</span><span>Skateboard, e-scooter or bike: brake</span>
     <span>Space</span><span>Jump · ollie · jetpack thrust</span>
-    <span>E</span><span>Interact · rub Testudo's nose · pick things up · ride the nearest bike or e-scooter, or get off · with nothing nearby, ride your skateboard</span>
+    <span>E</span><span>Interact · rub Testudo's nose · pick things up · ride the nearest bike or e-scooter, or get off</span>
     <span>J</span><span>Jetpack on / off (it comes off by itself when you land)</span>
     <span>1 – 5</span><span>Walk · skateboard (anywhere) · e-scooter · bike (both: stand next to a parked one) · jetpack. The key of the mode you're in puts you back on foot</span>
     <span>I</span><span>Show controls for your current ride</span>

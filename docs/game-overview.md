@@ -137,7 +137,7 @@ sources), `docs/buildings/` (`SPEC.md`, `PROGRESS.md`, research briefs and notes
 | Space | Jump, or jetpack thrust |
 | R | The one go-faster key. On foot it sprints and husses, and it pushes the skateboard, pedals the bike and throttles the e-scooter. On the jetpack, the boom (a 52 m/s blast forward, 0.5 s cooldown). Hold to repeat. |
 | 1 2 3 4 5 | Walk, skateboard, e-scooter, bike, jetpack. 3 and 4 need a parked one next to you. The key of the mode you're in puts you back on foot. |
-| E | Use the nearest thing: a Testudo nose, a building, a McKeldin spot, a pickup, a quest thing (kiosk, laundry, cookie, volleyball game…), a parked bike or e-scooter. With nothing near, ride your own skateboard. E again gets off. |
+| E | Use the nearest thing: a Testudo nose, a building, a McKeldin spot, a pickup, a quest thing (kiosk, laundry, cookie, volleyball game…), a parked bike or e-scooter. E on a ride gets off. The skateboard is on 2 only. |
 | O | Leave an offering at a Testudo (your snack first, else your oldest item) |
 | F | Eat your snack or food from your bag (squirrels lose interest) |
 | T | Refresh Testudo while on a waitlist (Waitlist Warrior) |

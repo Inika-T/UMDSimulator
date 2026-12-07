@@ -222,9 +222,9 @@ async function boot() {
     if (e.code === 'KeyI' && !e.repeat) ui.showRideTip(player.st.mode);
     if (e.code === 'KeyE' && !e.repeat) {
       // E (as on main): get off whatever you're riding; otherwise use the nearest thing (a parked bike or e-scooter
-      // counts); with nothing in reach, drop your own skateboard and hop on
+      // counts). The skateboard is on 2 only: E with nothing in reach does nothing.
       if (game.riding || player.st.mode === 'skate') toWalk();
-      else if (!game.interact(false) && player.st.mode === 'walk' && player.st.onGround) setMode('skate');
+      else game.interact(false);
     }
     // 1 walk, 2 your skateboard (anywhere), 3 e-scooter or 4 bike (a parked one next to you), 5 jetpack. The key of
     // the mode you're in puts you back on foot.

@@ -36,7 +36,7 @@ For multiplayer locally, run the lobby Worker next to `npm run dev`: `npm run ro
 | Mouse | Look (click the game to capture the mouse, Esc to release) |
 | Hold R | Go faster: sprint on foot, push a skateboard, pedal a bike, throttle an e-scooter, boom forward with the jetpack |
 | Space | Jump / jetpack thrust |
-| E | Use whatever is next to you: rub Testudo's nose, enter buildings, pick things up, ride the nearest bike or e-scooter, or get off. With nothing nearby, ride your skateboard |
+| E | Use whatever is next to you: rub Testudo's nose, enter buildings, pick things up, ride the nearest bike or e-scooter, or get off |
 | 1 2 3 4 5 | Walk, skateboard, e-scooter, bike, jetpack. 3 and 4 need a parked one next to you; the key of the mode you're in puts you back on foot |
 | O | Leave an offering at Testudo (your snack first, else your oldest item) |
 | F | Eat your snack (or food from your bag) before a squirrel gets it |
