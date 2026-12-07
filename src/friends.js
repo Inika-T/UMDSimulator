@@ -3,16 +3,60 @@
 import * as THREE from 'three';
 import { Kit } from './kit.js';
 
-// a standing student, facing +z. o: { shirt, trim, pants, skin, hair, long (hair down the back), cup (holding a drink) }
+// a standing student, facing +z.
+// o: { shirt, trim, pants, skin, hair, eyes (iris colour), style ('short' | 'curly' | 'long'), tips (colour of the ends of long hair),
+//      top ('stripe' | 'hoodie' | 'merch' | 'henley' | 'tee': short sleeves), glasses, fringe (hair swept over the forehead), blush (rosy cheeks),
+//      grin (a smile showing teeth; everyone smiles a little), cup (holding a drink) }
+const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
 export function avatar(o) {
-  const k = new Kit();
+  const k = new Kit(), Z = 0.128; // Z: the front of the torso
   for (const x of [-0.09, 0.09]) { k.box(0.13, 0.8, 0.16, o.pants, x, 0.4, 0); k.box(0.14, 0.08, 0.24, '#f2f2ec', x, 0.04, 0.03); } // legs, sneakers
   k.box(0.42, 0.6, 0.25, o.shirt, 0, 1.1, 0); // torso
-  k.box(0.43, 0.1, 0.26, o.trim, 0, 1.0, 0.001); // a stripe across the hoodie
-  for (const s of [-1, 1]) k.box(0.1, 0.56, 0.12, o.shirt, s * 0.27, 1.1, 0, 0, 0, s * 0.08); // arms
+  for (const s of [-1, 1]) { // arms (bare below a short sleeve on a tee)
+    if (o.top !== 'tee') { k.box(0.1, 0.56, 0.12, o.shirt, s * 0.27, 1.1, 0, 0, 0, s * 0.08); continue; }
+    k.box(0.115, 0.2, 0.135, o.shirt, s * (0.27 - 0.0144), 1.28, 0, 0, 0, s * 0.08); k.box(0.085, 0.37, 0.105, o.skin, s * (0.27 + 0.0092), 0.985, 0, 0, 0, s * 0.08);
+  }
+  if (o.top === 'hoodie') {
+    k.sphere(0.14, o.shirt, 0, 1.41, -0.12, 1.1, 0.75, 0.7); // the hood, down
+    k.box(0.26, 0.13, 0.02, o.trim, 0, 0.95, Z); // front pocket
+    for (const x of [-0.045, 0.045]) k.box(0.012, 0.15, 0.012, '#f4f1ea', x, 1.29, Z); // drawstrings
+  } else if (o.top === 'merch') { // a Maryland shirt: a big M on the chest, black and gold at the hem
+    for (const x of [-0.09, 0.09]) k.box(0.032, 0.2, 0.012, '#f4f1ea', x, 1.18, Z);
+    for (const s of [-1, 1]) k.box(0.032, 0.15, 0.012, '#f4f1ea', s * 0.043, 1.2, Z, 0, 0, -s * 0.62);
+    k.box(0.43, 0.05, 0.26, '#1c1c1c', 0, 0.88, 0.001); k.box(0.43, 0.04, 0.26, '#ffd200', 0, 0.835, 0.001);
+  } else if (o.top === 'henley') { // a plain shirt with an open collar and a short row of buttons
+    k.box(0.1, 0.07, 0.012, o.skin, 0, 1.37, Z); k.box(0.05, 0.2, 0.012, o.trim, 0, 1.24, Z);
+    for (const y of [1.3, 1.24, 1.18]) k.box(0.022, 0.022, 0.012, '#5a5a5e', 0, y, Z + 0.006);
+  } else if (o.top === 'tee') k.box(0.16, 0.035, 0.012, o.trim, 0, 1.385, Z); // a plain tee: just the collar
+  else k.box(0.43, 0.1, 0.26, o.trim, 0, 1.0, 0.001); // a stripe across the shirt
   k.sphere(0.15, o.skin, 0, 1.58, 0); // head
-  k.sphere(0.16, o.hair, 0, 1.65, -0.03, 1, 0.7, 1); // hair
-  if (o.long) k.box(0.28, 0.42, 0.08, o.hair, 0, 1.42, -0.12);
+  // face, like your own student: two eyes, here with a coloured iris
+  for (const x of [-0.055, 0.055]) { k.sphere(0.027, '#f7f5ef', x, 1.6, 0.126, 1, 1, 0.6); k.sphere(0.016, o.eyes || '#2a1c12', x, 1.6, 0.14, 1, 1, 0.6); }
+  // a smile: a flat middle with both corners turned up (teeth showing on a grin)
+  k.box(0.056, o.grin ? 0.026 : 0.013, 0.012, o.grin ? '#f7f5ef' : '#7a2e2e', 0, 1.512, 0.137);
+  if (o.grin) k.box(0.06, 0.008, 0.012, '#7a2e2e', 0, 1.497, 0.136);
+  for (const s of [-1, 1]) k.box(0.03, 0.013, 0.012, '#7a2e2e', s * 0.039, 1.522, 0.131, 0, 0, s * 0.6);
+  if (o.blush) for (const s of [-1, 1]) k.sphere(0.026, '#e59a8c', s * 0.088, 1.545, 0.102, 1, 0.8, 0.5);
+  if (o.fringe) { k.box(0.2, 0.05, 0.05, o.hair, 0.01, 1.682, 0.118, 0, 0, -0.1); k.box(0.1, 0.04, 0.05, o.hair, -0.06, 1.66, 0.12, 0, 0, 0.25); }
+  if (o.glasses) {
+    const G = '#141414', z = 0.158;
+    for (const x of [-0.055, 0.055]) { for (const y of [1.565, 1.635]) k.box(0.085, 0.012, 0.012, G, x, y, z); for (const sx of [-0.0425, 0.0425]) k.box(0.012, 0.082, 0.012, G, x + sx, 1.6, z); }
+    k.box(0.03, 0.012, 0.012, G, 0, 1.61, z); // bridge
+    for (const s of [-1, 1]) k.box(0.012, 0.012, 0.14, G, s * 0.1, 1.61, 0.09); // arms back to the ears
+  }
+  if (o.style === 'curly') { // a mop of curls
+    for (const [x, y, z, r] of [[0, 1.74, 0, 0.075], [-0.08, 1.71, 0.03, 0.065], [0.08, 1.71, 0.03, 0.065], [-0.11, 1.66, -0.04, 0.062], [0.11, 1.66, -0.04, 0.062], [0, 1.72, -0.08, 0.075],
+      [-0.07, 1.65, -0.11, 0.065], [0.07, 1.65, -0.11, 0.065], [0, 1.72, 0.08, 0.06], [-0.05, 1.7, 0.1, 0.045], [0.05, 1.7, 0.1, 0.045], [0, 1.6, -0.13, 0.06]]) k.sphere(r, o.hair, x, y, z, 1, 1, 1, 7, 5);
+  } else k.sphere(0.16, o.hair, 0, 1.65, -0.03, 1, 0.7, 1);
+  if (o.style === 'long' || o.long) { // down the back and over the shoulders, the ends in another colour if you like
+    const tip = o.tips || o.hair, N = o.tips ? 5 : 1;
+    // the ends fade from the hair colour into the tip colour over N short bands (y0 down to y1)
+    const fade = (w, d, x, z, y0, y1) => { const h = (y0 - y1) / N; for (let i = 0; i < N; i++) k.box(w, h + 0.002, d, mix(o.hair, tip, N > 1 ? (i + 1) / N : 1), x, y0 - h * (i + 0.5), z); };
+    k.box(0.29, 0.3, 0.08, o.hair, 0, 1.49, -0.125); fade(0.29, 0.08, 0, -0.125, 1.34, 1.08); // down the back
+    for (const s of [-1, 1]) { // beside the face, then forward over each shoulder and down the chest
+      k.box(0.05, 0.26, 0.2, o.hair, s * 0.16, 1.52, 0.0); k.box(0.09, 0.08, 0.05, o.hair, s * 0.14, 1.38, Z + 0.02); fade(0.09, 0.05, s * 0.14, Z + 0.02, 1.34, 1.09);
+    }
+  }
   if (o.cup) { k.cyl(0.045, 0.035, 0.14, 8, '#e21833', 0.3, 0.86, 0.1); k.cyl(0.046, 0.046, 0.02, 8, '#f4f1ea', 0.3, 0.94, 0.1); }
   return k.mesh('friend');
 }
@@ -39,8 +83,8 @@ export function buildTurfFriends({ scene, col, height, lm }) {
   }
   if (!at) at = { x: door.x, z: door.z };
   const people = [
-    { name: 'James', o: { shirt: '#e21833', trim: '#ffd200', pants: '#2f3d5c', skin: '#c68a63', hair: '#1f1712' }, dx: -0.6 },
-    { name: 'Leeann', o: { shirt: '#1c1c1c', trim: '#ffd200', pants: '#3b3b44', skin: '#e3b48f', hair: '#3a2416', long: true, cup: true }, dx: 0.6 },
+    { name: 'James', o: { shirt: '#2f6fc4', trim: '#2a62ad', top: 'hoodie', pants: '#3b3b44', skin: '#e0ac85', hair: '#6b4a2e', style: 'curly', eyes: '#6b4423' }, dx: -0.6 },
+    { name: 'Leeann', o: { shirt: '#f4f1ea', trim: '#dcd8cc', top: 'tee', pants: '#3b3b44', skin: '#ecc9a4', hair: '#0e0e10', style: 'long', tips: '#2f7fe0', eyes: '#2a1c12', cup: true }, dx: 0.6 },
   ];
   const face = Math.atan2(door.x - at.x, door.z - at.z) + Math.PI; // turned away from the bar, toward the street
   const group = new THREE.Group(); group.name = 'turf-friends';
@@ -59,15 +103,17 @@ export function buildTurfFriends({ scene, col, height, lm }) {
 // Cameos: three friends standing around campus with one thing to say each (E next to them). No quest logic.
 //   Samarth on the sideline of the soccer field (Ludwig), Thomas by the baseball field (Shipley), Alan outside Iribe.
 const CAMEOS = [
-  { name: 'Samarth', where: 'soccer', o: { shirt: '#f4f1ea', trim: '#e21833', pants: '#1c1c1c', skin: '#a8734f', hair: '#17110d' },
+  { name: 'Samarth', where: 'soccer', o: { shirt: '#e21833', top: 'merch', pants: '#1c1c1c', skin: '#a8734f', hair: '#17110d', eyes: '#6b4423', glasses: true },
     lines: ['"Next goal wins." It has been next goal wins for forty minutes.', '"You playing? We need one more. We always need one more."'] },
-  { name: 'Thomas', where: 'baseball', o: { shirt: '#2f3d5c', trim: '#f4f1ea', pants: '#b9b3a3', skin: '#e3b48f', hair: '#6b4a2e' },
+  { name: 'Thomas', where: 'baseball', o: { shirt: '#161616', trim: '#101010', top: 'henley', pants: '#b9b3a3', skin: '#f2cdb0', hair: '#e3c56b', eyes: '#6b4423', cup: true },
     lines: ['"Bottom of the ninth, two outs. I am mostly here for the sunflower seeds."', '"Shipley is the best seat on campus and nobody knows it."'] },
-  { name: 'Alan', where: 'iribe', o: { shirt: '#3b3b44', trim: '#ffd200', pants: '#2b3442', skin: '#d9a57c', hair: '#1d1611', cup: true },
+  { name: 'Alan', where: 'iribe', o: { shirt: '#3b3b44', trim: '#ffd200', pants: '#2b3442', skin: '#ecc9a4', hair: '#0e0e10', eyes: '#2a1c12' },
     lines: ['"It compiled on the first try. I do not trust it."', '"I have been in Iribe since Tuesday. What day is it?"'] },
 ];
-export function buildCameos({ scene, col, height, lm, world }) {
-  const open = (x, z) => !col.solidAt(x, z) && !col.solidAt(x + 0.8, z) && !col.solidAt(x - 0.8, z) && !col.solidAt(x, z + 0.8) && !col.solidAt(x, z - 0.8);
+export function buildCameos({ scene, col, height, lm, world, props }) {
+  const posts = [...(props?.placed?.lamps || []), ...(props?.placed?.benches || [])]; // [x, y, z, ...]: lamps are not walls, so the wall check misses them
+  // somewhere to stand with nothing solid within 2 m and no lamp post or bench within 3 m
+  const open = (x, z) => { for (let dx = -2; dx <= 2; dx += 0.2) for (let dz = -2; dz <= 2; dz += 0.2) if (dx * dx + dz * dz <= 4 && col.solidAt(x + dx, z + dz)) return false; return !posts.some((p) => Math.hypot(p[0] - x, p[2] - z) < 3); };
   // the first open spot on a ring of radius r around (cx, cz), starting toward (tx, tz)
   const ringSpot = (cx, cz, r, tx = cx, tz = cz + 1) => {
     const a0 = Math.atan2(tx - cx, tz - cz);
@@ -77,7 +123,7 @@ export function buildCameos({ scene, col, height, lm, world }) {
   const spots = {
     soccer: () => { const f = lm.stands?.ludwig; if (!f) return null; const h = f.wid / 2 + 3; for (const s of [1, -1]) { const x = f.cx - f.lz * h * s, z = f.cz + f.lx * h * s; if (open(x, z)) return { x, z, face: Math.atan2(f.cx - x, f.cz - z) }; } return null; }, // facing the pitch
     baseball: () => { const b = world.buildings.find((q) => /Shipley/i.test(q.n || '')); if (!b) return null; let cx = 0, cz = 0; const n = b.p.length / 2; for (let i = 0; i < b.p.length; i += 2) { cx += b.p[i] / 10 / n; cz += b.p[i + 1] / 10 / n; } const r = Math.max(...Array.from({ length: n }, (_, i) => Math.hypot(b.p[i * 2] / 10 - cx, b.p[i * 2 + 1] / 10 - cz))) + 5; return ringSpot(cx, cz, r); },
-    iribe: () => { const d = lm.interact.find((i) => i.key === 'iribe')?.door; if (!d) return null; for (const s of [1, -1]) { const x = d.x + d.nx * 3.5 - d.nz * 3.5 * s, z = d.z + d.nz * 3.5 + d.nx * 3.5 * s; if (open(x, z)) return { x, z, face: Math.atan2(d.nx, d.nz) }; } return null; }, // beside the door, facing out
+    iribe: () => { const d = lm.interact.find((i) => i.key === 'iribe')?.door; if (!d) return null; for (const out of [3.5, 5, 6.5]) for (const along of [3.5, 5, 6.5, 8]) for (const s of [1, -1]) { const x = d.x + d.nx * out - d.nz * along * s, z = d.z + d.nz * out + d.nx * along * s; if (open(x, z)) return { x, z, face: Math.atan2(d.nx, d.nz) }; } return null; }, // beside the door, facing out
   };
   const group = new THREE.Group(); group.name = 'cameos'; scene.add(group);
   const list = [];

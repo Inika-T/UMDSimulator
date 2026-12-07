@@ -146,7 +146,7 @@ async function boot() {
   const henson = buildHenson({ world, scene, col, height });
   const busPeople = [];
   const turfFriends = buildTurfFriends({ scene, col, height, lm });
-  const cameos = buildCameos({ scene, col, height, lm, world }); // Samarth, Thomas and Alan: one line each, no quest
+  const cameos = buildCameos({ scene, col, height, lm, world, props }); // Samarth, Thomas and Alan: one line each, no quest
   game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, cameos, courts: B.detail?.courts || [], pools: B.detail?.pools || [], arches: B.detail?.arches || [], specs, rooms: interiors });
   events.onScore = game.onScore;
   await ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
