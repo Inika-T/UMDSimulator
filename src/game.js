@@ -14,6 +14,7 @@ import { addScore } from './leaderboard.js';
 import { online } from './online.js';
 import { QUEST_BY_ID, POINTS } from './mp/rules.js';
 import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { DOOR_NEAR, HOME } from './doors.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -129,12 +130,15 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // quests that need more than their pool entry: the crossword becomes clue -> answer steps
   function setupQuest(q) {
     if (q.kind === 'shuttle') q.steps = [{ title: 'Board the Shuttle-UM at a stop (Stamp, Xfinity Center or Iribe): E while it waits', kind: 'board' }, { title: 'Ride it and get off at your stop', kind: 'alight' }];
-    if (q.kind === 'dairy') q.steps = [{ title: 'Buy a Maryland Dairy ice cream at Stamp', kind: 'buy', at: 'stamp' }, { title: 'Deliver it to your friend before it melts', kind: 'deliver' }];
+    if (q.kind === 'dairy') q.steps = [{ title: 'Buy an ice cream at the Maryland Dairy, inside Stamp', kind: 'buy', at: 'stamp' }, { title: 'Deliver it to your friend before it melts', kind: 'deliver' }];
     if (q.kind === 'crawl') q.libs = [];
-    if (q.kind === 'laundry') { const d = dormList(); const pick = d[Math.floor(Math.random() * d.length)]; if (pick) { q.dorm = { name: pick.n, x: pick.door.x, z: pick.door.z }; q.steps[0].title = `Someone dumped your laundry out of the dryer. Get to the laundry room at ${pick.n}`; } }
+    if (q.kind === 'laundry' && homeDoor()) { const h = homeDoor(); q.dorm = { name: h.name, x: h.x, z: h.z, home: true }; q.steps[0].title = `Someone dumped your laundry out of the dryer. Get to the laundry room in ${h.name}, your dorm (go in, it is on the left)`; }
+    else if (q.kind === 'laundry') { const d = dormList(); const pick = d[Math.floor(Math.random() * d.length)]; if (pick) { q.dorm = { name: pick.n, x: pick.door.x, z: pick.door.z }; q.steps[0].title = `Someone dumped your laundry out of the dryer. Get to the laundry room at ${pick.n}`; } }
     if (q.kind === 'crossword') q.steps = [{ title: 'Get today\'s Diamondback (the rack in McKeldin, or a copy lying outside it)', kind: 'clue', at: 'mckeldin' }, { title: 'Solve the clue', kind: 'answer' }];
     return q;
   }
+  // you live in Centreville Hall: its door, when the hall has an interior (lobby, your room, the laundry room)
+  const homeDoor = () => { const it = lm.interact.find((i) => i.key === HOME); return it && it.room ? it : null; };
   // residence halls: footprint edges, centroid and a door (the middle of the edge facing the nearest open ground)
   function dormList() {
     if (dormList.cache) return dormList.cache;
@@ -295,6 +299,14 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // ------------------------------------------------------------------ interaction targets
   function nearestInteract(px, pz) {
     const opts = [];
+    // inside a room, only the room's own things are in reach (the campus is far below)
+    const room = ext.rooms?.at(player.st.pos);
+    if (room) {
+      for (const sp of room.spots) { if (sp.when && !sp.when()) continue; const d = Math.hypot(px - sp.x, pz - sp.z); if (d < sp.r) opts.push({ d: d - (sp.first || 0), type: 'roomspot', sp, room, label: typeof sp.label === 'function' ? sp.label() : sp.label }); }
+      roomOpts?.(opts, px, pz, room);
+      opts.sort((a, b) => a.d - b.d);
+      return opts[0] || null;
+    }
     lm.testudos.forEach((t, i) => { const d = Math.hypot(px - t.x, pz - t.z); if (d < 3.4) opts.push({ d, type: 'testudo', i, label: `Rub Testudo's nose`, alt: 'Leave an offering' }); });
     for (const it of lm.interact) { const d = Math.hypot(px - it.x, pz - it.z); if (d < it.r) opts.push({ d, type: 'place', it, label: interactLabel(it) }); }
     // McKeldin's first floor is walkable: its desks, cafe, pods and shelves are the things to use inside
@@ -311,8 +323,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (dairy && friend.visible) { const d = Math.hypot(px - friend.position.x, pz - friend.position.z); if (d < 3) opts.push({ d: d - 5, type: 'deliver', label: 'Hand over the ice cream' }); }
     const bus = ext.shuttle?.st;
     if (bus && bus.waiting && !onBus) { const d = Math.hypot(px - bus.x, pz - bus.z); if (d < 7) opts.push({ d: d - 2, type: 'board', label: `Board the Shuttle-UM (next stop: ${bus.next.name})` }); }
-    if (heist && openQ('heist')) { const q = openQ('heist'), d = Math.hypot(px - heist.sx, pz - heist.sz); if (d < HEIST.GRAB_R && !(q.got?.cookie && q.got?.fruit)) opts.push({ d: d - 4, type: 'heist', label: q.got?.cookie ? 'Grab the fruit' : 'Grab the cookie' }); }
-    if (laundry) for (const lp of laundry.q.pieces) { if (lp.got || lp.stolen) continue; const d = Math.hypot(px - lp.x, pz - lp.z); if (d < 2.2) opts.push({ d: d - 4, type: 'laundry', lp, label: `Pick up your ${lp.kind}` }); }
+    if (heist && !heist.room && openQ('heist')) { const q = openQ('heist'), d = Math.hypot(px - heist.sx, pz - heist.sz); if (d < HEIST.GRAB_R && !(q.got?.cookie && q.got?.fruit)) opts.push({ d: d - 4, type: 'heist', label: q.got?.cookie ? 'Grab the fruit' : 'Grab the cookie' }); }
+    if (laundry) for (const lp of laundry.q.pieces) { if (lp.got || lp.stolen || lp.in) continue; const d = Math.hypot(px - lp.x, pz - lp.z); if (d < 2.2) opts.push({ d: d - 4, type: 'laundry', lp, label: `Pick up your ${lp.kind}` }); }
     if (vb && !vb.playing && openQ('volley')) { const j = volleyJoin(vb.c), d = Math.hypot(px - j.x, pz - j.z); if (d < VOLLEY.NEAR) opts.push({ d: d - 4, type: 'volley', label: 'Join the pickup game' }); }
     if (snowQ) for (const k of snowQ.kiosks) { if (k.done) continue; const d = Math.hypot(px - k.x, pz - k.z); if (d < 3) opts.push({ d: d - 4, type: 'kiosk', k, label: 'Check your email at the kiosk' }); }
     if (ext.turfFriends) { const d = Math.hypot(px - ext.turfFriends.x, pz - ext.turfFriends.z); if (d < 3.5) opts.push({ d, type: 'turf', label: open('turf') ? 'Join James and Leeann for trivia (🎲)' : 'Say hi to James and Leeann' }); }
@@ -337,9 +349,10 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     takeRide(s); return true;
   }
   function interactLabel(it) {
-    const verbs = { y: 'Grab food at The Y', south: 'Grab food at South Campus Dining', y251: 'Grab food at 251 North', stamp: 'Go into Stamp', iribe: 'Head into Iribe', clark: 'Head into Clark Hall', vanmunching: 'Head into Van Munching', clarice: 'Head into The Clarice', xfinity: 'Head into Xfinity Center', mitchell: 'Go into the Mitchell Building', secu: 'Scan your ID at the student gate' };
+    const verbs = { y: 'Grab food at The Y', south: 'Grab food at South Campus Dining', y251: 'Grab food at 251 North', stamp: 'Go into Stamp', iribe: 'Head into Iribe', clark: 'Head into Clark Hall', vanmunching: 'Head into Van Munching', clarice: 'Head into The Clarice', xfinity: 'Head into Xfinity Center', mitchell: 'Go into the Mitchell Building', hornbake: 'Go into Hornbake Library', esj: 'Go into ESJ', centreville: 'Go into Centreville Hall', secu: 'Scan your ID at the student gate' };
     if (it.bar) return `Go into ${it.name.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase())}`;
     if (it.greek) return `Knock at ${it.name}`;
+    if (it.room) return `Go into ${it.room.def.short || it.name}`;
     return verbs[it.key] || `Go into ${it.name}`;
   }
   const FLAVOR = {
@@ -357,6 +370,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     turf: ["Turf trivia: your team name is 'Testudon't'.", 'The patio at Turf is the place to be.'],
     looneys: ["Looney's is packed for the game.", 'Last call. Time to go home.'],
     mitchell: ['A new ID, photo and all. You look like you just woke up. You did.', 'You wait in line, get a new ID, and swear to never lose it again.'],
+    hornbake: ['Hornbake: the quiet library. Somebody shushes you for breathing.', 'You find the Maryland Room and a wall of old yearbooks.'],
+    esj: ['ESJ: every room is a lecture hall and every lecture hall is full.', 'You find an open study room in ESJ. A miracle.'],
+    centreville: ['Centreville Hall. Home sweet home.', 'Someone left the lounge TV on a cooking show again.'],
     greek: ['Nobody answers. You hear music inside.', 'Someone waves from the porch.'],
   };
 
@@ -441,7 +457,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (o.type === 'turf') { turfTrivia(); return true; }
     if (o.type === 'kiosk') { checkKiosk(o.k); return true; }
     if (o.type === 'laundry') { pickLaundry(o.lp); return true; }
-    if (o.type === 'heist') { const q = openQ('heist'); q.got = q.got || {}; const what = q.got.cookie ? 'fruit' : 'cookie'; q.got[what] = true; heist[what].visible = false; ui.toast(what === 'cookie' ? '🍪 Cookie acquired' : '🍎 Fruit acquired', q.got.cookie && q.got.fruit ? `Now walk away. Casually. ${HEIST.ESCAPE} m from the door and you're clear.` : 'One more. Don\'t look at the swipe checker.'); save(); return true; }
+    if (o.type === 'heist') { const q = openQ('heist'); q.got = q.got || {}; const what = q.got.cookie ? 'fruit' : 'cookie'; q.got[what] = true; heist[what].visible = false; ui.toast(what === 'cookie' ? '🍪 Cookie acquired' : '🍎 Fruit acquired', q.got.cookie && q.got.fruit ? (heist.room ? 'Now walk out the door. Casually.' : `Now walk away. Casually. ${HEIST.ESCAPE} m from the door and you're clear.`) : 'One more. Don\'t look at the swipe checker.'); save(); return true; }
     if (o.type === 'leave-secu') { const g = lm.stands.secu.gate; player.teleport(g.x, g.z); ui.toast('SECU Stadium', 'You squeeze down the row and out the student gate.'); return true; }
     if (o.type === 'board') { board(); return true; }
     if (o.type === 'spot') {
@@ -455,28 +471,76 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       save();
       return true;
     }
-    if (o.type === 'place') {
-      const key = o.it.key;
+    if (o.type === 'place') { if (o.it.room) { enterRoom(o.it.key); return true; } return visitPlace(o.it, false); }
+    if (o.type === 'roomspot') {
+      const sp = o.sp;
+      if (sp.exit) { leaveRoom(); return true; }
+      if (sp.role && visitPlace(o.room.door, false, sp.role)) { save(); return true; }
+      const r = sp.use?.();
+      if (r) { ui.toast(r.title, r.text); if (r.item) give(r.item); if (r.q) progress((q) => r.q.includes(q.id)); }
+      save();
+      return true;
+    }
+    return false;
+  }
+  // ---- interiors (src/interiors.js): E at a door with a room behind it walks you in; E at its exit walks you out
+  const roomSeen = new Set();
+  function enterRoom(key) {
+    if (riding || player.st.mode !== 'walk') { park(); player.setMode('walk'); ui.setMode('walk'); }
+    const room = ext.rooms?.enter(key, player); if (!room) return false;
+    if (!roomSeen.has(key)) { roomSeen.add(key); ui.toast(room.def.short || room.name, room.def.welcome || `You walk into ${room.name}.`); }
+    visitPlace(room.door, false, 'enter');
+    return true;
+  }
+  function leaveRoom() { const room = ext.rooms?.leave(player); if (room) roomLeft?.(room); return !!room; }
+  let roomLeft = null; // set by a quest that cares when you walk out (the heist)
+  // what happens at a place's door. E does all of it; just walking up to the door (auto) does the quest business only,
+  // so a quest that sends you somewhere is done when you get to its door.
+  const DOOR_KINDS = ['retake', 'beg', 'buy', 'panic', 'waitlist', 'answer', 'interact'];
+  // role: inside a building with an interior, the spot you pressed E at ('advisor', 'bookstore', 'dairy', 'food',
+  // 'meeting', ...; 'enter' = you just walked in). Only the business that belongs at that spot happens there, and
+  // false means "nothing for a quest here", so the spot's own line shows instead.
+  function visitPlace(it, auto, role) {
+    {
+      const o = { it }, key = it.key, is = (r) => !role || role === r;
+      if (auto && !S.quests.some((q) => { const v = questView(q); return !q.done && v.at === key && DOOR_KINDS.includes(v.kind); })) return false;
       const here = (kind) => S.quests.find((q) => { const v = questView(q); return !q.done && v.kind === kind && v.at === key; });
       // quest business at this door comes first
       if (key === 'secu') { studentGate(); return true; }
       if (here('retake')) { retake(here('retake')); return true; }
       if (here('beg')) { beg(here('beg')); return true; }
-      if (here('buy')) { buyIceCream(here('buy')); return true; }
-      if (here('panic')) { const q = here('panic'), v = questView(q), last = q.prog >= q.steps.length - 1; ui.toast(o.it.name, v.line, last ? 'good' : undefined); if (last) { S.gradBonus = PANIC.BONUS; ui.toast('Senior panic: handled', `Job, gown, audit. ${PANIC.BONUS} seconds come off your graduation time.`, 'good'); } progress((x) => x.id === q.id); return true; }
-      if (here('waitlist')) { const q = here('waitlist'); hideWaitMeter(); ui.toast('Your advisor', `One phone call and a signature. You're in ${q.course}. "Next time, just come see me first."`, 'good'); progress((v) => v.id === q.id); return true; }
+      if (is('dairy') && here('buy')) { buyIceCream(here('buy')); return true; }
+      if (here('panic') && is(questView(here('panic')).spot || role)) { const q = here('panic'), v = questView(q), last = q.prog >= q.steps.length - 1; ui.toast(o.it.name, v.line, last ? 'good' : undefined); if (last) { S.gradBonus = PANIC.BONUS; ui.toast('Senior panic: handled', `Job, gown, audit. ${PANIC.BONUS} seconds come off your graduation time.`, 'good'); } progress((x) => x.id === q.id); return true; }
+      if (is('advisor') && here('waitlist')) { const q = here('waitlist'); hideWaitMeter(); ui.toast('Your advisor', `One phone call and a signature. You're in ${q.course}. "Next time, just come see me first."`, 'good'); progress((v) => v.id === q.id); return true; }
       if (key === 'clarice') crawlVisit('Michelle Smith');
-      if (here('answer')) { ui.toast('Crossword solved', `${o.it.name}. That's the answer. You fill in the last squares.`, 'good'); progress((q) => q.kind === 'answer' && q.at === key); return true; }
-      const lines = S.quests.some((q) => !q.done && q.advising && q.at === key) ? ADVISOR_LINES : FLAVOR[key] || [`You visit ${o.it.name}.`];
+      if (is('enter') && here('answer')) { ui.toast('Crossword solved', `${o.it.name}. That's the answer. You fill in the last squares.`, 'good'); progress((q) => q.kind === 'answer' && q.at === key); return true; }
+      if (role === 'enter') return false;
+      const advising = S.quests.some((q) => !q.done && q.advising && q.at === key);
+      if (role === 'advisor') { if (!advising) return false; ui.toast('Your advisor', pickLine(ADVISOR_LINES)); progress((q) => q.kind === 'interact' && q.at === key && q.advising); return true; }
+      if (role && role !== 'food') { progress((q) => q.kind === 'interact' && q.at === key && !q.advising); return false; }
+      const lines = advising && !role ? ADVISOR_LINES : FLAVOR[key] || [`You visit ${o.it.name}.`];
       let line = lines[Math.floor(Math.random() * lines.length)];
       if (FOOD.has(key) || o.it.bar) { am8Stop('food'); S.snack = { name: SNACKS[Math.floor(Math.random() * SNACKS.length)], t: 150 }; line += ` You take ${S.snack.name} to go (F to eat it, or leave it for Testudo). Watch out for squirrels.`; }
       ui.toast(o.it.name, line);
-      progress((q) => q.kind === 'interact' && q.at === key);
+      progress((q) => q.kind === 'interact' && q.at === key && (!role || !q.advising));
       return true;
     }
-    return false;
+  }
+  // walking up to a door counts, once per approach (step back a few metres and it can count again)
+  function doorTick(p) {
+    for (const it of lm.doors || []) {
+      const d = Math.hypot(p.x - it.x, p.z - it.z), near = d < DOOR_NEAR && Math.abs(p.y - it.door.y) < 2.5;
+      if (it.room) continue; // a building you can walk into: its quests happen inside
+      if (near && !it.wasNear && !player.st.rag) { it.wasNear = true; visitPlace(it, true); }
+      else if (d > DOOR_NEAR + 3) it.wasNear = false;
+    }
   }
   // ------------------------------------------------------------------ quest actions
+  // extra E options inside a room: quest props that live there
+  const roomOpts = (opts, px, pz, room) => {
+    if (laundry && laundry.room === room) for (const lp of laundry.q.pieces) { if (lp.got || !lp.in) continue; const d = Math.hypot(px - lp.x, pz - lp.z); if (d < 2.2) opts.push({ d: d - 4, type: 'laundry', lp, label: `Pick up your ${lp.kind}` }); }
+    if (heist && heist.room === room && openQ('heist')) { const q = openQ('heist'), d = Math.hypot(px - heist.sx, pz - heist.sz); if (d < HEIST.GRAB_R && !(q.got?.cookie && q.got?.fruit)) opts.push({ d: d - 4, type: 'heist', label: q.got?.cookie ? 'Grab the fruit' : 'Grab the cookie' }); }
+  };
   const ext = { squirrels: null, tour: null, huey: null, events: null }; // set by main once they're built
   let introSnatch = null; // the first offering, waiting for its squirrel
   let blocker = null, fightCool = 20, thiefCool = 0, actCool = 0, goalWindow = 0, dare = null;
@@ -575,7 +639,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     q.steps[1] = { title: `Deliver it to your friend at ${name} before it melts`, kind: 'deliver', at: to.k };
     const max = Math.round(d / 4.5 + 25);
     dairy = { q, t: max, max };
-    friend.position.set(to.s.x + 2, col.groundAt(to.s.x + 2, to.s.z, height(to.s.x + 2, to.s.z) + 0.5), to.s.z); friend.visible = true;
+    const dn = lm.interact.find((i) => i.key === to.k)?.door, fx = to.s.x + (dn ? -dn.nz * 2 : 2), fz = to.s.z + (dn ? dn.nx * 2 : 0); // beside the door, not in it
+    friend.position.set(fx, col.groundAt(fx, fz, (dn ? dn.y : height(fx, fz)) + 0.5), fz); friend.visible = true;
     ui.toast('🍦 The Maryland Dairy', `Made from the university's own cows. Your friend is at ${name}. You have about ${max} seconds before it melts.`);
     progress((v) => v.id === q.id && v.kind === 'buy');
   }
@@ -736,6 +801,18 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   };
   function scatterLaundry(q) {
     const c = q.dorm; q.pieces = [];
+    // at home the clothes are on the laundry room floor (rooms.js marks the spots); the sock went out the front door
+    const home = q.dorm.home && homeDoor(), room = home?.room;
+    if (room) {
+      const at = room.def.laundry.pieces;
+      LAUNDRY.PIECES.forEach((kind, i) => {
+        if (kind !== 'sock') { const [u, v] = at[i % at.length]; q.pieces.push({ kind, x: room.X(u), z: room.Z(v), in: true, got: false }); return; }
+        const D = home.door; let x = home.x, z = home.z;
+        for (let tries = 0; tries < 30; tries++) { const o = 5 + Math.random() * 5, sd = (Math.random() - 0.5) * 8; const tx = D.x + D.nx * o - D.nz * sd, tz = D.z + D.nz * o + D.nx * sd; if (!col.solidAt(tx, tz)) { x = tx; z = tz; break; } }
+        q.pieces.push({ kind, x, z, got: false });
+      });
+      return;
+    }
     for (const kind of LAUNDRY.PIECES) {
       for (let tries = 0; tries < 30; tries++) {
         const a = Math.random() * Math.PI * 2, d = LAUNDRY.SPREAD[0] + Math.random() * (LAUNDRY.SPREAD[1] - LAUNDRY.SPREAD[0]);
@@ -746,11 +823,13 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     }
   }
   function laundryMeshes(q) {
-    if (laundry) scene.remove(laundry.group);
+    if (laundry) { scene.remove(laundry.group); laundry.inside?.parent?.remove(laundry.inside); }
     laundry = null; if (!q) return;
     const group = new THREE.Group(); group.name = 'laundry'; const meshes = [];
-    for (const p of q.pieces) { const k = new Kit(); CLOTHES[p.kind](k); const m = k.mesh(p.kind); m.position.set(p.x, col.groundAt(p.x, p.z, height(p.x, p.z) + 0.5) + 0.01, p.z); m.rotation.y = Math.random() * 6.28; m.visible = !p.got && !p.stolen; group.add(m); meshes.push(m); }
-    scene.add(group); laundry = { q, group, meshes };
+    const room = q.dorm?.home ? homeDoor()?.room : null, inside = new THREE.Group(); inside.name = 'laundry-inside';
+    for (const p of q.pieces) { const k = new Kit(); CLOTHES[p.kind](k); const m = k.mesh(p.kind); m.position.set(p.x, (p.in && room ? room.y0 : col.groundAt(p.x, p.z, height(p.x, p.z) + 0.5)) + 0.01, p.z); m.rotation.y = Math.random() * 6.28; m.visible = !p.got && !p.stolen; (p.in && room ? inside : group).add(m); meshes.push(m); }
+    scene.add(group); room?.group.add(inside); // the pieces indoors are drawn with the room
+    laundry = { q, group, meshes, inside, room };
   }
   function pickLaundry(p) {
     const q = laundry?.q; if (!q) return;
@@ -763,11 +842,18 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const q = S.quests.find((x) => !x.done && x.kind === 'laundry');
     if (!q || !q.dorm) { if (laundry) laundryMeshes(null); return; }
     const v = questView(q);
+    const home = q.dorm.home && homeDoor(), now = ext.rooms?.at(p);
+    if (v.kind === 'laundry' && home) {
+      // at home: the quest moves on when you walk into the laundry room
+      const Z = home.room.def.laundry.zone, u = p.x - home.room.X(0), w = p.z - home.room.Z(0);
+      if (now === home.room && u > Z[0] && u < Z[2] && w > Z[1] && w < Z[3]) { scatterLaundry(q); ui.toast('🧺 Laundry room', 'Your clothes are all over the floor. Someone needed the dryer. Pick them up (E). One sock is missing: it went out the front door.', 'warn'); progress((x) => x.id === q.id && x.kind === 'laundry'); }
+      return;
+    }
     if (v.kind === 'laundry') { if (Math.hypot(p.x - q.dorm.x, p.z - q.dorm.z) < 15) { scatterLaundry(q); ui.toast('🧺 Laundry room', 'Your clothes are all over the lawn. Someone needed the dryer. Pick them up (E).', 'warn'); progress((x) => x.id === q.id && x.kind === 'laundry'); } return; }
     if (!laundry) { if (!sockThief()) for (const x of q.pieces) x.stolen = false; laundryMeshes(q); } // (a reload lost the thief: the sock is back)
     // the last piece is a sock, and a squirrel wants it
     const rest = q.pieces.filter((x) => !x.got);
-    if (rest.length === 1 && rest[0].kind === 'sock' && !rest[0].stolen && !rest[0].dropped && Math.hypot(p.x - rest[0].x, p.z - rest[0].z) < LAUNDRY.SNATCH) {
+    if (!now && rest.length === 1 && rest[0].kind === 'sock' && !rest[0].stolen && !rest[0].dropped && Math.hypot(p.x - rest[0].x, p.z - rest[0].z) < LAUNDRY.SNATCH) {
       const s = ext.squirrels?.spawnThief(rest[0].x, rest[0].z, 'sock', p.x, p.z);
       if (s) { rest[0].stolen = true; laundry.meshes[q.pieces.indexOf(rest[0])].visible = false; ui.toast('SQUIRREL!', 'A squirrel grabs your last sock and bolts. CATCH IT (R to huss).', 'bad'); save(); }
     }
@@ -916,25 +1002,30 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const door = lm.interact.find((i) => i.key === 'y'), c = spot('y') && L.y; if (!door || !c) return null;
     let ox = door.x - c.x / 10, oz = door.z - c.z / 10; const ol = Math.hypot(ox, oz) || 1; ox /= ol; oz /= ol; // out of the building
     const group = new THREE.Group(); group.name = 'heist';
-    const gx = door.x + ox, gz = door.z + oz, base = Math.atan2(ox, oz);
+    // with an interior, the heist happens in the dining room: the swipe checker stands by the door looking in, the
+    // to-go station is across the room (rooms.js places both), and you are clear once you are back outside
+    const room = ext.rooms?.rooms.get('y'), RH = room?.def.heist;
+    if (RH) { ox = 0; oz = 1; }
+    const gx = RH ? room.X(RH.guard[0]) : door.x + ox, gz = RH ? room.Z(RH.guard[1]) : door.z + oz, base = Math.atan2(ox, oz);
     const guard = avatar({ shirt: '#1c1c1c', trim: '#e21833', pants: '#2b3442', skin: '#9a6345', hair: '#1d1611' });
-    guard.position.set(gx, col.groundAt(gx, gz, height(gx, gz) + 0.5), gz); group.add(guard);
+    guard.position.set(gx, RH ? room.y0 : col.groundAt(gx, gz, height(gx, gz) + 0.5), gz); group.add(guard);
     const coneGeo = new THREE.CircleGeometry(HEIST.RANGE, 18, -Math.PI / 2 - HEIST.HALF, HEIST.HALF * 2).rotateX(-Math.PI / 2);
     const cone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: 0xff3030, transparent: true, opacity: 0.22, depthWrite: false }));
     cone.position.set(gx, guard.position.y + 0.08, gz); cone.renderOrder = 5; group.add(cone);
     // the to-go station: one side of the door or the other, wherever there's room
     let sx = 0, sz = 0;
-    for (const s of [1, -1]) { sx = door.x - oz * s * HEIST.STATION + ox * 1.5; sz = door.z + ox * s * HEIST.STATION + oz * 1.5; if (!col.solidAt(sx, sz)) break; }
-    const y = col.groundAt(sx, sz, height(sx, sz) + 0.5), k = new Kit();
+    if (RH) { sx = room.X(RH.station[0]); sz = room.Z(RH.station[1]); }
+    else for (const s of [1, -1]) { sx = door.x - oz * s * HEIST.STATION + ox * 1.5; sz = door.z + ox * s * HEIST.STATION + oz * 1.5; if (!col.solidAt(sx, sz)) break; }
+    const y = RH ? room.y0 : col.groundAt(sx, sz, height(sx, sz) + 0.5), k = new Kit();
     k.box(1.2, 0.05, 0.6, '#f4f1ea', 0, 0.9, 0); k.box(1.1, 0.88, 0.5, '#6b4a2e', 0, 0.44, 0); k.box(0.6, 0.3, 0.03, '#e21833', 0, 1.25, -0.25);
     const st = k.mesh('station'); st.position.set(sx, y, sz); st.rotation.y = base; group.add(st);
     const cookie = (() => { const m = new Kit(); m.cyl(0.08, 0.08, 0.02, 10, '#b5793a', 0, 0.01, 0); for (const [a, b] of [[0.03, 0.02], [-0.03, -0.01], [0.0, -0.04]]) m.box(0.015, 0.012, 0.015, '#3b2414', a, 0.022, b); return m.mesh('cookie'); })();
     cookie.position.set(sx - Math.cos(base) * 0.25, y + 0.93, sz + Math.sin(base) * 0.25); group.add(cookie);
     const fruit = itemMesh('apple', 'fruit'); fruit.position.set(sx + Math.cos(base) * 0.25, y + 0.93, sz - Math.sin(base) * 0.25); group.add(fruit);
-    scene.add(group);
-    return { group, guard, cone, cookie, fruit, gx, gz, base, sx, sz, door, t: 0, cool: 0 };
+    (RH ? room.group : scene).add(group); // in a room, it is drawn with the room
+    return { group, guard, cone, cookie, fruit, gx, gz, base, sx, sz, door, t: 0, cool: 0, room: RH ? room : null };
   }
-  function clearHeist() { if (heist) { scene.remove(heist.group); heist = null; } }
+  function clearHeist() { if (heist) { heist.group.parent?.remove(heist.group); heist = null; } }
   // every frame while the quest is open and you're near The Y
   function heistTick(dt) {
     const q = openQ('heist');
@@ -943,7 +1034,14 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (!heist) return;
     const h = heist, p = player.st.pos, g = q.got || {};
     h.cookie.visible = !g.cookie; h.fruit.visible = !g.fruit;
-    if (Math.hypot(p.x - h.gx, p.z - h.gz) > 80) return;
+    const out = () => {
+      S.snack = { name: 'a stolen cookie', t: 150 };
+      const fruit = give('apple', true);
+      ui.toast('Clean getaway', `The cookie is your snack now (F to eat it).${fruit ? ' The apple is in your bag.' : ' No room for the apple, so you eat it on the spot.'} The swipe checker never saw a thing.`, 'good');
+      clearHeist(); progress((v) => v.id === q.id);
+    };
+    if (h.room) { if (ext.rooms.current !== h.room) { if (g.cookie && g.fruit) out(); return; } }
+    else if (Math.hypot(p.x - h.gx, p.z - h.gz) > 80) return;
     h.t += dt; h.cool = Math.max(0, h.cool - dt);
     const yaw = h.base + HEIST.SWEEP * Math.sin((h.t / HEIST.PERIOD) * Math.PI * 2);
     h.guard.rotation.y = yaw; h.cone.rotation.y = yaw;
@@ -958,12 +1056,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       ui.toast('CAUGHT', `${pickLine(HEIST_CAUGHT)} (−${HEIST.CAUGHT_T} s)`, 'bad');
       save(); return;
     }
-    if (g.cookie && g.fruit && Math.hypot(p.x - h.door.x, p.z - h.door.z) > HEIST.ESCAPE) {
-      S.snack = { name: 'a stolen cookie', t: 150 };
-      const fruit = give('apple', true);
-      ui.toast('Clean getaway', `The cookie is your snack now (F to eat it).${fruit ? ' The apple is in your bag.' : ' No room for the apple, so you eat it on the spot.'} The swipe checker never saw a thing.`, 'good');
-      clearHeist(); progress((v) => v.id === q.id);
-    }
+    if (!h.room && g.cookie && g.fruit && Math.hypot(p.x - h.door.x, p.z - h.door.z) > HEIST.ESCAPE) out();
   }
 
   // ---- La Plata Beach: the Pyon-Chen Hall archway (from its building spec), courtyard -> beach, on foot
@@ -1352,6 +1445,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (brawl) brawlTick(dt);
     if (!mp && S.semTime > SEMESTER_SECONDS) failSemester();
     lm.mck?.tick(p, dt, ui);
+    ext.rooms?.tick(player);
     pickups.update(dt, S.runTime);
 
     // ride distances
@@ -1427,6 +1521,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     actCool = Math.max(0, actCool - t); fightCool = Math.max(0, fightCool - t); thiefCool = Math.max(0, thiefCool - t); goalWindow = Math.max(0, goalWindow - t);
     const mode = player.st.mode;
     beachTick(p);
+    doorTick(p);
     player.st.sprintMul = S.lungsSem === S.sem ? POOL.LUNGS : 1; // swimmer's lungs from Pool Day
     // midnight in the fountain (needs the running clock)
     const f = lm.fountain;
@@ -1482,7 +1577,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const cq = openQ('crawl');
     if (cq) {
       if (lm.mck?.inside(p) || (lm.mckeldinDoor && Math.hypot(p.x - lm.mckeldinDoor.x, p.z - lm.mckeldinDoor.z) < 8)) crawlVisit('McKeldin');
-      if (hornbake && Math.hypot(p.x - hornbake.x, p.z - hornbake.z) < 35) crawlVisit('Hornbake');
+      { const hb = lm.interact.find((i) => i.key === 'hornbake') || hornbake; if (hb && Math.hypot(p.x - hb.x, p.z - hb.z) < (hb.r ? 6 : 35)) crawlVisit('Hornbake'); }
       const cl = spot('clarice'); if (cl && Math.hypot(p.x - cl.x, p.z - cl.z) < 12) crawlVisit('Michelle Smith');
       const h = hourAt(S.semTime);
       if (!cq.done && h < CLOCK.START && !game.clockHeld) {
@@ -1516,7 +1611,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (q.kind === 'board' && ext.shuttle) return { q, x: ext.shuttle.st.x, z: ext.shuttle.st.z };
       if (q.kind === 'alight' && ext.shuttle) { const s = ext.shuttle.stops.find((x) => x.name === q.dest); return s ? { q, x: s.x, z: s.z } : { q }; }
       if (q.kind === 'deliver' && friend.visible) return { q, x: friend.position.x, z: friend.position.z };
-      if (q.kind === 'crawl') { const next = LIBS.find((l) => !q.libs.includes(l)); const s = next === 'McKeldin' ? lm.mckeldinDoor : next === 'Hornbake' ? hornbake : spot('clarice'); return s ? { q, x: s.x, z: s.z } : { q }; } // finding it is the quest: no marker
+      if (q.kind === 'crawl') { const next = LIBS.find((l) => !q.libs.includes(l)); const s = next === 'McKeldin' ? lm.mckeldinDoor : next === 'Hornbake' ? (lm.interact.find((i) => i.key === 'hornbake') || hornbake) : spot('clarice'); return s ? { q, x: s.x, z: s.z } : { q }; } // finding it is the quest: no marker
       if (q.at) return { q, ...spot(q.at) };
       if ((q.kind === 'fountain' || q.kind === 'midnight') && lm.fountain) return { q, x: lm.fountain.cx, z: lm.fountain.cz };
       if (q.kind === 'dare' && lm.circle) return { q, x: lm.circle.x, z: lm.circle.z };
@@ -1528,7 +1623,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (q.kind === 'volley') { const c = court(); return c ? { q, ...volleyJoin(c) } : { q }; }
       if (q.kind === 'pool' && bathhouse) return { q, ...bathhouse };
       if (q.kind === 'laundry' && q.dorm) return { q, x: q.dorm.x, z: q.dorm.z };
-      if (q.kind === 'laundrypick' && q.pieces) { const th = sockThief(); if (th) return { q, x: th.x, z: th.z }; const pc = q.pieces.find((x) => !x.got); return pc ? { q, x: pc.x, z: pc.z } : { q }; }
+      if (q.kind === 'laundrypick' && q.pieces) { const th = sockThief(); if (th) return { q, x: th.x, z: th.z }; const pc = q.pieces.find((x) => !x.got); return pc ? (pc.in && q.dorm ? { q, x: q.dorm.x, z: q.dorm.z } : { q, x: pc.x, z: pc.z }) : { q }; }
       if (q.kind === 'snow' && q.kiosks) { const p = player.st.pos, k = q.kiosks.filter((x) => !x.done).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return k ? { q, x: k.x, z: k.z } : { q }; }
       if (q.kind === 'turf' && ext.turfFriends) return { q, x: ext.turfFriends.x, z: ext.turfFriends.z };
       if (q.kind === 'hueystart' && ext.huey) return { q, x: ext.huey.x, z: ext.huey.z };

@@ -96,6 +96,7 @@ export function makeWeather({ scene, trees, height }) {
     lg.attributes.position.needsUpdate = lg.attributes.aSeed.needsUpdate = lg.attributes.color.needsUpdate = true;
   }
 
+  let wantSnow = false, indoors = false;
   return {
     // cfg.fall: 'leaves' | 'petals' | 'snow' | null, cfg.fallColors: [hex], cfg.snowfall: 0..1
     setSeason(cfg) {
@@ -103,10 +104,12 @@ export function makeWeather({ scene, trees, height }) {
       palette = (cfg.fallColors || ['#d9a62e']).map(lin);
       leafMat.uniforms.uSize.value = mode === 'petals' ? 0.7 : 1;
       leaves.visible = mode === 'leaves' || mode === 'petals';
-      snowMat.uniforms.uAmount.value = cfg.snowfall || 0; snow.visible = !!cfg.snowfall;
+      snowMat.uniforms.uAmount.value = cfg.snowfall || 0; wantSnow = !!cfg.snowfall; snow.visible = wantSnow && !indoors;
       lastX = 1e9;
     },
     update(px, pz) { if (leaves.visible && (px - lastX) ** 2 + (pz - lastZ) ** 2 > 400) hang(px, pz); },
+    // no snow inside a building's interior (src/interiors.js)
+    setIndoors(b) { indoors = !!b; snow.visible = wantSnow && !indoors; },
     snow, leaves,
   };
 }

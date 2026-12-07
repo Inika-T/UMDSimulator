@@ -17,8 +17,8 @@ export const POOLS = [
     { id: 'f-stamp', filler: true, title: 'Find your way to Stamp', kind: 'visit', at: 'stamp', r: 25 },
     // back from main
     { id: 'f-football', title: 'Go to a football game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Game day! Scan in at the student gate (E) and stay in the student section for the game.' },
-    { id: 'f-waitlist', title: 'Waitlist Warrior: get into CMSC131', kind: 'waitlist', at: 'stamp', course: 'CMSC131', start: 47, hint: 'Mash T to refresh Testudo (any refresh might get you in), or have your advisor at Stamp sign you in (E).' },
-    { id: 'f-heist', title: 'Dining Hall Heist: sneak a cookie and some fruit out of The Y', kind: 'heist', at: 'y', hint: 'The to-go station is by the door. Grab both (E) while the swipe checker looks away, then walk off.' },
+    { id: 'f-waitlist', title: 'Waitlist Warrior: get into CMSC131', kind: 'waitlist', at: 'stamp', course: 'CMSC131', start: 47, hint: 'Mash T to refresh Testudo (any refresh might get you in), or have your advisor sign you in: the advising office is inside Stamp, at the back.' },
+    { id: 'f-heist', title: 'Dining Hall Heist: sneak a cookie and some fruit out of The Y', kind: 'heist', at: 'y', hint: 'Go into The Y. The to-go station is on the left, past the swipe desk. Grab both (E) while the swipe checker looks away, then walk back out the door.' },
     { id: 'f-beach', title: 'Find La Plata Beach', kind: 'beach', steps: [
       { title: 'Upperclassmen keep talking about "the beach". Start in the Heritage courtyard behind Pyon-Chen Hall', kind: 'archgo' },
       { title: 'Walk through the Pyon-Chen archway to the beach, on foot', kind: 'archwalk' },
@@ -36,7 +36,7 @@ export const POOLS = [
     { id: 's-south', filler: true, title: 'Eat at South Campus Dining Hall', kind: 'interact', at: 'south' },
     // back from main
     { id: 's-football', title: 'Homecoming game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Scan in at the student gate (E) and stay in the student section.' },
-    { id: 's-waitlist', title: 'Waitlist Warrior: get into STAT400', kind: 'waitlist', at: 'stamp', course: 'STAT400', start: 63, hint: 'Mash T to refresh Testudo, or get your advisor at Stamp to sign you in (E).' },
+    { id: 's-waitlist', title: 'Waitlist Warrior: get into STAT400', kind: 'waitlist', at: 'stamp', course: 'STAT400', start: 63, hint: 'Mash T to refresh Testudo, or get your advisor to sign you in: the advising office is inside Stamp, at the back.' },
     { id: 's-flyers', title: 'Flyer Gauntlet: cross McKeldin Mall without taking 3 flyers', kind: 'gauntlet', steps: [
       { title: 'Go to the McKeldin Library end of the Mall', kind: 'gauntlet' },
       { title: 'Cross the Mall on foot to the far end. 3 flyers and you start over', kind: 'gauntrun' },
@@ -58,7 +58,7 @@ export const POOLS = [
     ] },
     { id: 'j-volley', title: 'La Plata Beach volleyball, against the club team', kind: 'volley', need: 4.9, ret: 0.62, spike: 0.3, club: true, hint: 'E at the south end of the west court. They hit faster and return more. A swim at Eppley refills your stamina.' },
     { id: 'j-fair', filler: true, title: 'Career fair at Xfinity Center', kind: 'interact', at: 'xfinity' },
-    { id: 'j-clark', filler: true, title: 'Group project meeting at Clark Hall', kind: 'interact', at: 'clark' },
+    { id: 'j-esj', filler: true, title: 'Group project meeting at ESJ', kind: 'interact', at: 'esj', hint: 'Edward St. John, on the north side of the Mall. Your group is in the study room off the lobby (E at the table).' },
     // back from main
     { id: 'j-football', title: 'Rivalry game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: "Student gate (E), student section, and maybe don't rush the field." },
     { id: 'j-vmh', filler: true, title: 'Case competition at Van Munching Hall', kind: 'interact', at: 'vanmunching' },
@@ -126,8 +126,8 @@ export const SNOW_END = 'UMD Alert: "The University is OPEN and operating on a n
 export const PANIC = { BONUS: 60 };
 export const PANIC_QUEST = { id: 'e-panic', title: 'Bonus · Senior Year Panic', kind: 'panic', event: true, steps: [
   { title: 'Find the job fair at Van Munching Hall (E)', kind: 'panic', at: 'vanmunching', line: 'You hand out four résumés and get one LinkedIn request. A recruiter says "great handshake." Progress.' },
-  { title: 'Pick up your cap and gown at the bookstore in Stamp (E)', kind: 'panic', at: 'stamp', line: 'The gown is three sizes too big. The cap does not fit any human head. Perfect.' },
-  { title: 'Get your degree audit signed by your advisor in Stamp (E)', kind: 'panic', at: 'stamp', line: 'Your advisor squints. "You need one more gen-ed." Long pause. "...Just kidding. Signed. Congratulations."' },
+  { title: 'Pick up your cap and gown at the bookstore in Stamp (E)', kind: 'panic', at: 'stamp', spot: 'bookstore', line: 'The gown is three sizes too big. The cap does not fit any human head. Perfect.' },
+  { title: 'Get your degree audit signed by your advisor in Stamp (E)', kind: 'panic', at: 'stamp', spot: 'advisor', line: 'Your advisor squints. "You need one more gen-ed." Long pause. "...Just kidding. Signed. Congratulations."' },
 ] };
 // Flyer Gauntlet: club tablers line McKeldin Mall in staggered rows (every SLOT m along it, at the W offsets across,
 // alternating). A tabler who sees you within LUNGE m steps out at SPEED m/s (up to LEASH m from the table); within
@@ -165,7 +165,8 @@ export const FIRE_LINES = {
   away: 'You wandered off. Your RA marks you missing and sends a very long email.',
   late: 'You never made it to the assembly area. Your RA is not amused.',
 };
-// Laundry Hostage: PIECES pieces scattered SPREAD m around the laundry room door; the last one is a sock, and when
+// Laundry Hostage (you live in Centreville Hall: the clothes are on its laundry room floor and the sock is outside the
+// front door; without that interior, the old way): PIECES pieces scattered SPREAD m around the laundry room door; the last one is a sock, and when
 // you get within SNATCH m of it a squirrel runs off with it. Catch the squirrel.
 export const LAUNDRY = { SPREAD: [4, 14], SNATCH: 6, PIECES: ['hoodie', 'jeans', 'T-shirt', 'towel', 'sock'] };
 // La Plata Beach: through the Pyon-Chen Hall archway (its spec feature gives the passage) from the Heritage courtyard.

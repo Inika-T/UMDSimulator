@@ -242,10 +242,10 @@ Kinds in brackets. 🎲 means a dice roll. "Filler" means an easy quest; at most
 | Find the Muppets creator | Find the Jim Henson and Kermit memorial by Stamp and sit with them (E). No map star: finding it is the quest. |
 | Catch the Shuttle-UM | Board at a stop (Stamp, Xfinity Center or Iribe) with E while it waits; ride and get off at the named stop. |
 | Football game at SECU Stadium (fall only) | Game day: scan in at the student gate (E), stay in the student section for 30 s of the game. Run onto the field and security tackles you (2.8 s) and walks you back. |
-| **Waitlist Warrior: get into CMSC131** | You start at #47. Mash T to refresh: each refresh moves you −3 to +6 places, with a 2% (+0.3% per luck) chance someone drops and you're in. #0 also gets you in. Or have your advisor at Stamp sign you in (E). |
-| **Dining Hall Heist** | At The Y's door a swipe checker sweeps their gaze ±1.25 rad every 7 s, seeing 0.5 rad either side out to 10 m (a red cone). Grab the cookie and the fruit from the to-go station (E) unseen, then get 25 m from the door. Caught: a 20 s lecture and everything goes back. Win: the cookie is your snack and the apple goes in your bag. |
+| **Waitlist Warrior: get into CMSC131** | You start at #47. Mash T to refresh: each refresh moves you −3 to +6 places, with a 2% (+0.3% per luck) chance someone drops and you're in. #0 also gets you in. Or have your advisor sign you in: go into Stamp and press E at the advising office at the back. |
+| **Dining Hall Heist** | Inside The Y. A swipe checker at the desk by the door sweeps their gaze ±1.25 rad every 7 s, seeing 0.5 rad either side out to 10 m (a red cone on the floor). Grab the cookie and the fruit from the to-go station (E) unseen, then walk back out the door. Caught: a 20 s lecture and everything goes back. Win: the cookie is your snack and the apple goes in your bag. |
 | **Find La Plata Beach** | Upperclassmen keep talking about "the beach". Start in the Heritage courtyard behind Pyon-Chen Hall, then walk through the Pyon-Chen archway and out onto La Plata Beach, on foot. Coming from the beach side or going round doesn't count; wheels reset it. The beach has no water. |
-| Fillers | Rub the McKeldin Testudo's nose; grab a meal at The Y; find your way to Stamp; ride an e-scooter 400 m. |
+| Fillers | Rub the McKeldin Testudo's nose; grab a meal at The Y (go in, E at the serving line); find your way to Stamp; ride an e-scooter 400 m. |
 
 ### 7.2 Sophomore
 
@@ -274,9 +274,9 @@ Kinds in brackets. 🎲 means a dice roll. "Filler" means an easy quest; at most
 | Double Circle dare | Two laps. |
 | Library crawl | McKeldin, Hornbake and the Michelle Smith library (at the Clarice) before midnight. Miss it and the libraries close: the quest ends, but it costs 1 luck. |
 | Rivalry game at SECU Stadium (fall only) | As the freshman game. |
-| **Laundry Hostage** | Someone dumped your laundry out of the dryer at a random dorm. Go to its laundry room, then pick up 5 pieces (hoodie, jeans, T-shirt, towel, sock) scattered 4–14 m from the door. Get within 6 m of the sock and a squirrel runs off with it: catch it. A dropped sock can be picked up again. |
+| **Laundry Hostage** | Someone dumped your laundry out of the dryer in Centreville Hall, your dorm. Go in and into the laundry room on the left, pick up the hoodie, jeans, T-shirt and towel off the floor, then go back outside for the sock (5–10 m from the front door). Get within 6 m of the sock and a squirrel runs off with it: catch it. A dropped sock can be picked up again. |
 | **La Plata Beach volleyball, against the club team** | As sophomore, but harder: they return 62% of the time, 30% of returns are spikes, and balls fly faster. |
-| Fillers | Career fair at Xfinity Center; group project meeting at Clark Hall; case competition at Van Munching; rehearsal at the Clarice; skate 500 m. |
+| Fillers | Career fair at Xfinity Center; group project meeting at ESJ (in the study room off the lobby); case competition at Van Munching; rehearsal at the Clarice; skate 500 m. |
 
 ### 7.4 Senior
 
@@ -341,6 +341,18 @@ bottoms. A name for the leaderboard.
 - **Eppley Outdoor Aquatic Center:** bathhouse with a walk-through archway, the L-shaped lap pool and diving well
   (2.2 m), a round leisure pool, the fenced deck with a canopy, umbrellas and loungers, and its own sand volleyball
   court. You can swim in both pools.
+- **Doors and interiors** (`src/doors.js`, `src/interiors.js`, `src/rooms.js`): every building you can press E at
+  has its E spot on the doorstep of a real door drawn by its building spec (Stamp, the Y, Iribe, Clark, Van Munching,
+  South Dining, the Clarice, Xfinity, 251 North, Mitchell, Hornbake, ESJ, Centreville Hall). Buildings without an
+  interior count a quest as soon as you walk within 3.2 m of the door (E still works). Four buildings can be walked
+  into with E at the door, one floor each, and left by the exit door inside:
+  - **Stamp:** lobby and information desk, the food court, the Maryland Dairy (ice cream delivery starts here), the
+    University Book Center (cap and gown) and the advising office (waitlist, advising curse, degree audit).
+  - **The Y:** swipe desk, five serving stations (grab a meal), long tables, booths, and the Dining Hall Heist.
+  - **ESJ:** the lobby with the learning stairs and a glass study room (group project meeting).
+  - **Centreville Hall** (your dorm): lobby and front desk, your room, and the shared laundry room (Laundry Hostage).
+  Rooms are built 400 m above their own building and only drawn while you are in them, so the minimap still shows
+  you inside the building. Walls and furniture push the player out; nothing is added to the campus collision grid.
 - **Circle of Failure** roundel south of South Dining.
 - **UH-1H Huey** by the Manufacturing Building on Regents Drive (tailgaters on football days).
 - **Jim Henson and Kermit** memorial by Stamp. **James and Leeann** on the Turf patio.
@@ -374,6 +386,9 @@ space beside the quest panel. The E prompt and activity progress meter appear ne
 Bottom: movement modes. Bottom right: minimap with quest stars, the clock and month. M: the big map.
 
 ## 11. History (most recent first)
+- 6 Dec: `interiors` branch: the Biology-Psychology Building, doors on every quest building, interiors for ESJ,
+  Stamp, the Y and Centreville Hall, the Clark Hall quest moved to ESJ, Van Munching's ground floor and the Xfinity
+  sign fixed.
 - 6 Dec: `beach-quests` merged: Find La Plata Beach, beach volleyball (sophomore and junior), Pool Day and swimming
   for stamina.
 - 6 Dec: `quests-more` merged into `main` with Kerry's building work; Flyer Gauntlet start fix.
@@ -416,8 +431,8 @@ In the in-app browser on High, driven by `window.sim` and real key presses. No l
 | 2 | E prompt | A pickup near a door can catch the first E press instead of the building. |
 | 3 | Saves | Loading a saved campus tour quest refreshes its e-scooter hint to show E. |
 | 4 | Fire alarm | It can fire any time from 12 to 2 AM, not only around 3 AM. |
-| 5 | Heist | The swipe checker is partly hidden behind The Y's sign. |
-| 6 | Laundry | Pieces can land in the street. |
+| 5 | Heist | Fixed on `interiors`: the heist is inside The Y now. |
+| 6 | Laundry | Fixed on `interiors`: the clothes are in Centreville's laundry room; only the sock is outside. |
 | 7 | Meter | Ice cream and the bonus quests share one meter; two at once overwrite each other. |
 | 8 | Huey | The rumor says "a yellow Huey" but the model is black. |
 | 9 | Shuttle-UM | It can crawl behind people for a long time, and you can't get off between stops. |
@@ -425,7 +440,9 @@ In the in-app browser on High, driven by `window.sim` and real key presses. No l
 | 11 | Pool Day | The map star is worked out from the bathhouse's east wall rather than the archway spec. |
 | 12 | Seasons | A forced season shows its stand-in month whatever the semester ("Freshman Fall" with "Jan"). |
 | 13 | Crossword | The Iribe clue says "curvy glass building"; check it still fits Kerry's Iribe. |
-| 14 | The Y | Yahentamitsi Dining Hall has no proper entrance: no modelled door or entryway where you press E to grab food. |
+| 14 | The Y | Fixed on `interiors`: E at the Y's south door walks you into the dining room. |
+| 15 | Podiums | Teleporting (debug) onto a raised portico lands you under it; walking up the steps is fine. Stamp, Xfinity. |
+| 16 | Interiors | The player is lit by the sun, so at night they look dark in a bright room (same in McKeldin). |
 
 ### 14.2 Design questions
 - **Shuttle wait:** the loop takes about 8 minutes, so missing the bus can cost most of a semester. Shorter loop, a
@@ -436,7 +453,8 @@ In the in-app browser on High, driven by `window.sim` and real key presses. No l
 
 ### 14.3 Missing or to-do
 - **Branches:** delete the merged branches (section 0).
-- **Interiors:** only McKeldin's first floor.
+- **Interiors:** McKeldin's first floor, Stamp, the Y, ESJ and Centreville Hall, one floor each. Every other building has a door only.
+- **Missing buildings to confirm:** Gossett Basketball Performance Center, Astronomy Lecture Hall, Paint Branch Building, Arboretum Outreach Center, Stanley Bobb Baseball building, Indoor Practice Facility.
 - **Buildings:** 167 without a spec; the per-zone render check in `docs/buildings/PROGRESS.md` is unfinished.
 - **Leaderboard:** no server and no shared board.
 - **Hosting:** not decided. `dist/` is ready for any static host.

@@ -12,6 +12,8 @@ import { buildLandmarks, SKIP_IDS } from './landmarks.js';
 import { buildProps } from './props.js';
 import { makePlayer, DEFAULT_LOOK } from './player.js';
 import { makeGame } from './game.js';
+import { placeDoors } from './doors.js';
+import { buildInteriors } from './interiors.js';
 import { makeNoseRub } from './noserub.js';
 import { makeNPCs } from './npcs.js';
 import { makeBumps } from './bumps.js';
@@ -100,6 +102,8 @@ async function boot() {
 
   setLoad(0.86, 'Placing Testudos…'); await frame();
   const lm = buildLandmarks({ world, height, col, scene, buildingsById, specs });
+  placeDoors({ lm, doors: B.detail?.doors, col }); // the E spots move onto real doors
+  const interiors = buildInteriors({ scene, col, lm }); // rooms behind some of those doors
   const props = buildProps({ world, height, col, scene });
 
   setLoad(0.92, 'Waking up students…'); await frame();
@@ -136,7 +140,7 @@ async function boot() {
   const henson = buildHenson({ world, scene, col, height });
   const busPeople = [];
   const turfFriends = buildTurfFriends({ scene, col, height, lm });
-  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, courts: B.detail?.courts || [], pools: B.detail?.pools || [], specs });
+  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, courts: B.detail?.courts || [], pools: B.detail?.pools || [], specs, rooms: interiors });
   events.onScore = game.onScore;
   ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
 
@@ -408,7 +412,7 @@ async function boot() {
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
     canvas.requestPointerLock?.()?.catch?.(() => {});
     ui.startHud(game, player, game.hour);
-    if (!game.S.started) ui.toast('Welcome to UMD', 'Click the game to look around. WASD to move, E to interact, M for the map.');
+    if (!game.S.started) { ui.toast('Welcome to UMD', 'Click the game to look around. WASD to move, E to interact, M for the map.'); if (interiors.has('centreville')) ui.toast('You live in Centreville Hall', 'Your dorm is on North Campus. Walk in the front door (E) for your room and the laundry room.'); }
   }
   menu.addEventListener('click', (e) => {
     const a = e.target.dataset.act; if (!a) return;
@@ -513,6 +517,7 @@ async function boot() {
     traffic.update(liveDt, focus.x, focus.z, camera);
     seasons.update(settings.season, game, SEMESTER_SECONDS);
     weather.update(focus.x, focus.z);
+    weather.setIndoors(!!interiors.current);
     squirrels.update(liveDt, focus.x, focus.z, mode === 'play' ? player.st.speed : 0);
     // shadow box follows the focus, snapped to texels to avoid shimmer
     const texel = (sc.right - sc.left) / sun.shadow.mapSize.x;
@@ -561,7 +566,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
-    THREE, scene, camera, renderer, world, session, online, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
+    THREE, scene, camera, renderer, world, session, online, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => {
       const landmark = world.landmarks[key], l = landmark || lm.testudos.find(t => t.name.toLowerCase().includes(key));

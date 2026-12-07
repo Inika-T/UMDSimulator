@@ -290,7 +290,7 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
   const SIGNS = { stamp: 'Adele H. Stamp Student Union', y: 'Yahentamitsi Dining Hall', iribe: 'Iribe Center', clark: 'A. James Clark Hall', vanmunching: 'Van Munching Hall', south: 'South Campus Dining Hall', clarice: 'The Clarice', xfinity: 'Xfinity Center', y251: '251 North' };
   // where each sign looks for its front: Stamp's main entrance is the south front on Campus Drive (the portico),
   // South Campus Dining faces the Mall side; the rest face their nearest street
-  const SIGN_TOWARD = { stamp: (cx) => [cx, -120], south: () => [0, 0] };
+  const SIGN_TOWARD = { stamp: (cx) => [cx, -120], south: () => [0, 0], xfinity: (cx, cz) => [cx + 20, cz + 200] }; // Xfinity: the south front (its portico), not the blank side wall
   for (const [key, text] of Object.entries(SIGNS)) {
     const id = L[key]?.id; const r = ring(id); if (!r) continue;
     const [cx, cz] = centroid(r);

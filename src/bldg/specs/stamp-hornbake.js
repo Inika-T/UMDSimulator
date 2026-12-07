@@ -473,4 +473,28 @@ export default {
     roof: { shape: 'shed', pitch: 8 },
     notes: 'Long narrow building on the west side of the Kehoe Track (stands/press); unnamed in OSM.',
   },
+
+  extra: [
+    // Biology-Psychology Building (UMD bldg 144). OSM way 23958000 has the outline, but it is tagged as an inner ring of
+    // the campus multipolygon, so the bake drops it: it is added here as an extra building instead.
+    { name: 'Biology-Psychology Building', kind: 'building',
+      ring: [[38.988574, -76.942293], [38.988564, -76.942596], [38.98856, -76.942951], [38.988623, -76.942953], [38.988886, -76.942962],
+        [38.988898, -76.942388], [38.9889, -76.942305], [38.988723, -76.942299]],
+      spec: {
+        name: 'Biology-Psychology Building',
+        sources: ['https://www.openstreetmap.org/way/23958000', 'https://facilities.umd.edu/sites/default/files/UMDBuildings/144.jpg'],
+        // Red-orange brick, white 6-over-6 windows, limestone belt course and cornice, low brown hipped roof. The entrance
+        // is a four-storey limestone frame of square piers with BIOLOGY-PSYCHOLOGY across the top and dark glass behind.
+        wall: '#b0603f', trim: '#e6e0d2', roofColor: '#7a6a58',
+        height: 19,
+        windows: { type: 'georgian', floors: 5, floorHeight: 3.6, width: 1.1, spacing: 3.4 },
+        roof: { shape: 'hip', pitch: 16, overhang: 0.4, color: '#7a6a58' },
+        features: [
+          { type: 'band', y: 14.4, height: 0.5, color: '#e6e0d2' },
+          { type: 'portico', edge: 'S', at: 0.5, columns: 4, width: 15, depth: 2.2, height: 13.5, order: 'square', pediment: false, steps: 5 },
+          { type: 'sign', edge: 'S', at: 0.5, text: 'BIOLOGY - PSYCHOLOGY', y: 12.4, width: 11 },
+        ],
+        notes: 'Portico side (south, toward the lawn above Hornbake Plaza) is from the Facilities photo and the address on Campus Drive; check against an aerial.',
+      } },
+  ],
 };
