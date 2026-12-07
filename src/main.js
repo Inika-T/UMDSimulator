@@ -143,10 +143,11 @@ async function boot() {
   const sound = makeSound(() => settings.sound !== false); ui.sound = sound.play; // generated effects; the title screen has the switch
   addEventListener('pointerdown', () => sound.unlock(), true); addEventListener('keydown', () => sound.unlock(), true); // browsers want a click first
   ui.buses = () => shuttle?.buses.map((b) => b.st) || []; ui.busStops = () => shuttle?.stops || []; // for the maps
+  ui.doneQuests = () => game.S.quests.filter((q) => q.done).map((q) => q.id); // finished ones leave a green star
   const henson = buildHenson({ world, scene, col, height });
   const busPeople = [];
   const turfFriends = buildTurfFriends({ scene, col, height, lm });
-  const cameos = buildCameos({ scene, col, height, lm, world, props }); // Samarth, Thomas and Alan: one line each, no quest
+  const cameos = buildCameos({ scene, col, height, lm, world, props, diamond: B.detail?.notes?.diamond }); // Samarth, Thomas and Alan: one line each, no quest
   game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, cameos, courts: B.detail?.courts || [], pools: B.detail?.pools || [], arches: B.detail?.arches || [], specs, rooms: interiors });
   events.onScore = game.onScore;
   await ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
@@ -222,9 +223,9 @@ async function boot() {
     if (e.code === 'KeyI' && !e.repeat) ui.showRideTip(player.st.mode);
     if (e.code === 'KeyE' && !e.repeat) {
       // E (as on main): get off whatever you're riding; otherwise use the nearest thing (a parked bike or e-scooter
-      // counts); with nothing in reach, drop your own skateboard and hop on
+      // counts). The skateboard is on 2 only: E with nothing in reach does nothing.
       if (game.riding || player.st.mode === 'skate') toWalk();
-      else if (!game.interact(false) && player.st.mode === 'walk' && player.st.onGround) setMode('skate');
+      else game.interact(false);
     }
     // 1 walk, 2 your skateboard (anywhere), 3 e-scooter or 4 bike (a parked one next to you), 5 jetpack. The key of
     // the mode you're in puts you back on foot.
@@ -237,12 +238,6 @@ async function boot() {
     if (e.code === 'KeyJ' && !e.repeat) { // jetpack on (with a hop to get airborne) or off
       if (player.st.mode === 'jetpack') toWalk();
       else { toWalk(); setMode('jetpack'); player.liftoff(); }
-    }
-    if (want && !e.repeat) {
-      if (want === player.st.mode || want === 'walk') toWalk();
-      else if (want === 'skate') { if (player.st.onGround) { toWalk(); setMode('skate'); } }
-      else if (want === 'jetpack') { toWalk(); setMode('jetpack'); player.liftoff(); }
-      else { toWalk(); game.rideNearest(want); }
     }
     if (e.code === 'KeyR' && !e.repeat) input.push = true;
     if (e.code === 'KeyF' && !e.repeat) game.eat();
@@ -476,7 +471,7 @@ async function boot() {
     else { clock.getDelta(); autoT = 0; autoFrames = 0; }
   });
   const camYawFor = () => player.cam.yaw;
-  let lastPush = 0, lastBoom = 0, wasRag = false, stride = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [];
+  let lastPush = 0, lastBoom = 0, wasRag = false, stride = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [], busStops3 = [], busEye = new THREE.Vector3(); let busYaw = null;
   const say = (text) => { saying = text; }; // popped off the player after the camera moves this frame
   const bumps = makeBumps({ player, npcs, traffic, game, col, height, say, others: { near: (x, z, r, out) => (session.active ? session.near(x, z, r, out) : (out.length = 0, out)), hit: (n, vx, vy, vz) => session.hit(n, vx, vy, vz) } });
   let camOverride = null;
@@ -511,6 +506,14 @@ async function boot() {
       }
       input.push = false; // one push per R press
       player.updateCamera(camera, dt);
+      if (game.onBus && shuttle?.seat(busEye)) { // riding: you look around from inside the cabin, and turn with the bus
+        const by = shuttle.st.yaw;
+        if (busYaw == null) { player.cam.yaw = by; player.cam.pitch = 0.06; } else player.cam.yaw += Math.atan2(Math.sin(by - busYaw), Math.cos(by - busYaw));
+        busYaw = by;
+        const cp = Math.cos(player.cam.pitch);
+        camera.position.copy(busEye);
+        camera.lookAt(busEye.x + Math.sin(player.cam.yaw) * cp, busEye.y - Math.sin(player.cam.pitch), busEye.z + Math.cos(player.cam.yaw) * cp);
+      } else busYaw = null;
       if (player.st.pushN !== lastPush) { lastPush = player.st.pushN; say('Huss'); sound.play('huss'); }
       if (player.st.boomN !== lastBoom) { lastBoom = player.st.boomN; sound.play('boom'); }
       if (!!player.st.rag !== wasRag) { wasRag = !!player.st.rag; if (wasRag) sound.play('crash'); }
@@ -546,7 +549,7 @@ async function boot() {
     tourGroup?.update(run || mode === 'title' ? dt : 0, simTime);
     if (shuttle) { // the buses brake for students and for you in their lane
       shuttle.focus(player.st.pos.x, player.st.pos.z);
-      shuttle.update(run || mode === 'title' ? dt : 0, (x, z) => { busPeople.length = 0; return npcs.near(x, z, 30, busPeople); }, mode === 'play' && !game.onBus ? player.st.pos : null);
+      shuttle.update(run || mode === 'title' ? dt : 0, (x, z) => { busPeople.length = 0; return npcs.near(x, z, 30, busPeople); }, mode === 'play' && !game.onBus ? player.st.pos : null, traffic.cars);
     }
     events.update(dt);
     if (lm.fountain) lm.fountain.jets.children.forEach((j, k) => { j.scale.y = 1 + 0.06 * Math.sin(simTime * 5 + k * 1.7); }); // falls shimmer over the weirs
@@ -556,7 +559,12 @@ async function boot() {
     props.update(focus.x, focus.z);
     const liveDt = run || mode === 'title' ? dt : 0; // crowds and cars hold still while paused
     npcs.update(liveDt, focus.x, focus.z);
-    traffic.setObstacles(npcs.near(focus.x, focus.z, 45, carStops)); // cars stop for students near you
+    npcs.near(focus.x, focus.z, 45, carStops); // cars stop for students near you...
+    for (let i = 0; i < shuttle.buses.length; i++) { // ...and give way to the Shuttle-UM: its nose, middle and tail
+      const s = shuttle.buses[i].st, fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
+      for (let k = 0; k < 3; k++) { const o = busStops3[i * 3 + k] ||= { x: 0, z: 0 }; o.x = s.x + fx * (k - 1) * 4.6; o.z = s.z + fz * (k - 1) * 4.6; carStops.push(o); }
+    }
+    traffic.setObstacles(carStops);
     traffic.update(liveDt, focus.x, focus.z, camera);
     seasons.update(settings.season, game, SEMESTER_SECONDS);
     weather.update(focus.x, focus.z);

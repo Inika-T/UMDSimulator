@@ -36,7 +36,7 @@ For multiplayer locally, run the lobby Worker next to `npm run dev`: `npm run ro
 | Mouse | Look (click the game to capture the mouse, Esc to release) |
 | Hold R | Go faster: sprint on foot, push a skateboard, pedal a bike, throttle an e-scooter, boom forward with the jetpack |
 | Space | Jump / jetpack thrust |
-| E | Use whatever is next to you: rub Testudo's nose, enter buildings, pick things up, ride the nearest bike or e-scooter, or get off. With nothing nearby, ride your skateboard |
+| E | Use whatever is next to you: rub Testudo's nose, enter buildings, pick things up, ride the nearest bike or e-scooter, or get off |
 | 1 2 3 4 5 | Walk, skateboard, e-scooter, bike, jetpack. 3 and 4 need a parked one next to you; the key of the mode you're in puts you back on foot |
 | O | Leave an offering at Testudo (your snack first, else your oldest item) |
 | F | Eat your snack (or food from your bag) before a squirrel gets it |
@@ -123,14 +123,31 @@ How it works (architecture, API, protocol, costs): [docs/MULTIPLAYER.md](docs/MU
 ```
 index.html        page + HUD markup
 src/              game (three.js, plain ES modules); src/mp/ is its multiplayer side
+src/react/        the React parts of the interface (JSX): see "React" below
 server/           the API (api.js), the lobby rules (room.js) and the lobby Worker (rooms-worker.js)
 functions/        Cloudflare Pages Function that routes /api/* to server/api.js
 migrations/       D1 tables
 data/             baked map: world.json.gz, terrain.bin.gz, manifest.json
 tools/            bake, dev server, build, check, tests
-vendor/           three.js r170 (MIT)
+vendor/           three.js r170 (MIT); vendor/react/ is React 18 built for the dev server (tools/vendor-react.mjs)
 DESIGN.md         look, palette, bounds, rules
 ```
+
+### React
+
+The 3D campus is three.js. The popups and the quest list are React 18 components in `src/react/`:
+
+| File | What it is |
+| --- | --- |
+| `Controls.jsx`, `Settings.jsx`, `Customize.jsx`, `Quiz.jsx` | The Controls, Settings, "Your student" and trivia-final popups |
+| `QuestList.jsx` | The quest list in the HUD, with a `QuestItem` per quest |
+| `parts.jsx` | Shared controls: `Segmented`, `Slider`, `Swatches`, `Row` (props in, events out) |
+| `hooks.js` | Custom hooks: `useStore` (`useSyncExternalStore`), `useField` (`useState`), `useKey` (`useEffect`) |
+| `store.js` | A small observable store: the game loop writes the quest list to it, `QuestList` reads it |
+| `mount.jsx` | The only place the rest of the game touches React (`createRoot`) |
+
+The dev server turns `.jsx` into JavaScript as each file is requested, and `npm run build` bundles React from
+`node_modules` with esbuild, so there is still no separate dev build step.
 
 ## Credits
 

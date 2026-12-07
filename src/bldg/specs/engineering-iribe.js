@@ -95,7 +95,8 @@ export default {
       { type: 'entrance', edge: 'S', at: 0.4, width: 6, height: 4.2, canopy: true, color: '#5d6d76' },
       // courtyard-side entrance: glass vestibule next to the auditorium, facing the north lawn/plaza
       { type: 'entrance', edge: 'facing:470,-400', at: 0.85, width: 4, height: 4, canopy: false, color: '#5d6d76' },
-      { type: 'sign', edge: 'S', at: 0.2, text: 'IRIBE CENTER', y: 3.0, width: 9, font: 'sans', color: '#f4f6f7' },
+      // the wall curves here, so the flat sign stands 0.9 m off it (flush, the curve swallowed the middle letters)
+      { type: 'sign', edge: 'S', at: 0.2, text: 'IRIBE CENTER', y: 3.0, width: 8, offset: 0.9, font: 'sans', color: '#f4f6f7' },
     ],
     notes: 'Real look: 6 storeys of blue-grey glass with copper-orange sunshade bands, vertical glass/white fins on ' +
       'the west and east ends, silver louvred rooftop screen; east end cantilevers ~2 storeys over the plaza on ' +

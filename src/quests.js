@@ -63,7 +63,7 @@ export const POOLS = [
     { id: 'j-football', title: 'Rivalry game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Scan in at the student gate (E) and stay in the student section.' },
     { id: 'j-vmh', filler: true, title: 'Case competition at Van Munching Hall', kind: 'interact', at: 'vanmunching' },
     { id: 'j-clarice', filler: true, title: 'Rehearsal at The Clarice', kind: 'interact', at: 'clarice' },
-    { id: 'j-skate', filler: true, title: 'Skate 500 m', kind: 'ride', mode: 'skate', dist: 500, hint: 'E with nothing nearby drops your board.' },
+    { id: 'j-skate', filler: true, title: 'Skate 500 m', kind: 'ride', mode: 'skate', dist: 500, hint: 'Press 2 to drop your board and hop on.' },
   ],
   [ // senior (the trivia final is added to the last semester on its own)
     { id: 'n-t7', title: 'Rub all 7 Testudos', kind: 'rubbed7' },

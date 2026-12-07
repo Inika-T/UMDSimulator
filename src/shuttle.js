@@ -14,6 +14,45 @@ export const BUS = { LEN: 10.7, W: 2.6, H: 3.3 }; // a 35 ft Gillig Low Floor
 // band all round, white roof with red battery pods, a white + yellow stripe under the windows that sweeps up at the
 // back, black rear with the yellow block M, black front cap with an amber destination sign, silver wheels
 const RED = '#a51e2a', BLACK = '#17191b', WHITE = '#f2efe8', YELLOW = '#f2c230';
+// What you see from inside (the body is hidden on the bus you ride, so the windows are open to the campus): floor, side panels up to the window sill, window posts, ceiling with light strips, rows of paired
+// seats, yellow grab poles and rails, the fare box, the driver at the wheel and a few passengers.
+export const BUS_SEAT = { x: 0, y: 2.0, z: -1.2 }; // where your eyes are: standing in the aisle
+function busInterior() {
+  const k = new Kit(), L = BUS.LEN, W = BUS.W, h = L / 2, FL = 0.45, IW = W / 2 - 0.1;
+  const PANEL = '#c9ccd0', DARK = '#26282c', SEAT = '#2c3038', POLE = '#f2c230';
+  k.box(W - 0.2, 0.06, L - 0.5, '#3b3e44', 0, FL - 0.03, 0); // floor
+  k.box(0.7, 0.012, L - 2.2, '#4a4e55', 0, FL + 0.006, -0.6); // aisle runner
+  k.box(0.06, 0.014, 1.0, POLE, IW - 0.5, FL + 0.008, h - 1.4); // yellow line at the door step
+  for (const sd of [-1, 1]) {
+    k.box(0.05, 1.1, L - 0.7, PANEL, sd * IW, FL + 0.55, 0); // side panel up to the sill
+    k.box(0.06, 0.25, L - 0.7, PANEL, sd * IW, 2.78, 0); // header above the windows
+    for (let z = -h + 0.9; z < h - 0.6; z += 1.45) k.box(0.07, 1.2, 0.1, DARK, sd * IW, 2.1, z); // window posts
+    k.cyl(0.018, 0.018, L - 2.6, 6, POLE, sd * 0.5, 2.55, -0.5, 0, Math.PI / 2); // overhead grab rail
+    k.box(0.5, 0.03, L - 1.6, '#fff6dc', sd * 0.75, 2.86, -0.3); // light strip
+  }
+  k.box(W - 0.2, 0.05, L - 0.5, '#e6e4de', 0, 2.9, 0); // ceiling
+  k.box(W - 0.2, 2.45, 0.05, PANEL, 0, FL + 1.22, -h + 0.62); // rear wall
+  // seats in pairs each side of the aisle, facing forward; the door takes the front of the right side
+  const seat = (x, z, w = 0.84) => {
+    k.box(w, 0.1, 0.42, SEAT, x, FL + 0.42, z); k.box(w, 0.36, 0.06, '#1b1d21', x, FL + 0.2, z - 0.1); // cushion on its pedestal
+    k.box(w, 0.58, 0.08, SEAT, x, FL + 0.78, z - 0.23); k.box(w, 0.1, 0.085, RED, x, FL + 1.0, z - 0.23); // back with a red band
+    k.box(w * 0.5, 0.03, 0.05, POLE, x, FL + 1.09, z - 0.23); // grab handle
+  };
+  for (let z = -h + 1.25; z < h - 2.2; z += 0.86) { seat(-0.8, z); if (z < h - 3.3) seat(0.8, z); }
+  for (let z = -h + 1.25; z < h - 2.2; z += 1.72) for (const sd of [-1, 1]) { if (sd > 0 && z > h - 3.3) continue; k.cyl(0.02, 0.02, 2.9 - FL, 6, POLE, sd * 0.38, (2.9 + FL) / 2, z - 0.23); } // floor-to-ceiling poles
+  // the front: dashboard, wheel, driver's seat and partition, fare box
+  k.box(W - 0.3, 0.55, 0.5, '#1c1e21', 0, FL + 0.75, h - 0.4);
+  k.cyl(0.21, 0.21, 0.03, 14, '#111214', -0.72, FL + 1.12, h - 0.82, 0, 1.1); k.cyl(0.025, 0.025, 0.3, 6, '#111214', -0.72, FL + 1.0, h - 0.7, 0, 1.1);
+  k.box(0.55, 0.1, 0.5, '#1b1d21', -0.72, FL + 0.5, h - 1.5); k.box(0.55, 0.75, 0.09, '#1b1d21', -0.72, FL + 0.9, h - 1.78);
+  k.box(0.9, 1.5, 0.04, '#4a4e55', -0.76, FL + 0.95, h - 1.95); // partition behind the driver
+  k.box(0.22, 0.95, 0.22, '#8a8f96', -0.1, FL + 0.48, h - 1.15); k.box(0.24, 0.08, 0.24, RED, -0.1, FL + 0.98, h - 1.15); // fare box
+  // people: the driver, and a few riders in their seats
+  const person = (x, z, shirt, skin, hair) => { k.box(0.4, 0.5, 0.24, shirt, x, FL + 0.77, z - 0.05); k.box(0.34, 0.14, 0.4, '#2b3442', x, FL + 0.52, z + 0.14); k.sphere(0.14, skin, x, FL + 1.2, z - 0.03); k.sphere(0.15, hair, x, FL + 1.26, z - 0.06, 1, 0.7, 1); };
+  person(-0.72, h - 1.5, '#1c2b4a', '#c68a63', '#1d1611');
+  const z0 = -h + 1.25; person(-0.99, z0 + 0.86 * 2, RED, '#e0ac85', '#3b2a1e'); person(0.61, z0 + 0.86, '#f4f1ea', '#a8734f', '#17110d'); person(1.0, z0 + 0.86 * 4, '#ffd200', '#ecc9a4', '#0e0e10'); person(-0.6, z0 + 0.86 * 6, '#3b3b44', '#f0c9a8', '#6b4a2e');
+  const m = k.mesh('shuttle-um-inside', false); m.name = 'shuttle-um-inside';
+  return m;
+}
 function busKit() {
   const k = new Kit(), L = BUS.LEN, W = BUS.W, h = L / 2; // nose toward +z
   k.box(W, 1.25, L, RED, 0, 0.95, 0); // lower body
@@ -36,6 +75,7 @@ function busKit() {
   for (const z of [-h + 2.4, h - 2.2]) for (const x of [-1.15, 1.15]) { k.cyl(0.5, 0.5, 0.3, 12, '#1c1c1c', x, 0.5, z, 0, 0, Math.PI / 2); k.cyl(0.3, 0.3, 0.31, 10, '#c8ccd0', x, 0.5, z, 0, 0, Math.PI / 2); }
   const g = new THREE.Group(); g.name = 'shuttle-um';
   g.add(k.mesh('shuttle-um-body'));
+  const inside = busInterior(); inside.visible = false; g.add(inside); // shown only while you ride (see ride())
   const dest = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.3), signMaterial('CAMPUS LOOP', { bg: '#0b0b0b', fg: '#ffb23a', font: '700 96px "Courier New", monospace', glow: true }));
   dest.position.set(0, 2.95, h + 0.06); g.add(dest);
   for (const sd of [-1, 1]) {
@@ -103,12 +143,20 @@ export function makeShuttle({ world, scene, height, stops, count = 3 }) {
     const b = { i, mesh, s, at_, v: 0, dwell: i ? 0 : DWELL, held: 0, pass: 0, st: { x: 0, z: 0, yaw: 0, waiting: !i, stop: stopList[at_], next: stopList[(at_ + 1) % stopList.length] } };
     return b;
   });
-  function place(b) { const p = at(b.s); b.st.x = p.x; b.st.z = p.z; b.st.yaw = p.yaw; b.mesh.position.set(p.x, height(p.x, p.z), p.z); b.mesh.rotation.y = p.yaw; }
+  // sit on the road at both axles (the higher wheel of each), pitched along the slope, so it never sinks into a hill
+  const AX_F = BUS.LEN / 2 - 2.2, AX_R = BUS.LEN / 2 - 2.4, AX_W = 1.15;
+  function place(b) {
+    const p = at(b.s), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+    const axle = (u) => Math.max(height(p.x + fx * u + fz * AX_W, p.z + fz * u - fx * AX_W), height(p.x + fx * u - fz * AX_W, p.z + fz * u + fx * AX_W), height(p.x + fx * u, p.z + fz * u));
+    const fy = axle(AX_F), ry = axle(-AX_R), slope = (fy - ry) / (AX_F + AX_R);
+    b.st.x = p.x; b.st.z = p.z; b.st.yaw = p.yaw; b.st.y = ry + slope * AX_R + 0.04;
+    b.mesh.position.set(p.x, b.st.y, p.z); b.mesh.rotation.set(-Math.atan(slope), p.yaw, 0, 'YXZ');
+  }
   // is this point in the bus's lane just ahead of it?
   function ahead(b, o) {
     const fx = Math.sin(b.st.yaw), fz = Math.cos(b.st.yaw), look = 4 + b.v * 1.4;
     const dx = o.x - b.st.x, dz = o.z - b.st.z, u = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
-    return u > BUS.LEN / 2 - 1 && u < BUS.LEN / 2 + look && side < BUS.W / 2 + 0.7;
+    return u > BUS.LEN / 2 - 1 && u < BUS.LEN / 2 + look + (o.ux != null ? 3 : 0) && side < BUS.W / 2 + 0.7; // a car is 4.5 m long: keep its length clear too
   }
   // one step of a bus's own motion: dwell at a stop, else drive toward the next one (halt = something is in the way)
   function advance(b, dt, halt) {
@@ -143,7 +191,8 @@ export function makeShuttle({ world, scene, height, stops, count = 3 }) {
     if (clock) { if (!lapN) measureLap(); syncTo(clock()); }
   }
   // near: (x, z) -> students around a point (or a plain list of them); you: the player's position (null while riding)
-  function update(dt, near, you) {
+  // cars: the traffic list ({ x, z, ux, uz, v }); the bus waits behind one going its way (cars give way to the bus)
+  function update(dt, near, you, cars) {
     if (clock) return syncTo(clock());
     for (const b of buses) {
       let halt = false;
@@ -155,7 +204,9 @@ export function makeShuttle({ world, scene, height, stops, count = 3 }) {
         const crowd = b.pass <= 0 && people.some((o) => ahead(b, o));
         if (crowd) { b.held += dt; if (b.held > HOLD) { b.held = 0; b.pass = PASS; } } else b.held = Math.max(0, b.held - dt);
         const lead = buses.find((o) => o !== b && ((o.s - b.s + L) % L) < BUS.LEN + 8); // the bus in front, if it's close
-        halt = (you && ahead(b, you)) || (crowd && b.pass <= 0) || !!lead;
+        const fx = Math.sin(b.st.yaw), fz = Math.cos(b.st.yaw);
+        const car = !!cars && cars.some((c) => c.ux * fx + c.uz * fz > 0.5 && ahead(b, c));
+        halt = (you && ahead(b, you)) || (crowd && b.pass <= 0) || !!lead || car;
       }
       advance(b, dt, halt);
       b.st.waiting = b.dwell > 0; b.st.stop = stopList[b.at_]; b.st.next = stopList[(b.at_ + 1) % stopList.length]; place(b);
@@ -190,6 +241,9 @@ export function makeShuttle({ world, scene, height, stops, count = 3 }) {
     update, setClock, pushOut, stops: stopList, buses, mesh: first, length: L,
     get st() { return pick().st; }, get speed() { return pick().v; }, get lap() { return lapN / HZ; },
     focus(x, z) { fx0 = x; fz0 = z; }, // where "within reach" is measured from (the player)
-    ride(on) { riding = on ? pick() : null; },
+    // board or leave: the bus you're on shows its cabin instead of its body (whose top faces would hide the seats)
+    ride(on) { riding = on ? pick() : null; for (const b of buses) for (const m of b.mesh.children) m.visible = (m.name === 'shuttle-um-inside') === (b === riding); },
+    // your eye point inside the bus you're riding (world space), or null
+    seat(out) { if (!riding) return null; riding.mesh.updateMatrixWorld(); return out.set(BUS_SEAT.x, BUS_SEAT.y, BUS_SEAT.z).applyMatrix4(riding.mesh.matrixWorld); },
   };
 }

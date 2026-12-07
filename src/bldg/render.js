@@ -813,6 +813,7 @@ export function makeCtx(E, feature) {
     b: E.b, spec: E.spec, feature, zone: E.zone, name: E.name, ring: E.ring, ringLatLon: E.ring.map(([x, z]) => unproj(x, z)),
     base: E.base, eave: E.eave, top: E.top, roofAt: E.roofAt, edge: E.edge,
     toXZ: (lat, lon) => proj(lat, lon), toLatLon: (x, z) => unproj(x, z), wall: E.wall, trim: E.trim, roofColor: E.roofHex,
+    note: (k, v) => { (S.notes ||= {})[k] = v; }, // something the game needs to know about what was built (specExtras().notes)
   };
 }
 // arch faces on both facades of an archway span: spandrels (round arch), lintel, keystone
@@ -918,7 +919,7 @@ export function specBuilding(S, b, entry, ringOverride = null) {
 // ------------------------------------------------------------------ extras, kits, signs (after every building)
 export function specExtras(S) {
   S.signs ||= []; S.kitFor ||= (key) => { if (!S.kits.has(key)) S.kits.set(key, new Kit()); return S.kits.get(key); };
-  const out = { pools: [], courts: [], doors: (S.doors ||= []), arches: (S.arches ||= []), chunks: [], tick: null };
+  const out = { pools: [], courts: [], doors: (S.doors ||= []), arches: (S.arches ||= []), notes: (S.notes ||= {}), chunks: [], tick: null };
   S.specs.extras.forEach((x, i) => {
     try {
       if (x.kind === 'building') {

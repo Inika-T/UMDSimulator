@@ -5,6 +5,9 @@ import { ITEMS } from './items.js';
 import { decodeRing } from './data.js';
 import { loadBoard, SLOTS } from './leaderboard.js';
 import { online } from './online.js';
+// The popups (Controls, Settings, Your student, the trivia quiz) and the quest list are React components: src/react/
+import { showControls, showSettings, showCustomize, showQuiz, mountQuestList, closeSheet } from './react/mount.jsx';
+import { questStore } from './react/store.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -130,6 +133,8 @@ export function makeUI() {
   };
 
   // HUD refresh (a few times per second)
+  mountQuestList($('#questlist'));
+  let questSig = '';
   ui.hud = (game, player, hour) => {
     const S = game.S;
     $('#semname').textContent = game.semName(S.sem);
@@ -149,13 +154,12 @@ export function makeUI() {
     const snack = S.snack ? `<span class="snack" title="${esc(S.snack.name)} (F to eat)">${ITEMS.snack.icon}</span>` : '';
     const bag = snack + S.inv.map((id) => `<span title="${esc(ITEMS[id]?.name || id)}">${ITEMS[id]?.icon || '?'}</span>`).join('') + '<span class="empty">·</span>'.repeat(Math.max(0, S.slots - S.inv.length));
     if ($('#bag').innerHTML !== bag) $('#bag').innerHTML = bag;
-    const list = $('#questlist');
-    const html = S.quests.map((q) => {
+    const quests = S.quests.map((q) => {
       const v = questView(q), small = [];
-      if (q.steps && !q.done) small.push(`Step ${q.prog + 1}/${q.steps.length}: ${esc(v.stepTitle)}`);
+      if (q.steps && !q.done) small.push(`Step ${q.prog + 1}/${q.steps.length}: ${v.stepTitle}`);
       if (v.kind === 'ride' && !q.done) small.push(`${Math.floor(S.rideDist[v.mode] || 0)} / ${v.dist} m`);
       if (v.kind === 'statues' && !q.done) small.push(`${S.statues.length} / ${v.n} found`);
-      if (v.hint && !q.done && !q.steps) small.push(esc(v.hint));
+      if (v.hint && !q.done && !q.steps) small.push(v.hint);
       if (v.kind === 'crawl' && !q.done) small.push(['McKeldin', 'Hornbake', 'Michelle Smith'].map((l) => `${l} ${q.libs?.includes(l) ? '✓' : '·'}`).join('  '));
       if (v.kind === 'laundrypick' && !q.done && q.pieces) small.push(`${q.pieces.filter((x) => x.got).length}/${q.pieces.length} picked up`);
       if (v.kind === 'heist' && !q.done) small.push(`Cookie ${q.got?.cookie ? '✓' : '·'}  Fruit ${q.got?.fruit ? '✓' : '·'}${q.caught ? `  ·  caught ${q.caught}×` : ''}`);
@@ -164,10 +168,13 @@ export function makeUI() {
       if (v.kind === 'waitlist' && !q.done && q.n != null) small.push(`Waitlist #${q.n} · ${q.refreshes} refreshes`);
       if (v.kind === 'rubbed7' && !q.done) small.push(`Testudos rubbed: ${S.rubbed.length}/7`);
       if (v.timed && !q.done && game.clockHeld) small.push('Needs the running clock: Settings → Time of day → Runs');
-      if (q.board && game.mpLine) small.push(esc(game.mpLine(q)));
-      return `<li class="${q.done ? 'done' : ''} ${q.curse ? 'curse' : ''} ${q.event ? 'event' : ''} ${q.lostTo ? 'lost' : ''} ${q.won ? 'won' : ''}">${esc(q.title)}${small.map((t) => `<small>${t}</small>`).join('')}</li>`;
-    }).join('');
-    if (list.innerHTML !== html) list.innerHTML = html;
+      if (q.board && game.mpLine) small.push(game.mpLine(q));
+      const state = [q.done && 'done', q.curse && 'curse', q.event && 'event', q.lostTo && 'lost', q.won && 'won'].filter(Boolean);
+      return { id: q.id, title: q.title, state, lines: small };
+    });
+    // the <QuestList> component redraws only when something on the list actually changed
+    const sig = JSON.stringify(quests);
+    if (sig !== questSig) { questSig = sig; questStore.set(quests); }
     const h = Math.floor(hour), mm = Math.floor((hour - h) * 60);
     $('#clock').textContent = `${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} · ${ui.month || 'Oct'}`;
     $('#fuel i').style.width = (player.st.fuel * 100).toFixed(0) + '%';
@@ -233,6 +240,7 @@ export function makeUI() {
       let rx = dx * ca - dz * sa, ry = dx * sa + dz * ca;
       const d = Math.hypot(rx, ry), lim = W / 2 - 12;
       if (d > lim) { rx *= lim / d; ry *= lim / d; }
+      questAt.set(t.q.id, { x: t.x, z: t.z });
       star(ctx, W / 2 + rx, W / 2 + ry, t.q.curse ? '#e21833' : '#ffd200');
     }
     // the others in your lobby: a dot in their colour, on the rim when they're off the map
@@ -251,6 +259,12 @@ export function makeUI() {
     ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, 7); ctx.lineTo(0, 3); ctx.lineTo(-7, 7); ctx.closePath(); ctx.stroke(); ctx.fill();
     ctx.restore();
   };
+  // What students actually call each place (the map has no room for "Edward St. John Learning and Teaching Center")
+  const SHORT = { stamp: 'Stamp', y: 'The Y', iribe: 'Iribe', clark: 'Clark', vanmunching: 'Van Munching', south: 'South Dining', clarice: 'Clarice', xfinity: 'Xfinity',
+    y251: '251 North', mitchell: 'Mitchell', cornerstone: 'C-Stone', turf: 'Turfs', looneys: 'Looneys', secu: 'SECU', hornbake: 'Hornbake', esj: 'ESJ', eppley: 'Eppley', centreville: 'Centreville' };
+  const shortName = (it) => SHORT[it.key] || (it.bar ? it.name.toLowerCase().replace(/(^|s)S/g, (m) => m.toUpperCase()) : it.name);
+  // where each quest's star last was, so a finished quest can leave a green star behind (this session only)
+  const questAt = new Map();
   // The map follows the player while open.
   ui.drawBigMap = (px, pz, targets, yaw = 0) => {
     const M = ui.map; const cv = $('#bigmap canvas');
@@ -262,8 +276,12 @@ export function makeUI() {
     const P = (x, z) => [(x - M.coreBox.x0) * M.sx * k, (z - M.coreBox.z0) * M.sz * k];
     ctx.font = '600 12px "Segoe UI", system-ui, sans-serif'; ctx.textAlign = 'center';
     for (const t of M.lm.testudos) { const [x, y] = P(t.x, t.z); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd200'; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); }
-    for (const it of M.lm.interact) { if (it.greek) continue; const [x, y] = P(it.x, it.z); ctx.fillStyle = 'rgba(28,22,19,.75)'; const w = ctx.measureText(it.name).width + 10; ctx.fillRect(x - w / 2, y - 18, w, 16); ctx.fillStyle = '#fbf7ef'; ctx.fillText(it.name, x, y - 6); }
-    for (const t of targets) if (t.x !== undefined) { const [x, y] = P(t.x, t.z); star(ctx, x, y, t.q.curse ? '#e21833' : '#ffd200', 9); }
+    for (const s of M.props.scooters) if (!s.taken) { const [x, y] = P(s.x, s.z); ctx.fillStyle = '#e21833'; ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); }
+    for (const s of M.props.bikes) if (!s.taken) { const [x, y] = P(s.x, s.z); ctx.fillStyle = '#2d6ad8'; ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); }
+    for (const it of M.lm.interact) { if (it.greek) continue; const [x, y] = P(it.x, it.z), n = shortName(it); ctx.fillStyle = 'rgba(28,22,19,.75)'; const w = ctx.measureText(n).width + 10; ctx.fillRect(x - w / 2, y - 18, w, 16); ctx.fillStyle = '#fbf7ef'; ctx.fillText(n, x, y - 6); }
+    const done = ui.doneQuests?.() || [];
+    for (const id of done) { const at = questAt.get(id); if (at) { const [x, y] = P(at.x, at.z); star(ctx, x, y, '#3fae5a', 8); } }
+    for (const t of targets) if (t.x !== undefined) { questAt.set(t.q.id, { x: t.x, z: t.z }); const [x, y] = P(t.x, t.z); star(ctx, x, y, t.q.curse ? '#e21833' : '#ffd200', 9); }
     // every Shuttle-UM bus, and its stops
     for (const s of ui.busStops?.() || []) { const [bx, by] = P(s.x, s.z); ctx.fillStyle = '#fff'; ctx.fillRect(bx - 5, by - 5, 10, 10); ctx.fillStyle = '#a51e2a'; ctx.fillRect(bx - 3, by - 3, 6, 6); }
     for (const b of ui.buses?.() || []) { const [bx, by] = P(b.x, b.z); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#a51e2a'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('UM', bx, by + 3); }
@@ -282,6 +300,24 @@ export function makeUI() {
     const tip = (r, da) => [x + Math.cos(a + da) * r, y + Math.sin(a + da) * r];
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(...tip(17, 0)); ctx.lineTo(...tip(9, 0.6)); ctx.lineTo(...tip(9, -0.6)); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(28,22,19,.7)'; ctx.fillRect(8, cv.height - 24, 196, 18); ctx.fillStyle = '#fbf7ef'; ctx.textAlign = 'left'; ctx.fillText('© OpenStreetMap contributors', 14, cv.height - 11);
+    // the key, top left: one row per thing drawn on the map
+    const disc = (x, y, r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+    const rows = [
+      ['You', (x, y) => { disc(x, y, 6, '#fff'); disc(x, y, 4.5, '#e21833'); }],
+      ['Quest', (x, y) => star(ctx, x, y, '#ffd200', 7)],
+      ['Curse quest', (x, y) => star(ctx, x, y, '#e21833', 7)],
+      ['Quest done', (x, y) => star(ctx, x, y, '#3fae5a', 7)],
+      ['Testudo', (x, y) => { disc(x, y, 5, '#111'); disc(x, y, 3.5, '#ffd200'); }],
+      ['Shuttle-UM', (x, y) => { disc(x, y, 6, '#fff'); disc(x, y, 4.5, '#a51e2a'); }],
+      ['Bus stop', (x, y) => { ctx.fillStyle = '#fff'; ctx.fillRect(x - 5, y - 5, 10, 10); ctx.fillStyle = '#a51e2a'; ctx.fillRect(x - 3, y - 3, 6, 6); }],
+      ['E-scooter', (x, y) => disc(x, y, 3, '#e21833')],
+      ['Bike', (x, y) => disc(x, y, 3, '#2d6ad8')],
+    ];
+    if ((M.others?.() || []).length) rows.push(['Friend', (x, y) => { disc(x, y, 6, '#1c1c1c'); disc(x, y, 4.5, '#ffd200'); }]);
+    ctx.fillStyle = 'rgba(28,22,19,.82)'; ctx.fillRect(8, 8, 128, rows.length * 19 + 28);
+    ctx.fillStyle = '#ffd200'; ctx.font = '700 11px "Segoe UI", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('MAP KEY', 16, 24);
+    ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+    rows.forEach(([label, draw], i) => { const y = 42 + i * 19; draw(24, y - 4); ctx.fillStyle = '#fbf7ef'; ctx.textAlign = 'left'; ctx.fillText(label, 40, y); });
   };
 
   // ------------------------------------------------------------------ modals
@@ -290,94 +326,21 @@ export function makeUI() {
   let onClose = null;
   // every modal gets a fresh body: click handlers added by one screen (or by an earlier draw of the same screen) must
   // not pile up and fire again on the next one
-  ui.openModal = (html, close) => { const b = body.cloneNode(false); body.replaceWith(b); body = b; body.innerHTML = html; modal.hidden = false; onClose = close; return body; };
-  ui.closeModal = () => { modal.hidden = true; const c = onClose; onClose = null; c && c(); };
+  ui.openModal = (html, close) => { closeSheet(); const b = body.cloneNode(false); body.replaceWith(b); body = b; body.innerHTML = html; modal.hidden = false; onClose = close; return body; };
+  ui.closeModal = () => { modal.hidden = true; closeSheet(); const c = onClose; onClose = null; c && c(); };
   modal.querySelector('.close').onclick = () => ui.closeModal();
   modal.addEventListener('mousedown', (e) => { if (e.target === modal) ui.closeModal(); });
   ui.modalOpen = () => !modal.hidden;
 
-  // multiple choice, one question at a time; done(score) when you close the results
+  // The next four popups are React components (src/react/): the modal body is their mount point.
+  // multiple choice, one question at a time; done(score) when you close the results (closing early scores nothing)
   ui.quiz = (qs, done) => {
-    let i = 0, score = 0;
-    const show = () => {
-      if (i >= qs.length) {
-        ui.openModal(`<h2>UMD trivia final</h2><div class="big">${score} / ${qs.length}</div><div class="actions"><button class="primary" data-x>Done</button></div>`, () => done(score))
-          .querySelector('[data-x]').onclick = () => ui.closeModal();
-        return;
-      }
-      const q = qs[i], right = q.a[0], opts = [...q.a].sort(() => Math.random() - 0.5);
-      const b = ui.openModal(`<h2>Question ${i + 1} of ${qs.length}</h2><p>${esc(q.q)}</p>
-        <div class="actions" style="flex-direction:column;align-items:stretch">${opts.map((o, k) => `<button data-k="${k}">${esc(o)}</button>`).join('')}</div>`, () => {});
-      // one answer per question: each question's buttons get their own handler (the old one listened on the shared
-      // modal body, so every question added another listener and one click was scored against earlier questions too)
-      let answered = false;
-      b.querySelectorAll('[data-k]').forEach((btn) => {
-        btn.onclick = (e) => {
-          if (answered || e.detail > 1) return; // a double click doesn't answer the next question too
-          answered = true;
-          if (opts[+btn.dataset.k] === right) score++;
-          i++; onClose = null; show();
-        };
-      });
-    };
-    show();
+    let score = 0, answered = 0;
+    showQuiz(ui.openModal('', () => { if (answered >= qs.length) done(score); }), qs, (s) => { score = s; answered++; }, () => ui.closeModal());
   };
-
-  ui.controls = (close) => ui.openModal(`<h2>Controls</h2><div class="keys">
-    <span>W A S D</span><span>Move (camera-relative)</span>
-    <span>Mouse</span><span>Look (click the game to capture the mouse)</span>
-    <span>Shift</span><span>Sprint / go faster</span>
-    <span>Hold R</span><span>Huss while moving on foot, push a skateboard, pedal a bike, throttle an e-scooter, or repeatedly boom forward with the jetpack. Release to stop boosting.</span>
-    <span>S</span><span>Skateboard, e-scooter or bike: brake</span>
-    <span>Space</span><span>Jump · ollie · jetpack thrust</span>
-    <span>E</span><span>Interact · rub Testudo's nose · pick things up · ride the nearest bike or e-scooter, or get off · with nothing nearby, ride your skateboard</span>
-    <span>J</span><span>Jetpack on / off (it comes off by itself when you land)</span>
-    <span>1 – 5</span><span>Walk · skateboard (anywhere) · e-scooter · bike (both: stand next to a parked one) · jetpack. The key of the mode you're in puts you back on foot</span>
-    <span>I</span><span>Show controls for your current ride</span>
-    <span>O</span><span>Leave an offering at a Testudo (your snack first, else the oldest thing in your bag)</span>
-    <span>F</span><span>Eat your snack (or food from your bag) before a squirrel gets it</span>
-    <span>T</span><span>Refresh Testudo while you're on a waitlist (mash it)</span>
-    <span>Q</span><span>Show or hide quests</span>
-    <span>M</span><span>Campus map</span>
-    <span>Esc</span><span>Pause (in a lobby: the lobby menu; the campus keeps going)</span>
-    <span>L</span><span>In a lobby: the waiting room and its settings, or the lobby menu once the game is on</span>
-    <span>Enter · Tab · G</span><span>In a lobby: chat · hold for the scoreboard · give your snack or oldest item to the player next to you</span></div>
-<p>Each semester is one long day, 8 AM to 2 AM. Rub a Testudo's nose for luck (the first 3 rubs each semester count), which raises the odds of every 🎲 roll. Offerings use up an item from your bag and earn Testudo's blessing; make 3 in one semester and Testudo shields you from the Circle of Failure once. Finish every quest before the semester runs out. Eight semesters means graduating on time. Stay away from the middle of the Circle of Failure by South Campus Dining Hall.</p>`, close);
-
-  ui.settings = (settings, apply, close) => {
-    const seg = (name, opts, cur) => `<div class="seg" data-k="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-    const b = ui.openModal(`<h2>Settings</h2><div class="opts">
-      <label>Quality</label>${seg('quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], settings.quality)}
-      <label>Crowds</label>${seg('crowd', [['off', 'Off'], ['low', 'Few'], ['normal', 'Normal'], ['high', 'Busy']], settings.crowd || 'normal')}
-      <label>Season</label>${seg('season', [['auto', 'Semester'], ['fall', 'Fall'], ['winter', 'Winter'], ['spring', 'Spring'], ['summer', 'Summer']], settings.season || 'auto')}
-      <label>Time of day</label>${seg('timeMode', [['cycle', 'Runs'], ['hold', 'Hold morning']], settings.timeMode)}
-      <label>Mouse speed</label><input type="range" min="0.3" max="2.5" step="0.1" value="${settings.sens}" data-k="sens">
-      <label>Invert look</label>${seg('invert', [['0', 'Off'], ['1', 'On']], settings.invert ? '1' : '0')}
-      <label>Field of view</label><input type="range" min="45" max="80" step="1" value="${settings.fov}" data-k="fov">
-    </div>`, close);
-    b.querySelectorAll('.seg').forEach((s) => s.addEventListener('click', (e) => {
-      const v = e.target.dataset.v; if (v === undefined) return;
-      s.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === e.target));
-      settings[s.dataset.k] = s.dataset.k === 'invert' ? v === '1' : v; apply();
-    }));
-    b.querySelectorAll('input[type=range]').forEach((r) => r.addEventListener('input', () => { settings[r.dataset.k] = +r.value; apply(); }));
-  };
-
-  ui.customize = (look, applyLook, close) => {
-    const sw = (k) => `<div class="swatches" data-k="${k}">${LOOKS[k].map((c, i) => `<button data-i="${i}" style="background:${c}" class="${look[k] === i ? 'on' : ''}" aria-label="${k} ${i + 1}"></button>`).join('')}</div>`;
-    const b = ui.openModal(`<h2>Your student</h2><div class="opts">
-      <label>Skin</label>${sw('skin')}<label>Hair</label>${sw('hair')}
-      <label>Hair style</label><div class="seg" data-k="hairStyle">${LOOKS.hairStyle.map((h, i) => `<button data-i="${i}" class="${look.hairStyle === i ? 'on' : ''}">${h}</button>`).join('')}</div>
-      <label>Top</label>${sw('top')}<label>Bottoms</label>${sw('bottom')}
-    </div><div class="actions"><button class="primary" data-done>Done</button></div>`, close);
-    b.addEventListener('click', (e) => {
-      if (e.target.dataset.done !== undefined) return ui.closeModal();
-      const i = e.target.dataset.i, wrap = e.target.closest('[data-k]'); if (i === undefined || !wrap) return;
-      look[wrap.dataset.k] = +i;
-      wrap.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === e.target));
-      applyLook();
-    });
-  };
+  ui.controls = (close) => showControls(ui.openModal('', close));
+  ui.settings = (settings, apply, close) => showSettings(ui.openModal('', close), settings, apply);
+  ui.customize = (look, applyLook, close) => showCustomize(ui.openModal('', close), look, LOOKS, applyLook, () => ui.closeModal());
 
   // Two leaderboards: Global (each player's best per semester, top 10, plus your own place) and This computer (every
   // semester passed in this browser). One semester per tab. highlight: { slot, id } of a local row to mark (yours, just now)
