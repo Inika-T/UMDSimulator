@@ -138,6 +138,9 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #credit { position: absolute; left: 12px; bottom: 6px; margin: 0; font-size: 12px; opacity: .55; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 
 #circlefx { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(120, 0, 20, .65) 100%); opacity: 0; transition: opacity .4s; }
+/* wind streaks rushing past the edges when you are flat out on the bike (opacity set from main.js) */
+#wind { position: absolute; inset: -6%; pointer-events: none; opacity: 0; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0) 0deg 4deg, rgba(255,255,255,.5) 4.3deg 4.6deg, rgba(255,255,255,0) 5deg 9deg, rgba(255,255,255,.35) 9.2deg 9.4deg, rgba(255,255,255,0) 9.8deg 15deg); -webkit-mask-image: radial-gradient(ellipse at center, transparent 42%, #000 82%); mask-image: radial-gradient(ellipse at center, transparent 42%, #000 82%); animation: windflick .14s steps(2) infinite; }
+@keyframes windflick { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(3.1deg) scale(1.06); } }
 #flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
 #catch-message {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1;

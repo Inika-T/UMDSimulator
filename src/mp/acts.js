@@ -31,12 +31,12 @@ export function makeActs({ net, remotes, player, game, ui, me, nameOf, inRoom = 
     ch.head.getWorldPosition(out); out.y += SEAT;
     return out;
   }
-  // sitting on someone's head: legs out front, arms out for balance
+  // sitting on someone's head: legs out front, arms down at their sides
   function sit(ch, pos, yaw) {
     ch.root.position.copy(pos); ch.root.rotation.y = yaw;
     ch.body.quaternion.identity(); ch.body.position.set(0, 0, 0);
     ch.legL.rotation.set(-1.45, 0, -0.15); ch.legR.rotation.set(-1.45, 0, 0.15);
-    ch.armL.rotation.set(-0.2, 0, -1.0); ch.armR.rotation.set(-0.2, 0, 1.0);
+    ch.armL.rotation.set(0, 0, 0.08); ch.armR.rotation.set(0, 0, -0.08);
   }
 
   // ------------------------------------------------------------------ who you'd act on

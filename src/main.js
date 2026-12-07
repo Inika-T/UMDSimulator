@@ -253,6 +253,14 @@ async function boot() {
   });
   addEventListener('keyup', (e) => { keys[e.code] = false; if (e.code === 'Tab') session?.ui.showScore(false); });
   addEventListener('blur', () => { for (const key in keys) keys[key] = false; input.push = false; session?.ui.showScore(false); });
+  // wind streaks on the screen edges once you are near the bike's top speed (17 m/s); eases in and out
+  const windEl = $('#wind');
+  let wind = 0;
+  function windFx(dt) {
+    const want = player.st.mode === 'bike' && !player.st.rag ? Math.max(0, Math.min(1, (player.cam.speed - 13.5) / 3)) : 0;
+    wind += (want - wind) * Math.min(1, dt * 4);
+    windEl.style.opacity = wind < 0.01 ? '0' : (wind * 0.85).toFixed(2);
+  }
   function toWalk() { if (game.riding) game.park(); if (player.st.mode !== 'walk') setMode('walk'); }
   // the bottom prompt with the carry keys added (carrying: Z drop, X throw beside the ride's own E; carried: Space)
   function withCarry(base) {
@@ -518,6 +526,7 @@ async function boot() {
       }
       input.push = false; // one push per R press
       player.updateCamera(camera, dt);
+      windFx(dt);
       if (game.onBus && shuttle?.seat(busEye)) { // riding: you look around from inside the cabin, and turn with the bus
         const by = shuttle.st.yaw;
         if (busYaw == null) { player.cam.yaw = by; player.cam.pitch = 0.06; } else player.cam.yaw += Math.atan2(Math.sin(by - busYaw), Math.cos(by - busYaw));
