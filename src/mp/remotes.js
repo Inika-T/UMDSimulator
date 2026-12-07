@@ -209,7 +209,7 @@ export function makeRemotes({ scene, now }) {
     }
   }
   // a CSS length rounded to a whole DEVICE pixel (on a 125% or 200% screen a whole CSS pixel is not one)
-  const snap = (v) => Math.round(v * devicePixelRatio) / devicePixelRatio;
+  const snap = (v) => Math.round(v * (globalThis.devicePixelRatio || 1)) / (globalThis.devicePixelRatio || 1);
   // put a label's text on whole screen pixels (a half pixel makes text soft): dy is its top edge relative to the anchor
   function place(bar, r, dy) {
     const el = bar.el, show = !!bar.visible && r.on === true;
