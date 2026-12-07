@@ -470,7 +470,7 @@ async function boot() {
     else { clock.getDelta(); autoT = 0; autoFrames = 0; }
   });
   const camYawFor = () => player.cam.yaw;
-  let lastPush = 0, lastBoom = 0, wasRag = false, stride = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [], busStops3 = [];
+  let lastPush = 0, lastBoom = 0, wasRag = false, stride = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [], busStops3 = [], busEye = new THREE.Vector3(); let busYaw = null;
   const say = (text) => { saying = text; }; // popped off the player after the camera moves this frame
   const bumps = makeBumps({ player, npcs, traffic, game, col, height, say, others: { near: (x, z, r, out) => (session.active ? session.near(x, z, r, out) : (out.length = 0, out)), hit: (n, vx, vy, vz) => session.hit(n, vx, vy, vz) } });
   let camOverride = null;
@@ -505,6 +505,14 @@ async function boot() {
       }
       input.push = false; // one push per R press
       player.updateCamera(camera, dt);
+      if (game.onBus && shuttle?.seat(busEye)) { // riding: you look around from inside the cabin, and turn with the bus
+        const by = shuttle.st.yaw;
+        if (busYaw == null) { player.cam.yaw = by; player.cam.pitch = 0.06; } else player.cam.yaw += Math.atan2(Math.sin(by - busYaw), Math.cos(by - busYaw));
+        busYaw = by;
+        const cp = Math.cos(player.cam.pitch);
+        camera.position.copy(busEye);
+        camera.lookAt(busEye.x + Math.sin(player.cam.yaw) * cp, busEye.y - Math.sin(player.cam.pitch), busEye.z + Math.cos(player.cam.yaw) * cp);
+      } else busYaw = null;
       if (player.st.pushN !== lastPush) { lastPush = player.st.pushN; say('Huss'); sound.play('huss'); }
       if (player.st.boomN !== lastBoom) { lastBoom = player.st.boomN; sound.play('boom'); }
       if (!!player.st.rag !== wasRag) { wasRag = !!player.st.rag; if (wasRag) sound.play('crash'); }
