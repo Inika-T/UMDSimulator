@@ -424,8 +424,15 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   let onOffer = null; // set by the squirrels
   function interact(alt) {
     const p = player.st.pos;
-    const o = nearestInteract(p.x, p.z);
-    if (!o) return false;
+    const o = hint(p.x, p.z);
+    if (!o || (alt && !o.alt)) return false;
+    if (o.type === 'skate' || o.type === 'dismount') {
+      park();
+      const mode = o.type === 'skate' ? 'skate' : 'walk';
+      player.setMode(mode);
+      ui.setMode(mode);
+      return true;
+    }
     if (o.type === 'testudo') {
       const t = lm.testudos[o.i];
       if (alt) {
@@ -1697,7 +1704,16 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
 
   // what the prompt shows: the nearest thing to use with E (parked bikes and e-scooters included)
-  function hint(px, pz) { return nearestInteract(px, pz); }
+  function hint(px, pz) {
+    const st = player.st;
+    if (st.rag || st.frozen) return null;
+    if (riding) return { type: 'dismount', label: riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' };
+    const nearby = nearestInteract(px, pz);
+    if (nearby) return nearby;
+    if (st.mode === 'skate') return { type: 'dismount', label: 'Pick up skateboard' };
+    if (st.mode === 'walk' && st.onGround) return { type: 'skate', label: 'Ride skateboard' };
+    return null;
+  }
   function nearestTarget(options, eligible = () => true) {
     const p = player.st.pos;
     let best = null, bestD = Infinity;

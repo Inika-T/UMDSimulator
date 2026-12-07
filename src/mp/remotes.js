@@ -2,7 +2,7 @@
 // Each remote is drawn DELAY ms in the past, between two real states (so what you see is where they actually were,
 // smoothly); a late packet is bridged by extrapolating up to EXTRAP ms, then holding.
 import * as THREE from 'three';
-import { makeCharacter, vehicleMeshes, DEFAULT_LOOK } from '../player.js';
+import { makeCharacter, poseFootJump, vehicleMeshes, DEFAULT_LOOK } from '../player.js';
 import { MODES, F, RAG_LEN } from './rules.js';
 
 export const DELAY = 110; // ms: covers one lost or late packet at 15 Hz
@@ -146,7 +146,7 @@ export function makeRemotes({ scene, now }) {
       if (ground) r.phase += moved / stride * Math.PI;
       const amp = Math.min(1, sp / 2.3) * (sp > 3.5 ? 0.95 : 0.6), w = Math.sin(r.phase);
       if (ground) { L.x = w * amp; R.x = -w * amp; AL.x = -w * amp * 0.8; AR.x = w * amp * 0.8; b.position.y = Math.abs(Math.cos(r.phase)) * 0.05 * amp; b.rotation.x = sp > 3.5 ? 0.12 + Math.min(0.16, (sp - 5.4) * 0.035) : 0.03; }
-      else { L.x = 0.5; R.x = -0.3; AL.x = -0.8; AR.x = -0.6; AL.z = 0.5; AR.z = -0.5; }
+      else poseFootJump(ch);
     };
     if (mode === 'walk') walk();
     else if (mode === 'scooter') { b.position.y = 0.15; L.x = -0.05; R.x = 0.25; AL.x = -1.1; AR.x = -1.1; AL.z = 0.1; AR.z = -0.1; }

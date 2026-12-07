@@ -11,6 +11,13 @@ export const LOOKS = {
 };
 export const DEFAULT_LOOK = { skin: 1, hair: 0, top: 0, bottom: 0, hairStyle: 0 };
 
+export function poseFootJump(ch) {
+  ch.legL.rotation.x = 0.5;
+  ch.legR.rotation.x = -0.3;
+  ch.armL.rotation.set(-0.25, 0, -0.75);
+  ch.armR.rotation.set(-0.25, 0, 0.75);
+}
+
 function partMat(hex) {
   return litMaterial({ uniforms: { uCol: { value: lin(hex) } }, fPars: 'uniform vec3 uCol;', albedo: 'uCol' });
 }
@@ -278,7 +285,7 @@ export function makePlayer(scene, col, height) {
       L.x = s * amp; R.x = -s * amp; AL.x = -s * amp * 0.8; AR.x = s * amp * 0.8;
       ch.body.position.y = Math.abs(Math.cos(st.phase)) * 0.05 * amp;
       ch.body.rotation.x = realSpeed > 3.5 ? 0.12 + Math.min(0.16, (realSpeed - 5.4) * 0.035) : 0.03; // lean into a huss sprint
-    } else { L.x = 0.5; R.x = -0.3; AL.x = -0.8; AR.x = -0.6; AL.z = 0.5; AR.z = -0.5; }
+    } else poseFootJump(ch);
   }
 
   // input: {f, b, l, r, run, jump, push (R pressed this frame), throttle (R held)}, camYaw: radians

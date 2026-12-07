@@ -228,12 +228,7 @@ async function boot() {
     if (player.st.rag && (e.code === 'KeyE' || e.code === 'KeyJ' || want)) return; // knocked down: no hopping on anything
     if (game.onBus) { if (e.code === 'KeyE') game.leaveBus(); return; } // on the Shuttle-UM: E gets off at a stop
     if (e.code === 'KeyI' && !e.repeat) ui.showRideTip(player.st.mode);
-    if (e.code === 'KeyE' && !e.repeat) {
-      // E (as on main): get off whatever you're riding; otherwise use the nearest thing (a parked bike or e-scooter
-      // counts). The skateboard is on 2 only: E with nothing in reach does nothing.
-      if (game.riding || player.st.mode === 'skate') toWalk();
-      else game.interact(false);
-    }
+    if (e.code === 'KeyE' && !e.repeat) game.interact(false);
     // 1 walk, 2 your skateboard (anywhere), 3 e-scooter or 4 bike (a parked one next to you), 5 jetpack. The key of
     // the mode you're in puts you back on foot.
     if (want && !e.repeat) {
@@ -604,7 +599,12 @@ async function boot() {
     questMarkers.group.visible = mode === 'play';
     if (mode === 'play') {
       hudT += dt;
-      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? withCarry(session.carried ? null : game.onBus ? game.busPrompt : game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : player.st.mode === 'jetpack' ? null : game.hint(player.st.pos.x, player.st.pos.z)) : null, session.carried || game.onBus); }
+      if (hudT > 0.2) {
+        hudT = 0;
+        ui.hud(game, player, hour);
+        const action = session.carried ? null : game.onBus ? game.busPrompt : game.hint(player.st.pos.x, player.st.pos.z);
+        ui.prompt(run ? withCarry(action) : null, session.carried || game.onBus);
+      }
       if (ui.mode !== player.st.mode) ui.setMode(player.st.mode); // e.g. the jetpack dropping you back to walking on landing
       if (simTime >= nextMap) {
         nextMap = simTime + 1 / 20;
