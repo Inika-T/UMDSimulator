@@ -64,6 +64,7 @@ export function makeUI() {
   ui.glow = (small, big) => { ui.banner(small, big); const b = $('#banner'); b.classList.add('glow'); setTimeout(() => b.classList.remove('glow'), 5200); showPopup(b, 5000); };
   ui.banner = (small, big) => {
     const b = $('#banner');
+    b.classList.toggle('bldg', small === 'Building'); // building names sit a little higher
     b.querySelector('small').textContent = small;
     b.querySelector('b').textContent = big;
     showPopup(b, 3200);
@@ -74,11 +75,11 @@ export function makeUI() {
   $('#modes').innerHTML = Object.entries(modeKeys).map(([m, k]) => `<div data-m="${m}">${k ? `<span class="key">${k}</span>` : ''}${MODES[m].label}</div>`).join('');
   // the keys for what you're on right now, always on screen just above the modes bar
   const RIDE_KEYS = {
-    walk: [['R', 'sprint'], ['Space', 'jump'], ['E', 'use']],
+    walk: [['R', 'sprint'], ['Space', 'jump'], ['E', 'use'], ['J', 'jetpack']],
     skate: [['R', 'push'], ['S', 'brake'], ['Space', 'ollie'], ['E', 'pick up']],
     scooter: [['R', 'throttle'], ['S', 'brake'], ['E', 'park']],
     bike: [['R', 'pedal'], ['S', 'brake'], ['E', 'get off']],
-    jetpack: [['Space', 'thrust'], ['R', 'boom'], ['J', 'take off']],
+    jetpack: [['Space', 'take off / thrust'], ['R', 'boom'], ['J', 'back on foot']],
   };
   const showRideKeys = (m) => { $('#ridekeys').innerHTML = (RIDE_KEYS[m] || []).map(([k, what]) => `<span><span class="key">${k}</span>${what}</span>`).join(''); };
   showRideKeys('walk');
@@ -100,7 +101,7 @@ export function makeUI() {
     skate: ['Skateboard', ['Hold <b>R</b> to keep pushing, or tap for one push. Release to coast.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>E</b> or <b>1</b> picks your board back up.']],
     scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>E</b> or <b>1</b> parks it. <b>E</b> or <b>3</b> next to a parked one hops on.']],
     bike: ['Bike', ['Hold <b>R</b> to keep pedaling, or tap for one stroke. Release to coast.', '<b>S</b> brakes.', '<b>E</b> or <b>1</b> gets off. <b>E</b> or <b>4</b> next to a parked one hops on.']],
-    jetpack: ['Jetpack', ['Hold <b>Space</b> to thrust, let go to drop.', 'Tap <b>R</b> to boom forward once, or hold it to repeat.', 'Unlimited fuel. Land and you are back on foot, or press <b>J</b> or <b>1</b> to take it off.']],
+    jetpack: ['Jetpack', ['<b>J</b> or <b>5</b> switches to the jetpack. Hold <b>Space</b> to take off and thrust, let go to drop.', 'Tap <b>R</b> to boom forward once, or hold it to repeat.', 'Unlimited fuel. Land and you are back on foot, or press <b>J</b> or <b>1</b> to take it off.']],
   };
   ui.showQuests = () => { $('#questlist').hidden = false; };
   ui.showRideTip = (mode) => {
