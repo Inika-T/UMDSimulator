@@ -144,7 +144,7 @@ async function boot() {
   const turfFriends = buildTurfFriends({ scene, col, height, lm });
   game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, courts: B.detail?.courts || [], pools: B.detail?.pools || [], specs, rooms: interiors });
   events.onScore = game.onScore;
-  ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
+  await ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
 
   // sun with a shadow box that follows the player
   const sun = new THREE.DirectionalLight(0xffffff, 1);
@@ -454,6 +454,7 @@ async function boot() {
   const clock = new THREE.Clock();
   let hudT = 0, placeT = 0, lastPlace = null, autoT = 0, autoFrames = 0, simTime = 0;
   let nextShadow = 0;
+  let nextMap = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) game.save();
     else { clock.getDelta(); autoT = 0; autoFrames = 0; }
@@ -557,10 +558,13 @@ async function boot() {
     if (mode === 'play') {
       hudT += dt;
       if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? (game.onBus ? game.busPrompt : game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : player.st.mode === 'jetpack' ? null : game.hint(player.st.pos.x, player.st.pos.z) || session.hint()) : null); }
-      const targets = game.questTargets();
       if (ui.mode !== player.st.mode) ui.setMode(player.st.mode); // e.g. the jetpack dropping you back to walking on landing
-      ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, targets);
-      if (mapOpen) ui.drawBigMap(player.st.pos.x, player.st.pos.z, targets, player.cam.yaw);
+      if (simTime >= nextMap) {
+        nextMap = simTime + 1 / 20;
+        const targets = game.questTargets();
+        if (mapOpen) ui.drawBigMap(player.st.pos.x, player.st.pos.z, targets, player.cam.yaw);
+        else ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, targets);
+      }
       placeT += dt;
       if (placeT > 0.25) {
         placeT = 0;

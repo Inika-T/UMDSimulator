@@ -167,10 +167,11 @@ export function makeUI() {
   };
 
   // ------------------------------------------------------------------ minimap
-  ui.initMap = (world, coreCanvas, coreBox, lm, props) => {
+  ui.initMap = async (world, coreCanvas, coreBox, lm, props) => {
     const S = 1024;
     const base = document.createElement('canvas'); base.width = base.height = S;
-    const c = base.getContext('2d');
+    // Rasterize the static map once during loading. Live HUD frames then draw a single image.
+    const c = base.getContext('2d', { willReadFrequently: true });
     c.drawImage(coreCanvas, 0, 0, S, S);
     const sx = S / (coreBox.x1 - coreBox.x0), sz = S / (coreBox.z1 - coreBox.z0);
     c.fillStyle = 'rgba(122, 58, 42, .92)'; c.strokeStyle = 'rgba(60, 26, 18, .9)'; c.lineWidth = 1;
@@ -180,7 +181,8 @@ export function makeUI() {
       r.forEach(([x, z], i) => { const px = (x - coreBox.x0) * sx, py = (z - coreBox.z0) * sz; i ? c.lineTo(px, py) : c.moveTo(px, py); });
       c.closePath(); c.fill(); c.stroke();
     }
-    ui.map = { base, sx, sz, coreBox, lm, props, mini: $('#minimap').getContext('2d') };
+    const image = typeof createImageBitmap === 'function' ? await createImageBitmap(base).catch(() => base) : base;
+    ui.map = { base: image, sx, sz, coreBox, lm, props, mini: $('#minimap').getContext('2d') };
   };
   ui.drawMinimap = (px, pz, yaw, facing, targets) => {
     const M = ui.map; if (!M) return;
@@ -227,7 +229,7 @@ export function makeUI() {
     ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, 7); ctx.lineTo(0, 3); ctx.lineTo(-7, 7); ctx.closePath(); ctx.stroke(); ctx.fill();
     ctx.restore();
   };
-  // redrawn every frame while open (you can keep moving with it up)
+  // The map follows the player while open.
   ui.drawBigMap = (px, pz, targets, yaw = 0) => {
     const M = ui.map; const cv = $('#bigmap canvas');
     const S = Math.floor(Math.min(innerWidth * 0.92, innerHeight * 0.84));

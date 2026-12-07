@@ -3,7 +3,8 @@
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 button { font: inherit; color: var(--ink); cursor: pointer; }
 
-.panel { background: var(--panel); border-top: 3px solid var(--red); border-radius: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.25); backdrop-filter: blur(6px); }
+.panel { background: var(--panel); border-top: 3px solid var(--red); border-radius: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+#modal .panel { backdrop-filter: blur(6px); }
 .bar { height: 5px; background: rgba(251,247,239,.15); border-radius: 3px; overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .3s; }
 .key { display: inline-block; min-width: 1.4em; padding: 0 .35em; border: 1px solid rgba(251,247,239,.4); border-radius: 3px; font-size: 12px; line-height: 1.5; text-align: center; opacity: .8; font-weight: 600; }
@@ -32,7 +33,7 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #account.need button.signin { box-shadow: 0 0 0 3px var(--red); }
 #menu button.primary { font-size: 33px; font-weight: 800; opacity: 1; }
 #menu button.primary::before { content: ''; display: inline-block; width: 18px; height: 4px; background: var(--red); vertical-align: middle; margin-right: 12px; }
-#title.out { opacity: 0; pointer-events: none; transition: opacity .6s; }
+#title.out { display: none; }
 
 /* HUD */
 #hud { position: fixed; inset: 0; pointer-events: none; }
