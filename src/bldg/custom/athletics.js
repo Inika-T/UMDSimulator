@@ -162,6 +162,42 @@ function shipleyGrandstand(ctx) {
     void back; void w;
     ctx.addSolid({ ring: r, base: g, top: top + rise, name: 'Shipley dugout' });
   }
+  diamond(ctx, F, f.field ? ctx.toXZ(...f.field) : null);
+}
+
+// The infield, laid on the grass in front of the grandstand: skinned basepaths and the arc behind them, a grass
+// square inside, the mound, home plate, three bases and both foul lines. Home plate sits 13 m in front of the middle of
+// the backstop, looking out toward `field`. Distances are the real ones (90 ft bases, 60 ft 6 in to the rubber).
+function diamond(ctx, F, field) {
+  if (!field) return;
+  const H = ctx.height, kit = ctx.kit, n = F.length;
+  const ax = (F[n / 2 - 1][0] + F[n / 2][0]) / 2, az = (F[n / 2 - 1][1] + F[n / 2][1]) / 2;
+  let dx = field[0] - ax, dz = field[1] - az; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+  const hx = ax + dx * 13, hz = az + dz * 13;
+  let rx = dz, rz = -dx; if ((F[n - 1][0] - hx) * rx + (F[n - 1][1] - hz) * rz < 0) { rx = -rx; rz = -rz; } // toward the first-base end
+  const P = (u, w) => [hx + dx * u + rx * w, hz + dz * u + rz * w]; // u out from home, w toward first base
+  const BASE = 27.43, MOUND = 18.44, D = BASE / Math.SQRT2, DIRT = '#b0845a', CHALK = '#f4f1ea';
+  const drape = (tris, a, b, c, d, lift) => { const y = (p) => [p[0], H(p[0], p[1]) + lift, p[1]]; quad(tris, y(a), y(b), y(c), y(d), [0, 1, 0]); };
+  // dirt, in cells
+  const dirt = [], ST = 0.5;
+  for (let u = -5; u < 50; u += ST) for (let w = -46; w < 46; w += ST) {
+    const cu = u + ST / 2, cw = w + ST / 2, aw = Math.abs(cw);
+    const skin = aw <= cu + 2.2 && Math.hypot(cu - MOUND, cw) < 29 && Math.abs(cu - D) + aw > D - 3.6;
+    if (!(skin || Math.hypot(cu, cw) < 4 || Math.hypot(cu - MOUND, cw) < 2.74)) continue;
+    drape(dirt, P(u, w), P(u + ST, w), P(u + ST, w + ST), P(u, w + ST), 0.07);
+  }
+  kit.add(quadGeo(ctx.THREE, dirt), DIRT);
+  // chalk: both foul lines out to the fence, the bases, the plate and the rubber
+  const chalk = [];
+  for (const s of [-1, 1]) for (let t = 0; t < 98; t += 2) {
+    const e = (q, o) => P((q + o) / Math.SQRT2, s * (q - o) / Math.SQRT2);
+    drape(chalk, e(t, -0.07), e(t + 2, -0.07), e(t + 2, 0.07), e(t, 0.07), 0.1);
+  }
+  kit.add(quadGeo(ctx.THREE, chalk), CHALK);
+  const yaw = Math.atan2(dx, dz), pad = (u, w, sz, h, ry) => { const [x, z] = P(u, w); kit.box(sz, h, sz, CHALK, x, H(x, z) + 0.07 + h / 2, z, ry); };
+  pad(D, D, 0.4, 0.08, yaw + Math.PI / 4); pad(D, -D, 0.4, 0.08, yaw + Math.PI / 4); pad(D * 2, 0, 0.4, 0.08, yaw + Math.PI / 4); pad(0.1, 0, 0.44, 0.03, yaw);
+  { const [x, z] = P(MOUND, 0); kit.box(0.61, 0.06, 0.15, CHALK, x, H(x, z) + 0.1, z, yaw); }
+  ctx.note?.('diamond', { home: [hx, hz], out: [dx, dz], first: [rx, rz], base: BASE });
 }
 
 // ---------------------------------------------------------------- Eppley Outdoor Aquatic Center deck

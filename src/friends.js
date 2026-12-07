@@ -110,7 +110,7 @@ const CAMEOS = [
   { name: 'Alan', where: 'iribe', o: { shirt: '#3b3b44', trim: '#ffd200', pants: '#2b3442', skin: '#ecc9a4', hair: '#0e0e10', eyes: '#2a1c12' },
     lines: ['"It compiled on the first try. I do not trust it."', '"I have been in Iribe since Tuesday. What day is it?"'] },
 ];
-export function buildCameos({ scene, col, height, lm, world, props }) {
+export function buildCameos({ scene, col, height, lm, world, props, diamond }) {
   const posts = [...(props?.placed?.lamps || []), ...(props?.placed?.benches || [])]; // [x, y, z, ...]: lamps are not walls, so the wall check misses them
   // somewhere to stand with nothing solid within 2 m and no lamp post or bench within 3 m
   const open = (x, z) => { for (let dx = -2; dx <= 2; dx += 0.2) for (let dz = -2; dz <= 2; dz += 0.2) if (dx * dx + dz * dz <= 4 && col.solidAt(x + dx, z + dz)) return false; return !posts.some((p) => Math.hypot(p[0] - x, p[2] - z) < 3); };
@@ -122,7 +122,9 @@ export function buildCameos({ scene, col, height, lm, world, props }) {
   };
   const spots = {
     soccer: () => { const f = lm.stands?.ludwig; if (!f) return null; const h = f.wid / 2 + 3; for (const s of [1, -1]) { const x = f.cx - f.lz * h * s, z = f.cz + f.lx * h * s; if (open(x, z)) return { x, z, face: Math.atan2(f.cx - x, f.cz - z) }; } return null; }, // facing the pitch
-    baseball: () => { const b = world.buildings.find((q) => /Shipley/i.test(q.n || '')); if (!b) return null; let cx = 0, cz = 0; const n = b.p.length / 2; for (let i = 0; i < b.p.length; i += 2) { cx += b.p[i] / 10 / n; cz += b.p[i + 1] / 10 / n; } const r = Math.max(...Array.from({ length: n }, (_, i) => Math.hypot(b.p[i * 2] / 10 - cx, b.p[i * 2 + 1] / 10 - cz))) + 5; return ringSpot(cx, cz, r); },
+    baseball: () => { // on deck at Shipley Field: in foul ground on the first-base side of home plate, watching the mound
+      if (diamond) { const { home: [hx, hz], out: [dx, dz], first: [rx, rz] } = diamond; for (const [u, w] of [[3, 8], [5, 10], [1, 9], [8, 12], [3, -8], [5, -10]]) { const x = hx + dx * u + rx * w, z = hz + dz * u + rz * w; if (open(x, z)) return { x, z, face: Math.atan2(hx + dx * 18.4 - x, hz + dz * 18.4 - z) }; } }
+      const b = world.buildings.find((q) => /Shipley/i.test(q.n || '')); if (!b) return null; let cx = 0, cz = 0; const n = b.p.length / 2; for (let i = 0; i < b.p.length; i += 2) { cx += b.p[i] / 10 / n; cz += b.p[i + 1] / 10 / n; } const r = Math.max(...Array.from({ length: n }, (_, i) => Math.hypot(b.p[i * 2] / 10 - cx, b.p[i * 2 + 1] / 10 - cz))) + 5; return ringSpot(cx, cz, r); },
     iribe: () => { const d = lm.interact.find((i) => i.key === 'iribe')?.door; if (!d) return null; for (const out of [3.5, 5, 6.5]) for (const along of [3.5, 5, 6.5, 8]) for (const s of [1, -1]) { const x = d.x + d.nx * out - d.nz * along * s, z = d.z + d.nz * out + d.nx * along * s; if (open(x, z)) return { x, z, face: Math.atan2(d.nx, d.nz) }; } return null; }, // beside the door, facing out
   };
   const group = new THREE.Group(); group.name = 'cameos'; scene.add(group);
