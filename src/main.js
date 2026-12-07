@@ -470,7 +470,7 @@ async function boot() {
     else { clock.getDelta(); autoT = 0; autoFrames = 0; }
   });
   const camYawFor = () => player.cam.yaw;
-  let lastPush = 0, lastBoom = 0, wasRag = false, stride = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [];
+  let lastPush = 0, lastBoom = 0, wasRag = false, stride = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [], busStops3 = [];
   const say = (text) => { saying = text; }; // popped off the player after the camera moves this frame
   const bumps = makeBumps({ player, npcs, traffic, game, col, height, say, others: { near: (x, z, r, out) => (session.active ? session.near(x, z, r, out) : (out.length = 0, out)), hit: (n, vx, vy, vz) => session.hit(n, vx, vy, vz) } });
   let camOverride = null;
@@ -540,7 +540,7 @@ async function boot() {
     tourGroup?.update(run || mode === 'title' ? dt : 0, simTime);
     if (shuttle) { // the buses brake for students and for you in their lane
       shuttle.focus(player.st.pos.x, player.st.pos.z);
-      shuttle.update(run || mode === 'title' ? dt : 0, (x, z) => { busPeople.length = 0; return npcs.near(x, z, 30, busPeople); }, mode === 'play' && !game.onBus ? player.st.pos : null);
+      shuttle.update(run || mode === 'title' ? dt : 0, (x, z) => { busPeople.length = 0; return npcs.near(x, z, 30, busPeople); }, mode === 'play' && !game.onBus ? player.st.pos : null, traffic.cars);
     }
     events.update(dt);
     if (lm.fountain) lm.fountain.jets.children.forEach((j, k) => { j.scale.y = 1 + 0.06 * Math.sin(simTime * 5 + k * 1.7); }); // falls shimmer over the weirs
@@ -550,7 +550,12 @@ async function boot() {
     props.update(focus.x, focus.z);
     const liveDt = run || mode === 'title' ? dt : 0; // crowds and cars hold still while paused
     npcs.update(liveDt, focus.x, focus.z);
-    traffic.setObstacles(npcs.near(focus.x, focus.z, 45, carStops)); // cars stop for students near you
+    npcs.near(focus.x, focus.z, 45, carStops); // cars stop for students near you...
+    for (let i = 0; i < shuttle.buses.length; i++) { // ...and give way to the Shuttle-UM: its nose, middle and tail
+      const s = shuttle.buses[i].st, fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
+      for (let k = 0; k < 3; k++) { const o = busStops3[i * 3 + k] ||= { x: 0, z: 0 }; o.x = s.x + fx * (k - 1) * 4.6; o.z = s.z + fz * (k - 1) * 4.6; carStops.push(o); }
+    }
+    traffic.setObstacles(carStops);
     traffic.update(liveDt, focus.x, focus.z, camera);
     seasons.update(settings.season, game, SEMESTER_SECONDS);
     weather.update(focus.x, focus.z);

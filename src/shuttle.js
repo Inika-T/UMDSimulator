@@ -103,12 +103,20 @@ export function makeShuttle({ world, scene, height, stops, count = 3 }) {
     const b = { i, mesh, s, at_, v: 0, dwell: i ? 0 : DWELL, held: 0, pass: 0, st: { x: 0, z: 0, yaw: 0, waiting: !i, stop: stopList[at_], next: stopList[(at_ + 1) % stopList.length] } };
     return b;
   });
-  function place(b) { const p = at(b.s); b.st.x = p.x; b.st.z = p.z; b.st.yaw = p.yaw; b.mesh.position.set(p.x, height(p.x, p.z), p.z); b.mesh.rotation.y = p.yaw; }
+  // sit on the road at both axles (the higher wheel of each), pitched along the slope, so it never sinks into a hill
+  const AX_F = BUS.LEN / 2 - 2.2, AX_R = BUS.LEN / 2 - 2.4, AX_W = 1.15;
+  function place(b) {
+    const p = at(b.s), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+    const axle = (u) => Math.max(height(p.x + fx * u + fz * AX_W, p.z + fz * u - fx * AX_W), height(p.x + fx * u - fz * AX_W, p.z + fz * u + fx * AX_W), height(p.x + fx * u, p.z + fz * u));
+    const fy = axle(AX_F), ry = axle(-AX_R), slope = (fy - ry) / (AX_F + AX_R);
+    b.st.x = p.x; b.st.z = p.z; b.st.yaw = p.yaw; b.st.y = ry + slope * AX_R + 0.04;
+    b.mesh.position.set(p.x, b.st.y, p.z); b.mesh.rotation.set(-Math.atan(slope), p.yaw, 0, 'YXZ');
+  }
   // is this point in the bus's lane just ahead of it?
   function ahead(b, o) {
     const fx = Math.sin(b.st.yaw), fz = Math.cos(b.st.yaw), look = 4 + b.v * 1.4;
     const dx = o.x - b.st.x, dz = o.z - b.st.z, u = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
-    return u > BUS.LEN / 2 - 1 && u < BUS.LEN / 2 + look && side < BUS.W / 2 + 0.7;
+    return u > BUS.LEN / 2 - 1 && u < BUS.LEN / 2 + look + (o.ux != null ? 3 : 0) && side < BUS.W / 2 + 0.7; // a car is 4.5 m long: keep its length clear too
   }
   // one step of a bus's own motion: dwell at a stop, else drive toward the next one (halt = something is in the way)
   function advance(b, dt, halt) {
@@ -143,7 +151,8 @@ export function makeShuttle({ world, scene, height, stops, count = 3 }) {
     if (clock) { if (!lapN) measureLap(); syncTo(clock()); }
   }
   // near: (x, z) -> students around a point (or a plain list of them); you: the player's position (null while riding)
-  function update(dt, near, you) {
+  // cars: the traffic list ({ x, z, ux, uz, v }); the bus waits behind one going its way (cars give way to the bus)
+  function update(dt, near, you, cars) {
     if (clock) return syncTo(clock());
     for (const b of buses) {
       let halt = false;
@@ -155,7 +164,9 @@ export function makeShuttle({ world, scene, height, stops, count = 3 }) {
         const crowd = b.pass <= 0 && people.some((o) => ahead(b, o));
         if (crowd) { b.held += dt; if (b.held > HOLD) { b.held = 0; b.pass = PASS; } } else b.held = Math.max(0, b.held - dt);
         const lead = buses.find((o) => o !== b && ((o.s - b.s + L) % L) < BUS.LEN + 8); // the bus in front, if it's close
-        halt = (you && ahead(b, you)) || (crowd && b.pass <= 0) || !!lead;
+        const fx = Math.sin(b.st.yaw), fz = Math.cos(b.st.yaw);
+        const car = !!cars && cars.some((c) => c.ux * fx + c.uz * fz > 0.5 && ahead(b, c));
+        halt = (you && ahead(b, you)) || (crowd && b.pass <= 0) || !!lead || car;
       }
       advance(b, dt, halt);
       b.st.waiting = b.dwell > 0; b.st.stop = stopList[b.at_]; b.st.next = stopList[(b.at_ + 1) % stopList.length]; place(b);
