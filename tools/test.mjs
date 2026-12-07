@@ -49,6 +49,42 @@ import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, RIDDLES, TRIVIA, TRIVIA_N, TRIVIA_PA
   }
 }
 
+// The Diamondback crossword: the clue is stacked at McKeldin's doors (a full bag can't block it); near the answer the
+// map star goes to the door; walking up to a plain building's door or pressing E at a walk-in building's door solves it.
+{
+  const scene = new THREE.Scene(), height = () => 0, col = makeCollision(height);
+  const box = (x0, z0, x1, z1) => [x0, z0, x1, z0, x1, z1, x0, z1].map((v) => v * 10);
+  const iribe = { key: 'iribe', name: 'Iribe Center', x: 100, z: 2, r: 5, door: { y: 0 } }; // doorstep south of its box
+  const stamp = { key: 'stamp', name: 'Adele H. Stamp Student Union', x: -100, z: 2, r: 5, room: { def: { short: 'Stamp' } }, door: { y: 0 },
+    entrances: [{ x: -100, z: 2, door: { y: 0 } }, { x: -100, z: 42, door: { y: 0 } }] }; // south and north doors
+  const lm = { interact: [iribe, stamp], doors: [iribe, stamp], testudos: [], stands: {}, mckeldinDoor: { x: 0, z: -100 } };
+  const world = { landmarks: {}, places: [], buildings: [{ n: 'Brendan Iribe Center for Computer Science and Engineering', p: box(80, 4, 120, 40) }, { n: 'Adele H. Stamp Student Union', p: box(-130, 4, -70, 40) }] };
+  const player = makePlayer(scene, col, height), toasts = [];
+  const ui = new Proxy({ toast: (t, b) => toasts.push(`${t}: ${b}`) }, { get: (t, k) => (k in t ? t[k] : () => {}) });
+  const game = makeGame({ world, lm, scene, col, height, player, props: { scooters: [], bikes: [] }, ui });
+  let entered = null;
+  game.attach({ rooms: { enter: (key) => { entered = key; return { def: {}, name: key, door: stamp }; }, at: () => null, tick() {}, leave() {}, current: null } });
+  const tick = () => { for (let i = 0; i < 3; i++) game.update(0.3, true); };
+  const target = (q) => game.questTargets().find((t) => t.q.id === q.id);
+  for (const [key, it] of [['iribe', iribe], ['stamp', stamp]]) {
+    game.S.quests = []; game.S.inv = Array(game.S.slots).fill('pen'); // a full bag
+    const q = game.debug.quest('f-cross');
+    player.teleport(0, -104); tick(); // at McKeldin's doors
+    assert.equal(q.prog, 1, `${key}: the clue comes from the stack by the doors, full bag or not`);
+    q.steps[1].at = key; // this test's answer
+    player.teleport(it.x, -200); tick();
+    assert.equal(target(q).x, undefined, `${key}: no star while you're still solving the riddle`);
+    player.teleport(it.x + 25, -30); tick(); // 34 m from the building's south side
+    assert.ok(toasts.some((t) => t.startsWith('📰 This is the place')), `${key}: told when you're close`);
+    assert.deepEqual([target(q).x, target(q).z], [it.x, 2], `${key}: the star is on the nearest door`);
+    player.teleport(it.x, 70); tick(); // round the back: Stamp's north door is nearer, Iribe only has the one
+    assert.deepEqual([target(q).x, target(q).z], key === 'stamp' ? [-100, 42] : [100, 2], `${key}: the star follows you to the nearest door E works at`);
+    if (key === 'iribe') { player.teleport(100, 1); tick(); } // walking up to the door solves it
+    else { player.teleport(-100, 43); tick(); assert.equal(q.done, false, 'a walk-in building waits for E'); game.interact(); assert.equal(entered, 'stamp', 'E at the door goes in'); }
+    assert.ok(q.done, `${key}: crossword solved at the door`);
+  }
+}
+
 // Exercise the same movement -> impact -> dismount sequence as the game loop.
 for (const mode of ['walk', 'skate', 'scooter', 'bike', 'jetpack']) {
   const height = () => 0, col = makeCollision(height), player = makePlayer(new THREE.Scene(), col, height);

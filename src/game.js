@@ -13,7 +13,7 @@ import { addScore } from './leaderboard.js';
 import { online } from './online.js';
 import { QUEST_BY_ID, POINTS } from './mp/rules.js';
 import { POOLS, dealOrder, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, FAIR_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
-import { DOOR_NEAR, HOME } from './doors.js';
+import { DOOR_NEAR, HOME, doorBuilding } from './doors.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
 export const ON_TIME = 8;
@@ -175,6 +175,25 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const ok = RIDDLES[tier].filter((r) => lm.interact.some((i) => i.key === r.at));
     return ok[Math.floor(Math.random() * ok.length)] || null;
   }
+  // The crossword's answer building: once you're within ANSWER_NEAR m of its outline (3D: flying high over it doesn't
+  // count), the map star goes to the door where E solves it (the nearest entrance of a building you can walk into;
+  // the main doorstep otherwise, where walking up or E both work).
+  const ANSWER_NEAR = 40, answerRings = new Map();
+  function answerTarget(key, p) {
+    const it = lm.interact.find((i) => i.key === key); if (!it) return null;
+    if (!answerRings.has(key)) {
+      const re = doorBuilding(key);
+      answerRings.set(key, re ? world.buildings.filter((b) => b.n && re.test(b.n)).map((b) => decodeRing(b.p)).filter((r) => r.length >= 3) : []);
+    }
+    const rings = answerRings.get(key);
+    let d = rings.length ? Math.min(...rings.map((r) => (inRing(r, p.x, p.z) ? 0 : ringDist(r, p.x, p.z)))) : Math.max(0, Math.hypot(p.x - it.x, p.z - it.z) - 25);
+    d = Math.hypot(d, Math.max(0, p.y - (it.door?.y ?? height(it.x, it.z)) - 12));
+    if (d > ANSWER_NEAR) return null;
+    const doors = it.room && it.entrances?.length ? it.entrances : [it];
+    const door = doors.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a));
+    return { x: door.x, z: door.z, it };
+  }
+  function inRing(r, x, z) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, zi] = r[i], [xj, zj] = r[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c; } return c; }
 
   // ------------------------------------------------------------------ obstacles (Circle of Failure)
   const obstacleGroup = new THREE.Group(); obstacleGroup.name = 'obstacles'; scene.add(obstacleGroup);
@@ -468,7 +487,12 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (o.s.kind === 'scooter' && S.impoundSem === S.sem) { ui.toast('Scooter impounded', 'After three tour groups, the e-scooters are off-limits to you until next semester.', 'bad'); return true; }
       takeRide(o.s); return true;
     }
-    if (o.type === 'pickup') { if (give(o.p.item)) { pickups.take(o.p); if (o.p.item === 'diamondback') readPaper(); } return true; }
+    if (o.type === 'pickup') {
+      // a full bag doesn't stop you reading today's crossword: you read it there and leave the paper
+      if (o.p.item === 'diamondback' && openQ('clue') && S.inv.length >= S.slots) { ui.toast('📰 Bag full', 'You read the crossword standing up and leave the paper for the next person.'); readPaper(); return true; }
+      if (give(o.p.item)) { pickups.take(o.p); if (o.p.item === 'diamondback') readPaper(); }
+      return true;
+    }
     if (o.type === 'fight') { fight(); return true; }
     if (o.type === 'fair') { const q = openQ('fair'); if (!q) return true; o.t.joined = true; q.n = (q.n || 0) + 1; const need = q.need || 3; ui.toast(`✍️ Signed up ${Math.min(q.n, need)}/${need}`, pickLine(FAIR_LINES), q.n >= need ? 'good' : undefined); if (q.n >= need) { ui.toast('First Look Fair', 'Three clubs, a tote bag, two pens and a frisbee. Welcome to Maryland.', 'good'); progress((v) => v.id === q.id); } else save(); return true; }
     if (o.type === 'huey') { tryHuey(); return true; }
@@ -495,7 +519,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       save();
       return true;
     }
-    if (o.type === 'place') { if (o.it.room) { enterRoom(o.it.key, o.entrance); return true; } return visitPlace(o.it, false); }
+    if (o.type === 'place') { if (o.it.room && enterRoom(o.it.key, o.entrance)) return true; return visitPlace(o.it, false); } // (a room that won't open: the door still does its quest business)
     if (o.type === 'roomspot') {
       const sp = o.sp;
       if (sp.exit) { leaveRoom(); return true; }
@@ -1605,6 +1629,17 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       else if (dairy.t <= 0) dropIceCream('It melted all over your hand. Buy another one at Stamp.');
       else if (!openQ('deliver')) { dairy = null; friend.visible = false; ui.setMeter(null, 0, 'ice'); }
     }
+    // the crossword: today's paper is stacked by McKeldin's doors (no bag space needed, so it can't get stuck), and
+    // getting close to the answer says so once, with the star on the door
+    if (openQ('clue') && (lm.mck?.inside(p) || (lm.mckeldinDoor && Math.hypot(p.x - lm.mckeldinDoor.x, p.z - lm.mckeldinDoor.z) < 6))) {
+      ui.toast("📰 Today's Diamondback", 'A stack of papers sits by the McKeldin doors. You grab one and flip to the crossword.');
+      readPaper();
+    }
+    const aq = openQ('answer');
+    if (aq) {
+      const v = questView(aq), t = v.at && answerTarget(v.at, p);
+      if (t && aq.near !== v.at) { aq.near = v.at; ui.toast('📰 This is the place', `${t.it.name}. The star on your map marks the door: ${t.it.room ? 'press E there to solve the crossword and go in' : 'walk up to it (or press E) to solve the crossword'}.`, 'good'); save(); }
+    }
     // library crawl: walk into each; after midnight the libraries are closed
     const cq = openQ('crawl');
     if (cq) {
@@ -1637,7 +1672,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   function hint(px, pz) { return nearestInteract(px, pz); }
   function questTargets() {
     return S.quests.filter((q) => !q.done).map(questView).map((q) => {
-      if (q.kind === 'answer' || q.kind === 'hueyfind' || q.kind === 'henson') return { q };
+      if (q.kind === 'answer') { const t = q.at && answerTarget(q.at, player.st.pos); return t ? { q, x: t.x, z: t.z } : { q }; } // the riddle is the search: a star only once you're there
+      if (q.kind === 'hueyfind' || q.kind === 'henson') return { q };
       if (q.kind === 'pickfirst') return { q }; // a clue, not a marker: any item will do
       if (q.kind === 'fair' && mallFrame) return { q, x: mallFrame.cx, z: mallFrame.cz };
       if (q.kind === 'thief' && ext.squirrels?.thief) return { q, x: ext.squirrels.thief.x, z: ext.squirrels.thief.z };

@@ -21,6 +21,8 @@ const DOORS = [
   { key: 'centreville', name: 'Centreville Hall', b: /^Centreville Hall$/, kind: 'portico' },
 ];
 export const HOME = 'centreville'; // the player's dorm
+// the building a door key belongs to (a name pattern for world.buildings), or null
+export const doorBuilding = (key) => DOORS.find((d) => d.key === key)?.b || null;
 export const DOOR_STEP = 1.8; // the E spot is this far out from the door leaf
 export const DOOR_R = 5; // E works within this of the doorstep
 export const DOOR_NEAR = 3.2; // walking this close is "at the door" for a quest
