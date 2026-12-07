@@ -52,6 +52,22 @@ import { readFileSync } from 'node:fs';
   }
 }
 
+// The Circle of Failure curses feet on the seal only: flying or jumping over it doesn't count, and the chill is 3D
+{
+  const scene = new THREE.Scene(), height = () => 0, col = makeCollision(height);
+  const lm = { interact: [], doors: [], testudos: [], stands: {}, circle: { x: 0, z: 0, y: 0, r: 5.2 } };
+  const player = makePlayer(scene, col, height), toasts = [];
+  const ui = new Proxy({ toast: (t, b) => toasts.push(`${t}: ${b}`) }, { get: (t, k) => (k in t ? t[k] : () => {}) });
+  const game = makeGame({ world: { landmarks: {}, places: [], buildings: [] }, lm, scene, col, height, player, props: { scooters: [], bikes: [] }, ui });
+  const at = (x, y, z) => { player.st.pos.set(x, y, z); game.update(0.3, true); }; // (the checks run every 0.25 s)
+  at(0, 30, 0);
+  assert.ok(!toasts.some((t) => /Circle|chill/.test(t)), `flying 30 m over it: nothing (${toasts})`);
+  at(0, 2, 0.5);
+  assert.ok(!toasts.some((t) => /stepped in/.test(t)), 'jumping over the middle: no curse');
+  at(0, 0, 0.5);
+  assert.ok(toasts.some((t) => /stepped in the Circle/.test(t)), `feet on the seal: cursed (${toasts})`);
+}
+
 // The Diamondback crossword: the clue is stacked at McKeldin's doors (a full bag can't block it); near the answer the
 // map star goes to the door; walking up to a plain building's door or pressing E at a walk-in building's door solves it.
 {
