@@ -31,13 +31,13 @@ const PEOPLE = [
 ];
 
 function makeRoom(def, cx, cz, scene, col) {
-  const { w, d, h = 4 } = def, y0 = ROOM_Y;
+  const { w, d, h = 4, entryU = 0 } = def, y0 = ROOM_Y + (def.elevation || 0);
   const X = (u) => cx + u, Z = (v) => cz - d / 2 + v;
   const k = new Kit(), group = new THREE.Group();
   group.name = 'room ' + def.key; group.visible = false;
-  const blocks = [], spots = [], glass = [];
+  const blocks = [], partitions = [], spots = [], glass = [];
   const R = {
-    key: def.key, w, d, h, y0, X, Z, group,
+    key: def.key, name: def.short || def.name, w, d, h, y0, X, Z, group,
     // a box: su wide (across), sy tall, sv deep, centred on (u, v), its bottom at height y above the floor
     box(su, sy, sv, hex, u, y, v, ry = 0) { k.box(su, sy, sv, hex, X(u), y0 + y + sy / 2, Z(v), ry); return R; },
     cyl(r, sy, hex, u, y, v, seg = 12) { k.cyl(r, r, sy, seg, hex, X(u), y0 + y + sy / 2, Z(v)); return R; },
@@ -49,6 +49,13 @@ function makeRoom(def, cx, cz, scene, col) {
     wall(u0, v0, u1, v1, hex = def.wall, t = 0.2, top = h) {
       const su = Math.abs(u1 - u0) + t, sv = Math.abs(v1 - v0) + t;
       return R.solid(su, top, sv, hex, (u0 + u1) / 2, (v0 + v1) / 2);
+    },
+    // A faceted classroom or auditorium wall. Keep the collision on the same line as the mesh.
+    partition(u0, v0, u1, v1, hex = def.wall, top = h) {
+      const du = u1 - u0, dv = v1 - v0, length = Math.hypot(du, dv);
+      R.box(length, top, 0.2, hex, (u0 + u1) / 2, 0, (v0 + v1) / 2, -Math.atan2(dv, du));
+      partitions.push({ u0, v0, du, dv, length });
+      return R;
     },
     // a glass partition (see-through, still solid) with a slim frame
     glassWall(u0, v0, u1, v1, top = 3) {
@@ -100,13 +107,13 @@ function makeRoom(def, cx, cz, scene, col) {
     R.box(0.04, 0.14, d, def.base, -w / 2 + 0.02, 0, d / 2).box(0.04, 0.14, d, def.base, w / 2 - 0.02, 0, d / 2);
   }
   // exit: a double glass door in the entrance wall, daylight behind it
-  R.box(2.6, 2.9, 0.06, '#dfeaf0', 0, 0, 0.04).box(0.08, 2.9, 0.08, '#30353a', 0, 0, 0.08);
-  for (const s of [-1, 1]) R.box(0.14, 3.0, 0.12, '#30353a', s * 1.33, 0, 0.07).box(0.05, 0.3, 0.06, '#c9ccd0', s * 0.25, 1.0, 0.12);
-  R.box(2.8, 0.14, 0.12, '#30353a', 0, 2.9, 0.07);
-  R.sign('EXIT', 0, 3.3, 0.06, 'S', 0.9, 0.3, { bg: '#1d6b3a', fg: '#ffffff', font: '700 90px Arial, sans-serif' });
-  R.rug(0, 1.1, 2.6, 1.6, '#4a4f55');
+  R.box(2.6, 2.9, 0.06, '#dfeaf0', entryU, 0, 0.04).box(0.08, 2.9, 0.08, '#30353a', entryU, 0, 0.08);
+  for (const s of [-1, 1]) R.box(0.14, 3.0, 0.12, '#30353a', entryU + s * 1.33, 0, 0.07).box(0.05, 0.3, 0.06, '#c9ccd0', entryU + s * 0.25, 1.0, 0.12);
+  R.box(2.8, 0.14, 0.12, '#30353a', entryU, 2.9, 0.07);
+  R.sign('EXIT', entryU, 3.3, 0.06, 'S', 0.9, 0.3, { bg: '#1d6b3a', fg: '#ffffff', font: '700 90px Arial, sans-serif' });
+  R.rug(entryU, 1.1, 2.6, 1.6, '#4a4f55');
   for (let u = -w / 2 + 2.5; u < w / 2 - 1; u += 5) for (let v = 2.5; v < d - 1; v += 5) R.box(1.3, 0.04, 1.3, '#fffdf3', u, h - 0.045, v);
-  R.exit = R.spot(0, 1.0, `Leave ${def.short || def.name}`, null, 2.0, { exit: true });
+  R.exit = R.spot(entryU, 1.0, `Leave ${def.short || def.name}`, null, 2.0, { exit: true });
 
   def.build(R);
 
@@ -127,22 +134,35 @@ function makeRoom(def, cx, cz, scene, col) {
         const l = u - (u0 - PR), r = u1 + PR - u, n = v - (v0 - PR), s = v1 + PR - v, m = Math.min(l, r, n, s);
         if (m === l) u = u0 - PR; else if (m === r) u = u1 + PR; else if (m === n) v = v0 - PR; else v = v1 + PR;
       }
+      for (const s of partitions) {
+        const along = Math.max(0, Math.min(1, ((u - s.u0) * s.du + (v - s.v0) * s.dv) / s.length ** 2));
+        const du = u - s.u0 - along * s.du, dv = v - s.v0 - along * s.dv;
+        const distance = Math.hypot(du, dv), radius = PR + 0.1;
+        if (distance >= radius) continue;
+        u += (distance ? du / distance : -s.dv / s.length) * (radius - distance);
+        v += (distance ? dv / distance : s.du / s.length) * (radius - distance);
+      }
     }
     p.x = cx + u; p.z = cz - d / 2 + v;
     if (p.y < y0) p.y = y0;
   }
-  return { ...R, def, name: def.name, spots, blocks, group, clamp, cx, cz, start: { x: X(0), z: Z(2.6) } };
+  return { ...R, def, name: def.name, spots, blocks, group, clamp, cx, cz, start: { x: X(entryU), z: Z(2.6) } };
 }
 
 // rooms: built once at load, above their own building. doors: lm.doors (src/doors.js), which give each its place.
 export function buildInteriors({ scene, col, lm }) {
   const rooms = new Map();
   for (const def of ROOMS) {
-    const it = (lm.doors || []).find((d) => d.key === def.key);
+    const it = (lm.doors || []).find((d) => d.key === (def.building || def.key));
     if (!it) { console.warn(`[interiors] no door for ${def.key}`); continue; }
     // centred a room's half-depth in from the door, so the minimap shows you inside the building
     const cx = it.door.x - it.door.nx * (def.d / 2 + 2), cz = it.door.z - it.door.nz * (def.d / 2 + 2);
-    try { const room = makeRoom(def, cx, cz, scene, col); room.door = it; it.room = room; rooms.set(def.key, room); }
+    try {
+      const room = makeRoom(def, cx, cz, scene, col);
+      room.door = it;
+      if (!def.building) it.room = room;
+      rooms.set(def.key, room);
+    }
     catch (e) { console.error(`[interiors] ${def.key} failed:`, e); }
   }
   let cur = null, returnDoor = null;
@@ -152,19 +172,34 @@ export function buildInteriors({ scene, col, lm }) {
     get current() { return cur; },
     has: (key) => rooms.has(key),
     // which room a position is in (by height and footprint), or null
-    at: (p) => (cur && p.y > ROOM_Y - 2 ? cur : null),
+    at: (p) => (cur && p.y > cur.y0 - 2 ? cur : null),
     enter(key, player, entrance) {
-      const room = rooms.get(key); if (!room) return null;
+      const room = rooms.get(entrance?.door?.interiorFloor || key); if (!room) return null;
       returnDoor = entrance || room.door;
       show(room);
       player.teleport(room.start.x, room.start.z, 0);
-      player.st.pos.y = ROOM_Y + 0.02; player.st.onGround = true;
+      player.st.pos.y = room.y0 + 0.02; player.st.onGround = true;
       if (player.cam) { player.cam.yaw = 0; player.cam.pitch = 0.12; }
       return room;
     },
+    changeFloor(key, player) {
+      const room = rooms.get(key), landing = room?.spots.find((s) => s.toFloor === cur?.key);
+      if (!cur || room?.door !== cur.door || !landing) return false;
+      show(room);
+      player.teleport(landing.x, landing.z, landing.arrivalYaw);
+      if (player.cam) player.cam.yaw = landing.arrivalYaw;
+      player.st.pos.y = room.y0 + 0.02;
+      player.st.onGround = true;
+      return true;
+    },
     leave(player) {
       const room = cur; if (!room) return null;
-      const it = returnDoor, D = it.door;
+      // Keep the arrival entrance when it serves this floor. After a floor change
+      // (or a reload upstairs/downstairs), use the exterior entrance for the current floor.
+      const building = room.door;
+      const servesFloor = (entrance) => (entrance.door.interiorFloor || building.key) === room.key;
+      const it = servesFloor(returnDoor) ? returnDoor : building.entrances.find(servesFloor);
+      const D = it.door;
       player.teleport(it.x, it.z, Math.atan2(D.nx, D.nz));
       player.st.pos.y = D.y + 0.02;
       if (player.cam) player.cam.yaw = Math.atan2(D.nx, D.nz);
@@ -175,7 +210,7 @@ export function buildInteriors({ scene, col, lm }) {
     tick(player) {
       if (!cur) return;
       const p = player.st.pos;
-      if (p.y < ROOM_Y - 2) { show(null); return; } // teleported away (debug, shuttle, a new semester)
+      if (p.y < cur.y0 - 2) { show(null); return; } // teleported away (debug, shuttle, a new semester)
       cur.clamp(p);
     },
   };

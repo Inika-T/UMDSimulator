@@ -523,12 +523,12 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
   const FREE = ['a 2016 edition of an orgo textbook (someone highlighted every line)', 'a single, mysteriously clean sock', 'a stack of old Diamondbacks', 'a half-finished crossword', 'a Terps lanyard', 'a tote bag from a career fair', 'a box of 200 paper clips', 'a VHS tape with no label', 'a can of Old Bay', 'a calculus study guide from 2009', 'a phone charger that fits nothing you own', 'a mug that says WORLD\'S OKAYEST TA', 'a novel with someone\'s notes in the margins', 'a laminated map of campus from before Iribe existed', 'a plant cutting in a yogurt cup'];
   const FLYERS = ['A flyer for an a cappella audition. The tear-off tabs are all gone.', 'Lost: one AirPod. Reward: gratitude.', 'Free therapy dog visit Thursday in the lobby.', 'Quidditch club practice on the Mall. No brooms provided.', 'Tutoring: "I got an A in this class (eventually)."', 'A flyer for a flyer-making workshop.'];
   const spots = [];
-  const spot = (x, z, label, use, r = 2.2) => spots.push({ x, z, r, label, use });
+  const spot = (x, z, label, use, r = 2.2, role) => spots.push({ x, z, y: F, r, label, use, role });
   spot(freeX, vN + 1.2, 'Check the free shelf', () => {
     if (Math.random() < 0.06) return { title: 'Free shelf', text: 'A tiny bronze Testudo figurine. Rare find. You feel luckier already.', bless: true };
     const item = pick(['note', 'pen', 'oldbay', 'candle', 'diamondback', 'apple', 'textbook', 'textbook']);
     return { title: 'Free shelf', text: `You grab ${pick(FREE)}. There's something useful underneath.`, item };
-  });
+  }, 2.2, 'shelf');
   spot(xW + 3.0, vS - 1.0, 'Read the flyer board', () => ({ title: 'Flyer board', text: pick(FLYERS) }));
   spot(PY(440), PX(755), 'Check out a book', () => ({ title: 'Library Services Desk', text: pick(['The librarian scans your book: due in four weeks.', 'You check out three books. You will read one.', 'The librarian recommends a book you actually like.']), q: ['f-book', 'c-library'] }), 3);
   spot((qs.x0 + qs.x1) / 2, (qs.z0 + qs.z1) / 2, 'Lock in at a quiet carrel', () => ({ title: 'Quiet Study', text: pick(['Phone face down. You finally lock in.', 'Six hours pass. It is somehow 3 AM.', 'Total silence. You can hear the lights hum.']), q: ['s-night', 'c-library'] }), 3);
@@ -541,7 +541,7 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
   spot(PY(640), PX(975), 'Study in the lounge', () => ({ title: 'Study Lounge', text: pick(['You and your group take over the couches.', 'Pull an all-nighter on the lounge couch. The sun rises over the Mall.']), q: ['s-night', 'c-library'] }), 3);
   spot(PY(230), PX(775), 'Study in the back lounge', () => ({ title: 'Study Lounge', text: pick(['Quiet but not too quiet. Perfect.', 'You finish the reading. All of it.']), q: ['s-night', 'c-library'] }), 4);
   spot(PY(330), PX(800), 'Watch something in Media Viewing', () => ({ title: 'Media Viewing', text: pick(['You watch a film for class. You take zero notes.', 'You find a 1987 Terps basketball tape.']) }), 3);
-  spot(PY(220), PX(880), 'Read The Diamondback', () => ({ title: 'Newspapers', text: pick(['The Diamondback: "Students report seeing a turtle on a jetpack over McKeldin."', 'The crossword is half done. You finish it.']) + ' You take a copy.', item: 'diamondback' }), 3);
+  spot(PY(220), PX(880), 'Read The Diamondback', () => ({ title: 'Newspapers', text: pick(['The Diamondback: "Students report seeing a turtle on a jetpack over McKeldin."', 'The crossword is half done. You finish it.']) + ' You take a copy.', item: 'diamondback' }), 3, 'paper');
   for (const r of readers.slice(0, 3)) spot(r.x, r.z, 'Scroll through microfilm', () => ({ title: 'Microforms', text: pick(['A 1954 Diamondback: "New library to open on the Mall next year."', 'You scroll too fast and get seasick.', 'Old football scores. Maryland won that one.']) }), 1.6);
   spot(PY(230), r1221.z0 - 1.2, 'Peek into the Idea Forum', () => ({ title: '1221 Idea Forum', text: 'Someone is pitching a startup that is just Uber for Testudo offerings.' }), 2.5);
   spot(PY(162), r1221a.z0 - 1.2, 'Visit the Financial Wellness Hub', () => ({ title: 'Financial Wellness Hub', text: 'You learn what a Roth IRA is. You still don\'t have money for one.' }), 2.5);

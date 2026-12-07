@@ -215,9 +215,8 @@ export function makeActs({ net, remotes, player, game, ui, me, nameOf, inRoom = 
     // the one you'd act on gets the keys under their name
     target = pick();
     for (const r of remotes.list.values()) {
-      const el = r.acts; if (!el) continue;
       const text = target?.n === r.n ? [carrying == null && 'X Punch', 'K Kiss', carrying == null && 'Z Pick up', canGive() && 'G Give'].filter(Boolean).join(' · ') : '';
-      if (el.textContent !== text) { el.textContent = text; el.hidden = !text; }
+      remotes.setActions(r, text);
     }
     // punch swings and blushes
     for (const [n, a] of anim) {

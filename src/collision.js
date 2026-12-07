@@ -21,12 +21,12 @@ export function makeCollision(height) {
       }
     return s;
   }
-  function surfaceAt(x, z) {
+  function surfaceAt(x, z, maxY = Infinity) {
     let best = null;
     const list = surfCells.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
     if (list) for (const s of list) {
       if (x < s.bb[0] || x > s.bb[2] || z < s.bb[1] || z > s.bb[3]) continue;
-      const y = s.at(x, z); if (y != null && (best == null || y > best)) best = y;
+      const y = s.at(x, z); if (y != null && y <= maxY && (best == null || y > best)) best = y;
     }
     return best;
   }
@@ -125,8 +125,8 @@ export function makeCollision(height) {
   function groundAt(x, z, y = 1e9) {
     let g = height(x, z);
     if (pits.length) { const pt = pitAt(x, z); if (pt != null) g = pt; }
-    const sf = surfaceAt(x, z);
-    if (sf != null && y >= sf - 0.75) g = Math.max(g, sf);
+    const sf = surfaceAt(x, z, y + 0.75);
+    if (sf != null) g = Math.max(g, sf);
     const s = solidAt(x, z, y);
     if (s && y >= s.top - 0.7) g = Math.max(g, s.top);
     const cl = circles.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));

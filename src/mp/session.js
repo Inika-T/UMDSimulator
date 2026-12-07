@@ -270,6 +270,7 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
   const api = {
     save(S) { store.set(SAVE_KEY, JSON.stringify({ code: st.code, you: st.you, S })); },
     offer(ti, kind) { net.send({ t: 'offer', ti, kind }); },
+    teamHave(qid) { return entry(qid)?.have; },
     teamAdd(kind, name) {
       const q = game.S.quests.find((x) => x.board && x.mpType === 'team' && !x.done && x.kind === kind);
       if (q) net.send({ t: 'team', qid: q.id, sem: st.sem, add: [name] });

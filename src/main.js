@@ -12,6 +12,7 @@ import { buildLandmarks, SKIP_IDS } from './landmarks.js';
 import { buildProps } from './props.js';
 import { makePlayer, DEFAULT_LOOK } from './player.js';
 import { makeGame } from './game.js';
+import { makeQuestMarkers } from './quest-markers.js';
 import { placeDoors } from './doors.js';
 import { buildInteriors } from './interiors.js';
 import { makeNoseRub } from './noserub.js';
@@ -116,6 +117,7 @@ async function boot() {
   player.ch.applyLook(look);
   const events = makeEvents({ lm, scene });
   const game = makeGame({ world, lm, col, scene, height, ui, player, props });
+  const questMarkers = makeQuestMarkers(scene);
   const rub = makeNoseRub({ scene, lm, player, col });
   game.onRub = rub.start;
   const npcs = makeNPCs({ world, height, col, scene });
@@ -445,7 +447,7 @@ async function boot() {
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
     canvas.requestPointerLock?.()?.catch?.(() => {});
     ui.startHud(game, player, game.hour);
-    if (!game.S.started) { ui.toast('Welcome to UMD', 'Click the game to look around. WASD to move, E to interact, M for the map.'); if (interiors.has('centreville')) ui.toast('You live in Centreville Hall', 'Your dorm is on North Campus. Walk in the front door (E) for your room and the laundry room.'); }
+    if (!game.S.started && interiors.has('centreville')) ui.toast('You live in Centreville Hall', 'Your dorm is on North Campus. Walk in the front door (E) for your room and the laundry room.');
   }
   menu.addEventListener('click', (e) => {
     const a = e.target.dataset.act; if (!a) return;
@@ -599,13 +601,15 @@ async function boot() {
     sun.target.updateMatrixWorld();
     U.uCamPos.value.copy(camera.position);
 
+    questMarkers.group.visible = mode === 'play';
     if (mode === 'play') {
       hudT += dt;
-      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? withCarry(session.carried ? null : game.onBus ? game.busPrompt : game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : player.st.mode === 'jetpack' ? null : game.hint(player.st.pos.x, player.st.pos.z)) : null); }
+      if (hudT > 0.2) { hudT = 0; ui.hud(game, player, hour); ui.prompt(run ? withCarry(session.carried ? null : game.onBus ? game.busPrompt : game.riding ? { label: game.riding.kind === 'bike' ? 'Get off the bike' : 'Park the e-scooter' } : player.st.mode === 'skate' ? { label: 'Pick up your skateboard' } : player.st.mode === 'jetpack' ? null : game.hint(player.st.pos.x, player.st.pos.z)) : null, session.carried || game.onBus); }
       if (ui.mode !== player.st.mode) ui.setMode(player.st.mode); // e.g. the jetpack dropping you back to walking on landing
       if (simTime >= nextMap) {
         nextMap = simTime + 1 / 20;
         const targets = game.questTargets();
+        questMarkers.update(targets, player.st.pos, game.flyerCall);
         if (mapOpen) ui.drawBigMap(player.st.pos.x, player.st.pos.z, targets, player.cam.yaw);
         else ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, targets);
       }

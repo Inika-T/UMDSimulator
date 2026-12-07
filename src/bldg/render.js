@@ -503,7 +503,7 @@ function podium(E, e, P, w, depth, steps, hex, landing = 0) {
   return floorY;
 }
 // every door a spec draws is noted, so the game can put its "go in" spots at real doors (src/doors.js)
-function noteDoor(E, e, P, y, w, kind) { (E.S.doors ||= []).push({ id: E.id, name: E.name, x: P[0], z: P[1], nx: e.nx, nz: e.nz, y, w, kind }); }
+function noteDoor(E, e, P, y, w, kind, interiorFloor) { (E.S.doors ||= []).push({ id: E.id, name: E.name, x: P[0], z: P[1], nx: e.nx, nz: e.nz, y, w, kind, interiorFloor }); }
 const FEAT = {
   portico(E, f) {
     const e = E.edge(f.edge, f.part), P = e.at(f.at ?? 0.5), { kit } = E, ry = Math.atan2(e.nx, e.nz);
@@ -537,7 +537,7 @@ const FEAT = {
     // ground: true = a lower-level door on a sloped site, at the local ground in front of it (no podium)
     const floorY = f.floorY ?? (f.ground ? E.g(W(e, P, 0, 0.5)) : steps ? podium(E, e, P, w + 1.4, 1.8, steps, STONE) : Math.max(E.base, E.g(W(e, P, 0, 0.5))));
     const bx = (sw, hh, d, c, s, y, o) => { const [x, z] = W(e, P, s, o); kit.box(sw, hh, d, c, x, y, z, ry); };
-    noteDoor(E, e, P, floorY, w, 'entrance');
+    noteDoor(E, e, P, floorY, w, 'entrance', f.interiorFloor);
     bx(w, h, 0.12, '#3b3530', 0, floorY + h / 2, 0.06);
     bx(w * 0.86, h * 0.55, 0.06, '#4e5f6a', 0, floorY + h * 0.62, 0.13); // glazing
     for (const sd of [-1, 1]) bx(0.35, h + 0.45, 0.26, hex, sd * (w / 2 + 0.17), floorY + (h + 0.45) / 2, 0.13);
@@ -806,7 +806,7 @@ export function makeCtx(E, feature) {
   const S = E.S;
   return {
     THREE, Kit, mat, lin, PAL, signMaterial, waterMaterial, kit: E.kit, scene: S.scene, col: S.col, height: S.height,
-    addDoor: (x, z, nx, nz, y, w) => noteDoor(E, { nx, nz }, [x, z], y, w, 'entrance'),
+    addDoor: (x, z, nx, nz, y, w, interiorFloor) => noteDoor(E, { nx, nz }, [x, z], y, w, 'entrance', interiorFloor),
     addSolid: (s) => S.col.addSolid({ holes: [], bottomY: (s.base ?? 0) - 3, ...s }), addSurface: (s) => S.col.addSurface(s), addCircle: (...a) => S.col.addCircle(...a),
     block: (ring, o = {}) => { const blk = addBlock(S, E.key, { ring, base: o.base ?? E.base, low: o.low ?? (o.base ?? E.base) - 0.6, height: o.height ?? 6, minHeight: o.minHeight, wall: o.wall || E.wall, trim: o.trim || E.trim, roofHex: E.roofHex, windows: o.windows, roof: o.roof, gen: E.gen, id: E.id, name: E.name }); E.blocks.push(blk); return blk; },
     sign: (text, edge, o = {}) => FEAT.sign(E, { ...o, text, edge }),

@@ -30,13 +30,14 @@ export default {
       'https://www.openstreetmap.org/way/981881553',
       'https://today.umd.edu/a-new-recipe-for-success',
       'https://today.umd.edu/umd-honors-piscataway-heritage-at-yahentamitsi-dining-hall-dedication',
+      'https://dining.umd.edu/sites/default/files/styles/optimized/public/2022-08/IMG-3834_0.jpeg?itok=rHfagtGo',
+      'https://ayerssaintgross.com/work/project/yahentamitsi-dining-hall/',
       'https://today.umd.edu/what-you-need-to-know-in-fall-2022-dining-services',
       ASG,
     ],
     // Two-storey glass pavilion under a heavy charcoal roof slab. Lower floor (Honors Commons, servery) opens to
-    // Stadium Drive; upper floor (dining) opens north onto the Heritage Community plaza.
-    // All-glass: floor-to-ceiling greenish clear glass on every side, thin dark mullions (wall = mullion colour,
-    // curtain + shutters: frame = glass tint), no solid bands except the roof-slab fascia.
+    // Stadium Drive. The upper dining entrance is in the recessed brick porch off the Heritage plaza.
+    // A green-tinted curtain wall and charcoal mullions wrap the glazed dining wings.
     wall: '#46555b', trim: HC_DARK, roofColor: '#d9d9d6', base: '#7f9ea6',
     // the facade starts at Stadium Drive (lowest ground, 3.8 m) so the lower storey there is glass too; on the plaza
     // (north) side the terrain covers it and only the upper storey shows. Eave stays at 16.0 m (old base 6.8 + 9.2).
@@ -47,13 +48,9 @@ export default {
     features: [
       { type: 'band', y: 11.5, height: 1.3, color: '#2f3337' },           // thick charcoal roof-slab fascia
       { type: 'entrance', edge: 'S', at: 0.25, width: 6, height: 4.2, canopy: true, ground: true, color: HC_DARK }, // street level
-      // terracotta brick wall element beside the top of the grand stair (dedication photo: lettered brick wall next to
-      // the glass): kept slim so it reads as a wall end, not a tower in front of the glazing
-      { type: 'tower', edge: 'W', at: 0.7, width: 3.2, height: 9.2, wall: '#a04a34', roof: 'flat', windows: { type: 'none' } },
-      { type: 'entrance', edge: 'N', at: 0.6, width: 6, height: 4.0, canopy: true, ground: true, color: HC_DARK },
-      { type: 'entrance', edge: 'facing:-300,-545', at: 0.5, width: 4, height: 3.6, canopy: true, ground: true, color: HC_DARK },
-      // The west door across from Johnson-Whittle opens onto the top landing of the Heritage stair.
-      { type: 'entrance', edge: 'facing:-273.6,-569', at: 0.07, width: 3.6, height: 3.6, canopy: true, floorY: HERITAGE.U, color: HC_DARK },
+      // Enter the short return in the plaza-side notch. The long brick face carries the letters.
+      { type: 'entrance', edge: 'facing:-264.2,-574', width: 3.8, height: 3.4, floorY: HERITAGE.U, color: HC_DARK },
+      { type: 'custom', name: 'yahentamitsiPorch' },
       // the stair between the dining hall and Johnson-Whittle: the walk between them is at Stadium Drive level (regraded
       // in src/grades.js) and one standard flight at its north end (OSM steps 1056440490) climbs to the plaza, between
       // brick retaining blocks. Rise = plaza 7.05 - walk 4.15; landing runs to the first terrain grid row.
@@ -61,7 +58,7 @@ export default {
       { type: 'custom', name: 'heritageStair' },
       { type: 'sign', edge: 'S', at: 0.7, text: 'YAHENTAMITSI DINING HALL', y: 10.0, width: 14, font: 'sans' },
     ],
-    notes: 'Height measured from Stadium Drive (baseLevel lowest); plaza (north) side shows mostly the upper floor. Upper-floor SW corner is a recessed covered patio with wood soffit (not modelled: roof slab continues over it). Footprint L/T shape from OSM is good. OSM height 8.24 m is from the plaza side.',
+    notes: 'The Stadium Drive glazing remains two storeys high. The upper public entrance turns under the dark canopy at the Heritage plaza, beside the lettered brick wall.',
   },
 
   964453319: {

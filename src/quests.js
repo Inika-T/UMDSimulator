@@ -142,7 +142,10 @@ export const PANIC_QUEST = { id: 'e-panic', title: 'Bonus · Senior Year Panic',
 // alternating). A tabler who sees you within LUNGE m steps out at SPEED m/s (up to LEASH m from the table); within
 // TOUCH m you've got a flyer. MAX flyers and you start over. On foot, and on the Mall, the whole way.
 // A tabler covers LEASH + TOUCH (7.2 m) each way and the rows' gaps never line up, so you have to weave.
-export const GAUNTLET = { SLOT: 36, W: [[-40, -20, 0, 20, 40], [-50, -30, -10, 10, 30, 50]], END: 22, LUNGE: 9, SPEED: 3.2, LEASH: 6, TOUCH: 1.2, MAX: 3 };
+export const GAUNTLET = {
+  SLOT: 36, W: [[-40, -20, 0, 20, 40], [-50, -30, -10, 10, 30, 50]], END: 22, LUNGE: 9, SPEED: 3.2, LEASH: 6, TOUCH: 1.2, MAX: 3,
+  CALLS: ['Come here!', 'I have free stuff for you!', 'You look like someone who needs a tiny frisbee.', 'Free pizza! Well, a flyer about free pizza.', 'Please take one. I printed 400.'],
+};
 export const FLYER_LINES = [
   'The Quidditch club. They have brooms. You have a flyer.',
   '"Do you like a cappella?" You now have a flyer for four a cappella groups.',

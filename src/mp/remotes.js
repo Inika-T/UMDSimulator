@@ -1,10 +1,9 @@
 // Other players in your lobby: the same student model as yours (player.js), driven by the states they stream.
 // Each remote is drawn DELAY ms in the past, between two real states (so what you see is where they actually were,
-// smoothly); a late packet is bridged by extrapolating up to EXTRAP ms, then holding. Name tags and chat bubbles are
-// small DOM labels over their heads.
+// smoothly); a late packet is bridged by extrapolating up to EXTRAP ms, then holding.
 import * as THREE from 'three';
 import { makeCharacter, vehicleMeshes, DEFAULT_LOOK } from '../player.js';
-import { MODES, F, STATE_LEN } from './rules.js';
+import { MODES, F, RAG_LEN } from './rules.js';
 
 export const DELAY = 110; // ms: covers one lost or late packet at 15 Hz
 const EXTRAP = 250, KEEP_MS = 1500, SNAP = 25; // a jump this far between two states is a teleport, not a dash
@@ -13,10 +12,38 @@ export const colorOf = (n) => COLORS[(n - 1) % COLORS.length];
 const UP = new THREE.Quaternion(), _q = new THREE.Quaternion(), _c = new THREE.Vector3(), _v = new THREE.Vector3();
 const lerpA = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
+// Draw the name once. The billboard is part of the avatar's render pass, so both
+// use the same camera transform even during a fast turn.
+function nameBar(name, color, isHint = false) {
+  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+  const font = isHint ? 'bold 25px Arial, sans-serif' : 'bold 30px Arial, sans-serif';
+  ctx.font = font;
+  canvas.width = Math.ceil(ctx.measureText(name).width) + 38;
+  canvas.height = isHint ? 36 : 44;
+  ctx.fillStyle = 'rgba(28,22,19,.86)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = color; ctx.fillRect(0, 0, 8, canvas.height);
+  ctx.font = font; ctx.textBaseline = 'middle'; ctx.fillStyle = isHint ? '#ffd200' : '#fff';
+  ctx.fillText(name, 22, canvas.height / 2 + 1);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const bar = new THREE.Sprite(new THREE.SpriteMaterial({ map, sizeAttenuation: false, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
+  bar.name = name;
+  bar.center.set(0.5, isHint ? 1 : 0);
+  bar.frustumCulled = false; // screen-sized sprites can straddle the edge of the frame
+  bar.renderOrder = 100;
+  return bar;
+}
+
+function discardBar(bar) {
+  bar.removeFromParent();
+  bar.material.map.dispose();
+  bar.material.dispose();
+}
+
 // a state array (rules.js) -> object
 function parse(a) {
   const s = { t: a[1], x: a[2], y: a[3], z: a[4], f: a[5], mode: MODES[a[6]] || 'walk', speed: a[7], lean: a[8], ps: a[9], heat: a[10], flags: a[11] };
-  if (a.length > STATE_LEN) s.rag = { q: [a[12], a[13], a[14], a[15]], cy: a[16], phase: a[17] };
+  if (a.length === RAG_LEN) s.rag = { q: [a[12], a[13], a[14], a[15]], cy: a[16], phase: a[17] };
   return s;
 }
 
@@ -34,23 +61,26 @@ export function makeRemotes({ scene, now }) {
       ch.body.add(V.jetpack);
       ch.root.visible = false; // until its first state arrives
       scene.add(ch.root);
-      const tag = document.createElement('div'); tag.className = 'tag';
-      tag.innerHTML = '<b></b><span class="bubble" hidden></span>';
-      const acts = document.createElement('span'); acts.className = 'acts'; acts.hidden = true; tag.prepend(acts); // the keys for X K Z G (column-reverse: under the name)
-      layer.append(tag);
-      r = { n: p.n, ch, V, tag, acts, buf: [], cur: null, phase: 0, time: 0, bubbleT: 0, px: 0, pz: 0, speed: 0, look: null };
+      const bubble = document.createElement('div'); bubble.className = 'mp-chat-bubble'; bubble.hidden = true;
+      layer.append(bubble);
+      r = { n: p.n, ch, V, bubble, buf: [], cur: null, phase: 0, time: 0, bubbleT: 0, px: 0, pz: 0, speed: 0, look: null };
       list.set(p.n, r);
     }
-    r.name = p.name; r.color = colorOf(p.n);
-    r.tag.querySelector('b').textContent = p.name;
-    r.tag.style.setProperty('--c', r.color);
+    if (!r.bar || r.name !== p.name) {
+      if (r.bar) discardBar(r.bar);
+      r.name = p.name; r.color = colorOf(p.n);
+      r.bar = nameBar(r.name, r.color);
+      r.ch.root.add(r.bar);
+    }
     const look = p.look || DEFAULT_LOOK, key = JSON.stringify(look);
     if (key !== r.look) { r.look = key; try { r.ch.applyLook(look); } catch { r.ch.applyLook(DEFAULT_LOOK); } }
     return r;
   }
   function remove(n) {
     const r = list.get(n); if (!r) return;
-    scene.remove(r.ch.root); r.tag.remove(); // (geometry is left to the GC: the wheel-fire pieces are shared with yours)
+    discardBar(r.bar);
+    if (r.actionBar) discardBar(r.actionBar);
+    scene.remove(r.ch.root); r.bubble.remove(); // (geometry is left to the GC: the wheel-fire pieces are shared with yours)
     list.delete(n);
   }
   function clear() { for (const n of [...list.keys()]) remove(n); }
@@ -153,30 +183,58 @@ export function makeRemotes({ scene, now }) {
   // every frame: place everyone, then their labels
   function update(dt, camera) {
     const t = now() - DELAY, W = innerWidth, H = innerHeight;
+    camera.updateWorldMatrix(true, false); // chat projects before the renderer updates the camera
+    const pixel = 2 / (H * camera.projectionMatrix.elements[5]);
     for (const r of list.values()) {
       const s = sample(r, t);
-      if (!s) { r.ch.root.visible = false; r.tag.hidden = true; continue; }
+      if (!s) { r.ch.root.visible = false; r.bubble.hidden = true; continue; }
       r.cur = s; r.at = t; // (tests compare the drawn spot with where they really were at t)
       const onBus = !!(s.flags & F.BUS);
       const d = camera.position.distanceTo(_v.set(s.x, s.y, s.z));
       r.ch.root.visible = !onBus && d < 400;
       if (r.ch.root.visible) pose(r, s, dt);
       else { r.px = s.x; r.pz = s.z; }
-      // the label: over their head, smaller with distance
       r.bubbleT -= dt;
-      const bubble = r.tag.lastChild;
-      if (r.bubbleT <= 0 && !bubble.hidden) bubble.hidden = true;
-      _v.set(s.x, s.y + (s.rag ? 1.2 : 2.15), s.z).project(camera);
-      if (onBus || d > 320 || _v.z > 1 || _v.x < -1.2 || _v.x > 1.2 || _v.y < -1.2 || _v.y > 1.2) { r.tag.hidden = true; continue; }
-      r.tag.hidden = false;
+      const { bar, bubble, ch } = r;
+      bar.visible = !onBus && d <= 320;
+      if (!bar.visible) { bubble.hidden = true; continue; }
+      // Head in avatar-local coordinates, with vertical clearance even during a ragdoll.
+      bar.position.copy(ch.head.position).applyQuaternion(ch.body.quaternion).add(ch.body.position);
+      bar.position.y += 0.34;
       const k = Math.max(0.55, Math.min(1, 30 / Math.max(1, d)));
-      r.tag.style.transform = `translate(${((_v.x + 1) / 2 * W).toFixed(1)}px, ${((1 - _v.y) / 2 * H).toFixed(1)}px) translate(-50%, -100%) scale(${k.toFixed(3)})`;
-      r.tag.style.opacity = d > 200 ? String(Math.max(0.35, 1 - (d - 200) / 120)) : '';
+      const image = bar.material.map.image;
+      bar.scale.set(image.width * pixel * k / 2, image.height * pixel * k / 2, 1);
+      bar.material.opacity = d > 200 ? Math.max(0.35, 1 - (d - 200) / 120) : 1;
+      if (r.bubbleT <= 0) { bubble.hidden = true; continue; }
+      bar.getWorldPosition(_v).project(camera);
+      bubble.hidden = _v.z < -1 || _v.z > 1 || Math.abs(_v.x) > 1.2 || Math.abs(_v.y) > 1.2;
+      if (!bubble.hidden) {
+        const x = (_v.x + 1) * W / 2, y = (1 - _v.y) * H / 2 - (image.height / 2 + 4) * k;
+        bubble.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) scale(${k})`;
+        bubble.style.opacity = bar.material.opacity;
+      }
     }
+  }
+  function setActions(r, text) {
+    if (!text) {
+      if (r.actionBar) r.actionBar.visible = false;
+      return;
+    }
+    if (r.actionBar?.name !== text) {
+      if (r.actionBar) discardBar(r.actionBar);
+      r.actionBar = nameBar(text, r.color, true);
+      r.ch.root.add(r.actionBar);
+    }
+    const hint = r.actionBar, bar = r.bar;
+    hint.visible = bar.visible;
+    hint.position.copy(bar.position);
+    const pixel = bar.scale.y / bar.material.map.image.height;
+    const image = hint.material.map.image;
+    hint.scale.set(image.width * pixel, image.height * pixel, 1);
   }
   function say(n, text) {
     const r = list.get(n); if (!r) return;
-    const b = r.tag.lastChild; b.textContent = text; b.hidden = false; r.bubbleT = 6 + text.length / 20;
+    r.bubble.textContent = text; r.bubbleT = 6 + text.length / 20;
   }
   // Remotes within reach of the player, including their elevation inside buildings.
   function near(x, y, z, rad, out = []) {
@@ -195,5 +253,5 @@ export function makeRemotes({ scene, now }) {
     return out;
   }
   // tests: how far the drawn position is from a state at server time t
-  return { add, remove, clear, push, update, say, near, dots, list, layer, sample: (n, t) => { const r = list.get(n); return r ? sample(r, t) : null; } };
+  return { add, remove, clear, push, update, setActions, say, near, dots, list, layer, sample: (n, t) => { const r = list.get(n); return r ? sample(r, t) : null; } };
 }

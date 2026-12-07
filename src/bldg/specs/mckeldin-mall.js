@@ -93,7 +93,7 @@ export default {
       // glass curtain-wall atrium between the portal and Holzapfel's west wing (clear glass, white frame)
       { type: 'glassBox', edge: 'W', part: 1, at: 0.77, width: 9, depth: 1.0, height: 15, color: '#a9c0c9' },
       // north (Campus Drive) entrance near the east wing
-      { type: 'entrance', edge: 'facing:25,-200', at: 0.5, width: 4, height: 3.6, canopy: true, steps: 3 },
+      { type: 'entrance', edge: 'facing:25,-200', at: 0.5, width: 4, height: 3.6, canopy: true, steps: 3, interiorFloor: 'esj-ground' },
       // Holzapfel Hall's Mall front: six white columns with a pediment and lunette, broad steps
       { type: 'portico', edge: 'S', part: 9, at: 0.5, columns: 6, width: 13, depth: 3.2, height: 9.5, order: 'ionic', pediment: true, steps: 7 },
       { type: 'custom', name: 'porticoFront', edge: 'S', inscription: 'EDWARD ST. JOHN LEARNING AND TEACHING CENTER', backing: '#e5e1d3', light: 'fan' },

@@ -124,7 +124,10 @@ await step('a bot joins and shows up with its name', async () => {
   A.y = await ev(() => sim.player.st.pos.y);
   A.state(36, -8, 0);
   await until((n) => sim.session.remotes.list.get(n)?.cur && sim.session.remotes.list.get(n).ch.root.visible, A.n);
-  assert.equal(await ev((n) => sim.session.remotes.list.get(n).tag.querySelector('b').textContent, A.n), 'Alpha');
+  assert.equal(await ev((n) => {
+    const r = sim.session.remotes.list.get(n);
+    return r.bar.isSprite && r.bar.visible && r.bar.parent === r.ch.root && r.bar.name;
+  }, A.n), 'Alpha');
   await until(() => document.querySelector('#modal .mp-players')?.textContent.includes('Alpha'));
   return `player ${A.n}, in the waiting room list`;
 });
@@ -277,7 +280,13 @@ await step('knockdown: the bot hits you, you ragdoll', async () => {
 await step('chat both ways, with a bubble over the bot', async () => {
   A.send({ t: 'chat', text: 'hi from Alpha' });
   await until(() => document.querySelector('#chat-log')?.textContent.includes('hi from Alpha'));
-  assert.equal(await ev((n) => { const b = sim.session.remotes.list.get(n).tag.querySelector('.bubble'); return !b.hidden && b.textContent; }, A.n), 'hi from Alpha');
+  assert.equal(await ev((n) => {
+    const remotes = sim.session.remotes, r = remotes.list.get(n), camera = sim.camera.clone();
+    const anchor = r.bar.getWorldPosition(new sim.THREE.Vector3());
+    camera.position.copy(anchor); camera.position.z += 6; camera.lookAt(anchor);
+    remotes.update(0, camera);
+    return !r.bubble.hidden && r.bubble.textContent;
+  }, A.n), 'hi from Alpha');
   await ev(() => sim.session.chat('<b>hello</b> bot'));
   assert.equal((await A.wait('chat', (m) => m.n === me)).text, '<b>hello</b> bot');
   assert.equal(await ev(() => document.querySelector('#chat-log b + span')?.innerHTML.includes('<b>')), false, 'chat is text, not HTML');

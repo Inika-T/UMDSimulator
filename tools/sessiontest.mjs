@@ -24,7 +24,7 @@ class El {
   focus() {} blur() {} select() {}
   querySelector(s) { if (!this.sub.has(s)) this.sub.set(s, new El()); return this.sub.get(s); }
   querySelectorAll() { return []; }
-  getContext() { return null; }
+  getContext(type) { return type === '2d' ? { measureText: (s) => ({ width: s.length * 15 }), fillRect() {}, fillText() {} } : null; }
 }
 const storage = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), clear: () => m.clear() }; };
 globalThis.localStorage = storage();
@@ -219,11 +219,14 @@ const step = (w, tabs, ms = 50, n = 6) => { for (let i = 0; i < n; i++) { wait(m
 test('facing someone: X K Z under their name, nothing for someone behind you', () => {
   const { w, host, friend, both } = faceOff();
   assert.equal(host.session.acts.target?.n, friend.me());
-  const tag = host.session.remotes.list.get(friend.me()).acts;
-  assert.match(tag.textContent, /^X Punch · K Kiss · Z Pick up$/);
+  const remote = host.session.remotes.list.get(friend.me());
+  assert.equal(remote.bar.parent, remote.ch.root);
+  assert.equal(remote.actionBar.parent, remote.ch.root);
+  assert.ok(remote.actionBar.visible);
+  assert.match(remote.actionBar.name, /^X Punch · K Kiss · Z Pick up$/);
   host.place(0, 0, Math.PI); step(w, both); // turned away (and 2 m off): nobody
   assert.equal(host.session.acts.target, null);
-  assert.equal(host.session.remotes.list.get(friend.me()).acts.textContent, '');
+  assert.equal(remote.actionBar.visible, false);
 });
 test('punch staggers, three in a row knock them down; a kiss blushes', () => {
   const { w, host, friend, both } = faceOff();

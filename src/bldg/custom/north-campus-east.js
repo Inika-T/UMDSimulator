@@ -138,4 +138,48 @@ function heritageStair(ctx) {
   }
 }
 
-export default { kimRotunda, clarkSunshade, physicsEllipse, atlanticBay, publicHealthEntry, heritageStair };
+function yahentamitsiPorch(ctx) {
+  const k = ctx.kit, floor = HERITAGE.U;
+  const edge = ctx.edge('facing:-264.2,-574');
+  const [doorX, doorZ] = edge.at(0.5);
+  const east = doorX + edge.L / 2, west = doorX - 4.8;
+  const north = doorZ - 10.8, south = doorZ + 0.3;
+  const roofY = floor + 6.45, centerZ = (north + south) / 2;
+  const roof = [[west,north],[east,north],[east,south],[west,south]];
+  // The paved apron runs straight from the upper plaza under the canopy.
+  const paving = floor + 0.04, plazaWest = west - 6.4;
+  k.box(east - plazaWest, 0.18, south - north + 2.4, '#bcb7ac', (east + plazaWest) / 2, paving - 0.09, centerZ - 1.2);
+  ctx.addSurface({ bb: [plazaWest, north - 2.4, east, south], at: () => paving });
+  for (let z = north - 1.4; z < south; z += 1.65) k.box(east - plazaWest, 0.012, 0.035, '#9f9b90', (east + plazaWest) / 2, paving + 0.004, z);
+  k.box(east - west, 0.55, south - north, '#353c42', (east + west) / 2, roofY, centerZ);
+  ctx.addSolid({ ring: roof, base: roofY - 0.27, bottomY: roofY - 0.27, top: roofY + 0.28 });
+  for (let z = north + 0.2; z < south; z += 0.42) k.box(east - west - 0.2, 0.09, 0.4, '#a77c55', (east + west) / 2, roofY - 0.29, z);
+  // Brick wraps the tall wall backing the porch; the glazed pavilion stays exposed on the other side.
+  const face = east - 0.24, top = roofY + 0.78;
+  k.box(0.48, top - floor, south - north, '#994f3e', face, (floor + top) / 2, centerZ);
+  for (let y = floor + 0.19; y < top; y += 0.2) k.box(0.015, 0.014, south - north, '#ad7664', face - 0.245, y, centerZ);
+  // Every vertical mortar joint is a flat quad in the same facade mesh.
+  const joints = [], x = face - 0.252;
+  for (let row = 0; floor + (row + 1) * 0.2 < top; row++) {
+    const y = floor + 0.2 * row, end = y + 0.19;
+    for (let z = north + (row % 2 ? 0.19 : 0.45); z < south; z += 0.53) {
+      joints.push(x,y,z, x,y,z+0.016, x,end,z+0.016, x,y,z, x,end,z+0.016, x,end,z);
+    }
+  }
+  const mortar = new ctx.THREE.BufferGeometry();
+  mortar.setAttribute('position', new ctx.THREE.Float32BufferAttribute(joints, 3));
+  k.add(mortar, '#a26753');
+  k.box(0.56, 0.12, south - north + 0.12, '#393d40', face, top, centerZ);
+  ctx.addSolid({ ring: [[east-0.48,north],[east,north],[east,south],[east-0.48,south]], base: floor, top });
+  const wall = ctx.edge('facing:-263,-580');
+  const at = (centerZ - wall.lz) / (wall.rz * wall.L);
+  ctx.sign('YAHENTAMITSI', 'facing:-263,-580', { at, y: floor + 2.9 - ctx.base, offset: 0.53, width: 3.7, color: '#f0dfcb' });
+  ctx.sign('Dining Hall', 'facing:-263,-580', { at, y: floor + 2.48 - ctx.base, offset: 0.53, width: 1.7, color: '#f0dfcb' });
+  // Two glazed door leaves and pull handles in the return, behind the glass corner.
+  for (const side of [-1, 1]) {
+    k.box(1.56, 2.53, 0.08, '#799296', doorX + side * 0.84, floor + 1.38, doorZ - 0.2);
+    k.box(0.09, 0.5, 0.13, '#d3cebf', doorX + side * 0.19, floor + 1.16, doorZ - 0.28);
+  }
+}
+
+export default { kimRotunda, clarkSunshade, physicsEllipse, atlanticBay, publicHealthEntry, heritageStair, yahentamitsiPorch };

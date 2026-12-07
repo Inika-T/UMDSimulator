@@ -92,7 +92,7 @@ import { readFileSync } from 'node:fs';
     assert.equal(q.prog, 1, `${key}: the clue comes from the stack by the doors, full bag or not`);
     q.steps[1].at = key; // this test's answer
     player.teleport(it.x, -200); tick();
-    assert.equal(target(q).x, undefined, `${key}: no star while you're still solving the riddle`);
+    assert.equal(target(q), undefined, `${key}: no star while you're still solving the riddle`);
     player.teleport(it.x + 25, -30); tick(); // 34 m from the building's south side
     assert.ok(toasts.some((t) => t.startsWith('📰 This is the place')), `${key}: told when you're close`);
     assert.deepEqual([target(q).x, target(q).z], [it.x, 2], `${key}: the star is on the nearest door`);
@@ -132,6 +132,39 @@ import { readFileSync } from 'node:fs';
   for (let i = 0; i < 4000; i++) R.at(Math.sin(i) * 600, 5, Math.cos(i * 1.3) * 600);
   assert.ok(performance.now() - t0 < 400, `4000 lookups took ${(performance.now() - t0).toFixed(0)} ms`);
   assert.ok(LABELS.MARGIN > 0);
+}
+
+// The maps and nearby exclamation marks follow the live step, including its floor and moving NPC.
+{
+  const scene = new THREE.Scene(), height = () => 0, col = makeCollision(height);
+  const clarice = { key: 'clarice', name: 'The Clarice', x: 100, z: 40 };
+  const player = makePlayer(scene, col, height), lm = { interact: [clarice], testudos: [], stands: {} };
+  const game = makeGame({ world: { landmarks: {}, buildings: [], places: [] }, lm, scene, col, height, player,
+    props: {}, ui: { setAttend() {}, toast() {} } });
+  const room = { key: 'stamp', y0: 400, spots: [{ role: 'dairy', x: 12, z: 14 }] };
+  const guide = { x: 5, z: 6 };
+  game.attach({ rooms: { at: () => room }, tour: { guide } });
+  const classQuest = game.debug.event('am8');
+  assert.equal(classQuest.title, 'Bonus · 8 AM Survival: get to Clarice in your pajamas');
+  const crossword = game.debug.quest('f-cross'), dairy = game.debug.quest('s-dairy'), tour = game.debug.quest('f-tour');
+  game.S.quests = [crossword, dairy, tour];
+  crossword.prog = 1;
+  crossword.steps[1].at = 'clarice';
+  const positions = () => game.questTargets().map(({ x, y, z }) => [x, y, z]);
+  assert.deepEqual(positions(), [[12, 400, 14], [5, 0, 6]]);
+  player.teleport(100, 60);
+  assert.deepEqual(positions(), [[100, 0, 40], [12, 400, 14], [5, 0, 6]]);
+  crossword.done = true;
+  guide.x = 20;
+  assert.deepEqual(positions(), [[12, 400, 14], [20, 0, 6]]);
+}
+
+// A high interior must not hide a lower floor, a plaza landing, or the terrain beneath both.
+{
+  const col = makeCollision(() => 2);
+  for (const level of [7, 400, 392]) col.addSurface({ bb: [-4,-4,4,4], at: () => level });
+  for (const feet of [2, 7, 392, 400]) assert.equal(col.groundAt(0, 0, feet), feet);
+  assert.equal(col.surfaceAt(0, 0), 400);
 }
 
 // Exercise the same movement -> impact -> dismount sequence as the game loop.

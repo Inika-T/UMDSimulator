@@ -1,5 +1,5 @@
 // HUD, minimap, banners, menus, settings, character editor, graduation and the leaderboard.
-import { LOOKS, MODES } from './player.js';
+import { LOOKS } from './player.js';
 import { fmt, SEMESTER_SECONDS, ON_TIME, LUCK, questView } from './game.js';
 import { ITEMS } from './items.js';
 import { decodeRing } from './data.js';
@@ -70,32 +70,13 @@ export function makeUI() {
     showPopup(b, 3200);
   };
 
-  // modes bar: which one you're on, and the number key for each
-  const modeKeys = { walk: '1', skate: '2', scooter: '3', bike: '4', jetpack: '5' };
-  $('#modes').innerHTML = Object.entries(modeKeys).map(([m, k]) => `<div data-m="${m}">${k ? `<span class="key">${k}</span>` : ''}${MODES[m].label}</div>`).join('');
-  // the keys for what you're on right now, always on screen just above the modes bar
-  const RIDE_KEYS = {
-    walk: [['R', 'sprint'], ['Space', 'jump'], ['E', 'use'], ['J', 'jetpack']],
-    skate: [['R', 'push'], ['S', 'brake'], ['Space', 'ollie'], ['E', 'pick up']],
-    scooter: [['R', 'throttle'], ['S', 'brake'], ['E', 'park']],
-    bike: [['R', 'pedal'], ['S', 'brake'], ['E', 'get off']],
-    jetpack: [['Space', 'take off / thrust'], ['R', 'boom'], ['J', 'back on foot']],
-  };
-  const showRideKeys = (m) => { $('#ridekeys').innerHTML = (RIDE_KEYS[m] || []).map(([k, what]) => `<span><span class="key">${k}</span>${what}</span>`).join(''); };
-  showRideKeys('walk');
   ui.mode = 'walk';
   ui.setMode = (m) => {
-    showRideKeys(m);
-    if (m !== ui.mode) {
-      if (m === 'walk') $('#tip').hidden = true;
-      else showTip(m);
-    }
+    if (ui.mode !== m) $('#tip').hidden = true;
     ui.mode = m;
-    for (const d of document.querySelectorAll('#modes div')) d.classList.toggle('on', d.dataset.m === m);
-    $('#fuel').hidden = true; // the jetpack has unlimited fuel
+    for (const item of document.querySelectorAll('#modes [data-m]')) item.classList.toggle('on', item.dataset.m === m);
+    $('#fuel').hidden = true;
   };
-
-  // Boarding and pressing I reuse the same fading controls card.
   const TIPS = {
     huss: ['Press R to huss', ['Hold <b>R</b> while moving to keep speeding up.'], 'Tip'],
     skate: ['Skateboard', ['Hold <b>R</b> to keep pushing, or tap for one push. Release to coast.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>E</b> or <b>1</b> picks your board back up.']],
@@ -105,12 +86,12 @@ export function makeUI() {
   };
   ui.showQuests = () => { $('#questlist').hidden = false; };
   ui.showRideTip = (mode) => {
-    if (mode !== 'walk') showTip(mode);
+    showTip(mode === 'walk' ? 'huss' : mode);
   };
   ui.startHud = (game, player, hour) => {
     $('#questlist').hidden = false; // a semester starts with its quests showing (Q hides them)
     ui.hud(game, player, hour);
-    showTip('huss');
+    $('#tip').hidden = true;
   };
   function showTip(m) {
     const [title, lines, kicker = 'Controls'] = TIPS[m], el = $('#tip');
@@ -183,19 +164,12 @@ export function makeUI() {
     $('#fuel i').style.width = (player.st.fuel * 100).toFixed(0) + '%';
   };
   let lastPrompt = '';
-  ui.prompt = (o) => {
-    const p = $('#prompt');
-    if (!o) { lastPrompt = ''; p.hidden = true; return; }
-    const keys = o.keys || [[o.key || 'E', o.label], ...(o.alt ? [['O', o.alt]] : [])]; // keys: [[key, label], ...]
-    const html = keys.map(([k, l]) => `<span><span class="key">${esc(k)}</span>${esc(l)}</span>`).join('');
-    if (html === lastPrompt) return;
-    lastPrompt = html;
-    p.innerHTML = html;
-    if (o.entrance || o.sp?.exit || o.stay) {
-      clearTimeout(expiry.get(p));
-      p.classList.remove('out');
-      p.hidden = false;
-    } else showPopup(p, 5000);
+  ui.prompt = (action, passenger = false) => {
+    const bar = $('#modes'), prompt = $('#prompt');
+    bar.classList.toggle('passenger', passenger);
+    const keys = action?.keys || (action ? [[action.key || 'E', action.label], ...(action.alt ? [['O', action.alt]] : [])] : []);
+    const html = keys.map(([key, label]) => `<span><span class="key">${esc(key)}</span>${esc(label)}</span>`).join('');
+    if (html !== lastPrompt) { prompt.innerHTML = html; lastPrompt = html; }
   };
 
   // ------------------------------------------------------------------ minimap
@@ -285,7 +259,6 @@ export function makeUI() {
     for (const it of M.lm.interact) { if (it.greek) continue; const [x, y] = P(it.x, it.z), n = shortName(it); ctx.fillStyle = 'rgba(28,22,19,.75)'; const w = ctx.measureText(n).width + 10; ctx.fillRect(x - w / 2, y - 18, w, 16); ctx.fillStyle = '#fbf7ef'; ctx.fillText(n, x, y - 6); }
     const done = ui.doneQuests?.() || [];
     for (const id of done) { const at = questAt.get(id); if (at) { const [x, y] = P(at.x, at.z); star(ctx, x, y, '#3fae5a', 8); } }
-    for (const t of targets) if (t.x !== undefined) { questAt.set(t.q.id, { x: t.x, z: t.z }); const [x, y] = P(t.x, t.z); star(ctx, x, y, t.q.curse ? '#e21833' : '#ffd200', 9); }
     // every Shuttle-UM bus, and its stops
     for (const s of ui.busStops?.() || []) { const [bx, by] = P(s.x, s.z); ctx.fillStyle = '#fff'; ctx.fillRect(bx - 5, by - 5, 10, 10); ctx.fillStyle = '#a51e2a'; ctx.fillRect(bx - 3, by - 3, 6, 6); }
     for (const b of ui.buses?.() || []) { const [bx, by] = P(b.x, b.z); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#a51e2a'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('UM', bx, by + 3); }
@@ -295,6 +268,7 @@ export function makeUI() {
       ctx.fillStyle = '#1c1c1c'; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.fillStyle = o.color; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.fill();
       const w = ctx.measureText(o.name).width + 10; ctx.fillStyle = 'rgba(28,22,19,.8)'; ctx.fillRect(x - w / 2, y + 9, w, 16); ctx.fillStyle = '#fbf7ef'; ctx.fillText(o.name, x, y + 21);
     }
+    for (const t of targets) { questAt.set(t.q.id, { x: t.x, z: t.z }); const [x, y] = P(t.x, t.z); star(ctx, x, y, t.q.curse ? '#e21833' : '#ffd200', 9); }
     // you: a view cone where the camera looks (+x right, +z down; the camera looks along (sin yaw, cos yaw)), then the dot and a pointer
     const [x, y] = P(px, pz), a = Math.atan2(Math.cos(yaw), Math.sin(yaw));
     const cone = ctx.createRadialGradient(x, y, 4, x, y, 60);

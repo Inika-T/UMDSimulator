@@ -51,7 +51,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   const L = world.landmarks;
   const spot = (key) => {
     const a = lm.interact.find((i) => i.key === key);
-    if (a) return { x: a.x, z: a.z, r: a.r };
+    if (a) return { x: a.x, z: a.z, r: a.r, y: a.door?.y };
     if (key === 'mckeldin' && lm.mckeldinDoor) return { ...lm.mckeldinDoor, r: 8 };
     if (key === 'secu' && lm.stands.secu) return { x: lm.stands.secu.cx, z: lm.stands.secu.cz, r: 60 };
     if (key === 'ludwig' && lm.stands.ludwig) return { x: lm.stands.ludwig.cx, z: lm.stands.ludwig.cz, r: 50 };
@@ -84,6 +84,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
         else q.hint = QUEST_BY_ID.get(q.id)?.hint || 'For advising, go to the Iribe Center.';
       }
       if (q.id === CHASE_QUEST.id) Object.assign(q, CHASE_QUEST);
+      if (q.kind === 'am8' && q.at === 'clarice') q.title = q.title.replace('get to The Clarice', 'get to Clarice');
       if (q.id === PANIC_QUEST.id) q.steps = PANIC_QUEST.steps.map((step) => ({ ...step }));
     }
   }
@@ -192,7 +193,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (d > ANSWER_NEAR) return null;
     const doors = it.room && it.entrances?.length ? it.entrances : [it];
     const door = doors.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a));
-    return { x: door.x, z: door.z, it };
+    return { x: door.x, y: door.door?.y, z: door.z, it };
   }
   function inRing(r, x, z) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, zi] = r[i], [xj, zj] = r[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c; } return c; }
 
@@ -524,6 +525,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (o.type === 'roomspot') {
       const sp = o.sp;
       if (sp.exit) { leaveRoom(); return true; }
+      if (sp.toFloor) return ext.rooms.changeFloor(sp.toFloor, player);
       if (sp.role && visitPlace(o.room.door, false, sp.role)) { save(); return true; }
       const r = sp.use?.();
       if (r) { ui.toast(r.title, r.text); if (r.item) give(r.item); if (r.q) progress((q) => r.q.includes(q.id)); }
@@ -546,6 +548,14 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // what happens at a place's door. E does all of it; just walking up to the door (auto) does the quest business only,
   // so a quest that sends you somewhere is done when you get to its door.
   const DOOR_KINDS = ['retake', 'beg', 'buy', 'panic', 'waitlist', 'answer', 'interact'];
+  function indoorRole(q, room) {
+    if (q.spot) return q.spot;
+    if (q.kind === 'retake' || q.kind === 'beg') return 'exam';
+    if (q.kind === 'buy') return 'dairy';
+    if (q.advising || q.kind === 'waitlist') return 'advisor';
+    if (q.kind === 'panic' && q.at === 'vanmunching') return 'fair';
+    return room?.def?.questRole;
+  }
   // role: inside a building with an interior, the spot you pressed E at ('advisor', 'bookstore', 'dairy', 'food',
   // 'meeting', ...; 'enter' = you just walked in). Only the business that belongs at that spot happens there, and
   // false means "nothing for a quest here", so the spot's own line shows instead.
@@ -556,17 +566,21 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       const here = (kind) => S.quests.find((q) => { const v = questView(q); return !q.done && v.kind === kind && v.at === key; });
       // quest business at this door comes first
       if (key === 'secu') { studentGate(); return true; }
-      if (here('retake')) { retake(here('retake')); return true; }
-      if (here('beg')) { beg(here('beg')); return true; }
+      if (is('exam') && here('retake')) { retake(here('retake')); return true; }
+      if (is('exam') && here('beg')) { beg(here('beg')); return true; }
       if (is('dairy') && here('buy')) { buyIceCream(here('buy')); return true; }
-      if (here('panic') && is(questView(here('panic')).spot || role)) { const q = here('panic'), v = questView(q), last = q.prog >= q.steps.length - 1; ui.toast(o.it.name, v.line, last ? 'good' : undefined); if (last) { S.gradBonus = PANIC.BONUS; ui.toast('Senior panic: handled', `Job, gown, audit. ${PANIC.BONUS} seconds come off your graduation time.`, 'good'); } progress((x) => x.id === q.id); return true; }
+      const panic = here('panic');
+      if (panic && is(indoorRole(questView(panic), it.room))) { const q = panic, v = questView(q), last = q.prog >= q.steps.length - 1; ui.toast(o.it.name, v.line, last ? 'good' : undefined); if (last) { S.gradBonus = PANIC.BONUS; ui.toast('Senior panic: handled', `Job, gown, audit. ${PANIC.BONUS} seconds come off your graduation time.`, 'good'); } progress((x) => x.id === q.id); return true; }
       if (is('advisor') && here('waitlist')) { const q = here('waitlist'); hideWaitMeter(); ui.toast('Your advisor', `One phone call and a signature. You're in ${q.course}. "Next time, just come see me first."`, 'good'); progress((v) => v.id === q.id); return true; }
-      if (key === 'clarice') crawlVisit('Michelle Smith');
+      if (is('library') && (key === 'clarice' || key === 'hornbake')) crawlVisit(key === 'clarice' ? 'Michelle Smith' : 'Hornbake');
       if (is('enter') && here('answer')) { ui.toast('Crossword solved', `${o.it.name}. That's the answer. You fill in the last squares.`, 'good'); progress((q) => q.kind === 'answer' && q.at === key); return true; }
       if (role === 'enter') return false;
       const advising = S.quests.some((q) => !q.done && q.advising && q.at === key);
       if (role === 'advisor') { if (!advising) return false; ui.toast('Your advisor', pickLine(ADVISOR_LINES)); progress((q) => q.kind === 'interact' && q.at === key && q.advising); return true; }
-      if (role && role !== 'food') { progress((q) => q.kind === 'interact' && q.at === key && !q.advising); return false; }
+      if (role && role !== 'food') {
+        if (role === it.room?.def?.questRole) progress((q) => q.kind === 'interact' && q.at === key && !q.advising);
+        return false;
+      }
       const lines = advising && !role ? ADVISOR_LINES : FLAVOR[key] || [`You visit ${o.it.name}.`];
       let line = lines[Math.floor(Math.random() * lines.length)];
       if (FOOD.has(key) || o.it.bar) { am8Stop('food'); S.snack = { name: SNACKS[Math.floor(Math.random() * SNACKS.length)], t: 150 }; line += ` You take ${S.snack.name} to go (F to eat it, or O leaves it for Testudo). Watch out for squirrels.`; }
@@ -752,9 +766,10 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const ok = opts.filter((o) => o.d >= AM8.MIN_D && o.d <= AM8.MAX_D);
     const o = ok.length ? ok[Math.floor(Math.random() * ok.length)] : opts.sort((a, b) => Math.abs(a.d - AM8.MIN_D) - Math.abs(b.d - AM8.MIN_D))[0];
     const max = Math.round(o.d / AM8.SPEED + AM8.SLACK);
-    const q = newQuest(AM8_QUEST, { title: `Bonus · 8 AM Survival: get to ${o.it.name} in your pajamas`, at: o.it.key, place: o.it.name, t: max, max });
+    const destination = o.it.key === 'clarice' ? 'Clarice' : o.it.name;
+    const q = newQuest(AM8_QUEST, { title: `Bonus · 8 AM Survival: get to ${destination} in your pajamas`, at: o.it.key, place: o.it.name, t: max, max });
     S.quests.push(q); pajamas(true);
-    ui.toast('⏰ 8 AM Survival', `${pickLine(AM8_LINES.start)} Get to ${o.it.name}: ${max} seconds. Coffee or a snack on the way costs ${AM8.STOP} s.`, 'warn');
+    ui.toast('⏰ 8 AM Survival', `${pickLine(AM8_LINES.start)} Get to ${destination}: ${max} seconds. Coffee or a snack on the way costs ${AM8.STOP} s.`, 'warn');
     save(); return q;
   }
   function am8Stop(what) { const q = openQ('am8'); if (!q) return; q.t -= AM8.STOP; ui.toast(`⏰ −${AM8.STOP} s`, `You stop for ${what}. Worth it? ${Math.max(0, Math.ceil(q.t))} s left.`, 'warn'); }
@@ -1009,7 +1024,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     }
     group.add(tk.mesh('tables'));
     scene.add(group);
-    return { group, list };
+    return { group, list, speaker: null, speechTime: 0, nextLine: 0 };
   }
   function clearTablers() { if (tablers) { scene.remove(tablers.group); tablers = null; } }
   // every frame while the quest is open (cheap: a couple of dozen tablers)
@@ -1020,12 +1035,20 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (!tablers) return;
     const M = mallFrame, p = player.st.pos, run = questView(q).kind === 'gauntrun';
     const [pu, pw] = M.uw(p.x, p.z);
+    tablers.speechTime -= dt;
+    if (!run || tablers.speechTime <= 0) tablers.speaker = null;
     for (const t of tablers.list) {
       const dh = Math.hypot(p.x - t.hx, p.z - t.hz), d = Math.hypot(p.x - t.x, p.z - t.z);
       let tx = t.hx, tz = t.hz, sp = 1.2;
       if (run && !t.got && dh < GAUNTLET.LUNGE + GAUNTLET.LEASH) { // step out toward you, but not too far from the table
         const k = Math.min(1, GAUNTLET.LEASH / Math.max(0.01, dh)); tx = t.hx + (p.x - t.hx) * k; tz = t.hz + (p.z - t.hz) * k; sp = GAUNTLET.SPEED;
-      }
+        if (!t.called && !tablers.speaker && !ext.rooms?.at(p)) {
+          t.called = true;
+          tablers.speaker = t;
+          tablers.line = GAUNTLET.CALLS[tablers.nextLine++ % GAUNTLET.CALLS.length];
+          tablers.speechTime = 2.8;
+        }
+      } else t.called = false;
       const mx = tx - t.x, mz = tz - t.z, ml = Math.hypot(mx, mz);
       if (ml > 0.05) { const s = Math.min(ml, sp * dt); t.x += mx / ml * s; t.z += mz / ml * s; t.m.rotation.y = Math.atan2(mx, mz); }
       else if (d < 12) t.m.rotation.y = Math.atan2(p.x - t.x, p.z - t.z);
@@ -1647,9 +1670,10 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     // library crawl: walk into each; after midnight the libraries are closed
     const cq = openQ('crawl');
     if (cq) {
-      if (lm.mck?.inside(p) || (lm.mckeldinDoor && Math.hypot(p.x - lm.mckeldinDoor.x, p.z - lm.mckeldinDoor.z) < 8)) crawlVisit('McKeldin');
-      { const hb = lm.interact.find((i) => i.key === 'hornbake') || hornbake; if (hb && Math.hypot(p.x - hb.x, p.z - hb.z) < (hb.r ? 6 : 35)) crawlVisit('Hornbake'); }
-      const cl = spot('clarice'); if (cl && Math.hypot(p.x - cl.x, p.z - cl.z) < 12) crawlVisit('Michelle Smith');
+      if (!ext.rooms?.at(p) && (lm.mck?.inside(p) || (lm.mckeldinDoor && Math.hypot(p.x - lm.mckeldinDoor.x, p.z - lm.mckeldinDoor.z) < 8))) crawlVisit('McKeldin');
+      const hb = lm.interact.find((i) => i.key === 'hornbake') || hornbake, cl = lm.interact.find((i) => i.key === 'clarice') || spot('clarice');
+      if (hb && !hb.room && Math.hypot(p.x - hb.x, p.z - hb.z) < (hb.r ? 6 : 35)) crawlVisit('Hornbake');
+      if (cl && !cl.room && Math.hypot(p.x - cl.x, p.z - cl.z) < 12) crawlVisit('Michelle Smith');
       const h = hourAt(S.semTime);
       if (!cq.done && h < CLOCK.START && !game.clockHeld) {
         S.luck = Math.max(0, S.luck - 1);
@@ -1674,36 +1698,180 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
 
   // what the prompt shows: the nearest thing to use with E (parked bikes and e-scooters included)
   function hint(px, pz) { return nearestInteract(px, pz); }
+  function nearestTarget(options, eligible = () => true) {
+    const p = player.st.pos;
+    let best = null, bestD = Infinity;
+    for (const s of options || []) {
+      if (!eligible(s)) continue;
+      const d = (s.x - p.x) ** 2 + (s.z - p.z) ** 2;
+      if (d < bestD) { best = s; bestD = d; }
+    }
+    return best;
+  }
+
+  const mallEnd = (far, across = 0) => {
+    if (!mallFrame) return lm.mckeldinDoor;
+    const [x, z] = mallFrame.xz(far ? mallFrame.u1 - 10 : mallFrame.u0 + 10, across);
+    return { x, z };
+  };
+  // Distance rides and walking encounters can progress anywhere. Give them a walkable
+  // stretch along the Mall, switching ends only when the player reaches a waypoint.
+  const routeEnds = new WeakMap();
+  function mallRoute(q) {
+    let far = routeEnds.get(q) ?? true;
+    let end = mallEnd(far, 20);
+    if (end && Math.hypot(player.st.pos.x - end.x, player.st.pos.z - end.z) < 6) {
+      far = !far;
+      routeEnds.set(q, far);
+      end = mallEnd(far, 20);
+    }
+    return end;
+  }
+
+  function questDestination(q, room, original) {
+    const p = player.st.pos;
+    const mckSpot = (role) => lm.mck?.spots.find((s) => s.role === role);
+    const inLibrary = () => !room && lm.mck?.inside(p);
+    const pickup = () => inLibrary() ? mckSpot('shelf') : nearestTarget(pickups.list, (s) => s.away <= 0) || lm.mckeldinDoor;
+    const indoor = (s) => s && { x: s.x, z: s.z, y: room.y0 };
+    const statue = () => nearestTarget(lm.testudos, (t) => !q.statue || t.name.includes(q.statue));
+
+    switch (q.kind) {
+      case 'pickfirst': return pickup();
+      case 'clue': return spot(q.at);
+      case 'answer': return q.at && answerTarget(q.at, p);
+      case 'henson': return ext.henson?.seat;
+      case 'hueyfind': return ext.huey;
+      case 'hueystart': return ext.huey?.door;
+      case 'fair': return nearestTarget(tablers?.list, (t) => !t.joined) || mallEnd(false);
+      case 'fight': return blocker || mallRoute(original);
+      case 'thief': {
+        const sq = ext.squirrels;
+        if (q.scripted) return sq?.offeringRunner || lm.testudos.find((t) => t.name.includes('McKeldin'));
+        const thief = sq?.list.find((s) => s.mode === 'grab' || (s.mode === 'thief' && s.item !== 'sock'));
+        if (thief) return thief;
+        if (!S.inv.length) return pickup();
+        return nearestTarget(sq?.list, (s) => ['forage', 'roam', 'stare', 'creep'].includes(s.mode)) || mallRoute(original);
+      }
+      case 'board': return nearestTarget(ext.shuttle?.stops);
+      case 'alight': return ext.shuttle?.stops.find((s) => s.name === q.dest);
+      case 'deliver': return friend.visible ? friend.position : spot('stamp');
+      case 'crawl': {
+        const next = LIBS.find((l) => !q.libs.includes(l));
+        if ((room?.key === 'hornbake' && !q.libs.includes('Hornbake')) || (room?.key === 'clarice' && !q.libs.includes('Michelle Smith'))) return indoor(room.spots.find((s) => s.role === 'library'));
+        if (next === 'McKeldin') return lm.mckeldinDoor;
+        return next === 'Hornbake' ? spot('hornbake') || hornbake : spot('clarice');
+      }
+      case 'fly': {
+        const b = L.mckeldin;
+        if (!b) return null;
+        const x = b.x / 10, z = b.z / 10;
+        return { x, z, y: (col.solidAt(x, z)?.top ?? height(x, z)) + 5 };
+      }
+      case 'game': {
+        const sec = lm.stands.secu;
+        if (q.at === 'secu' && sec) return sec.inBowl(p.x, p.z) ? sec.seat : sec.gate;
+        return spot(q.at);
+      }
+      case 'fountain':
+      case 'midnight': {
+        const f = lm.fountain;
+        return f && { x: f.cx, z: f.cz, y: f.tierAt(0).waterY };
+      }
+      case 'dare': {
+        const c = lm.circle;
+        if (!c) return null;
+        // Stay in the band where a lap counts, continuing in the player's direction.
+        const angle = Math.atan2(p.z - c.z, p.x - c.x) + (dare?.on ? Math.sign(dare.sum || 1) * Math.PI / 4 : 0);
+        return { x: c.x + 28 * Math.cos(angle), z: c.z + 28 * Math.sin(angle) };
+      }
+      case 'turtle': return spot('ludwig');
+      case 'tour': return ext.tour?.guide;
+      case 'gauntlet': return mallEnd(false);
+      case 'gauntrun': return mallEnd(true);
+      case 'fire': return { x: q.ax, z: q.az };
+      case 'archgo':
+      case 'archwalk': {
+        archF ??= arch();
+        if (!archF) return null;
+        const [x, z] = archF.xz(q.kind === 'archwalk' && q.arch ? archF.len + BEACH.OUT + 1 : -4);
+        return { x, z };
+      }
+      case 'volley': {
+        const c = court();
+        if (vb?.playing) return vb.phase === 'in' ? vb.to : { x: c.cx, z: c.cz + 5, y: c.top };
+        return c && volleyJoin(c);
+      }
+      case 'pool': {
+        const entrance = bathhouse(), pool = ext.pools?.find((s) => s.inside) || ext.pools?.[0];
+        if (!pool) return entrance;
+        const [x0, z0, x1, z1] = pool.bb;
+        const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
+        return !entrance || Math.hypot(p.x - x, p.z - z) < 55 ? { x, z, y: pool.waterY } : entrance;
+      }
+      case 'laundry': {
+        if (!room || room.key !== HOME || !q.dorm?.home) return q.dorm;
+        const [u0, v0, u1, v1] = room.def.laundry.zone;
+        return indoor({ x: room.X((u0 + u1) / 2), z: room.Z((v0 + v1) / 2) });
+      }
+      case 'laundrypick': {
+        if (room?.key === HOME && q.dorm?.home) {
+          return indoor(nearestTarget(q.pieces, (s) => s.in && !s.got) || room.exit);
+        }
+        if (q.pieces?.some((s) => s.in && !s.got)) return q.dorm;
+        return sockThief() || nearestTarget(q.pieces, (s) => !s.got);
+      }
+      case 'heist': {
+        if (!heist || (heist.room && heist.room !== room)) return spot('y');
+        if (q.got?.cookie && q.got?.fruit) {
+          if (room) return indoor(room.exit);
+          const d = HEIST.ESCAPE + 2;
+          return { x: heist.door.x + Math.sin(heist.base) * d, z: heist.door.z + Math.cos(heist.base) * d };
+        }
+        return { x: heist.sx, z: heist.sz, y: heist.cookie.position.y };
+      }
+      case 'snow': return nearestTarget(q.kiosks, (s) => !s.done);
+      case 'turf': return ext.turfFriends;
+      case 'trivia': return lm.mckeldinDoor;
+      case 'rubbed7': {
+        const have = q.mpType === 'team' ? mp?.teamHave?.(q.id) || [] : S.rubbed;
+        return nearestTarget(lm.testudos, (s) => !have.includes(s.name));
+      }
+      case 'statues': return nearestTarget(lm.testudos, (s) => !S.statues.includes(s.name));
+      case 'offer': return S.inv.length || S.snack || introSnatch ? statue() : pickup();
+      case 'rub':
+      case 'shrine': return statue();
+      case 'ride': {
+        if (player.st.mode !== q.mode && q.mode !== 'skate') {
+          const ride = nearestTarget(q.mode === 'bike' ? props.bikes : props.scooters, (s) => !s.taken);
+          if (ride) return ride;
+        }
+        return mallRoute(original);
+      }
+      case 'interact':
+      case 'retake':
+      case 'beg':
+      case 'buy':
+      case 'waitlist':
+      case 'panic': {
+        if (room?.def?.building === q.at && q.at) return indoor(room.spots.find((s) => s.toFloor === q.at));
+        if (!room || room.key !== q.at) return spot(q.at);
+        const role = indoorRole(q, room);
+        return indoor(nearestTarget(room.spots, (s) => s.role === role)) || spot(q.at);
+      }
+      default:
+        return spot(q.at);
+    }
+  }
+
   function questTargets() {
-    return S.quests.filter((q) => !q.done).map(questView).map((q) => {
-      if (q.kind === 'answer') { const t = q.at && answerTarget(q.at, player.st.pos); return t ? { q, x: t.x, z: t.z } : { q }; } // the riddle is the search: a star only once you're there
-      if (q.kind === 'hueyfind' || q.kind === 'henson') return { q };
-      if (q.kind === 'pickfirst') return { q }; // a clue, not a marker: any item will do
-      if (q.kind === 'fair' && mallFrame) return { q, x: mallFrame.cx, z: mallFrame.cz };
-      if (q.kind === 'thief' && ext.squirrels?.thief) return { q, x: ext.squirrels.thief.x, z: ext.squirrels.thief.z };
-      if (q.kind === 'board' && ext.shuttle) return { q, x: ext.shuttle.st.x, z: ext.shuttle.st.z };
-      if (q.kind === 'alight' && ext.shuttle) { const s = ext.shuttle.stops.find((x) => x.name === q.dest); return s ? { q, x: s.x, z: s.z } : { q }; }
-      if (q.kind === 'deliver' && friend.visible) return { q, x: friend.position.x, z: friend.position.z };
-      if (q.kind === 'crawl') { const next = LIBS.find((l) => !q.libs.includes(l)); const s = next === 'McKeldin' ? lm.mckeldinDoor : next === 'Hornbake' ? (lm.interact.find((i) => i.key === 'hornbake') || hornbake) : spot('clarice'); return s ? { q, x: s.x, z: s.z } : { q }; } // finding it is the quest: no marker
-      if (q.at) return { q, ...spot(q.at) };
-      if ((q.kind === 'fountain' || q.kind === 'midnight') && lm.fountain) return { q, x: lm.fountain.cx, z: lm.fountain.cz };
-      if (q.kind === 'dare' && lm.circle) return { q, x: lm.circle.x, z: lm.circle.z };
-      if (q.kind === 'turtle' && lm.stands.ludwig) return { q, x: lm.stands.ludwig.cx, z: lm.stands.ludwig.cz };
-      if (q.kind === 'tour' && ext.tour) return { q, x: ext.tour.guide.x, z: ext.tour.guide.z };
-      if ((q.kind === 'gauntlet' || q.kind === 'gauntrun') && mallFrame) { const [x, z] = mallFrame.xz(q.kind === 'gauntlet' ? mallFrame.u0 + 10 : mallFrame.u1 - 10, 0); return { q, x, z }; }
-      if (q.kind === 'fire') return { q, x: q.ax, z: q.az };
-      if (q.kind === 'archgo' || q.kind === 'archwalk') { archF ??= arch(); if (!archF) return { q }; const [x, z] = archF.xz(q.kind === 'archgo' ? -4 : 0); return { q, x, z }; }
-      if (q.kind === 'volley') { const c = court(); return c ? { q, ...volleyJoin(c) } : { q }; }
-      if (q.kind === 'pool' && bathhouse()) return { q, ...bathhouse() };
-      if (q.kind === 'laundry' && q.dorm) return { q, x: q.dorm.x, z: q.dorm.z };
-      if (q.kind === 'laundrypick' && q.pieces) { const th = sockThief(); if (th) return { q, x: th.x, z: th.z }; const pc = q.pieces.find((x) => !x.got); return pc ? (pc.in && q.dorm ? { q, x: q.dorm.x, z: q.dorm.z } : { q, x: pc.x, z: pc.z }) : { q }; }
-      if (q.kind === 'snow' && q.kiosks) { const p = player.st.pos, k = q.kiosks.filter((x) => !x.done).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return k ? { q, x: k.x, z: k.z } : { q }; }
-      if (q.kind === 'turf' && ext.turfFriends) return { q, x: ext.turfFriends.x, z: ext.turfFriends.z };
-      if (q.kind === 'hueystart' && ext.huey) return { q, x: ext.huey.x, z: ext.huey.z };
-      if (q.kind === 'trivia' && lm.mckeldinDoor) return { q, ...lm.mckeldinDoor };
-      if ((q.kind === 'rub' || q.kind === 'offer' || q.kind === 'shrine') && q.statue) { const t = lm.testudos.find((t) => t.name.includes(q.statue)); return t ? { q, x: t.x, z: t.z } : { q }; }
-      return { q };
-    });
+    const targets = [], room = ext.rooms?.at(player.st.pos);
+    for (const original of S.quests) {
+      if (original.done) continue;
+      const q = questView(original), s = questDestination(q, room, original);
+      if (s && Number.isFinite(s.x) && Number.isFinite(s.z)) targets.push({ q, x: s.x, z: s.z, y: s.y ?? s.door?.y ?? height(s.x, s.z) });
+    }
+    return targets;
   }
   function reset() { localStorage.removeItem('umdsim.run'); S = fresh(); for (const g of offeringGroups) g.clear(); dealQuests(); }
 
@@ -1793,6 +1961,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   };
   const game = {
     get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, showGraduation, debug,
+    get flyerCall() {
+      return tablers?.speaker && { position: tablers.speaker.m.position, text: tablers.line };
+    },
     roll, give, has, takeItem, eat, refresh, addStep, progress, pickups, onScore,
     attach(o) { Object.assign(ext, o); },
     get onBus() { return onBus; }, leaveBus, busHit,

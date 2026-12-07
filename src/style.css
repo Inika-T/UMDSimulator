@@ -66,7 +66,7 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #notices { position: fixed; z-index: 60; pointer-events: none; inset: 14px 0 auto; margin-inline: auto; width: min(480px, calc(100vw - 752px)); display: grid; grid-template-rows: minmax(calc(22vh - 22px), auto) auto; gap: 8px; overflow-wrap: anywhere; }
 #banner { grid-row: 2; text-align: center; transition: opacity .4s; text-shadow: 0 2px 16px rgba(0,0,0,.45); }
 #hud[hidden] ~ #notices #banner { display: none; }
-#banner.out, #tip.out, #prompt.out { opacity: 0; }
+#banner.out, #tip.out { opacity: 0; }
 #banner.glow b { color: var(--gold); text-shadow: 0 0 12px #ffd200, 0 0 36px #ffb000, 0 0 70px #ff8a00; animation: glowpulse .7s ease-in-out infinite alternate; }
 @keyframes glowpulse { from { transform: scale(1); } to { transform: scale(1.08); } }
 #banner.bldg { transform: translateY(-9vh); } /* building name labels: nearer the top of the screen */
@@ -89,8 +89,6 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 @keyframes tdown { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 @keyframes tin { from { opacity: 0; transform: translateY(-10px); } }
 
-#prompt { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); background: var(--panel); padding: 8px 14px; border-radius: 4px; font-size: 16.5px; display: flex; gap: 16px; transition: opacity .4s; }
-#prompt .key { margin-right: 6px; opacity: 1; background: rgba(251,247,239,.12); }
 #attend { position: absolute; left: 50%; bottom: 170px; transform: translateX(-50%); width: 320px; padding: 10px 14px; font-size: 15.5px; text-align: center; }
 #attend span { display: block; margin-bottom: 7px; }
 #attend2 { position: absolute; left: 50%; bottom: 240px; transform: translateX(-50%); width: 320px; padding: 10px 14px; font-size: 15.5px; text-align: center; }
@@ -110,8 +108,10 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
   #semcard .row.small { margin-top: 2px; }
 }
 #modes div.on { opacity: 1; background: rgba(251,247,239,.12); }
-#ridekeys { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); display: flex; gap: 14px; padding: 4px 12px; font-size: 13.5px; white-space: nowrap; background: rgba(28,22,19,.55); border-radius: 3px; }
-#ridekeys > span { display: flex; gap: 5px; align-items: center; opacity: .9; }
+#modes { width: max-content; max-width: calc(100vw - 24px); }
+#modes.passenger [data-m], #modes #prompt:empty { display: none; }
+#modes #prompt { opacity: 1; flex-wrap: wrap; }
+#prompt > span { display: inline-flex; align-items: center; gap: 6px; }
 #fuel { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: 200px; height: 5px; background: rgba(0,0,0,.35); border-radius: 3px; overflow: hidden; }
 #fuel i { display: block; height: 100%; background: var(--gold); }
 /* "Huss" pops off the rider on each stroke: the outer element eases out sideways while the inner one
@@ -197,11 +197,8 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 
 /* multiplayer: other players' name tags and chat bubbles, the lobby bar, the Tab scoreboard, chat, lobby screens */
 #tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; } /* right after the canvas: the HUD draws over it */
-.tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; transform-origin: 50% 100%; will-change: transform; }
-.tag b { padding: 2px 8px 2px 7px; font-size: 15px; font-weight: 700; white-space: nowrap; background: rgba(28,22,19,.72); border-left: 4px solid var(--c, var(--red)); border-radius: 3px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
-.tag .acts { padding: 2px 7px; font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--gold, #ffd200); background: rgba(28,22,19,.72); border-radius: 3px; }
+.mp-chat-bubble { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; max-width: 260px; padding: 6px 10px; font-size: 15px; line-height: 1.35; color: #1a1512; background: #fbf7ef; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,.3); overflow-wrap: anywhere; text-align: center; }
 .mpfx { position: absolute; left: 0; top: 0; font-size: 28px; pointer-events: none; will-change: transform, opacity; text-shadow: 0 2px 6px rgba(0,0,0,.35); } /* punch and kiss effects over heads */
-.tag .bubble { max-width: 260px; padding: 6px 10px; font-size: 15px; line-height: 1.35; color: #1a1512; background: #fbf7ef; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,.3); overflow-wrap: anywhere; text-align: center; }
 .pdot { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(0,0,0,.35); vertical-align: 0; }
 #mp-bar { position: fixed; z-index: 85; /* above the menus (#modal is 80): its Lobby button always works */ right: 18px; top: 18px; max-width: calc(50vw - 276px); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 14px; align-items: center; padding: 7px 12px; font-size: 15px; } /* stays clear of the toasts in the middle */
 #mp-bar span { opacity: .85; white-space: nowrap; }

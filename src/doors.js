@@ -6,7 +6,7 @@
 // the monument sign's E spot was); `kind` = only that kind of door.
 const DOORS = [
   { key: 'stamp', name: 'Adele H. Stamp Student Union', b: /^Adele H\. Stamp/, kind: 'portico' }, // the south front on Campus Drive
-  { key: 'y', name: 'Yahentamitsi Dining Hall', b: /^Yahentamitsi/, near: [-252, -500] },
+  { key: 'y', name: 'Yahentamitsi Dining Hall', b: /^Yahentamitsi/, near: [-264.2, -574] },
   { key: 'iribe', name: 'Iribe Center', b: /Iribe Center/ },
   { key: 'clark', name: 'A. James Clark Hall', b: /^A\. James Clark Hall$/ },
   { key: 'vanmunching', name: 'Van Munching Hall', b: /^Van Munching Hall$/ },

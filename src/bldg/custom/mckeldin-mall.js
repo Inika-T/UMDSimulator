@@ -275,8 +275,8 @@ export default {
     // The upper doors occupy the three deeply recessed glazed bays of the limestone portal.
     const pierTop = upper + 9.2, attic = pierTop + 2.6, pier = 1.1;
     const spacing = (southEdge - portalNorth - pier) / 3;
-    function doubleDoor(x, z, floor, width) {
-      ctx.addDoor(x, z, -1, 0, floor, width);
+    function doubleDoor(x, z, floor, width, interiorFloor) {
+      ctx.addDoor(x, z, -1, 0, floor, width, interiorFloor);
       box(x - 0.08, x, floor, floor + 2.35, z - width / 2, z + width / 2, frame);
       for (const side of [-1, 1]) {
         const center = z + side * width / 4;
@@ -312,7 +312,7 @@ export default {
     }
     for (const y of [lower + 2.6, upper, sill - 0.12]) box(front - 0.08, front, y, y + 0.1, southEdge, atriumEnd, steel);
     box(front - 0.28, fx, sill, sill + 0.14, southEdge, atriumEnd, '#a2b4b0');
-    doubleDoor(front - 0.09, southEdge + 0.1 + bay * 1.5, lower, 2.05);
+    doubleDoor(front - 0.09, southEdge + 0.1 + bay * 1.5, lower, 2.05, 'esj-ground');
 
     // A flight at the west end of the guard links the two doors. Collision samples
     // the very same tread heights that are drawn, including the first and last risers.
