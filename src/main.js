@@ -238,12 +238,6 @@ async function boot() {
       if (player.st.mode === 'jetpack') toWalk();
       else { toWalk(); setMode('jetpack'); player.liftoff(); }
     }
-    if (want && !e.repeat) {
-      if (want === player.st.mode || want === 'walk') toWalk();
-      else if (want === 'skate') { if (player.st.onGround) { toWalk(); setMode('skate'); } }
-      else if (want === 'jetpack') { toWalk(); setMode('jetpack'); player.liftoff(); }
-      else { toWalk(); game.rideNearest(want); }
-    }
     if (e.code === 'KeyR' && !e.repeat) input.push = true;
     if (e.code === 'KeyF' && !e.repeat) game.eat();
     if (e.code === 'KeyO') game.interact(true);
