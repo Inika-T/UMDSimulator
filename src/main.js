@@ -61,9 +61,9 @@ const look = Object.assign({}, DEFAULT_LOOK, JSON.parse(localStorage.getItem('um
 const MODE_KEYS = { Digit1: 'walk', Digit2: 'skate', Digit3: 'scooter', Digit4: 'bike', Digit5: 'jetpack' };
 
 const PRESETS = {
-  low: { dpr: 1, shadow: 1024, trees: 160, scale: 0.8 },
-  medium: { dpr: 1.5, shadow: 2048, trees: 220, scale: 1 },
-  high: { dpr: 2, shadow: 4096, trees: 280, scale: 1 },
+  low: { dpr: 1, shadow: 512, trees: 160, scale: 0.8 },
+  medium: { dpr: 1.5, shadow: 1024, trees: 220, scale: 1 },
+  high: { dpr: 2, shadow: 2048, trees: 280, scale: 1 },
 };
 
 async function boot() {
@@ -74,7 +74,7 @@ async function boot() {
   renderer.setClearColor(0x1a1512);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = true;
+  renderer.shadowMap.autoUpdate = false;
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail(new Error('The graphics context was lost. Reload the page to continue (your progress is saved).')); });
 
   const scene = new THREE.Scene();
@@ -178,6 +178,7 @@ async function boot() {
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     if (sun.shadow.mapSize.x !== p.shadow) { sun.shadow.mapSize.set(p.shadow, p.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    renderer.shadowMap.needsUpdate = true;
     trees.NEAR.r = p.trees;
     player.cam.fov = settings.fov;
   }
@@ -269,7 +270,6 @@ async function boot() {
       pauseMenu();
     }
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) game.save(); });
 
   function pauseMenu() {
     if (session?.active) { lobbyMenu(); return; }
@@ -452,6 +452,11 @@ async function boot() {
   // ------------------------------------------------------------------ frame loop
   const clock = new THREE.Clock();
   let hudT = 0, placeT = 0, lastPlace = null, autoT = 0, autoFrames = 0, simTime = 0;
+  let nextShadow = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) game.save();
+    else { clock.getDelta(); autoT = 0; autoFrames = 0; }
+  });
   const camYawFor = () => player.cam.yaw;
   let lastPush = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [];
   const say = (text) => { saying = text; }; // popped off the player after the camera moves this frame
@@ -538,6 +543,11 @@ async function boot() {
     const texel = (sc.right - sc.left) / sun.shadow.mapSize.x;
     const fx = Math.round(focus.x / texel) * texel, fz = Math.round(focus.z / texel) * texel;
     const fy = height(focus.x, focus.z);
+    // Reuse the depth map between shadow updates. Refresh immediately when the camera jumps across campus.
+    if (simTime >= nextShadow || Math.hypot(fx - sun.target.position.x, fz - sun.target.position.z) > 8) {
+      renderer.shadowMap.needsUpdate = true;
+      nextShadow = simTime + (quality === 'low' ? 1 / 15 : 1 / 30);
+    }
     sun.target.position.set(fx, fy, fz);
     sun.position.set(fx + U.uSunDir.value.x * 400, fy + U.uSunDir.value.y * 400, fz + U.uSunDir.value.z * 400);
     sun.target.updateMatrixWorld();
@@ -564,14 +574,14 @@ async function boot() {
 
   function loop() {
     requestAnimationFrame(loop);
-    const dt = Math.min(clock.getDelta(), 0.05);
+    const elapsed = clock.getDelta(), dt = Math.min(elapsed, 0.05);
     // Resizing clears the WebGL drawing buffer. Adjust quality before drawing this frame.
     if (settings.quality === 'auto' && mode === 'play') {
-      autoFrames++; autoT += dt;
+      autoFrames++; autoT += elapsed;
       if (autoT > 2) {
         const fps = autoFrames / autoT;
-        if (fps < 45 && renderScale > 0.6) { renderScale -= 0.1; applyQuality(); }
-        else if (fps < 45 && quality !== 'low') { quality = quality === 'high' ? 'medium' : 'low'; renderScale = 1; applyQuality(); }
+        if (fps < 45 && quality !== 'low') { quality = quality === 'high' ? 'medium' : 'low'; applyQuality(); }
+        else if (fps < 45 && renderScale > 0.6) { renderScale = Math.max(0.6, renderScale - 0.1); applyQuality(); }
         else if (fps > 58 && renderScale < 1) { renderScale = Math.min(1, renderScale + 0.05); applyQuality(); }
         autoT = 0; autoFrames = 0;
       }

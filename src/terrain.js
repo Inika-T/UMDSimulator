@@ -173,7 +173,7 @@ function makeNear(world, patches, coreBox) {
   const slots = new Array(N * N).fill(null); // which world tile each slot holds, as "ix,iz"
   const slotOf = (ix, iz) => ((iz % N + N) % N) * N + ((ix % N + N) % N);
   const dst = new THREE.Vector2();
-  let primed = false;
+  let primed = false, completeX = null, completeZ = null;
 
   function paintTile(renderer, ix, iz) {
     const box = { x0: ix * TILE_M, z0: iz * TILE_M, x1: (ix + 1) * TILE_M, z1: (iz + 1) * TILE_M };
@@ -186,6 +186,7 @@ function makeNear(world, patches, coreBox) {
   function update(x, z, renderer) {
     if (!primed) { primed = true; renderer.initTexture(tex); }
     const wx = Math.round(x / TILE_M) - N / 2, wz = Math.round(z / TILE_M) - N / 2; // window: tiles wx .. wx+N-1
+    if (wx === completeX && wz === completeZ) return;
     const has = (ix, iz) => slots[slotOf(ix, iz)] === ix + ',' + iz;
     let next = null, best = Infinity;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -193,7 +194,12 @@ function makeNear(world, patches, coreBox) {
       const d = ((wx + i + 0.5) * TILE_M - x) ** 2 + ((wz + j + 0.5) * TILE_M - z) ** 2;
       if (d < best) { best = d; next = [wx + i, wz + j]; }
     }
-    if (next) paintTile(renderer, next[0], next[1]);
+    if (next) {
+      paintTile(renderer, next[0], next[1]);
+      completeX = completeZ = null;
+    } else {
+      completeX = wx; completeZ = wz;
+    }
     const r = paintedRect(has, wx, wz, N);
     uni.uNearOn.value = r ? 1 : 0;
     if (r) uni.uNearBox.value.set(r[0] * TILE_M, r[1] * TILE_M, (r[2] + 1) * TILE_M, (r[3] + 1) * TILE_M);
@@ -282,7 +288,7 @@ export function buildTerrain(world, terrain, height, scene) {
   });
 
   // core mesh
-  function gridMesh(g, box, mat, skipInside, sink) {
+  function gridTiles(g, mat, skipInside, sink, name) {
     const nx = g.nx, nz = g.nz;
     const pos = new Float32Array(nx * nz * 3);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -291,29 +297,57 @@ export function buildTerrain(world, terrain, height, scene) {
       if (skipInside && x > skipInside.x0 && x < skipInside.x1 && z > skipInside.z0 && z < skipInside.z1) y -= sink;
       pos[k] = x; pos[k + 1] = y; pos[k + 2] = z;
     }
-    const idx = [];
-    for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
-      if (skipInside) {
-        const xa = g.x0 + i * g.step, xb = xa + g.step, za = g.z0 + j * g.step, zb = za + g.step;
-        if (xa >= skipInside.x0 + 1 && xb <= skipInside.x1 - 1 && za >= skipInside.z0 + 1 && zb <= skipInside.z1 - 1) continue;
+    const group = new THREE.Group();
+    group.name = name;
+    const positions = new THREE.BufferAttribute(pos, 3);
+    const tileCells = 64, bounds = new THREE.Box3(), vertex = new THREE.Vector3();
+    for (let row = 0; row < nz - 1; row += tileCells) for (let col = 0; col < nx - 1; col += tileCells) {
+      const indices = [];
+      bounds.makeEmpty();
+      const endRow = Math.min(nz - 1, row + tileCells), endCol = Math.min(nx - 1, col + tileCells);
+      for (let j = row; j <= endRow; j++) for (let i = col; i <= endCol; i++) {
+        bounds.expandByPoint(vertex.fromBufferAttribute(positions, j * nx + i));
+        if (j === endRow || i === endCol) continue;
+        const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+        if (skipInside && pos[3 * a] >= skipInside.x0 + 1 && pos[3 * d] <= skipInside.x1 - 1 &&
+            pos[3 * a + 2] >= skipInside.z0 + 1 && pos[3 * d + 2] <= skipInside.z1 - 1) continue;
+        indices.push(a, c, b, b, c, d); // same diagonal as the collision surface
       }
-      const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
-      idx.push(a, c, b, b, c, d); // diagonal c-b, matches makeHeight's split
+      if (!indices.length) continue;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', positions);
+      geo.setIndex(indices);
+      geo.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
+      const tile = new THREE.Mesh(geo, mat);
+      tile.receiveShadow = true;
+      tile.renderOrder = 1; // skip expensive ground shading behind opaque buildings
+      tile.name = name;
+      group.add(tile);
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setIndex(idx.length > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
-    geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, mat);
-    m.receiveShadow = true;
-    return m;
+    // Compute normals across tile boundaries, then share both vertex buffers between draws.
+    const surface = new THREE.BufferGeometry();
+    surface.setAttribute('position', positions);
+    const indices = new Uint32Array(group.children.reduce((n, tile) => n + tile.geometry.index.count, 0));
+    let offset = 0;
+    for (const tile of group.children) {
+      indices.set(tile.geometry.index.array, offset);
+      offset += tile.geometry.index.count;
+    }
+    surface.setIndex(new THREE.BufferAttribute(indices, 1));
+    surface.computeVertexNormals();
+    for (const tile of group.children) tile.geometry.setAttribute('normal', surface.attributes.normal);
+    return group;
   }
-  const coreMesh = gridMesh(core, coreBox, groundMat(coreTex, coreBox, near.uni), null, 0);
-  coreMesh.name = 'ground-core';
-  // the ground never casts shadows, so this only runs for the view camera
-  coreMesh.onBeforeRender = (r, s, cam) => near.update(cam.position.x, cam.position.z, r);
-  const outerMesh = gridMesh(outer, outerBox, groundMat(outerTex, outerBox), coreBox, 0.6);
-  outerMesh.name = 'ground-outer';
+  const coreMesh = gridTiles(core, groundMat(coreTex, coreBox, near.uni), null, 0, 'ground-core');
+  // Only the first visible core tile in a frame can spend the texture painting budget.
+  let paintedFrame = -1;
+  const updateNear = (r, s, cam) => {
+    if (paintedFrame === r.info.render.frame) return;
+    paintedFrame = r.info.render.frame;
+    near.update(cam.position.x, cam.position.z, r);
+  };
+  for (const tile of coreMesh.children) tile.onBeforeRender = updateNear;
+  const outerMesh = gridTiles(outer, groundMat(outerTex, outerBox), coreBox, 0.6, 'ground-outer');
   scene.add(coreMesh, outerMesh);
   return { coreMesh, outerMesh, coreBox, outerBox, coreCanvas };
 }

@@ -336,6 +336,11 @@ for (let h = 7; h < 12; h++) assert.ok(Math.abs(hourAngle(h) + hourAngle(24 - h)
   const world = { buildings: [{ n: 'Reckord Armory', p: [0, 0, 200, 0, 200, 200, 0, 200] }], trees: [100, 100, 0, 100, 2000, 2000, 0, 100, 150, 150, 1, 100] };
   assert.deepEqual(cherrySpots(world).map((s) => [s.kind, s.x, s.z]), [['Yoshino', 10, 10]], 'cherry spot at the armory centroid');
   const trees = buildTrees(world, () => 0, new THREE.Scene());
+  trees.update(2000, 2000);
+  assert.equal([...trees.near, ...trees.mid, trees.far].reduce((n, mesh) => n + mesh.count, 0), 0, 'trees outside the view distance use no instances');
+  trees.update(0, 0);
+  assert.equal(trees.near[0].count, 1, 'nearby deciduous tree returns after a teleport');
+  assert.equal(trees.far.count, 1, 'distant tree uses the skyline mesh');
   const npcLog = [], wLog = [], ui = {};
   const S = makeSeasons({ world, trees, npcs: { setSeason: (c) => npcLog.push(c) }, weather: { setSeason: (c) => wLog.push(c) }, ui });
   S.apply('spring', 'Mar');

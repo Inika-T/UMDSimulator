@@ -9,29 +9,28 @@ function nearInstanced(geo, material, list, name, R, shadow) {
   const im = new THREE.InstancedMesh(geo, material, Math.max(1, list.length));
   const mats = new Float32Array(list.length * 16);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
-  list.forEach(([x, y, z, ry], i) => { q.setFromAxisAngle(up, ry || 0); p.set(x, y, z); m.compose(p, q, s).toArray(mats, i * 16); });
+  function cacheMatrix([x, y, z, ry], i) {
+    q.setFromAxisAngle(up, ry || 0); p.set(x, y, z); m.compose(p, q, s).toArray(mats, i * 16);
+  }
+  list.forEach(cacheMatrix);
   im.count = 0; im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = false; im.name = name;
   let lx = 1e9, lz = 1e9;
+  im.setPlacement = (i, placement) => {
+    list[i] = placement;
+    if (placement) cacheMatrix(placement, i);
+    lx = Infinity; // refresh the compact visible list even if the camera stands still
+  };
   im.updateNear = (px, pz, force) => {
     if (!force && Math.hypot(px - lx, pz - lz) < 15) return;
     lx = px; lz = pz;
     let n = 0; const r2 = R * R;
     for (let i = 0; i < list.length; i++) {
+      if (!list[i]) continue;
       const dx = list[i][0] - px, dz = list[i][2] - pz;
       if (dx * dx + dz * dz < r2) im.instanceMatrix.array.set(mats.subarray(i * 16, i * 16 + 16), (n++) * 16);
     }
     im.count = n; im.instanceMatrix.needsUpdate = true;
   };
-  return im;
-}
-
-function instanced(kit, list, name, shadow = true) {
-  const src = kit.mesh(name);
-  const im = new THREE.InstancedMesh(src.geometry, kitMaterial(), Math.max(1, list.length));
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
-  list.forEach(([x, y, z, ry], i) => { q.setFromAxisAngle(up, ry); p.set(x, y, z); m.compose(p, q, s); im.setMatrixAt(i, m); });
-  im.count = list.length; im.castShadow = shadow; im.receiveShadow = true; im.name = name;
-  im.computeBoundingSphere();
   return im;
 }
 
@@ -258,13 +257,13 @@ export function buildProps({ world, height, col, scene }) {
   bikeK.box(0.12, 0.05, 0.22, '#1c1c1c', 0, 0.9, -0.2);
   bikeK.cyl(0.02, 0.02, 0.5, 6, '#9aa1a6', 0, 0.98, 0.48, 0, 0, Math.PI / 2);
 
-  const scooterIm = instanced(scootK, scooters, 'scooters');
-  const bikeIm = instanced(bikeK, bikes, 'bikes');
+  const scooterIm = nearInstanced(scootK.mesh('scooter').geometry, kitMaterial(), scooters, 'scooters', 180, true);
+  const bikeIm = nearInstanced(bikeK.mesh('bike').geometry, kitMaterial(), bikes, 'bikes', 180, true);
   const benchIm = nearInstanced(benchK.mesh('bench').geometry, kitMaterial(), benches, 'benches', 220, true);
   const binIm = nearInstanced(binK.mesh('bin').geometry, kitMaterial(), bins, 'bins', 160, false);
   const rackIm = nearInstanced(rackK.mesh('rack').geometry, kitMaterial(), racks, 'racks', 200, true);
-  const nearSets = [lampIm, globe, benchIm, binIm, rackIm];
-  scene.add(...nearSets, scooterIm, bikeIm);
+  const nearSets = [lampIm, globe, benchIm, binIm, rackIm, scooterIm, bikeIm];
+  scene.add(...nearSets);
   for (const [x, y, z] of lamps) col.addCrashProp(x, z, 0.18, y, y + 5.08);
   for (const [x, y, z, ry] of benches) {
     // Cover both ends of the seat as well as the centre, along its local X axis.
@@ -275,15 +274,13 @@ export function buildProps({ world, height, col, scene }) {
   for (const [x, , z] of bins) col.addCircle(x, z, 0.3);
 
   // parked rides (scooters, bikes): track which are taken so the parked one disappears while ridden
-  const hide = new THREE.Matrix4().makeScale(0, 0, 0);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
   const parked = (list, im, kind) => list.map(([x, y, z, ry], i) => ({ i, x, y, z, ry, kind, im, taken: false }));
   const scooterList = parked(scooters, scooterIm, 'scooter'), bikeList = parked(bikes, bikeIm, 'bike');
   // take (no x) or park at x, z facing ry
   function setRide(s, x, z, ry) {
-    if (x === undefined) { s.im.setMatrixAt(s.i, hide); s.taken = true; }
-    else { s.x = x; s.z = z; s.y = height(x, z); s.ry = ry; s.taken = false; q.setFromAxisAngle(up, ry); p.set(x, s.y, z); s.im.setMatrixAt(s.i, m4.compose(p, q, one)); }
-    s.im.instanceMatrix.needsUpdate = true;
+    s.taken = x === undefined;
+    if (!s.taken) { s.x = x; s.z = z; s.y = height(x, z); s.ry = ry; }
+    s.im.setPlacement(s.i, s.taken ? null : [s.x, s.y, s.z, s.ry]);
   }
   const update = (px, pz, force) => { for (const im of nearSets) im.updateNear(px, pz, force); };
   return { lamps: lamps.length, benches: benches.length, placed: { lamps, benches, racks, bins, dropped }, scooters: scooterList, bikes: bikeList, rides: { scooter: scooterList, bike: bikeList }, setRide, update };

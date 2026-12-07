@@ -202,14 +202,29 @@ ${sh.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
   scene.add(far);
 
   const NEAR = { r: 260, shadow: 100 };
-  let lastX = 1e9, lastZ = 1e9;
+  // Group candidates once so crossing a block never scans the full campus tree list.
+  const cellSize = 160, cells = new Map();
+  for (let i = 0; i < count; i++) {
+    const key = Math.floor(xs[i] / cellSize) + ',' + Math.floor(zs[i] / cellSize);
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(i);
+  }
+  let lastX = 1e9, lastZ = 1e9, lastRadius = 0;
   function update(px, pz, force) {
-    if (!force && Math.hypot(px - lastX, pz - lastZ) < 15) return;
-    lastX = px; lastZ = pz;
+    if (!force && lastRadius === NEAR.r && Math.hypot(px - lastX, pz - lastZ) < 15) return;
+    lastX = px; lastZ = pz; lastRadius = NEAR.r;
     const r2 = NEAR.r * NEAR.r, s2 = NEAR.shadow * NEAR.shadow;
+    const horizon = NEAR.r * 4, horizon2 = horizon * horizon;
     const nc = [0, 0, 0], mc = [0, 0, 0]; let fc = 0;
-    for (let i = 0; i < count; i++) {
+    for (let x = Math.floor((px - horizon) / cellSize); x <= Math.floor((px + horizon) / cellSize); x++) {
+      for (let z = Math.floor((pz - horizon) / cellSize); z <= Math.floor((pz + horizon) / cellSize); z++) {
+        const cell = cells.get(x + ',' + z);
+        if (cell) for (const i of cell) addTree(i);
+      }
+    }
+    function addTree(i) {
       const dx = xs[i] - px, dz = zs[i] - pz, d2 = dx * dx + dz * dz;
+      if (d2 > horizon2) return;
       if (d2 < r2) {
         const isNear = d2 < s2;
         const im = (isNear ? near : mid)[kinds[i]], k = (isNear ? nc : mc)[kinds[i]]++;
@@ -221,9 +236,16 @@ ${sh.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
         far.instanceColor.array.set(cols.subarray(i * 3, i * 3 + 3), k * 3);
       }
     }
-    near.forEach((im, k) => { im.count = nc[k]; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; });
-    mid.forEach((im, k) => { im.count = mc[k]; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; });
-    far.count = fc; far.instanceMatrix.needsUpdate = true; far.instanceColor.needsUpdate = true;
+    function upload(im, n) {
+      im.count = n;
+      for (const attr of [im.instanceMatrix, im.instanceColor]) {
+        attr.clearUpdateRanges();
+        if (n) { attr.addUpdateRange(0, n * attr.itemSize); attr.needsUpdate = true; }
+      }
+    }
+    near.forEach((im, k) => upload(im, nc[k]));
+    mid.forEach((im, k) => upload(im, mc[k]));
+    upload(far, fc);
   }
   // collision: trunks as small circles on a grid
   const grid = new Map();

@@ -54,7 +54,7 @@ export function makeSky() {
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -1;
+  mesh.renderOrder = 2; // opaque geometry has already filled depth, so only shade visible sky
   mesh.name = 'sky';
   return mesh;
 }
