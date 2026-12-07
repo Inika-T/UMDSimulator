@@ -174,7 +174,7 @@ for (const mode of ['walk', 'skate', 'scooter', 'bike', 'jetpack']) {
   const st = player.st;
   player.setMode(mode);
   player.teleport(0, mode === 'jetpack' ? -1.1 : -0.68, 0);
-  st.speed = mode === 'walk' ? 6.5 : 12;
+  st.speed = mode === 'walk' ? 16 : 12; // on foot: still over FOOT_CRASH_SPEED after a frame of slowing to a run
   if (mode === 'jetpack') { player.liftoff(); st.pos.y = 2; st.dashZ = 52; }
   let parked = 0, oofs = 0;
   const bumps = makeBumps({ player, col, height, npcs: { near: () => [] }, traffic: { cars: [] },
@@ -185,6 +185,17 @@ for (const mode of ['walk', 'skate', 'scooter', 'bike', 'jetpack']) {
   assert.ok(st.pos.z < 0 && st.knockZ < 0, mode + ' rebounds on the entry side');
   while (st.rag && st.time < 10) step();
   assert.ok(!st.rag && parked === 1 && oofs === 1, mode + ' recovers from a single crash');
+}
+{ // on foot, a huss sprint into a pole or bench (under FOOT_CRASH_SPEED) just stops you
+  const height = () => 0, col = makeCollision(height), player = makePlayer(new THREE.Scene(), col, height);
+  col.addCrashProp(0, 0, 0.18, 0, 5);
+  const st = player.st;
+  player.setMode('walk'); player.teleport(0, -0.68, 0); st.speed = 6.5;
+  let oofs = 0;
+  const bumps = makeBumps({ player, col, height, npcs: { near: () => [] }, traffic: { cars: [] }, game: { park() {} }, say() { oofs++; } });
+  for (let i = 0; i < 20; i++) bumps.update(player.update(0.05, { f: true, run: true }, 0).propHit);
+  assert.ok(!st.rag && oofs === 0, 'sprinting into a pole on foot does not ragdoll');
+  assert.ok(st.pos.z < 0, 'the pole still blocks you on foot');
 }
 {
   const col = makeCollision(() => 0);

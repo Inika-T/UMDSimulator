@@ -200,7 +200,8 @@ Top speeds: walk 3, sprint 5.4, huss run 7, e-scooter 13, skateboard 15, bike 17
 
 ### 6.7 Crashes
 Students are solid and stop in front of you on foot. Hit one on wheels above a jog and you both ragdoll.
-Hitting a car, light pole, tree trunk, or bench at more than 4.5 m/s into its surface throws you into a ragdoll.
+Hitting a car, light pole, tree trunk, or bench at more than 4.5 m/s into its surface throws you into a ragdoll. On
+foot the bar for poles, trees and benches is 10 m/s, above any run (huss 7, ×1.3 on caffeine), so a sprint just stops you.
 A jetpack boom or hard landing knocks people over. Crashes cost only time (and an ice cream).
 
 ### 6.8 Seasons (Settings → Season → Semester by default)

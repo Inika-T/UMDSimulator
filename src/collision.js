@@ -3,6 +3,8 @@ import { pip } from './buildings.js';
 
 const CELL = 16;
 export const CRASH_SPEED = 4.5; // m/s into the obstacle, measured along the contact normal
+// on foot the bar is higher than any run (huss 7 m/s, x1.3 on caffeine): a sprint into a bench or pole just stops you
+export const FOOT_CRASH_SPEED = 10;
 
 export function makeCollision(height) {
   const segs = new Map();   // cell -> [{ax,az,bx,bz,b}]
@@ -79,9 +81,9 @@ export function makeCollision(height) {
 
   // Sweep the player's horizontal capsule against nearby props. A fast dash can
   // cross a whole lamp post between frames. Use the entry normal for the rebound.
-  function propImpact(x, y, z, end, r, dt) {
+  function propImpact(x, y, z, end, r, dt, minSpeed = CRASH_SPEED) {
     const dx = end.x - x, dz = end.z - z, length = Math.hypot(dx, dz);
-    if (dt <= 0 || length <= CRASH_SPEED * dt) return null;
+    if (dt <= 0 || length <= minSpeed * dt) return null;
     const ux = dx / length, uz = dz / length;
     const gx0 = Math.floor((Math.min(x, end.x) - r) / CELL), gx1 = Math.floor((Math.max(x, end.x) + r) / CELL);
     const gz0 = Math.floor((Math.min(z, end.z) - r) / CELL), gz1 = Math.floor((Math.max(z, end.z) + r) / CELL);
@@ -101,7 +103,7 @@ export function makeCollision(height) {
         if (feet >= c.top || feet + 1.75 <= c.bottom) continue;
         const cx = distance * ux - ox, cz = distance * uz - oz, d = Math.hypot(cx, cz);
         const nx = cx / d, nz = cz / d, into = -(dx * nx + dz * nz) / dt;
-        if (into > CRASH_SPEED) hit = { t, nx, nz, into };
+        if (into > minSpeed) hit = { t, nx, nz, into };
       }
     }
     return hit;

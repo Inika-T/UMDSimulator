@@ -1,6 +1,7 @@
 // Player character, movement modes (walk, e-scooter, bike, skateboard, jetpack) and the third-person camera.
 import * as THREE from 'three';
 import { litMaterial, lin, PAL } from './gfx.js';
+import { CRASH_SPEED, FOOT_CRASH_SPEED } from './collision.js';
 
 export const LOOKS = {
   skin: ['#f1c9a5', '#e0ac85', '#c68863', '#9a6345', '#6e452e', '#4a2e1f'],
@@ -413,7 +414,8 @@ export function makePlayer(scene, col, height) {
     }
     st.pos.y += st.vel.y * dt;
     const radius = st.mode === 'walk' ? 0.32 : 0.45;
-    const propHit = st.rag ? null : col.propImpact(prevX, prevY, prevZ, st.pos, radius, dt);
+    // on foot the crash bar is above any run, so a sprint into a bench, lamp or tree just stops you like a wall
+    const propHit = st.rag ? null : col.propImpact(prevX, prevY, prevZ, st.pos, radius, dt, st.mode === 'walk' ? FOOT_CRASH_SPEED : CRASH_SPEED);
     if (propHit) {
       st.pos.x = prevX + (st.pos.x - prevX) * propHit.t;
       st.pos.z = prevZ + (st.pos.z - prevZ) * propHit.t;
