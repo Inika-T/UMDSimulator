@@ -228,6 +228,7 @@ export function makeUI() {
       let rx = dx * ca - dz * sa, ry = dx * sa + dz * ca;
       const d = Math.hypot(rx, ry), lim = W / 2 - 12;
       if (d > lim) { rx *= lim / d; ry *= lim / d; }
+      questAt.set(t.q.id, { x: t.x, z: t.z });
       star(ctx, W / 2 + rx, W / 2 + ry, t.q.curse ? '#e21833' : '#ffd200');
     }
     // the others in your lobby: a dot in their colour, on the rim when they're off the map
@@ -246,6 +247,12 @@ export function makeUI() {
     ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, 7); ctx.lineTo(0, 3); ctx.lineTo(-7, 7); ctx.closePath(); ctx.stroke(); ctx.fill();
     ctx.restore();
   };
+  // What students actually call each place (the map has no room for "Edward St. John Learning and Teaching Center")
+  const SHORT = { stamp: 'Stamp', y: 'The Y', iribe: 'Iribe', clark: 'Clark', vanmunching: 'Van Munching', south: 'South Dining', clarice: 'Clarice', xfinity: 'Xfinity',
+    y251: '251 North', mitchell: 'Mitchell', cornerstone: 'C-Stone', turf: 'Turfs', looneys: 'Looneys', secu: 'SECU', hornbake: 'Hornbake', esj: 'ESJ', eppley: 'Eppley', centreville: 'Centreville' };
+  const shortName = (it) => SHORT[it.key] || (it.bar ? it.name.toLowerCase().replace(/(^|s)S/g, (m) => m.toUpperCase()) : it.name);
+  // where each quest's star last was, so a finished quest can leave a green star behind (this session only)
+  const questAt = new Map();
   // The map follows the player while open.
   ui.drawBigMap = (px, pz, targets, yaw = 0) => {
     const M = ui.map; const cv = $('#bigmap canvas');
@@ -257,8 +264,12 @@ export function makeUI() {
     const P = (x, z) => [(x - M.coreBox.x0) * M.sx * k, (z - M.coreBox.z0) * M.sz * k];
     ctx.font = '600 12px "Segoe UI", system-ui, sans-serif'; ctx.textAlign = 'center';
     for (const t of M.lm.testudos) { const [x, y] = P(t.x, t.z); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd200'; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); }
-    for (const it of M.lm.interact) { if (it.greek) continue; const [x, y] = P(it.x, it.z); ctx.fillStyle = 'rgba(28,22,19,.75)'; const w = ctx.measureText(it.name).width + 10; ctx.fillRect(x - w / 2, y - 18, w, 16); ctx.fillStyle = '#fbf7ef'; ctx.fillText(it.name, x, y - 6); }
-    for (const t of targets) if (t.x !== undefined) { const [x, y] = P(t.x, t.z); star(ctx, x, y, t.q.curse ? '#e21833' : '#ffd200', 9); }
+    for (const s of M.props.scooters) if (!s.taken) { const [x, y] = P(s.x, s.z); ctx.fillStyle = '#e21833'; ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); }
+    for (const s of M.props.bikes) if (!s.taken) { const [x, y] = P(s.x, s.z); ctx.fillStyle = '#2d6ad8'; ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); }
+    for (const it of M.lm.interact) { if (it.greek) continue; const [x, y] = P(it.x, it.z), n = shortName(it); ctx.fillStyle = 'rgba(28,22,19,.75)'; const w = ctx.measureText(n).width + 10; ctx.fillRect(x - w / 2, y - 18, w, 16); ctx.fillStyle = '#fbf7ef'; ctx.fillText(n, x, y - 6); }
+    const done = ui.doneQuests?.() || [];
+    for (const id of done) { const at = questAt.get(id); if (at) { const [x, y] = P(at.x, at.z); star(ctx, x, y, '#3fae5a', 8); } }
+    for (const t of targets) if (t.x !== undefined) { questAt.set(t.q.id, { x: t.x, z: t.z }); const [x, y] = P(t.x, t.z); star(ctx, x, y, t.q.curse ? '#e21833' : '#ffd200', 9); }
     // every Shuttle-UM bus, and its stops
     for (const s of ui.busStops?.() || []) { const [bx, by] = P(s.x, s.z); ctx.fillStyle = '#fff'; ctx.fillRect(bx - 5, by - 5, 10, 10); ctx.fillStyle = '#a51e2a'; ctx.fillRect(bx - 3, by - 3, 6, 6); }
     for (const b of ui.buses?.() || []) { const [bx, by] = P(b.x, b.z); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#a51e2a'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('UM', bx, by + 3); }
@@ -277,6 +288,24 @@ export function makeUI() {
     const tip = (r, da) => [x + Math.cos(a + da) * r, y + Math.sin(a + da) * r];
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(...tip(17, 0)); ctx.lineTo(...tip(9, 0.6)); ctx.lineTo(...tip(9, -0.6)); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(28,22,19,.7)'; ctx.fillRect(8, cv.height - 24, 196, 18); ctx.fillStyle = '#fbf7ef'; ctx.textAlign = 'left'; ctx.fillText('© OpenStreetMap contributors', 14, cv.height - 11);
+    // the key, top left: one row per thing drawn on the map
+    const disc = (x, y, r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+    const rows = [
+      ['You', (x, y) => { disc(x, y, 6, '#fff'); disc(x, y, 4.5, '#e21833'); }],
+      ['Quest', (x, y) => star(ctx, x, y, '#ffd200', 7)],
+      ['Curse quest', (x, y) => star(ctx, x, y, '#e21833', 7)],
+      ['Quest done', (x, y) => star(ctx, x, y, '#3fae5a', 7)],
+      ['Testudo', (x, y) => { disc(x, y, 5, '#111'); disc(x, y, 3.5, '#ffd200'); }],
+      ['Shuttle-UM', (x, y) => { disc(x, y, 6, '#fff'); disc(x, y, 4.5, '#a51e2a'); }],
+      ['Bus stop', (x, y) => { ctx.fillStyle = '#fff'; ctx.fillRect(x - 5, y - 5, 10, 10); ctx.fillStyle = '#a51e2a'; ctx.fillRect(x - 3, y - 3, 6, 6); }],
+      ['E-scooter', (x, y) => disc(x, y, 3, '#e21833')],
+      ['Bike', (x, y) => disc(x, y, 3, '#2d6ad8')],
+    ];
+    if ((M.others?.() || []).length) rows.push(['Friend', (x, y) => { disc(x, y, 6, '#1c1c1c'); disc(x, y, 4.5, '#ffd200'); }]);
+    ctx.fillStyle = 'rgba(28,22,19,.82)'; ctx.fillRect(8, 8, 128, rows.length * 19 + 28);
+    ctx.fillStyle = '#ffd200'; ctx.font = '700 11px "Segoe UI", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('MAP KEY', 16, 24);
+    ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+    rows.forEach(([label, draw], i) => { const y = 42 + i * 19; draw(24, y - 4); ctx.fillStyle = '#fbf7ef'; ctx.textAlign = 'left'; ctx.fillText(label, 40, y); });
   };
 
   // ------------------------------------------------------------------ modals

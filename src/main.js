@@ -143,6 +143,7 @@ async function boot() {
   const sound = makeSound(() => settings.sound !== false); ui.sound = sound.play; // generated effects; the title screen has the switch
   addEventListener('pointerdown', () => sound.unlock(), true); addEventListener('keydown', () => sound.unlock(), true); // browsers want a click first
   ui.buses = () => shuttle?.buses.map((b) => b.st) || []; ui.busStops = () => shuttle?.stops || []; // for the maps
+  ui.doneQuests = () => game.S.quests.filter((q) => q.done).map((q) => q.id); // finished ones leave a green star
   const henson = buildHenson({ world, scene, col, height });
   const busPeople = [];
   const turfFriends = buildTurfFriends({ scene, col, height, lm });
