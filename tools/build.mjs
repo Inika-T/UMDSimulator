@@ -12,10 +12,11 @@ fs.mkdirSync(path.join(DIST, 'data'), { recursive: true });
 
 const hash = (buf) => crypto.createHash('sha256').update(buf).digest('hex').slice(0, 10);
 
-// 1. JS bundle (three resolved from the vendored copy)
+// 1. JS bundle (three resolved from the vendored copy, react from node_modules)
 const res = await build({
   entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'esm', target: 'es2022', write: false,
   alias: { three: path.resolve('vendor/three.module.js') }, legalComments: 'eof', logLevel: 'warning',
+  jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' }, // the React components in src/react/ (react comes from node_modules)
 });
 const js = Buffer.from(res.outputFiles[0].contents);
 const jsName = `assets/main-${hash(js)}.js`;
