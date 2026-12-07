@@ -60,7 +60,7 @@ export function makeRemotes({ scene, now }) {
     const s = parse([arr[0], ...arr.slice(2)]);
     const prev = r.buf.at(-1);
     if (prev && s.t <= prev.t) return; // out of order
-    if (prev && Math.hypot(s.x - prev.x, s.z - prev.z) > SNAP) s.snap = true;
+    if (prev && Math.hypot(s.x - prev.x, s.y - prev.y, s.z - prev.z) > SNAP) s.snap = true;
     r.buf.push(s);
   }
 
@@ -177,12 +177,12 @@ export function makeRemotes({ scene, now }) {
     const r = list.get(n); if (!r) return;
     const b = r.tag.lastChild; b.textContent = text; b.hidden = false; r.bubbleT = 6 + text.length / 20;
   }
-  // remotes within r of (x, z), for collisions and giving items
-  function near(x, z, rad, out = []) {
+  // Remotes within reach of the player, including their elevation inside buildings.
+  function near(x, y, z, rad, out = []) {
     out.length = 0;
     for (const r of list.values()) {
       const s = r.cur; if (!s || !r.ch.root.visible) continue;
-      const d = Math.hypot(s.x - x, s.z - z);
+      const d = Math.hypot(s.x - x, s.y - y, s.z - z);
       if (d < rad) out.push({ n: r.n, name: r.name, x: s.x, y: s.y, z: s.z, d, mode: s.mode, rag: !!s.rag });
     }
     return out.sort((a, b) => a.d - b.d);

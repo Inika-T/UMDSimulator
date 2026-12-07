@@ -89,6 +89,8 @@ export function dealBoard(sem, used, sems, rng = Math.random) {
 }
 // every quest the board can deal, by id (the game builds its own copy from this)
 export const QUEST_BY_ID = new Map([...POOLS.flat(), TRIVIA_QUEST].map((q) => [q.id, q]));
+// An active room can still have the previous Clark Hall meeting on its board.
+QUEST_BY_ID.set('j-clark', { id: 'j-clark', filler: true, title: 'Group project meeting at Clark Hall', kind: 'interact', at: 'clark' });
 
 // player state on the wire: ['s', t, x, y, z, facing, mode, speed, lean, push, heat, flags, (ragdoll: qx, qy, qz, qw, cy, phase)]
 export const MODES = ['walk', 'scooter', 'bike', 'skate', 'jetpack'];

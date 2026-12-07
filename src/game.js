@@ -6,7 +6,6 @@ import { decodeRing } from './data.js';
 import { ITEMS, itemId, itemMesh, makePickups } from './items.js';
 import { friendMesh } from './henson.js';
 import { avatar } from './friends.js';
-import { STAMINA } from './player.js';
 import { lin } from './gfx.js';
 import { seasonFor } from './seasons.js';
 import { BRAWL } from './squirrels.js';
@@ -75,6 +74,17 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   let mp = null;
   let pjWas = null, evMeter = false; // bonus quests: your clothes under the pajamas; a bonus timer is in the meter
   let snowQ = null, kioskGroup = null; // the open Snow Day Rumor and its kiosks
+  // Preserve progress on quests saved before advising moved from Stamp to Iribe.
+  function updateSavedLocations(st) {
+    for (const q of st.quests) {
+      if ((q.kind === 'waitlist' || q.advising) && q.at === 'stamp') {
+        q.at = 'iribe';
+        if (q.advising) q.title = CURSE_QUESTS.find((def) => def.advising).title;
+        else q.hint = QUEST_BY_ID.get(q.id)?.hint || 'For advising, go to the Iribe Center.';
+      }
+      if (q.id === PANIC_QUEST.id) q.steps = PANIC_QUEST.steps.map((step) => ({ ...step }));
+    }
+  }
   // older saves lack the newer fields: fill them in from a fresh run. A save dealt from older quest pools keeps its
   // semester, luck, bag and statues but gets this semester's quests dealt again from the current pools.
   function load() {
@@ -83,6 +93,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       if (!s || s.v !== 1 || (s.finished && !s.graduatedOn)) return null; // a graduated run stays, for its results
       const st = Object.assign(fresh(), s);
       if (s.qv !== QUEST_VERSION) { st.quests = []; st.qv = QUEST_VERSION; st.obstacles = 0; }
+      updateSavedLocations(st);
       const tour = st.quests.find((q) => q.id === 'f-tour');
       if (tour) tour.hint = POOLS[0].find((q) => q.id === tour.id).hint;
       return st;
@@ -224,15 +235,14 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     progress((v) => v.kind === 'pickfirst');
     return true;
   }
-  // F: eat the snack in your hand, or else the first food in your bag: stamina back
+  // F: eat the snack in your hand, or else the first food in your bag (the squirrels lose interest)
   function eat() {
     let name = null;
     if (S.snack) { name = S.snack.name; S.snack = null; }
     else { const id = S.inv.find((x) => ITEMS[x]?.food); if (id) { takeItem(id); name = ITEMS[id].a; } }
     if (!name) { ui.toast('Nothing to eat', 'Grab food at a dining hall or a bar on Route 1, or find something on the way.', 'warn'); return false; }
-    player.addStamina(STAMINA.SNACK);
     am8Stop('a snack');
-    ui.toast('Snack break', `You eat ${name}. +${STAMINA.SNACK} stamina.`, 'good');
+    ui.toast('Snack break', `You eat ${name}. The squirrels lose interest.`, 'good');
     save(); return true;
   }
   function takeItem(id) { const i = id ? S.inv.indexOf(id) : 0; if (i < 0 || !S.inv.length) return null; const [x] = S.inv.splice(i, 1); save(); return x; }
@@ -308,7 +318,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       return opts[0] || null;
     }
     lm.testudos.forEach((t, i) => { const d = Math.hypot(px - t.x, pz - t.z); if (d < 3.4) opts.push({ d, type: 'testudo', i, label: `Rub Testudo's nose`, alt: 'Leave an offering' }); });
-    for (const it of lm.interact) { const d = Math.hypot(px - it.x, pz - it.z); if (d < it.r) opts.push({ d, type: 'place', it, label: interactLabel(it) }); }
+    for (const it of lm.interact) { const d = Math.hypot(px - it.x, pz - it.z); if (d < it.r) opts.push({ d: it.door ? d - 2.5 : d, type: 'place', it, label: interactLabel(it) }); }
     // McKeldin's first floor is walkable: its desks, cafe, pods and shelves are the things to use inside
     if (lm.mck && lm.mck.inside(player.st.pos)) for (const sp of lm.mck.spots) { const d = Math.hypot(px - sp.x, pz - sp.z); if (d < sp.r) opts.push({ d, type: 'spot', sp, label: sp.label }); }
     // a parked bike or e-scooter within reach: E hops on (as on main)
@@ -340,16 +350,16 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     for (const s of kind === 'bike' ? props.bikes : props.scooters) { if (s.taken) continue; const d = Math.hypot(px - s.x, pz - s.z); if (d < bd) { bd = d; best = s; } }
     return best;
   }
-  // hop on the nearest parked e-scooter or bike (debug / tests; in play E picks the nearest thing)
+  // The numbered shortcuts select a parked ride of the requested kind.
   function rideNearest(kind) {
     if (kind === 'scooter' && S.impoundSem === S.sem) { ui.toast('Scooter impounded', 'After three tour groups, the e-scooters are off-limits to you until next semester.', 'bad'); return false; }
-    const p = player.st.pos, s = parkedNear(kind, p.x, p.z);
+    const p = player.st.pos, s = !ext.rooms?.at(p) && parkedNear(kind, p.x, p.z);
     const what = kind === 'bike' ? 'bike' : 'e-scooter';
     if (!s) { ui.toast(`No ${what} nearby`, `Find a parked ${what} (they're on the map) and stand next to it.`, 'warn'); return false; }
     takeRide(s); return true;
   }
   function interactLabel(it) {
-    const verbs = { y: 'Grab food at The Y', south: 'Grab food at South Campus Dining', y251: 'Grab food at 251 North', stamp: 'Go into Stamp', iribe: 'Head into Iribe', clark: 'Head into Clark Hall', vanmunching: 'Head into Van Munching', clarice: 'Head into The Clarice', xfinity: 'Head into Xfinity Center', mitchell: 'Go into the Mitchell Building', hornbake: 'Go into Hornbake Library', esj: 'Go into ESJ', centreville: 'Go into Centreville Hall', secu: 'Scan your ID at the student gate' };
+    const verbs = { y: 'Grab food at The Y', south: 'Grab food at South Campus Dining', y251: 'Grab food at 251 North', stamp: 'Go into Stamp', iribe: 'Head into Iribe', clark: 'Head into Clark Hall', vanmunching: 'Head into Van Munching', clarice: 'Head into The Clarice', xfinity: 'Head into Xfinity Center', mitchell: 'Go into the Mitchell Building', eppley: 'Work out at Eppley', hornbake: 'Go into Hornbake Library', esj: 'Go into ESJ', centreville: 'Go into Centreville Hall', secu: 'Scan your ID at the student gate' };
     if (it.bar) return `Go into ${it.name.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase())}`;
     if (it.greek) return `Knock at ${it.name}`;
     if (it.room) return `Go into ${it.room.def.short || it.name}`;
@@ -370,6 +380,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     turf: ["Turf trivia: your team name is 'Testudon't'.", 'The patio at Turf is the place to be.'],
     looneys: ["Looney's is packed for the game.", 'Last call. Time to go home.'],
     mitchell: ['A new ID, photo and all. You look like you just woke up. You did.', 'You wait in line, get a new ID, and swear to never lose it again.'],
+    eppley: ['Twenty minutes on the treadmill, ten on the machines, and a long look at the climbing wall.', 'You shoot around on the courts until someone asks if you want to run fives.', 'Leg day. You will feel this on the stairs tomorrow.'],
     hornbake: ['Hornbake: the quiet library. Somebody shushes you for breathing.', 'You find the Maryland Room and a wall of old yearbooks.'],
     esj: ['ESJ: every room is a lecture hall and every lecture hall is full.', 'You find an open study room in ESJ. A miracle.'],
     centreville: ['Centreville Hall. Home sweet home.', 'Someone left the lounge TV on a cooking show again.'],
@@ -665,7 +676,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     save();
   }
   // ---- Waitlist Warrior: mash T to refresh Testudo. The number wanders (mostly up); any refresh might be the one where
-  // someone drops the class. Or walk to Stamp and have your advisor sign you in.
+  // someone drops the class. Or walk to Iribe and have your advisor sign you in.
   let waitShown = 0, jumpCool = 0;
   function hideWaitMeter() { if (waitShown > 0 && !dairy) ui.setMeter(null); waitShown = 0; }
   function refresh() {
@@ -695,7 +706,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
   function meter(text, f) { if (dairy) return; evMeter = text != null; ui.setMeter(text, f); }
   function dropEvent(q) { const i = S.quests.indexOf(q); if (i >= 0) S.quests.splice(i, 1); save(); }
-  function endEvents() { pajamas(false); if (evMeter) meter(null); if (snowQ) showKiosks(null); if (fireRing) { fireRingMesh(null); player.st.drain = 0; } }
+  function endEvents() { pajamas(false); if (evMeter) meter(null); if (snowQ) showKiosks(null); if (fireRing) fireRingMesh(null); }
   // ---- 8 AM Survival: your alarm didn't go off; get to class across campus, in pajamas, before the timer runs out
   function startAm8(p) {
     const opts = AM8.CLASSES.map((k) => lm.interact.find((i) => i.key === k)).filter(Boolean).map((it) => ({ it, d: Math.hypot(it.x - p.x, it.z - p.z) }));
@@ -769,7 +780,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     scene.add(fireRing);
   }
   function endFire(q, ok, why) {
-    player.st.drain = 0; fireRingMesh(null); meter(null);
+    fireRingMesh(null); meter(null);
     if (ok) { S.luck = Math.min(LUCK.CAP, S.luck + 1); ui.toast('All clear', `${pickLine(FIRE_LINES.win)} +1 luck (luck ${S.luck}).`, 'good'); progress((v) => v.id === q.id); }
     else { S.luck = Math.max(0, S.luck - 1); ui.toast('Fire alarm', `${why} −1 luck.`, 'bad'); dropEvent(q); }
   }
@@ -783,11 +794,10 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       else meter(`🚨 Get to the assembly area: ${Math.ceil(q.t)} s`, q.t / FIRE.GET_OUT);
       return;
     }
-    player.st.drain = winter ? FIRE.COLD : 0; // standing outside in a blanket in January
     if (dorm && ringDist(dorm.r, p.x, p.z) < FIRE.IN) return endFire(q, false, FIRE_LINES.inside);
     if (dA > FIRE.R + FIRE.LEAVE) return endFire(q, false, FIRE_LINES.away);
     if (q.t <= 0) return endFire(q, true);
-    meter(`🚨 Wait for the all-clear${winter ? ' (cold: stamina draining)' : ''}: ${Math.ceil(q.t)} s`, 1 - q.t / FIRE.WAIT);
+    meter(`🚨 Wait for the all-clear${winter ? ' (it is freezing)' : ''}: ${Math.ceil(q.t)} s`, 1 - q.t / FIRE.WAIT);
   }
 
   // ---- Laundry Hostage: clothes scattered outside your dorm's laundry room; a squirrel goes for the last sock
@@ -1191,7 +1201,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (swimAt) q.swum = (q.swum || 0) + Math.min(1.5, Math.hypot(p.x - swimAt.x, p.z - swimAt.z)); // (a teleport doesn't count)
     swimAt = { x: p.x, z: p.z };
     if (q.swum >= POOL.SWIM) {
-      S.lungsSem = S.sem; meter(null); swimMeter = false;
+      meter(null); swimMeter = false;
       ui.toast('🏊 Pool Day', POOL_LINES.win, 'good'); progress((v) => v.id === q.id); return;
     }
     meter(`🏊 Swum ${Math.floor(q.swum)}/${POOL.SWIM} m`, q.swum / POOL.SWIM); swimMeter = true;
@@ -1418,7 +1428,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const p = player.st.pos;
     if (!S.started && !mp) { if (lastPos && Math.hypot(p.x - lastPos.x, p.z - lastPos.z) > 0.05) S.started = true; lastPos = p.clone(); }
     if (S.started) { S.runTime += dt; if (!mp) S.semTime += dt; } // a lobby's clock is set from the room every frame
-    if (S.snack && (S.snack.t -= dt) <= 0) { S.snack = null; player.addStamina?.(STAMINA.SNACK); } // you ate it on the way
+    if (S.snack && (S.snack.t -= dt) <= 0) S.snack = null; // you ate it on the way
     if (settling && (settling.t -= dt) <= 0) settling = null; // set down: safe now
     // the first offering: after a beat, a squirrel runs in from the nearest tree for it
     if (introSnatch && !introSnatch.sent && (introSnatch.t -= dt) <= 0) {
@@ -1522,7 +1532,6 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const mode = player.st.mode;
     beachTick(p);
     doorTick(p);
-    player.st.sprintMul = S.lungsSem === S.sem ? POOL.LUNGS : 1; // swimmer's lungs from Pool Day
     // midnight in the fountain (needs the running clock)
     const f = lm.fountain;
     if (f && player.st.inWater && !game.clockHeld) { const h = hourAt(S.semTime); if (h < 1 / 6) progress((q) => q.kind === 'midnight'); }
@@ -1637,6 +1646,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // ------------------------------------------------------------------ multiplayer (src/mp/session.js drives these)
   // everything a quest leaves lying around (meshes, meters, a squirrel blocking your way, the bus), put away
   function tidy() {
+    if (ext.rooms?.current) ext.rooms.leave(player);
     if (riding) park();
     if (onBus) { onBus = false; player.ch.root.visible = true; }
     if (blocker) { ext.squirrels?.release(blocker); blocker = null; }
@@ -1650,6 +1660,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     for (const g of offeringGroups) g.clear();
     clearObstacles();
     S = Object.assign(fresh(), { introDone: true, required: 1 }, saved?.v === 1 ? saved : {});
+    updateSavedLocations(S);
     S.started = false; S.finished = false;
     if (S.obstacles) spawnObstacles(Math.min(6, S.obstacles));
     return S;

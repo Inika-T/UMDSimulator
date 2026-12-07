@@ -40,10 +40,11 @@ For multiplayer locally, run the lobby Worker next to `npm run dev`: `npm run ro
 | S | Skateboard, e-scooter or bike: brake |
 | E | Interact: rub Testudo's nose, enter buildings, pick things up, ride the nearest bike or e-scooter (or get off). With nothing nearby, ride your skateboard |
 | O | Leave an offering at Testudo (your snack first, else your oldest item) |
-| F | Eat your snack (or food from your bag): stamina back |
+| F | Eat your snack (or food from your bag) before a squirrel gets it |
 | T | Refresh Testudo while you're on a waitlist (Waitlist Warrior: mash it) |
 | Q | Quest list |
 | M | Campus map |
+| 1-5 | Walk, skateboard, nearby e-scooter, nearby bike, jetpack. Press the current mode again to dismount. |
 | J | Jetpack on / off (it comes off by itself when you land) |
 | I | Show the current ride's controls again |
 | Enter | In a lobby: chat |
@@ -74,7 +75,6 @@ How it works (architecture, API, protocol, costs): [docs/MULTIPLAYER.md](docs/MU
 - **Circle of Failure** (south of South Campus Dining): come within 14 m and you get an extra quest and obstacles. Step on the middle and you need one more semester to graduate, plus a curse quest. Make 3 offerings in a semester and Testudo shields you from that once.
 - **One day per semester:** the clock runs from 8 AM to 2 AM over the semester's 12 minutes. With *Hold morning* on, quests that need a time of day can't be done.
 - **Luck and rolls:** some quests roll the dice (🎲). Each luck point adds 3% (max 10 luck, +30%). The first 3 nose rubs each semester give +1 luck each (rubs are shared by all seven statues). After 10 rubs, Testudo is overstimulated. Only 1 luck carries into the next semester. Each of Testudo's blessings (max 2, one per offering) adds 5%, and a failed roll spends one for a reroll. Rolls cap at 95%.
-- **Stamina:** sprinting (Shift) and R use it up; walking or standing refills it, a snack (F) gives 35 back, and swimming in the Eppley outdoor pool refills it fast (20 a second). Run it to 0 and you're winded: no sprint or R until it recovers.
 - **Bag:** you carry up to 4 items. Pick them up near quest spots (E), at the McKeldin free shelf, Footnotes Café (which also gives you a coffee boost) and the Diamondback rack. An offering at Testudo (O) uses up your oldest item.
 - **Leaderboard:** one board per semester (Freshman Fall to Senior Spring). Every time you pass finals, that semester's time is saved in this browser under your name, and, if you're signed in with Google, on the global board online. Multiplayer games have their own global board (best game, wins, total points).
 

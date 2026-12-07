@@ -17,7 +17,7 @@ export const POOLS = [
     { id: 'f-stamp', filler: true, title: 'Find your way to Stamp', kind: 'visit', at: 'stamp', r: 25 },
     // back from main
     { id: 'f-football', title: 'Go to a football game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Game day! Scan in at the student gate (E) and stay in the student section for the game.' },
-    { id: 'f-waitlist', title: 'Waitlist Warrior: get into CMSC131', kind: 'waitlist', at: 'stamp', course: 'CMSC131', start: 47, hint: 'Mash T to refresh Testudo (any refresh might get you in), or have your advisor sign you in: the advising office is inside Stamp, at the back.' },
+    { id: 'f-waitlist', title: 'Waitlist Warrior: get into CMSC131', kind: 'waitlist', at: 'iribe', course: 'CMSC131', start: 47, hint: 'Mash T to refresh Testudo (any refresh might get you in), or have your advisor sign you in: advising is at the Iribe Center.' },
     { id: 'f-heist', title: 'Dining Hall Heist: sneak a cookie and some fruit out of The Y', kind: 'heist', at: 'y', hint: 'Go into The Y. The to-go station is on the left, past the swipe desk. Grab both (E) while the swipe checker looks away, then walk back out the door.' },
     { id: 'f-beach', title: 'Find La Plata Beach', kind: 'beach', steps: [
       { title: 'Upperclassmen keep talking about "the beach". Start in the Heritage courtyard behind Pyon-Chen Hall', kind: 'archgo' },
@@ -36,7 +36,7 @@ export const POOLS = [
     { id: 's-south', filler: true, title: 'Eat at South Campus Dining Hall', kind: 'interact', at: 'south' },
     // back from main
     { id: 's-football', title: 'Homecoming game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Scan in at the student gate (E) and stay in the student section.' },
-    { id: 's-waitlist', title: 'Waitlist Warrior: get into STAT400', kind: 'waitlist', at: 'stamp', course: 'STAT400', start: 63, hint: 'Mash T to refresh Testudo, or get your advisor to sign you in: the advising office is inside Stamp, at the back.' },
+    { id: 's-waitlist', title: 'Waitlist Warrior: get into STAT400', kind: 'waitlist', at: 'iribe', course: 'STAT400', start: 63, hint: 'Mash T to refresh Testudo, or get your advisor to sign you in: advising is at the Iribe Center.' },
     { id: 's-flyers', title: 'Flyer Gauntlet: cross McKeldin Mall without taking 3 flyers', kind: 'gauntlet', steps: [
       { title: 'Go to the McKeldin Library end of the Mall', kind: 'gauntlet' },
       { title: 'Cross the Mall on foot to the far end. 3 flyers and you start over', kind: 'gauntrun' },
@@ -56,7 +56,7 @@ export const POOLS = [
       { title: 'Someone dumped your laundry out of the dryer. Get to the laundry room at your dorm', kind: 'laundry' },
       { title: 'Pick up your clothes (E). All of them', kind: 'laundrypick' },
     ] },
-    { id: 'j-volley', title: 'La Plata Beach volleyball, against the club team', kind: 'volley', need: 4.9, ret: 0.62, spike: 0.3, club: true, hint: 'E at the south end of the west court. They hit faster and return more. A swim at Eppley refills your stamina.' },
+    { id: 'j-volley', title: 'La Plata Beach volleyball, against the club team', kind: 'volley', need: 4.9, ret: 0.62, spike: 0.3, club: true, hint: 'E at the south end of the west court. They hit faster and return more. Sprint for the far ones.' },
     { id: 'j-fair', filler: true, title: 'Career fair at Xfinity Center', kind: 'interact', at: 'xfinity' },
     { id: 'j-esj', filler: true, title: 'Group project meeting at ESJ', kind: 'interact', at: 'esj', hint: 'Edward St. John, on the north side of the Mall. Your group is in the study room off the lobby (E at the table).' },
     // back from main
@@ -127,7 +127,7 @@ export const PANIC = { BONUS: 60 };
 export const PANIC_QUEST = { id: 'e-panic', title: 'Bonus · Senior Year Panic', kind: 'panic', event: true, steps: [
   { title: 'Find the job fair at Van Munching Hall (E)', kind: 'panic', at: 'vanmunching', line: 'You hand out four résumés and get one LinkedIn request. A recruiter says "great handshake." Progress.' },
   { title: 'Pick up your cap and gown at the bookstore in Stamp (E)', kind: 'panic', at: 'stamp', spot: 'bookstore', line: 'The gown is three sizes too big. The cap does not fit any human head. Perfect.' },
-  { title: 'Get your degree audit signed by your advisor in Stamp (E)', kind: 'panic', at: 'stamp', spot: 'advisor', line: 'Your advisor squints. "You need one more gen-ed." Long pause. "...Just kidding. Signed. Congratulations."' },
+  { title: 'Get your degree audit signed by your advisor at the Iribe Center', kind: 'panic', at: 'iribe', line: 'Your advisor squints. "You need one more gen-ed." Long pause. "...Just kidding. Signed. Congratulations."' },
 ] };
 // Flyer Gauntlet: club tablers line McKeldin Mall in staggered rows (every SLOT m along it, at the W offsets across,
 // alternating). A tabler who sees you within LUNGE m steps out at SPEED m/s (up to LEASH m from the table); within
@@ -155,8 +155,8 @@ export const HEIST_CAUGHT = [
 export const DORMS = /^((Hagerstown|Elkton|Ellicott|Anne Arundel|Cumberland|Cambridge|Centreville|Chestertown|Bel Air|Denton|Easton|Montgomery|Carroll|Wicomico|Caroline|Dorchester|St\. Mary's|Queen Anne's|Somerset|Washington|Howard|Baltimore|Frederick|Harford|Prince George's|Cecil|Kent|Calvert|Allegany|Charles|Garrett|Talbot|Annapolis|Oakland|Prince Frederick|Pyon Chen|Johnson-Whittle) Hall|South Campus Commons \d|Courtyard \d+)$/;
 // 3 AM Fire Alarm (the day ends at 2 AM, so: any time after midnight). Within NEAR m of a dorm, rolled once (CHANCE)
 // a semester. GET_OUT s to reach the assembly area (OUT m out from the dorm, R m across), then stay WAIT s. Back
-// within IN m of the dorm, or more than R + LEAVE m away, and you fail. In winter the cold drains COLD stamina a second.
-export const FIRE = { CHANCE: 0.6, NEAR: 30, OUT: 26, R: 12, GET_OUT: 25, WAIT: 30, IN: 5, LEAVE: 12, COLD: 2 };
+// within IN m of the dorm, or more than R + LEAVE m away, and you fail.
+export const FIRE = { CHANCE: 0.6, NEAR: 30, OUT: 26, R: 12, GET_OUT: 25, WAIT: 30, IN: 5, LEAVE: 12 };
 export const FIRE_QUEST = { id: 'e-fire', title: 'Bonus · 3 AM Fire Alarm', kind: 'fire', event: true };
 export const FIRE_LINES = {
   start: ['BEEEP BEEEP BEEEP. The fire alarm. Of course it is. Everyone shuffles out in blankets.', 'The alarm goes off. Somebody yells "WHO MADE POPCORN" down the hall.'],
@@ -196,17 +196,16 @@ export const VOLLEY_LINES = {
 };
 // Pool Day at Eppley: the Outdoor Aquatic Center is open the first weeks of the Fall semester (before FALL_UNTIL of it)
 // and the last weeks of Spring (from SPRING_FROM). Rolled once (CHANCE) per semester while it's open. Swim SWIM m in the
-// pools. Any time in the water refills stamina (STAMINA.SWIM a second, player.js); finishing gives you swimmer's lungs:
-// sprinting costs LUNGS times the stamina for the rest of the semester.
-export const POOL = { CHANCE: 0.7, FALL_UNTIL: 0.2, SPRING_FROM: 0.8, SWIM: 50, LUNGS: 0.75 };
-export const POOL_QUEST = { id: 'e-pool', title: 'Bonus · Pool Day: swim 50 m at the Eppley outdoor pool', kind: 'pool', event: true, hint: 'In through the bathhouse archway behind Eppley. Swimming refills your stamina.' };
+// pools.
+export const POOL = { CHANCE: 0.7, FALL_UNTIL: 0.2, SPRING_FROM: 0.8, SWIM: 50 };
+export const POOL_QUEST = { id: 'e-pool', title: 'Bonus · Pool Day: swim 50 m at the Eppley outdoor pool', kind: 'pool', event: true, hint: 'In through the bathhouse archway behind Eppley, then swim laps.' };
 export const POOL_LINES = {
   open: 'The Eppley outdoor pool is open. It is 90 degrees and you have a 2 PM. Choose wisely.',
-  win: "Fifty meters. The lifeguard nods at you. You feel like you could sprint across campus. Swimmer's lungs: sprinting costs a quarter less stamina this semester.",
+  win: "Fifty meters. The lifeguard nods at you. You feel like you could sprint across campus.",
   closed: 'The outdoor pool closed for the season. Your goggles go back in the drawer.',
 };
 export const CURSE_QUESTS = [
-  { id: 'c-advising', title: 'Circle of Failure: see an advisor at Stamp', kind: 'interact', at: 'stamp', advising: true },
+  { id: 'c-advising', title: 'Circle of Failure: see your advisor at the Iribe Center', kind: 'interact', at: 'iribe', advising: true },
   { id: 'c-retake', title: 'Circle of Failure: retake the exam at Iribe', kind: 'retake', at: 'iribe', hint: 'A 🎲 roll, 70% plus luck.' },
   { id: 'c-id', title: 'Circle of Failure: you lost your ID. Get a new one at the Mitchell Building', kind: 'interact', at: 'mitchell' },
 ];

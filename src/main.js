@@ -58,6 +58,8 @@ const settings = Object.assign({ quality: 'auto', timeMode: 'cycle', sens: 1, in
 const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 const look = Object.assign({}, DEFAULT_LOOK, JSON.parse(localStorage.getItem('umdsim.look') || '{}'));
 
+const MODE_KEYS = { Digit1: 'walk', Digit2: 'skate', Digit3: 'scooter', Digit4: 'bike', Digit5: 'jetpack' };
+
 const PRESETS = {
   low: { dpr: 1, shadow: 1024, trees: 160, scale: 0.8 },
   medium: { dpr: 1.5, shadow: 2048, trees: 220, scale: 1 },
@@ -207,7 +209,8 @@ async function boot() {
     if (e.code === 'KeyG' && !e.repeat && session?.active) { session.give(); return; }
     if (e.code === 'KeyL' && !e.repeat && session?.active) { openLobbyPanel(); return; }
     if (e.code === 'KeyM') { toggleMap(); return; }
-    if (player.st.rag && (e.code === 'KeyE' || e.code === 'KeyJ')) return; // knocked down: no hopping on anything
+    const want = MODE_KEYS[e.code];
+    if (player.st.rag && (e.code === 'KeyE' || e.code === 'KeyJ' || want)) return; // knocked down: no hopping on anything
     if (game.onBus) { if (e.code === 'KeyE') game.leaveBus(); return; } // on the Shuttle-UM: E gets off at a stop
     if (e.code === 'KeyI' && !e.repeat) ui.showRideTip(player.st.mode);
     if (e.code === 'KeyE' && !e.repeat) {
@@ -219,6 +222,12 @@ async function boot() {
     if (e.code === 'KeyJ' && !e.repeat) { // jetpack on (with a hop to get airborne) or off
       if (player.st.mode === 'jetpack') toWalk();
       else { toWalk(); setMode('jetpack'); player.liftoff(); }
+    }
+    if (want && !e.repeat) {
+      if (want === player.st.mode || want === 'walk') toWalk();
+      else if (want === 'skate') { if (player.st.onGround) { toWalk(); setMode('skate'); } }
+      else if (want === 'jetpack') { toWalk(); setMode('jetpack'); player.liftoff(); }
+      else { toWalk(); game.rideNearest(want); }
     }
     if (e.code === 'KeyR' && !e.repeat) input.push = true;
     if (e.code === 'KeyO') game.interact(true);
@@ -391,7 +400,12 @@ async function boot() {
   // the room said welcome: into the world (kind: 'new', or 'back' after a reload with a run saved for this lobby)
   function enterLobby(kind) {
     if (ui.modalOpen()) ui.closeModal();
-    if (kind === 'back' && game.S.pos) player.teleport(game.S.pos[0], game.S.pos[1], game.S.pos[2]); else spawnAt(session.st.you);
+    if (kind === 'back' && game.S.pos) {
+      const [x, z, facing, roomKey] = game.S.pos;
+      const room = interiors.enter(roomKey, player);
+      player.teleport(x, z, facing);
+      if (room) player.st.pos.y = room.y0;
+    } else spawnAt(session.st.you);
     if (game.riding || player.st.mode !== 'walk') { player.setMode('walk'); }
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
     if (session.st.phase === 'play') canvas.requestPointerLock?.()?.catch?.(() => {}); // the waiting room keeps the mouse free for its settings
@@ -466,8 +480,9 @@ async function boot() {
         rub.update(dt, input);
         game.update(dt, true);
         B.detail?.tick(player, ui); // spec'd pools: swim + splash
-        player.st.swim = !!B.detail?.pools.some((pl) => pl.inside); // in a pool: stamina comes back
+        player.st.swim = !!B.detail?.pools.some((pl) => pl.inside); // in a pool (Pool Day counts the metres)
         game.S.pos = [player.st.pos.x, player.st.pos.z, player.st.facing];
+        if (interiors.current) game.S.pos.push(interiors.current.key);
       }
       input.push = false; // one push per R press
       player.updateCamera(camera, dt);

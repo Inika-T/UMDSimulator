@@ -316,12 +316,12 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
   }
   function hint() {
     if (!active || st.phase === 'results') return null;
-    const p = player.st.pos, o = remotes.near(p.x, p.z, GIVE_R, nearOut)[0], g = o && giftable();
+    const p = player.st.pos, o = remotes.near(p.x, p.y, p.z, GIVE_R, nearOut)[0], g = o && giftable();
     return o && g ? { key: 'G', label: `Give ${o.name} ${g.label}` } : null;
   }
   function give() {
     if (!active) return false;
-    const p = player.st.pos, o = remotes.near(p.x, p.z, GIVE_R, nearOut)[0];
+    const p = player.st.pos, o = remotes.near(p.x, p.y, p.z, GIVE_R, nearOut)[0];
     if (!o) { ui.toast('Nobody to give it to', 'Stand next to another player and press G.', 'warn'); return false; }
     const g = giftable();
     if (!g) { ui.toast('Nothing to give', 'Your bag is empty.', 'warn'); return false; }
@@ -353,7 +353,7 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
     again() { net.send({ t: 'again' }); },
     setSettings(s) { net.send({ t: 'settings', ...s }); },
     chat(text) { if (text.trim()) net.send({ t: 'chat', text: text.trim().slice(0, 140) }); },
-    near: (x, z, r, out) => remotes.near(x, z, r, out),
+    near: (x, z, r, out) => remotes.near(x, player.st.pos.y, z, r, out),
     dots: () => remotes.dots(),
     standings() { return [...players.values()].filter((p) => p.online || p.pts).sort((a, b) => b.pts - a.pts || a.n - b.n); },
     // the line under a board quest in the quest list

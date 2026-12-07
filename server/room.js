@@ -241,7 +241,7 @@ export class RoomCore {
   toN(n, msg) { const c = this.conns.get(n); if (c) this.to(c, msg); }
   raw(conn, s) { try { this.io.send(conn, s); this.sent++; } catch { /* closing */ } }
   cast(msg, except = null) { const s = JSON.stringify(msg); for (const [k, c] of this.conns) if (k !== except) this.raw(c, s); }
-  dist(a, b) { const sa = this.live.get(a)?.s, sb = this.live.get(b)?.s; return sa && sb ? Math.hypot(sa[2] - sb[2], sa[4] - sb[4]) : Infinity; }
+  dist(a, b) { const sa = this.live.get(a)?.s, sb = this.live.get(b)?.s; return sa && sb ? Math.hypot(sa[2] - sb[2], sa[3] - sb[3], sa[4] - sb[4]) : Infinity; }
   parkVeh(id, v, x, z, ry) {
     v.by = null;
     if (num(x, 6000) && num(z, 6000)) { v.x = +x.toFixed(2); v.z = +z.toFixed(2); v.ry = num(ry, 100) ? +ry.toFixed(3) : 0; }

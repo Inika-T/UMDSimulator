@@ -100,7 +100,7 @@ squirrels, tour, Huey, Shuttle-UM, Henson, Turf friends → map → collisions w
 | `bldg/specs/*.js`, `bldg/custom/*.js` | | 420 researched building specs in 12 zones, and one-off shapes (pool deck, grandstand, piers) |
 | `bldg/schema.js`, `bldg/index.js` | 233 | Spec checking and loading |
 | `buildings.js` | 434 | All ~560 OSM buildings: spec'd ones through `bldg/`, the rest in generic styles |
-| `player.js` | 548 | Character and looks, 5 movement modes, momentum riding, huss, wheel fire, jetpack, stamina, ragdoll, camera |
+| `player.js` | 548 | Character and looks, 5 movement modes, momentum riding, huss, wheel fire, jetpack, ragdoll, camera |
 | `landmarks.js` | 515 | Testudos, the five-tier fountain, McKeldin portico, monument signs, bars, Greek letters, the Circle, SECU and Ludwig stands, interaction spots |
 | `mckeldin.js` | 569 | McKeldin facade and the walkable first floor with its spots (free shelf, Footnotes, Diamondback rack…) |
 | `npcs.js` | 375 | Students on the real footpaths |
@@ -139,8 +139,9 @@ sources), `docs/buildings/` (`SPEC.md`, `PROGRESS.md`, research briefs and notes
 | R | Huss: run faster on foot, push the skateboard, pedal the bike, throttle the e-scooter. On the jetpack, the boom (a 52 m/s blast forward, 0.5 s cooldown). Hold to repeat. |
 | E | Use the nearest thing: a Testudo nose, a building, a McKeldin spot, a pickup, a quest thing (kiosk, laundry, cookie, volleyball game…), a parked bike or e-scooter. With nothing near, ride your own skateboard. E again gets off. |
 | O | Leave an offering at a Testudo (your snack first, else your oldest item) |
-| F | Eat your snack or food from your bag (+35 stamina) |
+| F | Eat your snack or food from your bag (squirrels lose interest) |
 | T | Refresh Testudo while on a waitlist (Waitlist Warrior) |
+| 1-5 | Walk, skateboard, nearby e-scooter, nearby bike, jetpack. Press the current mode again to dismount. |
 | J | Jetpack on or off (landing puts you back on foot). Unlimited fuel. |
 | I | Replay the controls card that appears when you get on a ride. |
 | Q | Show or hide the quest list. It opens at the start of every semester. |
@@ -186,7 +187,7 @@ Top speeds: walk 3, sprint 5.4, huss run 7, e-scooter 13, skateboard 15, bike 17
 - Within 14 m, once a semester: a curse quest and 2 construction obstacles.
 - In the middle (1.3 m), once a semester: +1 required semester, a curse quest and 3 obstacles, unless shielded.
 - A warning vignette grows from 22 m.
-- **Curse quests:** see an advisor at Stamp (E); retake the exam at Iribe (70% + luck, and on a fail a 50% "beg your
+- **Curse quests:** see an advisor at Iribe (E); retake the exam at Iribe (70% + luck, and on a fail a 50% "beg your
   professor" roll); you lost your ID, get a new one at the Mitchell Building.
 
 ### 6.6 The bag, items and snacks
@@ -195,29 +196,21 @@ Top speeds: walk 3, sprint 5.4, huss run 7, e-scooter 13, skateboard 15, bike 17
 - Picked up (E) near quest spots, at six flower beds on the Mall, the McKeldin free shelf (now with textbooks), the
   Diamondback rack, and Footnotes Café (coffee plus a walking boost).
 - Food places (the Y, South, 251 North, Stamp, Cornerstone, Turf, Looney's) send you off with a snack for 150 s. Eat it
-  with F (+35 stamina), offer it, or a squirrel steals it.
+  with F, offer it, or a squirrel steals it.
 
-### 6.7 Stamina
-- Stamina tops out at 100. Holding R in the top 10% of your speed range costs 6.5 points per second on foot and 6.4 on a skateboard or bike.
-- Releasing R restores 25 points per second, even while moving. Walking or coasting refills an empty bar in four seconds.
-- At 0 you're winded: no sprint or R until you're back to 20.
-- A snack gives 35. Swimming in an Eppley outdoor pool refills 20/s, even while holding sprint.
-- A drain (the winter cold during a fire alarm) also stops refills.
-- Pool Day's reward, swimmer's lungs, makes sprinting cost 0.75× for the rest of that semester.
-
-### 6.8 Crashes
+### 6.7 Crashes
 Students are solid and stop in front of you on foot. Hit one on wheels above a jog and you both ragdoll.
 Hitting a car, light pole, tree trunk, or bench at more than 4.5 m/s into its surface throws you into a ragdoll.
 A jetpack boom or hard landing knocks people over. Crashes cost only time (and an ice cream).
 
-### 6.9 Seasons (Settings → Season → Semester by default)
+### 6.8 Seasons (Settings → Season → Semester by default)
 - Fall semester: Aug (summer look) → Sep–Nov (fall colours, leaves) → Dec (winter).
 - Spring semester: Jan–Feb (winter, snow) → Mar–May (spring; cherries bloom Mar–Apr at Reckord Armory, Iribe,
   Denton).
 - The season changes lawns, sun path, sky, crowd size, clothes and steam. Seasonal bonus quests follow the semester
   calendar (Snow Day in winter, Pool Day in Aug–Sep and May).
 
-### 6.10 Graduation and leaderboard
+### 6.9 Graduation and leaderboard
 - The leaderboard is per semester: one board each for Freshman Fall through Senior Spring, fastest first. Passing
   finals saves that semester's time automatically under the name set in the Leaderboard screen, and the "Finals
   passed" toast says where it placed. Failed semesters and extra semesters past Senior Spring aren't ranked.
@@ -242,7 +235,7 @@ Kinds in brackets. 🎲 means a dice roll. "Filler" means an easy quest; at most
 | Find the Muppets creator | Find the Jim Henson and Kermit memorial by Stamp and sit with them (E). No map star: finding it is the quest. |
 | Catch the Shuttle-UM | Board at a stop (Stamp, Xfinity Center or Iribe) with E while it waits; ride and get off at the named stop. |
 | Football game at SECU Stadium (fall only) | Game day: scan in at the student gate (E), stay in the student section for 30 s of the game. Run onto the field and security tackles you (2.8 s) and walks you back. |
-| **Waitlist Warrior: get into CMSC131** | You start at #47. Mash T to refresh: each refresh moves you −3 to +6 places, with a 2% (+0.3% per luck) chance someone drops and you're in. #0 also gets you in. Or have your advisor sign you in: go into Stamp and press E at the advising office at the back. |
+| **Waitlist Warrior: get into CMSC131** | You start at #47. Mash T to refresh: each refresh moves you −3 to +6 places, with a 2% (+0.3% per luck) chance someone drops and you're in. #0 also gets you in. Or have your advisor sign you in: walk up to the Iribe Center. |
 | **Dining Hall Heist** | Inside The Y. A swipe checker at the desk by the door sweeps their gaze ±1.25 rad every 7 s, seeing 0.5 rad either side out to 10 m (a red cone on the floor). Grab the cookie and the fruit from the to-go station (E) unseen, then walk back out the door. Caught: a 20 s lecture and everything goes back. Win: the cookie is your snack and the apple goes in your bag. |
 | **Find La Plata Beach** | Upperclassmen keep talking about "the beach". Start in the Heritage courtyard behind Pyon-Chen Hall, then walk through the Pyon-Chen archway and out onto La Plata Beach, on foot. Coming from the beach side or going round doesn't count; wheels reset it. The beach has no water. |
 | Fillers | Rub the McKeldin Testudo's nose; grab a meal at The Y (go in, E at the serving line); find your way to Stamp; ride an e-scooter 400 m. |
@@ -300,9 +293,9 @@ most once a semester.
 | **8 AM Survival** | Start of the day (before 8:30 AM), 50%, not in your first semester | Your alarm didn't go off. Get to class at Iribe, Clark, Van Munching or the Clarice, 200–650 m away, in pajamas, in distance ÷ 2.8 + 20 s. Coffee or a snack on the way costs 10 s. +1 luck if you make it, −1 if not. |
 | **Finals Shrine** | Weeks 13–14 | Leave the McKeldin Testudo a snack, food, a textbook or a candle (O). +2 luck, and it counts as an offering. |
 | **Snow Day Rumor** | Spring semester, while it's winter (Jan–Feb), 60%, after the first 6% of the semester | Everyone swears class is canceled. Check your email at the 3 nearest of 8 kiosks (outside Stamp, Iribe, Clark, Van Munching, the Clarice, the Y, South, Mitchell). The email never comes. Rumors every 25–40 s. Dropped when spring arrives. |
-| **Senior Year Panic** | Your last semester | Job fair at Van Munching, cap and gown at the Stamp bookstore, degree audit at Stamp (all E). Takes 60 s off your graduation time. Dropped if the Circle adds a semester. |
-| **3 AM Fire Alarm** | After midnight, within 30 m of a dorm, 60% | Get to the assembly area (26 m out from the dorm, 12 m across) in 25 s and stay 30 s. Back within 5 m of the dorm or 12 m past the area and you fail. In winter the cold drains 2 stamina a second. |
-| **Pool Day at Eppley** | Aug–Sep of a fall semester (first 20%) or May of a spring one (last 20%), 70% | The outdoor pool is open. In through the bathhouse archway behind Eppley; swim 50 m in the pools (about 35 s). Swimming refills stamina. Reward: swimmer's lungs (sprinting costs 0.75× this semester). Dropped when the pool closes. |
+| **Senior Year Panic** | Your last semester | Job fair at Van Munching, cap and gown at the Stamp bookstore, degree audit at the Iribe Center. Takes 60 s off your graduation time. Dropped if the Circle adds a semester. |
+| **3 AM Fire Alarm** | After midnight, within 30 m of a dorm, 60% | Get to the assembly area (26 m out from the dorm, 12 m across) in 25 s and stay 30 s. Back within 5 m of the dorm or 12 m past the area and you fail. |
+| **Pool Day at Eppley** | Aug–Sep of a fall semester (first 20%) or May of a spring one (last 20%), 70% | The outdoor pool is open. In through the bathhouse archway behind Eppley; swim 50 m in the pools (about 35 s). Dropped when the pool closes. |
 
 ### 7.6 Quests kept in code but not in any pool
 Find 3 / 5 statues, check out a book at McKeldin, the all-nighter, any offering, jump in the fountain (became
@@ -347,7 +340,7 @@ bottoms. A name for the leaderboard.
   interior count a quest as soon as you walk within 3.2 m of the door (E still works). Four buildings can be walked
   into with E at the door, one floor each, and left by the exit door inside:
   - **Stamp:** lobby and information desk, the food court, the Maryland Dairy (ice cream delivery starts here), the
-    University Book Center (cap and gown) and the advising office (waitlist, advising curse, degree audit).
+    University Book Center (cap and gown) and the student org office.
   - **The Y:** swipe desk, five serving stations (grab a meal), long tables, booths, and the Dining Hall Heist.
   - **ESJ:** the lobby with the learning stairs and a glass study room (group project meeting).
   - **Centreville Hall** (your dorm): lobby and front desk, your room, and the shared laundry room (Laundry Hostage).
@@ -386,6 +379,7 @@ space beside the quest panel. The E prompt and activity progress meter appear ne
 Bottom: movement modes. Bottom right: minimap with quest stars, the clock and month. M: the big map.
 
 ## 11. History (most recent first)
+- Removed stamina costs and restored the numbered transport shortcuts.
 - 6 Dec: `interiors` branch: the Biology-Psychology Building, doors on every quest building, interiors for ESJ,
   Stamp, the Y and Centreville Hall, the Clark Hall quest moved to ESJ, Van Munching's ground floor and the Xfinity
   sign fixed.
@@ -405,8 +399,7 @@ Bottom: movement modes. Bottom right: minimap with quest stars, the clock and mo
 ## 12. Tuning numbers in one place
 All quest numbers live in `src/quests.js` with a comment above each:
 `WAITLIST`, `AM8`, `SHRINE`, `SNOW`, `PANIC`, `GAUNTLET`, `HEIST`, `FIRE`, `LAUNDRY`, `BEACH`, `VOLLEY`, `POOL`,
-`RETAKE`. Luck and the clock are in `game.js` (`LUCK`, `CLOCK`, `SHIELD_OFFERINGS`, `FIGHT_EVERY`); stamina in
-`player.js` (`STAMINA`).
+`RETAKE`. Luck and the clock are in `game.js` (`LUCK`, `CLOCK`, `SHIELD_OFFERINGS`, `FIGHT_EVERY`).
 
 ## 13. Playtest results
 In the in-app browser on High, driven by `window.sim` and real key presses. No long free play with mouse-look.
@@ -417,7 +410,7 @@ In the in-app browser on High, driven by `window.sim` and real key presses. No l
   spot inside a solid.
 - **Beach quests (6 Dec):** the archway completes only from the courtyard side on foot. Volleyball: a bot with a 0.45 s
   reaction wins the sophomore game 5–1; against the club team a bot that reacts within 0.8 s rarely misses, at 1.0 s it
-  misses most balls. Pool Day: in through the bathhouse, stamina 10 → 100 in the water, 50 m in about 35 s, offered on
+  misses most balls. Pool Day: in through the bathhouse, 50 m in about 35 s, offered on
   7 of 10 rolls.
 - **Not tested lately:** hitting a car; a full 8-semester run to graduation since the merges; the leaderboard POST.
 
