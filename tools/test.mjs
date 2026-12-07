@@ -22,6 +22,9 @@ import mallZone from '../src/bldg/specs/mckeldin-mall.js';
 import { makeGame, hourAt, semTimeAt, rollChance, rubResult, questView, LUCK, SEMESTER_SECONDS } from '../src/game.js';
 import { ITEMS, itemId, LEGACY_OFFERINGS } from '../src/items.js';
 import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, RIDDLES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from '../src/quests.js';
+import { makeBuildingLabels, LABELS } from '../src/labels.js';
+import { gunzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
 
 // Fresh games deal the first semester during construction, after all event state is ready.
 {
@@ -83,6 +86,36 @@ import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, RIDDLES, TRIVIA, TRIVIA_N, TRIVIA_PA
     else { player.teleport(-100, 43); tick(); assert.equal(q.done, false, 'a walk-in building waits for E'); game.interact(); assert.equal(entered, 'stamp', 'E at the door goes in'); }
     assert.ok(q.done, `${key}: crossword solved at the door`);
   }
+}
+
+// Building name labels: a sphere around every named building, the nearest building's name, seen from the jetpack too.
+{
+  const box = (x0, z0, x1, z1) => [x0, z0, x1, z0, x1, z1, x0, z1].map((v) => v * 10);
+  const L = makeBuildingLabels({ buildings: [
+    { n: 'Jull Hall', p: box(0, 0, 20, 20), h: 200, b: 0 }, // 20 m tall
+    { n: 'Brendan Iribe Center for Computer Science and Engineering', p: box(60, 0, 100, 40), h: 300, b: 0 },
+    { p: box(200, 0, 220, 20), h: 100, b: 0 }, // no name: no label
+  ] });
+  assert.equal(L.at(10, 0, -10)?.n, 'Jull Hall', 'walking past');
+  assert.equal(L.at(10, 30, 10)?.n, 'Jull Hall', 'flying over it on the jetpack');
+  assert.equal(L.at(10, 120, 10), null, 'too high to count');
+  assert.equal(L.at(80, 0, -15)?.n, 'Iribe Center', 'buildings with a door go by their door name');
+  assert.equal(L.at(210, 0, -5), null, 'an unnamed building has no label');
+  L.reset();
+  assert.equal(L.at(38, 0, 10)?.n, 'Jull Hall', 'in both spheres: the nearer outline wins');
+  assert.equal(L.at(41, 0, 10)?.n, 'Jull Hall', 'just past halfway: the label holds (no flicker)');
+  assert.equal(L.at(52, 0, 10)?.n, 'Iribe Center', 'clearly nearer the other one: it switches');
+  // the real campus: every named building is labelled from beside it, and a lookup is cheap
+  const world = JSON.parse(gunzipSync(readFileSync(new URL('../data/world.json.gz', import.meta.url))));
+  const R = makeBuildingLabels(world);
+  assert.ok(R.list.length > 400, `${R.list.length} named buildings`);
+  let miss = 0;
+  for (const s of R.list) { R.reset(); const [x, z] = s.r[0]; if (!R.at(x + (x - s.cx) * 0.05, s.top - 1, z + (z - s.cz) * 0.05)) miss++; }
+  assert.equal(miss, 0, 'every named building has a label right outside a corner');
+  const t0 = performance.now();
+  for (let i = 0; i < 4000; i++) R.at(Math.sin(i) * 600, 5, Math.cos(i * 1.3) * 600);
+  assert.ok(performance.now() - t0 < 400, `4000 lookups took ${(performance.now() - t0).toFixed(0)} ms`);
+  assert.ok(LABELS.MARGIN > 0);
 }
 
 // Exercise the same movement -> impact -> dismount sequence as the game loop.

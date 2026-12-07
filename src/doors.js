@@ -23,6 +23,8 @@ const DOORS = [
 export const HOME = 'centreville'; // the player's dorm
 // the building a door key belongs to (a name pattern for world.buildings), or null
 export const doorBuilding = (key) => DOORS.find((d) => d.key === key)?.b || null;
+// the short name a building goes by at its door ("Iribe Center"), from its full name, or null
+export const doorName = (full) => DOORS.find((d) => d.b.test(full))?.name || null;
 export const DOOR_STEP = 1.8; // the E spot is this far out from the door leaf
 export const DOOR_R = 5; // E works within this of the doorstep
 export const DOOR_NEAR = 3.2; // walking this close is "at the door" for a quest

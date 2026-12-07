@@ -35,6 +35,7 @@ import { buildHenson } from './henson.js';
 import { buildTurfFriends, buildCameos } from './friends.js';
 import { makeSound } from './sound.js';
 import { makeSession } from './mp/session.js';
+import { makeBuildingLabels } from './labels.js';
 import { normCode, CODE_RE } from './mp/rules.js';
 
 const $ = (s) => document.querySelector(s);
@@ -163,11 +164,12 @@ async function boot() {
   const IMPORTANT = new Set(Object.values(world.landmarks).map((l) => l.n).filter(Boolean));
   for (const t of lm.testudos) IMPORTANT.add('Testudo · ' + t.name);
   const namedPlaces = world.places.map((p) => ({ n: p.n, r: decodeRing(p.p) }));
-  function placeAt(x, z) {
+  const labels = makeBuildingLabels(world); // every named building, by a sphere around it (src/labels.js)
+  function placeAt(x, y, z) {
     for (const t of lm.testudos) if (Math.hypot(x - t.x, z - t.z) < 6) return { n: 'Testudo · ' + t.name, k: 'Statue' };
     if (lm.circle && Math.hypot(x - lm.circle.x, z - lm.circle.z) < 7) return { n: 'The Circle of Failure', k: 'Do not step in the middle' };
     for (const it of lm.interact) if (Math.hypot(x - it.x, z - it.z) < it.r + 4) return { n: it.name, k: it.bar ? 'Route 1' : it.greek ? 'Fraternity Row' : 'Campus' };
-    const s = col.solidAt(x, z); if (s && s.name) return { n: s.name, k: 'Building' };
+    if (!interiors.current) { const b = labels.at(x, y, z); if (b) return { n: b.n, k: 'Building' }; } // (rooms float above their building)
     let best = null;
     for (const p of namedPlaces) if (pip(x, z, p.r)) { if (!best || p.r.length < best.r.length) best = p; }
     return best ? { n: best.n, k: 'Campus' } : null;
@@ -463,6 +465,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ frame loop
   const clock = new THREE.Clock();
+  const bannerAt = new Map(); // place name -> when its banner last showed
   let hudT = 0, placeT = 0, lastPlace = null, autoT = 0, autoFrames = 0, simTime = 0;
   let nextShadow = 0;
   let nextMap = 0;
@@ -597,9 +600,14 @@ async function boot() {
       placeT += dt;
       if (placeT > 0.25) {
         placeT = 0;
-        const pl = placeAt(player.st.pos.x, player.st.pos.z);
+        const pl = placeAt(player.st.pos.x, player.st.pos.y, player.st.pos.z);
         const n = pl ? pl.n : null;
-        if (n !== lastPlace) { lastPlace = n; if (pl && (IMPORTANT.has(n) || /Testudo|Circle|Mall|Fraternity|Field|Stadium/.test(n))) ui.banner(pl.k, n); }
+        // a building's name shows again only after a while (walking back and forth between two doesn't keep flashing)
+        if (n !== lastPlace) {
+          lastPlace = n;
+          const again = pl?.k !== 'Building' || simTime - (bannerAt.get(n) ?? -1e9) > 20;
+          if (pl && again && (pl.k === 'Building' || IMPORTANT.has(n) || /Testudo|Circle|Mall|Fraternity|Field|Stadium/.test(n))) { ui.banner(pl.k, n); bannerAt.set(n, simTime); }
+        }
       }
     }
     session.update(dt, camera, run);
