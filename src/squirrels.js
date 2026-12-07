@@ -6,7 +6,7 @@ import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { Kit } from './kit.js';
 import { litMaterial, U } from './gfx.js';
 
-export const SQ = { MAX: 24, R: 70, NOTICE: 11, CHASE: 4.6, CREEP: 0.8, HOP: 2.2, FLEE: 5.5, GIVEUP: 7, THIEF_T: 25, CATCH: 1.3 };
+export const SQ = { MAX: 16, R: 70, NOTICE: 8, CHASE: 4.6, CREEP: 0.8, HOP: 2.2, FLEE: 5.5, GIVEUP: 7, THIEF_T: 25, CATCH: 1.3 };
 // modes that belong to a quest: never scared off by a rush, never despawned for distance
 const QUEST_MODES = new Set(['grab', 'thief', 'block', 'snatch', 'brawl']);
 // a squirrel fight, in seconds: squaring up, the scuffle (dust cloud), then a beat of stillness before the result
@@ -103,7 +103,7 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
   // and only until it is set down; offerings already on the statue are safe.
   function raid(x, z) {
     const near = list.filter((s) => s.mode !== 'climb' && s.mode !== 'flee' && (s.x - x) ** 2 + (s.z - z) ** 2 < 45 * 45)
-      .sort((a, b) => ((a.x - x) ** 2 + (a.z - z) ** 2) - ((b.x - x) ** 2 + (b.z - z) ** 2)).slice(0, 2);
+      .sort((a, b) => ((a.x - x) ** 2 + (a.z - z) ** 2) - ((b.x - x) ** 2 + (b.z - z) ** 2)).slice(0, 1);
     for (const s of near) { s.mode = 'stare'; s.t = 0.3 + rnd() * 0.4; s.bait = true; s.calm = 0; }
     return near.length;
   }
@@ -155,7 +155,7 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
       const s = list[k], d = Math.hypot(px - s.x, pz - s.z);
       let speed = 0, gone = false;
       s.calm = Math.max(0, s.calm - dt);
-      const canNotice = s.calm <= 0 && d < SQ.NOTICE && (snack || rnd() < dt * 0.25);
+      const canNotice = s.calm <= 0 && d < SQ.NOTICE && rnd() < dt * (snack ? 0.6 : 0.1); // even a snack is not noticed at once
       const rushed = d < 2.4 && playerSpeed > 0.5 && s.mode !== 'chase' && !QUEST_MODES.has(s.mode);
       if (rushed && s.mode !== 'flee' && s.mode !== 'climb') { s.mode = 'flee'; s.bait = null; } // run at it to save your offering
       switch (s.mode) {

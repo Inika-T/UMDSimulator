@@ -70,8 +70,9 @@ test('shuttle: without a clock it still runs and brakes for people', () => {
   const A = bus();
   for (let i = 0; i < 60 * 20; i++) A.update(1 / 60);
   assert.equal(A.st.waiting, false); const v = A.speed; assert.ok(v > 0);
-  for (let i = 0; i < 60 * 3; i++) A.update(1 / 60, [{ x: A.st.x + Math.sin(A.st.yaw) * 6, z: A.st.z + Math.cos(A.st.yaw) * 6 }]);
-  assert.ok(A.speed < 0.01, 'stops for someone in the lane');
+  // the player in the lane (third argument): it always stops. (Students only hold it for a moment now, then it rolls on.)
+  for (let i = 0; i < 60 * 3; i++) A.update(1 / 60, null, { x: A.st.x + Math.sin(A.st.yaw) * 6, z: A.st.z + Math.cos(A.st.yaw) * 6 });
+  assert.ok(A.speed < 0.01, 'stops for you in the lane');
   A.setClock(() => 10); A.setClock(null); A.update(1 / 60); // back to local: no crash
 });
 

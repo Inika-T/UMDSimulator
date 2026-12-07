@@ -18,11 +18,13 @@ export const POOLS = [
     // back from main
     { id: 'f-football', title: 'Go to a football game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Game day! Scan in at the student gate (E) and stay in the student section for the game.' },
     { id: 'f-waitlist', title: 'Waitlist Warrior: get into CMSC131', kind: 'waitlist', at: 'iribe', course: 'CMSC131', start: 47, hint: 'Mash T to refresh Testudo (any refresh might get you in), or have your advisor sign you in: advising is at the Iribe Center.' },
-    { id: 'f-heist', title: 'Dining Hall Heist: sneak a cookie and some fruit out of The Y', kind: 'heist', at: 'y', hint: 'Go into The Y. The to-go station is on the left, past the swipe desk. Grab both (E) while the swipe checker looks away, then walk back out the door.' },
+    { id: 'f-heist', title: 'Take a cookie and an apple to go from The Y', kind: 'heist', at: 'y', hint: 'Go into The Y. The to-go station is on the left, past the swipe desk. Grab both (E) while the swipe checker looks away, then walk back out the door.' },
     { id: 'f-beach', title: 'Find La Plata Beach', kind: 'beach', steps: [
       { title: 'Upperclassmen keep talking about "the beach". Start in the Heritage courtyard behind Pyon-Chen Hall', kind: 'archgo' },
       { title: 'Walk through the Pyon-Chen archway to the beach, on foot', kind: 'archwalk' },
     ] },
+    { id: 'f-fair', title: 'First Look Fair: sign up for 3 clubs on McKeldin Mall', kind: 'fair', need: 3, fallOnly: true, hint: 'The Mall is lined with club tables. E at a table to sign up.' },
+    { id: 'f-eppley', title: 'Find Eppley Recreation Center and get a workout in', kind: 'interact', at: 'eppley', hint: 'North Campus, next to La Plata Beach. Walk up to the front doors.' },
     { id: 'f-scoot', filler: true, title: 'Ride an e-scooter 400 m', kind: 'ride', mode: 'scooter', dist: 400, hint: 'E next to a parked e-scooter.' },
   ],
   [ // sophomore
@@ -30,7 +32,6 @@ export const POOLS = [
     { id: 's-turtle', title: 'FEAR THE TURTLE at a Ludwig Field soccer game', kind: 'turtle', hint: 'Be at Ludwig Field and press E right after the Terps score. Not before.' },
     { id: 's-fountain', title: 'Be in the McKeldin fountain at midnight', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM. The clock is under the minimap.' },
     { id: 's-cross', title: 'Solve the Diamondback crossword', kind: 'crossword', tier: 'easy' },
-    { id: 's-fight', title: 'Win a fight with a meaner squirrel', kind: 'fight', base: 0.5 },
     { id: 's-dairy', title: 'Maryland Dairy ice cream run', kind: 'dairy' },
     { id: 's-251', filler: true, title: 'Late-night food at 251 North', kind: 'interact', at: 'y251' },
     { id: 's-south', filler: true, title: 'Eat at South Campus Dining Hall', kind: 'interact', at: 'south' },
@@ -47,7 +48,6 @@ export const POOLS = [
   ],
   [ // junior
     { id: 'j-turtle', title: 'FEAR THE TURTLE at Ludwig Field, again', kind: 'turtle', hint: 'Press E right after the Terps score.' },
-    { id: 'j-thief', title: 'Catch a faster squirrel thief', kind: 'thief', speed: 5.0, hint: 'Carry something near the trees. Huss (R) to catch it.' },
     { id: 'j-cross', title: 'Solve the hard Diamondback crossword', kind: 'crossword', tier: 'hard' },
     { id: 'j-fountain', title: 'Midnight dip in the McKeldin fountain', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM.' },
     { id: 'j-dare', title: 'Double Circle dare: two laps around the Circle of Failure', kind: 'dare', laps: 2, hint: 'Two laps outside 14 m, on foot.' },
@@ -60,7 +60,7 @@ export const POOLS = [
     { id: 'j-fair', filler: true, title: 'Career fair at Xfinity Center', kind: 'interact', at: 'xfinity' },
     { id: 'j-esj', filler: true, title: 'Group project meeting at ESJ', kind: 'interact', at: 'esj', hint: 'Edward St. John, on the north side of the Mall. Your group is in the study room off the lobby (E at the table).' },
     // back from main
-    { id: 'j-football', title: 'Rivalry game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: "Student gate (E), student section, and maybe don't rush the field." },
+    { id: 'j-football', title: 'Rivalry game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Scan in at the student gate (E) and stay in the student section.' },
     { id: 'j-vmh', filler: true, title: 'Case competition at Van Munching Hall', kind: 'interact', at: 'vanmunching' },
     { id: 'j-clarice', filler: true, title: 'Rehearsal at The Clarice', kind: 'interact', at: 'clarice' },
     { id: 'j-skate', filler: true, title: 'Skate 500 m', kind: 'ride', mode: 'skate', dist: 500, hint: 'E with nothing nearby drops your board.' },
@@ -68,7 +68,7 @@ export const POOLS = [
   [ // senior (the trivia final is added to the last semester on its own)
     { id: 'n-t7', title: 'Rub all 7 Testudos', kind: 'rubbed7' },
     { id: 'n-huey', title: 'The helicopter rumor', kind: 'huey', steps: [
-      { title: 'Find the helicopter: "a black and yellow Huey hides in the trees by the Manufacturing Building on Regents Drive"', kind: 'hueyfind' },
+      { title: 'Find the helicopter: "a black Huey hides in the trees by the Manufacturing Building on Regents Drive"', kind: 'hueyfind' },
       { title: 'Climb into the cockpit and try to start it', kind: 'hueystart' },
     ] },
     { id: 'n-tour', title: 'Crash one last campus tour', kind: 'tour', hint: 'On an e-scooter, around McKeldin Mall.' },
@@ -147,17 +147,28 @@ export const FLYER_LINES = [
 // s; they see HALF rad either side of it, out to RANGE m. Seen at the station or carrying the goods: CAUGHT_T s of
 // lecture and it all goes back. Get ESCAPE m from the door with both and the cookie is your snack.
 export const HEIST = { SWEEP: 1.25, PERIOD: 7, HALF: 0.5, RANGE: 10, CAUGHT_T: 20, ESCAPE: 25, GRAB_R: 2.2, STATION: 5 };
+// First Look Fair: the tables are the Flyer Gauntlet's, but nobody chases you. E at `need` different tables.
+export const FAIR_LINES = [
+  'Club Running. "We do 3 miles on Tuesdays and get bagels after." You are in for the bagels.',
+  'The Diamondback is looking for writers. You put your name down for the crossword desk.',
+  'Terrapin Trail Club: hiking, climbing, a kayak trip in October. Signed up.',
+  'Maryland Robotics. They have a robot that hands out the pen. You sign with the robot\'s pen.',
+  'An a cappella group sings your name back to you in four-part harmony. You sign up out of respect.',
+  'The Board Game Club meets Fridays in Stamp. You are now on a mailing list forever.',
+  'Club Ultimate tosses you a disc. You catch it. "You are on the B team."',
+  'Terp Thon: a dance marathon for the kids. You sign up and immediately regret nothing.',
+];
 export const HEIST_CAUGHT = [
   '"Did you SWIPE in?" The swipe checker makes you put it all back and explains the meal plan for twenty seconds.',
   '"Sweetie. I saw that." You put the cookie back. They keep talking about dining dollars for a while.',
 ];
 // Dorms (residence halls, by name) for the fire alarm and the laundry room
 export const DORMS = /^((Hagerstown|Elkton|Ellicott|Anne Arundel|Cumberland|Cambridge|Centreville|Chestertown|Bel Air|Denton|Easton|Montgomery|Carroll|Wicomico|Caroline|Dorchester|St\. Mary's|Queen Anne's|Somerset|Washington|Howard|Baltimore|Frederick|Harford|Prince George's|Cecil|Kent|Calvert|Allegany|Charles|Garrett|Talbot|Annapolis|Oakland|Prince Frederick|Pyon Chen|Johnson-Whittle) Hall|South Campus Commons \d|Courtyard \d+)$/;
-// 3 AM Fire Alarm (the day ends at 2 AM, so: any time after midnight). Within NEAR m of a dorm, rolled once (CHANCE)
+// 1 AM Fire Alarm: rolled between FROM and UNTIL (hours after midnight; the day ends at 2 AM). Within NEAR m of a dorm, rolled once (CHANCE)
 // a semester. GET_OUT s to reach the assembly area (OUT m out from the dorm, R m across), then stay WAIT s. Back
 // within IN m of the dorm, or more than R + LEAVE m away, and you fail.
-export const FIRE = { CHANCE: 0.6, NEAR: 30, OUT: 26, R: 12, GET_OUT: 25, WAIT: 30, IN: 5, LEAVE: 12 };
-export const FIRE_QUEST = { id: 'e-fire', title: 'Bonus · 3 AM Fire Alarm', kind: 'fire', event: true };
+export const FIRE = { CHANCE: 0.6, NEAR: 30, OUT: 26, R: 12, GET_OUT: 25, WAIT: 30, IN: 5, LEAVE: 12, FROM: 0.5, UNTIL: 1 };
+export const FIRE_QUEST = { id: 'e-fire', title: 'Bonus · 1 AM Fire Alarm', kind: 'fire', event: true };
 export const FIRE_LINES = {
   start: ['BEEEP BEEEP BEEEP. The fire alarm. Of course it is. Everyone shuffles out in blankets.', 'The alarm goes off. Somebody yells "WHO MADE POPCORN" down the hall.'],
   win: ['All clear. It was burnt popcorn. It is always burnt popcorn.', 'The firefighters leave. Your RA thanks everyone for "being so patient." You were not.'],
@@ -224,8 +235,8 @@ export const WAITLIST_JUMPS = [
 ];
 export const RETAKE = { base: 0.7, beg: 0.5 };
 export const BEG_LINES = {
-  win: ['You beg. Your professor sighs, opens a drawer and hands you a passing grade. "Don\'t tell anyone."', 'You cry a little. It works. Your professor lets the retake count as a pass.'],
-  lose: ['You beg. Your professor says "office hours are on the syllabus" and closes the door.', 'You beg so hard it gets awkward. Not today. Try again later.'],
+  win: ['You go to office hours and walk through what went wrong. Your professor gives you a makeup problem set. You pass it.', 'You ask for one more shot and show your corrected work. "That is what I wanted to see." It counts.'],
+  lose: ['Your professor is with another student. "Office hours are on the syllabus. Come back then."', 'You have not looked at what you got wrong yet. "Go over the exam first, then come see me." Try again later.'],
 };
 
 // Diamondback crossword: the clue's answer is a place; go there and press E. key: an interaction target.

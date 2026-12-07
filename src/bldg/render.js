@@ -886,6 +886,7 @@ export function specBuilding(S, b, entry, ringOverride = null) {
     const dx = Bp[0] - A[0], dz = Bp[1] - A[1], L = Math.hypot(dx, dz) || 1, d = [dx / L, dz / L], m = [-d[1], d[0]];
     const sA = d[0] * A[0] + d[1] * A[1];
     strips.push({ d, m, mc: m[0] * A[0] + m[1] * A[1], w: f.width ?? 4, h: f.height ?? 4.5, s0: sA - 3, s1: sA + L + 3, arched: f.arched });
+    (S.arches ||= []).push({ id, a: A, b: Bp }); // where each walk-through passage starts and ends (map stars)
   }
   const blockOpts = { base, low, gen, id, name, wall, trim, roofHex, strips, baseHex: spec.base };
   if (partRings.length) spec.parts.forEach((p, i) => {
@@ -917,7 +918,7 @@ export function specBuilding(S, b, entry, ringOverride = null) {
 // ------------------------------------------------------------------ extras, kits, signs (after every building)
 export function specExtras(S) {
   S.signs ||= []; S.kitFor ||= (key) => { if (!S.kits.has(key)) S.kits.set(key, new Kit()); return S.kits.get(key); };
-  const out = { pools: [], courts: [], doors: (S.doors ||= []), chunks: [], tick: null };
+  const out = { pools: [], courts: [], doors: (S.doors ||= []), arches: (S.arches ||= []), chunks: [], tick: null };
   S.specs.extras.forEach((x, i) => {
     try {
       if (x.kind === 'building') {

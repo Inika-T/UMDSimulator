@@ -31,12 +31,13 @@ export function makeUI() {
     d.className = 'toast panel ' + kind;
     d.innerHTML = `<b></b><span></span>`;
     d.querySelector('b').textContent = title; d.querySelector('span').textContent = text;
+    ui.sound?.(kind === 'good' ? 'good' : kind === 'bad' ? 'bad' : kind === 'warn' ? 'warn' : 'tick');
     toasts.prepend(d);
     while (toasts.children.length > 4) toasts.lastChild.remove();
     showPopup(d, kind === 'bad' ? 6000 : 4500, true);
   };
   ui.flash = (kind) => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = kind; };
-  ui.splash = () => ui.flash('splash');
+  ui.splash = () => { ui.flash('splash'); ui.sound?.('splash'); };
   ui.setCircleWarning = (k) => { $('#circlefx').style.opacity = String(Math.max(0, Math.min(1, k)) * 0.9); };
   ui.setAttend = (q, f) => {
     const a = $('#attend');
@@ -44,11 +45,15 @@ export function makeUI() {
     a.hidden = false; a.querySelector('span').textContent = `${q.title}: stay for the game`; a.querySelector('i').style.width = (f * 100).toFixed(0) + '%';
   };
   // a generic progress meter in the attend panel (e.g. ice cream melting); null hides it
-  ui.setMeter = (text, f) => {
-    const a = $('#attend');
+  // slot 'ice' is a second bar stacked above the first, so ice cream and a bonus quest can both show
+  const iceBar = $('#attend').cloneNode(true); iceBar.id = 'attend2'; $('#attend').after(iceBar);
+  ui.setMeter = (text, f, slot) => {
+    const a = slot === 'ice' ? iceBar : $('#attend');
     if (text == null) { a.hidden = true; return; }
     a.hidden = false; a.querySelector('span').textContent = text; a.querySelector('i').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(0) + '%';
   };
+  // the same banner, but gold and glowing, and it stays up longer (free tuition)
+  ui.glow = (small, big) => { ui.banner(small, big); const b = $('#banner'); b.classList.add('glow'); setTimeout(() => b.classList.remove('glow'), 5200); showPopup(b, 5000); };
   ui.banner = (small, big) => {
     const b = $('#banner');
     b.querySelector('small').textContent = small;
@@ -56,11 +61,22 @@ export function makeUI() {
     showPopup(b, 3200);
   };
 
-  // Movement modes and their keyboard shortcuts.
+  // modes bar: which one you're on, and the number key for each
   const modeKeys = { walk: '1', skate: '2', scooter: '3', bike: '4', jetpack: '5' };
   $('#modes').innerHTML = Object.entries(modeKeys).map(([m, k]) => `<div data-m="${m}">${k ? `<span class="key">${k}</span>` : ''}${MODES[m].label}</div>`).join('');
+  // the keys for what you're on right now, always on screen just above the modes bar
+  const RIDE_KEYS = {
+    walk: [['R', 'sprint'], ['Space', 'jump'], ['E', 'use']],
+    skate: [['R', 'push'], ['S', 'brake'], ['Space', 'ollie'], ['E', 'pick up']],
+    scooter: [['R', 'throttle'], ['S', 'brake'], ['E', 'park']],
+    bike: [['R', 'pedal'], ['S', 'brake'], ['E', 'get off']],
+    jetpack: [['Space', 'thrust'], ['R', 'boom'], ['J', 'take off']],
+  };
+  const showRideKeys = (m) => { $('#ridekeys').innerHTML = (RIDE_KEYS[m] || []).map(([k, what]) => `<span><span class="key">${k}</span>${what}</span>`).join(''); };
+  showRideKeys('walk');
   ui.mode = 'walk';
   ui.setMode = (m) => {
+    showRideKeys(m);
     if (m !== ui.mode) {
       if (m === 'walk') $('#tip').hidden = true;
       else showTip(m);
@@ -88,7 +104,7 @@ export function makeUI() {
     showTip('huss');
   };
   function showTip(m) {
-    const [title, lines, kicker = 'Press I for ride controls'] = TIPS[m], el = $('#tip');
+    const [title, lines, kicker = 'Controls'] = TIPS[m], el = $('#tip');
     el.innerHTML = `<small>${kicker}</small><b>${title}</b>${lines.map((l) => `<p>${l}</p>`).join('')}`;
     showPopup(el, 7500);
   }
@@ -201,6 +217,7 @@ export function makeUI() {
     for (const s of M.props.scooters) if (!s.taken && Math.abs(s.x - px) < 150 && Math.abs(s.z - pz) < 150) dot(s.x, s.z, 1.3, '#e21833');
     for (const s of M.props.bikes) if (!s.taken && Math.abs(s.x - px) < 150 && Math.abs(s.z - pz) < 150) dot(s.x, s.z, 1.3, '#2d6ad8');
     for (const t of M.lm.testudos) { dot(t.x, t.z, 3.2, '#111'); dot(t.x, t.z, 2.2, '#ffd200'); }
+    for (const b of ui.buses?.() || []) { dot(b.x, b.z, 4, '#fff'); dot(b.x, b.z, 2.8, '#a51e2a'); } // every Shuttle-UM bus
     ctx.restore();
     // quest markers clamped to the rim
     ctx.save();
@@ -242,6 +259,10 @@ export function makeUI() {
     for (const t of M.lm.testudos) { const [x, y] = P(t.x, t.z); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd200'; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); }
     for (const it of M.lm.interact) { if (it.greek) continue; const [x, y] = P(it.x, it.z); ctx.fillStyle = 'rgba(28,22,19,.75)'; const w = ctx.measureText(it.name).width + 10; ctx.fillRect(x - w / 2, y - 18, w, 16); ctx.fillStyle = '#fbf7ef'; ctx.fillText(it.name, x, y - 6); }
     for (const t of targets) if (t.x !== undefined) { const [x, y] = P(t.x, t.z); star(ctx, x, y, t.q.curse ? '#e21833' : '#ffd200', 9); }
+    // every Shuttle-UM bus, and its stops
+    for (const s of ui.busStops?.() || []) { const [bx, by] = P(s.x, s.z); ctx.fillStyle = '#fff'; ctx.fillRect(bx - 5, by - 5, 10, 10); ctx.fillStyle = '#a51e2a'; ctx.fillRect(bx - 3, by - 3, 6, 6); }
+    for (const b of ui.buses?.() || []) { const [bx, by] = P(b.x, b.z); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#a51e2a'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('UM', bx, by + 3); }
+    ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
     for (const o of M.others?.() || []) {
       const [x, y] = P(o.x, o.z);
       ctx.fillStyle = '#1c1c1c'; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.fillStyle = o.color; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.fill();

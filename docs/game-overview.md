@@ -1,4 +1,4 @@
-# UMD Simulator: full game overview
+| 12 | Seasons | Fixed: a forced season keeps the semester's real month on the clock. || 11 | Pool Day | Fixed: the map star comes from the bathhouse archway in the building spec. || 10 | Volleyball | Always the west court, assuming the net runs east–west (true in the spec). The score is saved now: after a reload, walk back to the court and the game picks up. || 8 | Huey | Fixed: the rumor and the found message say "a black Huey". || 7 | Meter | Fixed: ice cream has its own bar above the bonus-quest bar. || 2 | E prompt | Fixed: a door now beats a pickup lying next to it. |# UMD Simulator: full game overview
 
 A detailed map of the whole game as it stands, for deciding what to change next. Snapshot of 6 Dec 2026, `main` at
 `efe6340` ("Merge beach-quests into main").
@@ -134,9 +134,9 @@ sources), `docs/buildings/` (`SPEC.md`, `PROGRESS.md`, research briefs and notes
 | --- | --- |
 | WASD | Move. S brakes on a skateboard, e-scooter or bike. |
 | Mouse | Look. Click to capture, Esc to release and pause. Wheel zooms. |
-| Shift | Sprint on foot |
 | Space | Jump, or jetpack thrust |
-| R | Huss: run faster on foot, push the skateboard, pedal the bike, throttle the e-scooter. On the jetpack, the boom (a 52 m/s blast forward, 0.5 s cooldown). Hold to repeat. |
+| R | The one go-faster key. On foot it sprints and husses, and it pushes the skateboard, pedals the bike and throttles the e-scooter. On the jetpack, the boom (a 52 m/s blast forward, 0.5 s cooldown). Hold to repeat. |
+| 1 2 3 4 5 | Walk, skateboard, e-scooter, bike, jetpack. 3 and 4 need a parked one next to you. The key of the mode you're in puts you back on foot. |
 | E | Use the nearest thing: a Testudo nose, a building, a McKeldin spot, a pickup, a quest thing (kiosk, laundry, cookie, volleyball game…), a parked bike or e-scooter. With nothing near, ride your own skateboard. E again gets off. |
 | O | Leave an offering at a Testudo (your snack first, else your oldest item) |
 | F | Eat your snack or food from your bag (squirrels lose interest) |
@@ -187,7 +187,7 @@ Top speeds: walk 3, sprint 5.4, huss run 7, e-scooter 13, skateboard 15, bike 17
 - Within 14 m, once a semester: a curse quest and 2 construction obstacles.
 - In the middle (1.3 m), once a semester: +1 required semester, a curse quest and 3 obstacles, unless shielded.
 - A warning vignette grows from 22 m.
-- **Curse quests:** see an advisor at Iribe (E); retake the exam at Iribe (70% + luck, and on a fail a 50% "beg your
+- **Curse quests:** see your advisor at the Iribe Center; retake the exam at Iribe (70% + luck, and on a fail a 50% "beg your
   professor" roll); you lost your ID, get a new one at the Mitchell Building.
 
 ### 6.6 The bag, items and snacks
@@ -235,9 +235,11 @@ Kinds in brackets. 🎲 means a dice roll. "Filler" means an easy quest; at most
 | Find the Muppets creator | Find the Jim Henson and Kermit memorial by Stamp and sit with them (E). No map star: finding it is the quest. |
 | Catch the Shuttle-UM | Board at a stop (Stamp, Xfinity Center or Iribe) with E while it waits; ride and get off at the named stop. |
 | Football game at SECU Stadium (fall only) | Game day: scan in at the student gate (E), stay in the student section for 30 s of the game. Run onto the field and security tackles you (2.8 s) and walks you back. |
-| **Waitlist Warrior: get into CMSC131** | You start at #47. Mash T to refresh: each refresh moves you −3 to +6 places, with a 2% (+0.3% per luck) chance someone drops and you're in. #0 also gets you in. Or have your advisor sign you in: walk up to the Iribe Center. |
-| **Dining Hall Heist** | Inside The Y. A swipe checker at the desk by the door sweeps their gaze ±1.25 rad every 7 s, seeing 0.5 rad either side out to 10 m (a red cone on the floor). Grab the cookie and the fruit from the to-go station (E) unseen, then walk back out the door. Caught: a 20 s lecture and everything goes back. Win: the cookie is your snack and the apple goes in your bag. |
+| **Waitlist Warrior: get into CMSC131** | You start at #47. Mash T to refresh: each refresh moves you −3 to +6 places, with a 2% (+0.3% per luck) chance someone drops and you're in. #0 also gets you in. Or have your advisor sign you in: advising is at the Iribe Center (walk up to its door). |
+| **Take a cookie and an apple to go from The Y** | Inside The Y. A swipe checker at the desk by the door sweeps their gaze ±1.25 rad every 7 s, seeing 0.5 rad either side out to 10 m (a red cone on the floor). Grab the cookie and the fruit from the to-go station (E) unseen, then walk back out the door. Caught: a 20 s lecture and everything goes back. Win: the cookie is your snack and the apple goes in your bag. |
 | **Find La Plata Beach** | Upperclassmen keep talking about "the beach". Start in the Heritage courtyard behind Pyon-Chen Hall, then walk through the Pyon-Chen archway and out onto La Plata Beach, on foot. Coming from the beach side or going round doesn't count; wheels reset it. The beach has no water. |
+| **First Look Fair** (fall only; always dealt in your first semester) | Club tables line McKeldin Mall (the Flyer Gauntlet's tables, but nobody chases you). E at 3 different tables to sign up. |
+| **Find Eppley Recreation Center and get a workout in** | Walk up to Eppley's front doors on North Campus. |
 | Fillers | Rub the McKeldin Testudo's nose; grab a meal at The Y (go in, E at the serving line); find your way to Stamp; ride an e-scooter 400 m. |
 
 ### 7.2 Sophomore
@@ -248,7 +250,6 @@ Kinds in brackets. 🎲 means a dice roll. "Filler" means an easy quest; at most
 | FEAR THE TURTLE at Ludwig Field | Soccer on at Ludwig. Press E within 3.5 s after a Terps goal. Not before. |
 | Be in the McKeldin fountain at midnight | In a basin of the five-tier fountain at 12:00 AM (the first 10 game minutes after midnight). Needs the running clock. |
 | Diamondback crossword (easy) | As freshman. |
-| Win a fight with a meaner squirrel 🎲 | 50% + luck. |
 | Maryland Dairy ice cream run | Buy one at Stamp (E), then deliver it to a friend at a building over 250 m away before it melts (distance ÷ 4.5 + 25 s). Wipe out and it's gone. |
 | Homecoming game at SECU Stadium (fall only) | As the freshman game. |
 | **Waitlist Warrior: get into STAT400** | Start at #63. |
@@ -261,7 +262,6 @@ Kinds in brackets. 🎲 means a dice roll. "Filler" means an easy quest; at most
 | Quest | How it works |
 | --- | --- |
 | FEAR THE TURTLE, again | As sophomore. |
-| Catch a faster squirrel thief | 5.0 m/s. Huss (R) to catch it. |
 | Hard Diamondback crossword | 6 hard clues. |
 | Midnight dip in the McKeldin fountain | As sophomore. |
 | Double Circle dare | Two laps. |
@@ -293,8 +293,8 @@ most once a semester.
 | **8 AM Survival** | Start of the day (before 8:30 AM), 50%, not in your first semester | Your alarm didn't go off. Get to class at Iribe, Clark, Van Munching or the Clarice, 200–650 m away, in pajamas, in distance ÷ 2.8 + 20 s. Coffee or a snack on the way costs 10 s. +1 luck if you make it, −1 if not. |
 | **Finals Shrine** | Weeks 13–14 | Leave the McKeldin Testudo a snack, food, a textbook or a candle (O). +2 luck, and it counts as an offering. |
 | **Snow Day Rumor** | Spring semester, while it's winter (Jan–Feb), 60%, after the first 6% of the semester | Everyone swears class is canceled. Check your email at the 3 nearest of 8 kiosks (outside Stamp, Iribe, Clark, Van Munching, the Clarice, the Y, South, Mitchell). The email never comes. Rumors every 25–40 s. Dropped when spring arrives. |
-| **Senior Year Panic** | Your last semester | Job fair at Van Munching, cap and gown at the Stamp bookstore, degree audit at the Iribe Center. Takes 60 s off your graduation time. Dropped if the Circle adds a semester. |
-| **3 AM Fire Alarm** | After midnight, within 30 m of a dorm, 60% | Get to the assembly area (26 m out from the dorm, 12 m across) in 25 s and stay 30 s. Back within 5 m of the dorm or 12 m past the area and you fail. |
+| **Senior Year Panic** | Your last semester | Job fair at Van Munching, cap and gown at the bookstore inside Stamp, degree audit at the Iribe Center. Takes 60 s off your graduation time. Dropped if the Circle adds a semester. |
+| **1 AM Fire Alarm** | Between 12:30 and 1 AM, within 30 m of a dorm, 60% | Get to the assembly area (26 m out from the dorm, 12 m across) in 25 s and stay 30 s. Back within 5 m of the dorm or 12 m past the area and you fail. |
 | **Pool Day at Eppley** | Aug–Sep of a fall semester (first 20%) or May of a spring one (last 20%), 70% | The outdoor pool is open. In through the bathhouse archway behind Eppley; swim 50 m in the pools (about 35 s). Dropped when the pool closes. |
 
 ### 7.6 Quests kept in code but not in any pool
@@ -340,7 +340,7 @@ bottoms. A name for the leaderboard.
   interior count a quest as soon as you walk within 3.2 m of the door (E still works). Four buildings can be walked
   into with E at the door, one floor each, and left by the exit door inside:
   - **Stamp:** lobby and information desk, the food court, the Maryland Dairy (ice cream delivery starts here), the
-    University Book Center (cap and gown) and the student org office.
+    University Book Center (cap and gown) and a student org office.
   - **The Y:** swipe desk, five serving stations (grab a meal), long tables, booths, and the Dining Hall Heist.
   - **ESJ:** the lobby with the learning stairs and a glass study room (group project meeting).
   - **Centreville Hall** (your dorm): lobby and front desk, your room, and the shared laundry room (Laundry Hostage).
@@ -358,8 +358,11 @@ bottoms. A name for the leaderboard.
 - **Students:** up to ~150 near you on real footpaths (busiest at Stamp and the Mall): walking, sitting, on phones,
   talking. Clothes change by season.
 - **Traffic:** up to ~26 cars on 11 named roads, right-hand lanes, stopping for you and students.
-- **Shuttle-UM:** loops Stamp → Xfinity Center → Iribe (3.6 km, 8.5 m/s, 14 s at stops). Board with E. Solid; brakes
-  for people.
+- **Shuttle-UM:** three buses loop Stamp ↔ Iribe (1.9 km, 11 m/s, 10 s at stops), one about every 68 s, all on the
+  maps. Board with E, get off at a stop. They wait 1.5 s behind students, then roll on; they always stop for you. Get
+  in front of one too late for it to stop and you are flung; once a semester that pays FREE TUITION (+3 luck).
+- **Cameos:** Samarth at Ludwig Field, Thomas by Shipley Field, Alan outside Iribe: E for a line each.
+- **Sound:** generated effects (`src/sound.js`), switched on the title screen.
 - **Campus tour:** a guide walking backwards and a group looping the Mall.
 - **Squirrels:** up to 24 near you. Forage, stare, steal snacks and items, raid offerings, pick fights.
 - **Quest people:** club tablers (Flyer Gauntlet), the swipe checker (Heist), volleyball players, the ice-cream
@@ -380,6 +383,16 @@ Bottom: movement modes. Bottom right: minimap with quest stars, the clock and mo
 
 ## 11. History (most recent first)
 - Removed stamina costs and restored the numbered transport shortcuts.
+- 6 Dec: list pass (on `interiors`): the jetpack boom no longer goes through walls; small bug fixes (door before
+  pickup, 1 AM Fire Alarm, separate ice-cream bar, volleyball score saved, Pool Day star, Huey text, month under a
+  forced season, squirrels follow Crowds); three Shuttle-UM buses on a short loop with the free tuition bonus;
+  a ride-controls strip; cameos; sound. (An e-scooter battery was added and then taken out again.)
+- 6 Dec: quest review for orientation (on `interiors`): advising moved to the Iribe Center, the heist reworded as
+  taking food to go, the failed retake now goes to office hours, two squirrel quests dropped and squirrels notice
+  you less (16 on screen, 8 m, one raider per offering), and two freshman quests added: First Look Fair and the
+  Eppley workout. Saves are dealt new quests (quest version 6). Stamina removed: sprinting and R are free, and
+  Pool Day and the winter fire alarm no longer touch it. Controls cut down: 1–5 pick how you get around again (E and J
+  still work), R is the one go-faster key, and F (eat) was taken out, then kept when this was merged into `main`.
 - 6 Dec: `interiors` branch: the Biology-Psychology Building, doors on every quest building, interiors for ESJ,
   Stamp, the Y and Centreville Hall, the Clark Hall quest moved to ESJ, Van Munching's ground floor and the Xfinity
   sign fixed.
@@ -388,7 +401,7 @@ Bottom: movement modes. Bottom right: minimap with quest stars, the clock and mo
 - 6 Dec: `quests-more` merged into `main` with Kerry's building work; Flyer Gauntlet start fix.
 - Batches 1–5 (on `quests-more`): stamina and snacks, quests back from `main` (football, jetpack, rides, fillers),
   Waitlist Warrior, 8 AM Survival and the bonus-quest system, Finals Shrine, Snow Day Rumor, Senior Year Panic, Flyer
-  Gauntlet, Dining Hall Heist, 3 AM Fire Alarm, Laundry Hostage.
+  Gauntlet, Dining Hall Heist, 3 AM Fire Alarm (now 1 AM), Laundry Hostage.
 - Inika's quest system: one day per semester, luck and rolls, the bag, multi-step quests, the Huey, the Shuttle-UM, the
   tour, Henson, the trivia final.
 - Kerry on `main`: building redesign, the five-tier fountain, unlimited-fuel jetpack with the 52 m/s boom, E to ride and
@@ -420,15 +433,15 @@ In the in-app browser on High, driven by `window.sim` and real key presses. No l
 
 | # | Where | Problem |
 | --- | --- | --- |
-| 1 | Shuttle-UM | The Stamp stop sits at the building's centroid. |
+| 1 | Shuttle-UM | The Stamp stop sits at the road point nearest the building's centroid. Xfinity has no stop any more. |
 | 2 | E prompt | A pickup near a door can catch the first E press instead of the building. |
 | 3 | Saves | Loading a saved campus tour quest refreshes its e-scooter hint to show E. |
-| 4 | Fire alarm | It can fire any time from 12 to 2 AM, not only around 3 AM. |
+| 4 | Fire alarm | Fixed: it is the 1 AM Fire Alarm now and only rings between 12:30 and 1 AM. |
 | 5 | Heist | Fixed on `interiors`: the heist is inside The Y now. |
 | 6 | Laundry | Fixed on `interiors`: the clothes are in Centreville's laundry room; only the sock is outside. |
 | 7 | Meter | Ice cream and the bonus quests share one meter; two at once overwrite each other. |
 | 8 | Huey | The rumor says "a yellow Huey" but the model is black. |
-| 9 | Shuttle-UM | It can crawl behind people for a long time, and you can't get off between stops. |
+| 9 | Shuttle-UM | Fixed: it no longer crawls behind people. You still get off only at a stop (by design). |
 | 10 | Volleyball | Always the west court, assuming the net runs east–west (true in the spec). A reload mid-game restarts the game. |
 | 11 | Pool Day | The map star is worked out from the bathhouse's east wall rather than the archway spec. |
 | 12 | Seasons | A forced season shows its stand-in month whatever the semester ("Freshman Fall" with "Jan"). |

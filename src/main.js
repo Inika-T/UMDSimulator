@@ -32,7 +32,8 @@ import { makeTour } from './tour.js';
 import { buildHuey } from './huey.js';
 import { makeShuttle } from './shuttle.js';
 import { buildHenson } from './henson.js';
-import { buildTurfFriends } from './friends.js';
+import { buildTurfFriends, buildCameos } from './friends.js';
+import { makeSound } from './sound.js';
 import { makeSession } from './mp/session.js';
 import { normCode, CODE_RE } from './mp/rules.js';
 
@@ -138,11 +139,15 @@ async function boot() {
   const tourGroup = makeTour({ world, scene, height });
   const huey = buildHuey({ scene, col, height, world });
   const stopAt = (key, name) => { const l = world.landmarks[key]; return l ? { key, name, x: l.x / 10, z: l.z / 10 } : null; };
-  const shuttle = makeShuttle({ world, scene, height, stops: [stopAt('stamp', 'Stamp Student Union'), stopAt('xfinity', 'Xfinity Center'), stopAt('iribe', 'Iribe Center')].filter(Boolean) });
+  const shuttle = makeShuttle({ world, scene, height, stops: [stopAt('stamp', 'Stamp Student Union'), stopAt('iribe', 'Iribe Center')].filter(Boolean), count: 3 }); // a short loop: a bus about every minute
+  const sound = makeSound(() => settings.sound !== false); ui.sound = sound.play; // generated effects; the title screen has the switch
+  addEventListener('pointerdown', () => sound.unlock(), true); addEventListener('keydown', () => sound.unlock(), true); // browsers want a click first
+  ui.buses = () => shuttle?.buses.map((b) => b.st) || []; ui.busStops = () => shuttle?.stops || []; // for the maps
   const henson = buildHenson({ world, scene, col, height });
   const busPeople = [];
   const turfFriends = buildTurfFriends({ scene, col, height, lm });
-  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, courts: B.detail?.courts || [], pools: B.detail?.pools || [], specs, rooms: interiors });
+  const cameos = buildCameos({ scene, col, height, lm, world }); // Samarth, Thomas and Alan: one line each, no quest
+  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, cameos, courts: B.detail?.courts || [], pools: B.detail?.pools || [], arches: B.detail?.arches || [], specs, rooms: interiors });
   events.onScore = game.onScore;
   await ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
 
@@ -221,6 +226,14 @@ async function boot() {
       if (game.riding || player.st.mode === 'skate') toWalk();
       else if (!game.interact(false) && player.st.mode === 'walk' && player.st.onGround) setMode('skate');
     }
+    // 1 walk, 2 your skateboard (anywhere), 3 e-scooter or 4 bike (a parked one next to you), 5 jetpack. The key of
+    // the mode you're in puts you back on foot.
+    if (want && !e.repeat) {
+      if (want === player.st.mode || want === 'walk') toWalk();
+      else if (want === 'skate') { if (player.st.onGround) { toWalk(); setMode('skate'); } }
+      else if (want === 'jetpack') { toWalk(); setMode('jetpack'); player.liftoff(); }
+      else { toWalk(); game.rideNearest(want); }
+    }
     if (e.code === 'KeyJ' && !e.repeat) { // jetpack on (with a hop to get airborne) or off
       if (player.st.mode === 'jetpack') toWalk();
       else { toWalk(); setMode('jetpack'); player.liftoff(); }
@@ -232,8 +245,8 @@ async function boot() {
       else { toWalk(); game.rideNearest(want); }
     }
     if (e.code === 'KeyR' && !e.repeat) input.push = true;
-    if (e.code === 'KeyO') game.interact(true);
     if (e.code === 'KeyF' && !e.repeat) game.eat();
+    if (e.code === 'KeyO') game.interact(true);
     if (e.code === 'KeyT' && !e.repeat) game.refresh(); // Waitlist Warrior: refresh Testudo (mash it)
     if (e.code === 'KeyQ' && !e.repeat) {
       const list = $('#questlist');
@@ -440,7 +453,10 @@ async function boot() {
     if (a === 'pickname') ui.pickUsername(() => {});
     if (a === 'settings') ui.settings(settings, onSettings, () => {});
     if (a === 'controls') ui.controls(() => {});
+    if (a === 'sound') { settings.sound = settings.sound === false; saveSettings(); soundLabel(); sound.unlock(); sound.play('good'); }
   });
+  const soundLabel = () => { menu.querySelector('[data-act=sound]').textContent = `Sound: ${settings.sound === false ? 'off' : 'on'}`; };
+  soundLabel();
 
   session = makeSession({
     scene, game, player, props, ui, tour: tourGroup, shuttle, events, input,
@@ -460,7 +476,7 @@ async function boot() {
     else { clock.getDelta(); autoT = 0; autoFrames = 0; }
   });
   const camYawFor = () => player.cam.yaw;
-  let lastPush = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [];
+  let lastPush = 0, lastBoom = 0, wasRag = false, stride = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [];
   const say = (text) => { saying = text; }; // popped off the player after the camera moves this frame
   const bumps = makeBumps({ player, npcs, traffic, game, col, height, say, others: { near: (x, z, r, out) => (session.active ? session.near(x, z, r, out) : (out.length = 0, out)), hit: (n, vx, vy, vz) => session.hit(n, vx, vy, vz) } });
   let camOverride = null;
@@ -476,13 +492,15 @@ async function boot() {
     if (mode === 'play') {
       input.f = !!(keys.KeyW || keys.ArrowUp); input.b = !!(keys.KeyS || keys.ArrowDown);
       input.l = !!(keys.KeyA || keys.ArrowLeft); input.r = !!(keys.KeyD || keys.ArrowRight);
-      input.run = !!(keys.ShiftLeft || keys.ShiftRight); input.jump = !!keys.Space; input.throttle = !!keys.KeyR;
+      input.run = !!(keys.KeyR || keys.ShiftLeft || keys.ShiftRight); // R is the one go-faster key (Shift still sprints)
+      input.jump = !!keys.Space; input.throttle = !!keys.KeyR;
       if (run && game.onBus && shuttle) { // riding the Shuttle-UM: you go where the bus goes
         player.teleport(shuttle.st.x, shuttle.st.z, shuttle.st.yaw);
         game.update(dt, true);
       } else if (run) {
         const { propHit } = player.update(dt, input, camYawFor());
-        shuttle?.pushOut(player.st.pos); // no walking through the bus
+        const busHit = shuttle?.pushOut(player.st.pos); // no walking through a bus
+        if (busHit?.front && busHit.v > 6) game.busHit(busHit); // you got in front of one too late for it to stop
         bumps.update(propHit);
         rub.update(dt, input);
         game.update(dt, true);
@@ -493,7 +511,11 @@ async function boot() {
       }
       input.push = false; // one push per R press
       player.updateCamera(camera, dt);
-      if (player.st.pushN !== lastPush) { lastPush = player.st.pushN; say('Huss'); }
+      if (player.st.pushN !== lastPush) { lastPush = player.st.pushN; say('Huss'); sound.play('huss'); }
+      if (player.st.boomN !== lastBoom) { lastBoom = player.st.boomN; sound.play('boom'); }
+      if (!!player.st.rag !== wasRag) { wasRag = !!player.st.rag; if (wasRag) sound.play('crash'); }
+      // footsteps: one every stride while you're on foot and on the ground
+      if (run && player.st.mode === 'walk' && player.st.onGround && !game.onBus && player.st.speed > 0.8) { stride += player.st.speed * dt; if (stride > (player.st.speed > 4 ? 1.5 : 0.85)) { stride = 0; sound.play('step'); } }
       if (saying) { hussAt.set(player.st.pos.x, player.st.pos.y + 1.2, player.st.pos.z).project(camera); ui.huss((hussAt.x + 1) / 2 * innerWidth, (1 - hussAt.y) / 2 * innerHeight, saying); saying = null; }
     } else if (mode === 'title') {
       // flyover: circle each landmark in turn
@@ -522,10 +544,9 @@ async function boot() {
     huey?.setTailgate(events.events.secu?.on);
     huey?.update(dt);
     tourGroup?.update(run || mode === 'title' ? dt : 0, simTime);
-    if (shuttle) { // the bus brakes for students and for you in its lane
-      busPeople.length = 0; npcs.near(shuttle.st.x, shuttle.st.z, 30, busPeople);
-      if (mode === 'play' && !game.onBus) busPeople.push(player.st.pos);
-      shuttle.update(run || mode === 'title' ? dt : 0, busPeople);
+    if (shuttle) { // the buses brake for students and for you in their lane
+      shuttle.focus(player.st.pos.x, player.st.pos.z);
+      shuttle.update(run || mode === 'title' ? dt : 0, (x, z) => { busPeople.length = 0; return npcs.near(x, z, 30, busPeople); }, mode === 'play' && !game.onBus ? player.st.pos : null);
     }
     events.update(dt);
     if (lm.fountain) lm.fountain.jets.children.forEach((j, k) => { j.scale.y = 1 + 0.06 * Math.sin(simTime * 5 + k * 1.7); }); // falls shimmer over the weirs
@@ -540,7 +561,7 @@ async function boot() {
     seasons.update(settings.season, game, SEMESTER_SECONDS);
     weather.update(focus.x, focus.z);
     weather.setIndoors(!!interiors.current);
-    squirrels.update(liveDt, focus.x, focus.z, mode === 'play' ? player.st.speed : 0);
+    squirrels.update(liveDt, focus.x, focus.z, mode === 'play' ? player.st.speed : 0, { off: 0, low: 0.5, normal: 1, high: 1 }[settings.crowd] ?? 1); // Crowds setting (the pool tops out at normal)
     // shadow box follows the focus, snapped to texels to avoid shimmer
     const texel = (sc.right - sc.left) / sun.shadow.mapSize.x;
     const fx = Math.round(focus.x / texel) * texel, fz = Math.round(focus.z / texel) * texel;
