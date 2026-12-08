@@ -20,7 +20,7 @@ function world() {
     saves: 0, at: null, wiped: false, written: [], fail: false,
   };
   const room = new RoomCore(io);
-  room.init('TERP4', { semMin: 3, sems: 2 });
+  room.init('TERP4', { semMin: 2, sems: 2 });
   const sock = (ident = null) => { const c = { got: [], closed: 0 }; room.open(c, ident); return c; };
   // a player: a socket that said hello
   const join = (name, pid = 'g:' + name.toLowerCase().padEnd(8, 'x'), ident = null, look) => {
@@ -141,7 +141,7 @@ test('host hands off, waiting-room leavers drop off the list', () => {
 test('only the host starts or changes settings', () => {
   const w = world();
   const a = w.join('Alex'), b = w.join('Sam');
-  b.say({ t: 'settings', semMin: 12, sems: 8 }); assert.deepEqual(w.room.room.settings, { semMin: 3, sems: 2 });
+  b.say({ t: 'settings', semMin: 12, sems: 8 }); assert.deepEqual(w.room.room.settings, { semMin: 2, sems: 2 });
   a.say({ t: 'settings', semMin: 12, sems: 99 }); assert.deepEqual(w.room.room.settings, { semMin: 12, sems: 2 });
   b.say({ t: 'start' }); assert.equal(w.room.room.phase, 'lobby');
   assert.match(last(b.c, 'err')?.message || '', /Only the host \(Alex\)/, 'a refused Start is answered, not ignored');

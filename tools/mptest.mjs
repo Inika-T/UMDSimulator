@@ -106,14 +106,14 @@ await step('create a lobby from the Play menu', async () => {
   await page.fill('#pname', 'Tester');
   await click('[data-act=play]');
   await until(() => document.querySelector('[data-a=create]'));
-  await click('[data-k=semMin] [data-v="3"]'); await click('[data-k=sems] [data-v="2"]');
+  await click('[data-k=semMin] [data-v="2"]'); await click('[data-k=sems] [data-v="2"]');
   await mouse(); await click('[data-a=create]'); // a real click: the browser would let the game take the mouse
   await until(() => sim.session.active && document.querySelector('#modal .mp-code'));
   await sleep(300);
   assert.ok(!(await mouse()).includes('lock'), 'the waiting room keeps the mouse free for its settings');
   code = await ev(() => sim.session.st.code);
   me = await ev(() => sim.session.st.you);
-  assert.deepEqual(await ev(() => sim.session.st.settings), { semMin: 3, sems: 2 });
+  assert.deepEqual(await ev(() => sim.session.st.settings), { semMin: 2, sems: 2 });
   assert.equal(await ev(() => new URLSearchParams(location.search).get('join')), code, 'the URL is the invite link');
   return `lobby ${code}, waiting room open`;
 });
@@ -132,7 +132,7 @@ await step('a bot joins and shows up with its name', async () => {
   return `player ${A.n}, in the waiting room list`;
 });
 await step('copy invite link: one answer however often the room redrew, never a browser dialog', async () => {
-  for (const v of [12, 3]) { await click(`#modal [data-k=semMin] [data-v="${v}"]`); await until((v) => sim.session.st.settings.semMin === v && document.querySelector(`#modal [data-k=semMin] [data-v="${v}"]`)?.classList.contains('on'), v); } // redraws
+  for (const v of [12, 2]) { await click(`#modal [data-k=semMin] [data-v="${v}"]`); await until((v) => sim.session.st.settings.semMin === v && document.querySelector(`#modal [data-k=semMin] [data-v="${v}"]`)?.classList.contains('on'), v); } // redraws
   await click('#modal [data-a=copy]'); await sleep(300);
   for (let i = 0; i < 3; i++) if (await ev(() => !!document.querySelector('#modal [data-a=copy]'))) await click('#modal [data-a=copy]');
   await sleep(300);

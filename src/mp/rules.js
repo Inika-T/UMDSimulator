@@ -12,7 +12,7 @@ export const makeCode = (rng = Math.random) => Array.from({ length: CODE_LEN }, 
 export const normCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 // host settings: how long a semester lasts (real minutes) and how many semesters a game runs
-export const SEM_MINUTES = [3, 6, 12];
+export const SEM_MINUTES = [2, 6, 12];
 export const SEM_COUNTS = [1, 2, 4, 8];
 export const DEFAULT_SETTINGS = { semMin: 6, sems: 2 };
 export const START_DELAY = 3500; // ms between the host pressing Start (or a new semester) and the clock running

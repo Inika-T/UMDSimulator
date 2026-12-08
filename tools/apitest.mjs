@@ -163,10 +163,10 @@ assert.ok(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM tickets WHERE user_id = 
 
 // --- multiplayer lobbies
 assert.equal((await anon.get('/api/me')).data.rooms, true);
-let cr = await alice.post('/api/rooms', { semMin: 3, sems: 4 });
+let cr = await alice.post('/api/rooms', { semMin: 2, sems: 4 });
 assert.equal(cr.status, 201); const code = cr.data.code; assert.match(code, CODE_RE);
 let info = await anon.get('/api/rooms/' + code.toLowerCase());
-assert.equal(info.status, 200, 'codes are case-insensitive'); assert.deepEqual(info.data.settings, { semMin: 3, sems: 4 }); assert.equal(info.data.phase, 'lobby');
+assert.equal(info.status, 200, 'codes are case-insensitive'); assert.deepEqual(info.data.settings, { semMin: 2, sems: 4 }); assert.equal(info.data.phase, 'lobby');
 assert.deepEqual((await anon.get('/api/rooms/' + (await anon.post('/api/rooms', { semMin: 99, sems: -1 })).data.code)).data.settings, { semMin: 6, sems: 2 }, 'bad settings fall back to the defaults');
 assert.equal((await anon.get('/api/rooms/ABC')).status, 404, 'malformed code');
 assert.equal((await anon.get('/api/rooms/' + (code === 'ZZZZZ' ? 'YYYYY' : 'ZZZZZ'))).status, 404, 'no such lobby');
