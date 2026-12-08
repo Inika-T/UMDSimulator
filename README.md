@@ -56,15 +56,15 @@ Shift (sprint), J (jetpack) and I (show the ride's controls card again) still wo
 ## What is on campus
 
 - **Seasons.** The look follows the semester: fall semesters run August to December (green, then fall colour, then snow), spring semesters January to May (snow, then cherry blossoms). The clock shows the month.
-- **Students.** Up to about 150 near you on the real footpaths: walking, sitting, on their phones, talking. Their clothes change with the season.
+- **Students.** Up to about 150 near you on the real footpaths: walking, sitting, on their phones, talking. They stay off the roads when they stop, wait for a moving bus and hurry out of its lane. Their clothes change with the season.
 - **Traffic.** About 26 cars on 11 named campus roads. They keep right and stop for you and for students.
 - **Shuttle-UM.** Three buses run a loop between Stamp and the Iribe Center, about a minute apart. Board with E while one waits at a stop, and get off at the next stop. They are on the map. There is a campus legend about getting hit by one.
 - **Bikes and e-scooters.** Parked at the bike racks all over campus. They are on the map.
-- **Squirrels.** They forage, stare, steal your snack, raid your offerings at Testudo and sometimes block your way.
+- **Squirrels.** They forage, stare, steal your snack, raid your offerings at Testudo and sometimes block your way. They leave you alone indoors.
 - **Crashes.** Hit a student, a car, a pole, a tree or a bench at speed and you ragdoll. It only costs time.
 - **Purple Line.** Tracks along Campus Drive with wires, two stations and three fenced work zones.
-- **Doors and interiors.** Quest buildings have real doors. You can walk into Stamp, The Y, ESJ, Centreville Hall (your dorm) and the first floor of McKeldin.
-- **Friends.** James and Leeann at Terrapin's Turf, Samarth at the soccer field, Thomas by the baseball field, Alan outside Iribe.
+- **Doors and interiors.** Quest buildings have real doors, and you can walk into most of them: Stamp, The Y (its main door is at the top of the big stair from Stadium Drive), South Campus Dining, 251 North, Iribe, ESJ, Clark Hall, Van Munching, The Clarice, Hornbake, Mitchell, Eppley (pool, fitness centre, court and bouldering wall), Xfinity Center, Terrapin's Turf, Centreville Hall (your dorm) and the first floor of McKeldin. The rooms are laid out from each building's real floor plan or photos.
+- **Friends.** James and Leeann at Terrapin's Turf, Samarth at the soccer field, Thomas by the baseball field, Alan outside Iribe. They wave when you walk up.
 - **Sound and music.** Everything is generated in the browser (no audio files): footsteps for each surface, wheels, a jetpack engine, wind at speed, birds and crickets, a fountain, the bus, doors, squirrels, quest and lobby sounds, and calm background music that follows the time of day. Sound and music each switch on or off on the title screen, with volume sliders in Settings. See `docs/sound.md`.
 
 ## Settings
