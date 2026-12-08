@@ -428,7 +428,7 @@ export const turf = {
     // ---- high-top dining by the front windows, and tonight's sign
     for (const u of [6.5, 10]) for (const v of [2.6, 5.4]) { R.cyl(0.45, 0.05, oak, u, 1.05, v, 12).cyl(0.06, 1.05, '#8a8f95', u, 0, v, 8).block(u - 0.4, v - 0.4, u + 0.4, v + 0.4); stool(u - 0.85, v); stool(u + 0.85, v); }
     R.person(10.85, 2.6, 10, 2.6, 2, true);
-    R.sign('TRIVIA NIGHT  ·  TUESDAYS 8 PM', 8.2, 2.9, 0.08, 'S', 6, 0.6, { bg: '#1d1a19', fg: '#ffd200', font: '700 60px Arial, sans-serif' });
+    R.sign('FISHBOWL FRIDAYS  ·  8 PM', 8.2, 2.9, 0.08, 'S', 6, 0.6, { bg: '#1d1a19', fg: '#ffd200', font: '700 60px Arial, sans-serif' });
     R.sign("TERRAPIN'S TURF", -6, 2.9, 0.08, 'S', 5, 0.7, neon);
     R.solid(0.5, 0.75, 0.5, dark, 3.2, 1.6); R.person(3.2, 2.5, 0, 1, 4); // the bouncer and his stool
     // ---- the dance floor at the back right: lit tiles, a DJ booth, speakers and coloured lights

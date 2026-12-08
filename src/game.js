@@ -370,7 +370,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (laundry) for (const lp of laundry.q.pieces) { if (lp.got || lp.stolen || lp.in) continue; const d = Math.hypot(px - lp.x, pz - lp.z); if (d < 2.2) opts.push({ d: d - 4, type: 'laundry', lp, label: `Pick up your ${lp.kind}` }); }
     if (vb && !vb.playing && openQ('volley')) { const j = volleyJoin(vb.c), d = Math.hypot(px - j.x, pz - j.z); if (d < VOLLEY.NEAR) opts.push({ d: d - 4, type: 'volley', label: 'Join the pickup game' }); }
     if (snowQ) for (const k of snowQ.kiosks) { if (k.done) continue; const d = Math.hypot(px - k.x, pz - k.z); if (d < 3) opts.push({ d: d - 4, type: 'kiosk', k, label: 'Check your email at the kiosk' }); }
-    if (ext.turfFriends) { const d = Math.hypot(px - ext.turfFriends.x, pz - ext.turfFriends.z); if (d < 4) { const label = open('turf') ? 'Join James and Leeann for trivia (🎲)' : 'Say hi to James and Leeann'; opts.push({ d, type: 'turf', label, keys: [['E', label], ['X', 'Punch']] }); } }
+    if (ext.turfFriends) { const d = Math.hypot(px - ext.turfFriends.x, pz - ext.turfFriends.z); if (d < 4) { const label = open('turf') ? 'Share a fishbowl with James and Leeann (🎲)' : 'Say hi to James and Leeann'; opts.push({ d, type: 'turf', label, keys: [['E', label], ['X', 'Punch']] }); } }
     const sec = lm.stands.secu;
     if (sec && gameDay() && !rush && sec.inBowl(px, pz) && sec.inStudent(px, pz)) opts.push({ d: 9, type: 'leave-secu', label: 'Leave the stadium' });
     if (open('turtle') && atLudwig(px, pz)) opts.push({ d: 10, type: 'turtle', label: 'FEAR THE TURTLE! (right after a Terps goal)' });
@@ -410,7 +410,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     clarice: ['You hear a rehearsal through the walls of The Clarice.', 'The performing arts library is calm and bright.'],
     xfinity: ['Xfinity Center: rows of booths and free tote bags.', 'You hand out three résumés.'],
     cornerstone: ['Cornerstone is loud. Somebody is singing.', 'You find your friends upstairs at the Loft.'],
-    turf: ["Turf trivia: your team name is 'Testudon't'.", 'The patio at Turf is the place to be.'],
+    turf: ['Fishbowl Friday at Turf: one bowl, three straws.', 'The patio at Turf is the place to be.'],
     looneys: ["Looney's is packed for the game.", 'Last call. Time to go home.'],
     mitchell: ['A new ID, photo and all. You look like you just woke up. You did.', 'You wait in line, get a new ID, and swear to never lose it again.'],
     eppley: ['Twenty minutes on the treadmill, ten on the machines, and a long look at the climbing wall.', 'You shoot around on the courts until someone asks if you want to run fives.', 'Leg day. You will feel this on the stairs tomorrow.'],
@@ -511,7 +511,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (o.type === 'volley') { startVolley(openQ('volley')); return true; }
     if (o.type === 'henson') { ui.flash('rub'); ui.toast('📸 Photo with Jim Henson and Kermit', pickLine(['Kermit is right: it\'s not easy being green. It is easy being a Terp.', 'You sit, smile, and the photo comes out great. Henson was a Terp too.']), 'good'); progress((q) => q.kind === 'henson'); return true; }
     if (o.type === 'deliver') { deliver(); return true; }
-    if (o.type === 'turf') { turfTrivia(); return true; }
+    if (o.type === 'turf') { turfFishbowl(); return true; }
     if (o.type === 'kiosk') { checkKiosk(o.k); return true; }
     if (o.type === 'laundry') { pickLaundry(o.lp); return true; }
     if (o.type === 'heist') { const q = openQ('heist'); q.got = q.got || {}; const what = q.got.cookie ? 'fruit' : 'cookie'; q.got[what] = true; heist[what].visible = false; ui.toast(what === 'cookie' ? '🍪 Cookie acquired' : '🍎 Fruit acquired', q.got.cookie && q.got.fruit ? (heist.room ? 'Now walk out the door. Casually.' : `Now walk away. Casually. ${HEIST.ESCAPE} m from the door and you're clear.`) : 'One more. Don\'t look at the swipe checker.'); save(); return true; }
@@ -1301,10 +1301,10 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     meter(`🏊 Swum ${Math.floor(q.swum)}/${POOL.SWIM} m`, q.swum / POOL.SWIM); swimMeter = true;
   }
 
-  // ---- Terrapin's Turf trivia night with James and Leeann: a roll for the win, the quest counts either way
+  // ---- Terrapin's Turf Fishbowl Friday with James and Leeann: a roll for the win, the quest counts either way
   const TURF_WIN = 0.55;
   // X: punch James or Leeann if one is within reach (true when one was)
-  const PUNCH_LINES = ['"Ow! What was that for?"', '"Hey! We were in the middle of a conversation!"', '"Okay, okay, I deserved that. No I did not!"', '"Is this about the trivia thing?"'];
+  const PUNCH_LINES = ['"Ow! What was that for?"', '"Hey! We were in the middle of a conversation!"', '"Okay, okay, I deserved that. No I did not!"', '"Is this about the fishbowl thing?"'];
   function punchFriend() {
     const tf = ext.turfFriends, st = player.st; if (!tf || st.rag || st.frozen || st.mode !== 'walk' || riding) return false;
     let best = null, bd = 2.6;
@@ -1316,15 +1316,15 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     ui.toast(down ? `${best.name} goes down` : best.name, down ? pickLine([`${best.name} hits the patio. A few people clap. You are not proud.`, `${best.name} sits down hard and stares at you. Maybe go say sorry.`]) : pickLine(PUNCH_LINES), down ? 'bad' : 'warn');
     return true;
   }
-  function turfTrivia() {
+  function turfFishbowl() {
     const q = openQ('turf');
-    if (!q) { ui.toast('James and Leeann', pickLine(['"Trivia is Tuesday. Be here. We need someone who knows sports."', 'Leeann waves her cup at you. James is arguing about the Big Ten.'])); return; }
-    if (actCool > 0) { ui.toast('Trivia night', 'The host is still reading the question. Hang on.'); return; }
+    if (!q) { ui.toast('James and Leeann', pickLine(['"Fishbowl is Friday. Be here. We need a third straw."', 'Leeann waves her cup at you. James is arguing about the Big Ten.'])); return; }
+    if (actCool > 0) { ui.toast('Fishbowl Friday', 'The bartender is still filling the bowl. Hang on.'); return; }
     actCool = 4;
-    if (roll(TURF_WIN, 'Turf trivia')) {
+    if (roll(TURF_WIN, 'Turf fishbowl')) {
       S.luck = Math.min(LUCK.CAP, S.luck + 1);
-      ui.toast('Your team wins', `Team "Testudon't" takes first place. James does a victory lap of the patio. +1 luck (luck ${S.luck}).`, 'good');
-    } else ui.toast('Second place', pickLine(['You lose on the tiebreaker: "How many bricks are in McKeldin?" Leeann still buys a round.', 'James was sure the answer was "Gary Williams". It was not. Still a great night.']), 'warn');
+      ui.toast('Fishbowl finished', `Your table drains the bowl before anyone else's. James does a victory lap of the patio. +1 luck (luck ${S.luck}).`, 'good');
+    } else ui.toast('Second place', pickLine(['The table next to you finishes theirs first. Leeann still buys a round.', 'James knocks a straw into the bowl and spends a minute fishing it out. Still a great night.']), 'warn');
     progress((v) => v.id === q.id);
   }
 

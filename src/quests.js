@@ -68,7 +68,7 @@ export const POOLS = [
     { id: 'n-looneys', filler: true, title: 'Last call on Route 1', kind: 'interact', at: 'looneys' },
     // back from main
     { id: 'n-fly', title: 'Fly the jetpack over McKeldin Library', kind: 'fly', at: 'mckeldin', hint: 'J for the jetpack, Space to climb. Get well above the roof.' },
-    { id: 'n-turf', star: true, title: "Trivia night at Terrapin's Turf with James and Leeann", kind: 'turf', hint: "They're by the door on Knox Road. Press E to join their team (🎲)." },
+    { id: 'n-turf', star: true, title: "Fishbowl Friday at Terrapin's Turf with James and Leeann", kind: 'turf', hint: "They're by the door on Knox Road. Press E to share a fishbowl with them (🎲)." },
   ],
 ];
 // A pool in the order it should be dealt: starred quests, then other new quests, then fillers, each group shuffled.

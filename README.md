@@ -88,7 +88,7 @@ Each semester deals 3 to 4 quests from your year's pool, and bonus quests can sh
 | Freshman | Crash a campus tour, the Circle dare, a football game, First Look Fair on the Mall, Laundry Hostage, find La Plata Beach, catch the Shuttle-UM, Waitlist Warrior, the cookie heist at The Y, the Diamondback crossword |
 | Sophomore | Catch a squirrel thief, the Homecoming game, a soccer game, Maryland Dairy ice cream run, the Flyer Gauntlet, late-night 251 North, Fraternity Row |
 | Junior | Pickup volleyball at La Plata Beach, the library crawl, work out at Eppley, career fair at Xfinity, group project at ESJ, case competition at Van Munching, rehearsal at The Clarice |
-| Senior | Rub all 7 Testudos, the helicopter rumor, fight the biggest squirrel, the fountain at midnight, fly the jetpack over McKeldin, trivia night with James and Leeann, 21 at Cornerstone, last call on Route 1, the UMD trivia final |
+| Senior | Rub all 7 Testudos, the helicopter rumor, fight the biggest squirrel, the fountain at midnight, fly the jetpack over McKeldin, Fishbowl Friday with James and Leeann, 21 at Cornerstone, last call on Route 1, the UMD trivia final |
 | Bonus | 8 AM Survival, Finals Shrine, Snow Day Rumor, 1 AM Fire Alarm, Pool Day at Eppley, late-night Chipotle run, Senior Year Panic |
 | Circle of Failure | See your advisor at Iribe, retake the exam, replace your lost ID at Mitchell |
 

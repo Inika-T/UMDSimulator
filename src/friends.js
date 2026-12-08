@@ -1,4 +1,4 @@
-// Named friends you meet for quests: James and Leeann on the patio out front of Terrapin's Turf (trivia night).
+// Named friends you meet for quests: James and Leeann on the patio out front of Terrapin's Turf (Fishbowl Friday).
 // Low-poly avatars in the same style as the rest of campus, each with a floating name tag.
 import * as THREE from 'three';
 import { Kit } from './kit.js';

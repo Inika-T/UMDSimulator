@@ -171,7 +171,7 @@ Top speeds: walk 3, sprint 5.4, huss run 7, e-scooter 13, skateboard 15, bike 17
 - Some quests roll (🎲). The toast shows the odds and the result.
 - **Luck:** +3% per point, max 10 (+30%). The first 3 nose rubs each semester give +1 luck each, shared by all 7
   statues; rubs 4–10 do nothing; after 10, Testudo is "overstimulated". Only 1 luck carries into the next semester.
-  Quests also give or take luck (8 AM Survival ±1, Finals Shrine +2, Turf trivia +1, library crawl −1).
+  Quests also give or take luck (8 AM Survival ±1, Finals Shrine +2, Turf fishbowl +1, library crawl −1).
 - **Blessings:** one per offering, max 2, +5% each. A failed roll spends one on a reroll.
 - Rolls cap at 95%.
 
@@ -280,7 +280,7 @@ Kinds in brackets. 🎲 means a dice roll. "Filler" means an easy quest; at most
 | Crash one last campus tour | As freshman. |
 | Fight the biggest squirrel on campus 🎲 | 40% + luck. |
 | Fly the jetpack over McKeldin Library | J for the jetpack; get 4 m above the roof. |
-| Trivia night at Terrapin's Turf 🎲 | Join James and Leeann on the patio (E). 55% to win (+1 luck); the quest counts either way. |
+| Fishbowl Friday at Terrapin's Turf 🎲 | Share a fishbowl with James and Leeann by the door (E). 55% to finish first (+1 luck); the quest counts either way. |
 | **Final exam: UMD trivia** (last semester, always) | At the McKeldin doors: 5 questions drawn from 14, 4 right to pass. |
 | Fillers | Celebrate 21 at Cornerstone; last call on Route 1 (Looney's). |
 
