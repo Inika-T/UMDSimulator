@@ -285,7 +285,8 @@ export function makeNPCs({ world, height, col, scene }) {
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
   let frame = 0;
 
-  function update(dt, px, pz) {
+  // buses: the Shuttle-UM buses ([{ st: { x, z, yaw }, v }]); walkers keep out of the way of a moving one
+  function update(dt, px, pz, buses = []) {
     frame++;
     updateRagdolls(dt);
     const c = candidates(px, pz);
@@ -322,11 +323,20 @@ export function makeNPCs({ world, height, col, scene }) {
       // the player: no stepping around you, they just stop when you're in the way (you move, not them)
       { const rx = px - n.x, rz = pz - n.z, ahead = rx * n.ux + rz * n.uz;
         if (ahead > 0 && ahead < 0.8 && Math.abs(-rx * n.uz + rz * n.ux) < 0.62) slow = 0; }
+      // a bus coming: don't step out in front of it, and if you're already in its lane, hurry across
+      let hurry = 1;
+      for (const b of buses) {
+        if (!(b.v > 0.5) || dist(b.st.x, b.st.z, n.x, n.z) > 45) continue;
+        const fx = Math.sin(b.st.yaw), fz = Math.cos(b.st.yaw), reach = 7 + b.v * 2.5;
+        const inLane = (x, z) => { const rx = x - b.st.x, rz = z - b.st.z, ahead = rx * fx + rz * fz; return ahead > -6 && ahead < reach && Math.abs(rx * fz - rz * fx) < 2.4; };
+        if (inLane(n.x, n.z)) hurry = 2;
+        else if (inLane(n.x + n.ux * 2, n.z + n.uz * 2)) slow = 0;
+      }
       const lim = n.w / 2 - 0.25;
       n.lat = Math.max(-lim - 0.6, Math.min(lim + 0.6, n.lat + push * step * 0.9)); // may step just off the path edge to pass
       if (!push && Math.abs(n.lat) > lim) n.lat -= Math.sign(n.lat) * step * 0.3;
       n.slow += (slow - n.slow) * Math.min(1, step * 5);
-      n.t += n.speed * n.slow * step;
+      n.t += n.speed * (hurry > 1 ? hurry : n.slow) * step;
       let guard = 0; while (n.t > n.len && guard++ < 4) { advance(n); place(n); }
       place(n);
       if (n.lat && (frame + (n.off * 10 | 0)) % 8 === 0 && wall(n.x, n.z)) { n.lat *= 0.5; place(n); } // never into a wall or a fenced-off zone

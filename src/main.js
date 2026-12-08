@@ -594,7 +594,7 @@ async function boot() {
     trees.update(focus.x, focus.z);
     props.update(focus.x, focus.z);
     const liveDt = run || mode === 'title' ? dt : 0; // crowds and cars hold still while paused
-    npcs.update(liveDt, focus.x, focus.z);
+    npcs.update(liveDt, focus.x, focus.z, shuttle?.buses);
     npcs.near(focus.x, focus.z, 45, carStops); // cars stop for students near you...
     for (let i = 0; i < shuttle.buses.length; i++) { // ...and give way to the Shuttle-UM: its nose, middle and tail
       const s = shuttle.buses[i].st, fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
