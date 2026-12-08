@@ -200,11 +200,15 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 [hidden] { display: none !important; }
 
 /* multiplayer: other players' name tags and chat bubbles, the lobby bar, the Tab scoreboard, chat, lobby screens */
-#tags, #npctags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; } /* right after the canvas: the HUD draws over it */
+#tags, #npctags, #qmarks { position: fixed; inset: 0; pointer-events: none; overflow: hidden; } /* right after the canvas: the HUD draws over it */
 /* other players' name tags and the keys under them: real page text, so as sharp as the HUD (placed by src/mp/remotes.js) */
 .ptag { position: absolute; left: 0; top: 0; box-sizing: border-box; height: 36px; padding: 0 14px 0 12px; border-left: 7px solid #ffd200; background: rgba(28, 22, 19, .9); color: #fff; font-size: 22px; font-weight: 700; line-height: 36px; white-space: nowrap; }
 /* names over the friends standing around campus: small and quiet, only up close */
 .ptag.npc { height: 22px; padding: 0 8px 0 7px; border-left-width: 4px; background: rgba(28, 22, 19, .62); font-size: 13px; font-weight: 600; line-height: 22px; }
+/* the gold ! over a quest destination and the flyer team's speech bubble: page text, placed every frame by src/quest-markers.js */
+.qmark { position: absolute; left: 0; top: 0; color: #ffd200; font: 900 40px Arial, sans-serif; line-height: 1; -webkit-text-stroke: .09em #32250e; paint-order: stroke fill; white-space: nowrap; }
+.qbubble { position: absolute; left: 0; top: 0; max-width: 520px; padding: 6px 16px; border-radius: 16px; background: #fff9ea; color: #241c16; font: 700 20px Arial, sans-serif; text-align: center; margin-top: -10px; }
+.qbubble::after { content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -9px; border: 9px solid transparent; border-bottom: 0; border-top-color: #fff9ea; }
 .ptag.hint { height: 30px; padding: 0 12px; font-size: 19px; line-height: 30px; color: #ffd200; }
 .mp-chat-bubble { position: absolute; left: 0; top: 0; max-width: 260px; padding: 6px 10px; font-size: 15px; line-height: 1.35; color: #1a1512; background: #fbf7ef; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,.3); overflow-wrap: anywhere; text-align: center; }
 .mpfx { position: absolute; left: 0; top: 0; font-size: 28px; pointer-events: none; will-change: transform, opacity; text-shadow: 0 2px 6px rgba(0,0,0,.35); } /* punch and kiss effects over heads */

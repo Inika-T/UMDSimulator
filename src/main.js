@@ -122,7 +122,7 @@ async function boot() {
   player.ch.applyLook(look);
   const events = makeEvents({ lm, scene });
   const game = makeGame({ world, lm, col, scene, height, ui, player, props });
-  const questMarkers = makeQuestMarkers(scene);
+  const questMarkers = makeQuestMarkers();
   const rub = makeNoseRub({ scene, lm, player, col });
   game.onRub = rub.start;
   const npcs = makeNPCs({ world, height, col, scene });
@@ -623,6 +623,7 @@ async function boot() {
     U.uCamPos.value.copy(camera.position);
 
     questMarkers.group.visible = mode === 'play';
+    if (mode === 'play') questMarkers.frame(camera);
     if (mode === 'play') {
       hudT += dt;
       if (hudT > 0.2) {

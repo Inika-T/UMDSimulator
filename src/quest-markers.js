@@ -1,79 +1,62 @@
+// The gold "!" over each quest destination, and the flyer-team speech bubble. Page text, like the player name tags in
+// mp/remotes.js, not sprites in the 3D picture: that picture is drawn at a reduced resolution and stretched, which made
+// sprite lettering soft. update() (a few times a second) says what to mark; frame() (every frame) projects each spot to
+// the screen and puts the text there on whole device pixels. Like the old sprites they show through walls.
 import * as THREE from 'three';
 
-function label(group, width, height) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const material = new THREE.SpriteMaterial({ map, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
-  const sprite = new THREE.Sprite(material);
-  sprite.renderOrder = 12;
-  sprite.visible = false;
-  group.add(sprite);
-  return { sprite, ctx: canvas.getContext('2d'), map };
-}
+const _v = new THREE.Vector3();
+const snap = (v) => Math.round(v * (globalThis.devicePixelRatio || 1)) / (globalThis.devicePixelRatio || 1);
+const NEAR = 0.85, FAR_K = 0.065, SHOW = 45; // a mark is 0.85 m tall up close and a fixed look beyond 13 m, shown within 45 m
 
-export function makeQuestMarkers(scene) {
-  const group = new THREE.Group();
-  group.name = 'quest-markers';
-  scene.add(group);
-  const mark = label(group, 64, 96);
-  const c = mark.ctx;
-  c.font = '900 88px Arial, sans-serif';
-  c.textAlign = 'center';
-  c.lineJoin = 'round';
-  c.strokeStyle = '#32250e';
-  c.lineWidth = 8;
-  c.strokeText('!', 32, 80);
-  c.fillStyle = '#ffd200';
-  c.fillText('!', 32, 80);
-  const marks = [mark.sprite];
-  const bubble = label(group, 768, 96);
-  let previousLine;
+export function makeQuestMarkers() {
+  const layer = document.createElement('div'); layer.id = 'qmarks';
+  const view = document.getElementById('view'); if (view) view.after(layer); else document.body.append(layer);
+  const marks = []; // { el, x, y, z, size, on }
+  let used = 0;
+  const bubble = document.createElement('div'); bubble.className = 'qbubble'; bubble.hidden = true; layer.append(bubble);
+  let call = null, bubbleText = '';
 
-  function update(targets, player, call) {
-    let used = 0;
+  function update(targets, player, flyer) {
+    used = 0;
     for (const t of targets) {
       const d = Math.hypot(t.x - player.x, t.y - player.y, t.z - player.z);
-      if (d > 45) continue;
+      if (d > SHOW) continue;
       if (used === marks.length) {
-        const sprite = mark.sprite.clone();
-        marks.push(sprite);
-        group.add(sprite);
+        const el = document.createElement('div'); el.className = 'qmark'; el.textContent = '!'; el.hidden = true; layer.append(el);
+        marks.push({ el, x: 0, y: 0, z: 0, size: 1 });
       }
-      const sprite = marks[used++];
-      const size = Math.max(0.85, d * 0.065);
-      sprite.scale.set(size * 2 / 3, size, 1);
-      sprite.position.set(t.x, t.y + 2.4 + size / 2, t.z);
-      sprite.visible = true;
+      const m = marks[used++], size = Math.max(NEAR, d * FAR_K);
+      m.x = t.x; m.y = t.y + 2.4 + size / 2; m.z = t.z; m.size = size;
     }
-    for (let i = used; i < marks.length; i++) marks[i].visible = false;
-
-    const p = call?.position;
+    const p = flyer?.position;
     const distance = p ? Math.hypot(p.x - player.x, p.y - player.y, p.z - player.z) : Infinity;
-    bubble.sprite.visible = distance < 25;
-    if (!bubble.sprite.visible) return;
-    if (previousLine !== call.text) {
-      previousLine = call.text;
-      const b = bubble.ctx;
-      b.clearRect(0, 0, 768, 96);
-      b.font = 'bold 30px Arial, sans-serif';
-      const width = Math.min(760, b.measureText(call.text).width + 32);
-      b.fillStyle = '#fff9ea';
-      b.beginPath();
-      b.roundRect((768 - width) / 2, 4, width, 62, 16);
-      b.fill();
-      b.beginPath();
-      b.moveTo(372, 64); b.lineTo(384, 82); b.lineTo(396, 64); b.fill();
-      b.fillStyle = '#241c16';
-      b.textAlign = 'center';
-      b.fillText(call.text, 384, 46, width - 26);
-      bubble.map.needsUpdate = true;
-    }
-    const scale = Math.max(1, distance / 9);
-    bubble.sprite.scale.set(6.4 * scale, 0.8 * scale, 1);
-    bubble.sprite.position.set(p.x, p.y + 2 + 0.4 * scale, p.z);
+    if (distance < 25) {
+      call = { x: p.x, y: p.y, z: p.z, scale: Math.max(1, distance / 9) };
+      if (bubbleText !== flyer.text) { bubbleText = flyer.text; bubble.textContent = flyer.text; }
+    } else call = null;
   }
-  return { group, update };
+
+  // every frame: where each mark and the bubble are on the screen
+  function frame(camera) {
+    const W = innerWidth, H = innerHeight, k = H / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+    camera.updateWorldMatrix(true, false);
+    for (let i = 0; i < marks.length; i++) {
+      const m = marks[i], el = m.el;
+      if (i >= used) { el.hidden = true; continue; }
+      _v.set(m.x, m.y, m.z); const d = camera.position.distanceTo(_v); _v.project(camera);
+      const on = _v.z > -1 && _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1;
+      el.hidden = !on; if (!on) continue;
+      const px = Math.round(m.size * k / d); // the world height of the mark, in screen pixels (whole, so the glyph is crisp)
+      el.style.fontSize = px + 'px';
+      el.style.transform = `translate(${snap((_v.x + 1) * W / 2)}px, ${snap((1 - _v.y) * H / 2)}px) translate(-50%, -50%)`;
+    }
+    if (!call) { bubble.hidden = true; return; }
+    _v.set(call.x, call.y + 2 + 0.4 * call.scale, call.z); _v.project(camera);
+    const on = _v.z > -1 && _v.z < 1 && Math.abs(_v.x) < 1.2 && Math.abs(_v.y) < 1.2;
+    bubble.hidden = !on; if (!on) return;
+    bubble.style.transform = `translate(${snap((_v.x + 1) * W / 2 - bubble.offsetWidth / 2)}px, ${snap((1 - _v.y) * H / 2 - bubble.offsetHeight)}px)`;
+  }
+  // main.js shows them only while playing
+  const group = { set visible(v) { layer.hidden = !v; }, get visible() { return !layer.hidden; } };
+  return { group, update, frame, layer };
 }
