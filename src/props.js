@@ -158,11 +158,21 @@ export function buildProps({ world, height, col, scene }) {
   const benchRot = (ux, uz, nx, nz) => Math.atan2(-nx, -nz); // seat (local +z) faces the path, so the bench runs along it
   // spots kept clear of benches by hand [x, z, radius]: the front steps of South Campus Dining Hall, and the Circle of Failure
   const NO_BENCH = [[-156.8, 292.3, 4], ...(world.landmarks?.circle ? [[world.landmarks.circle.x / 10, world.landmarks.circle.z / 10, 30]] : [])];
+  // the Circle of Failure's brick plate (radius 5.2 m, landmarks.js): racks, lamps and parked rides stay off it. Furniture
+  // that lands on it slides straight out to just past the edge; `reach` is how far the thing itself extends from its centre
+  const CIRCLE = world.landmarks?.circle ? [world.landmarks.circle.x / 10, world.landmarks.circle.z / 10, 5.2] : null;
+  const onCircle = (x, z, reach) => !!CIRCLE && Math.hypot(x - CIRCLE[0], z - CIRCLE[1]) < CIRCLE[2] + reach;
+  const offCircle = (x, z, reach) => {
+    if (!onCircle(x, z, reach)) return [x, z];
+    const dx = x - CIRCLE[0], dz = z - CIRCLE[1], l = Math.hypot(dx, dz) || 1, r = CIRCLE[2] + reach + 0.3;
+    return [CIRCLE[0] + dx / l * r, CIRCLE[1] + dz / l * r];
+  };
   // the roads out at the map's edge are left out of the road grid above, so benches check them here
   const farRoads = [];
   for (const w of world.ways) if (w.far && w.c === 'r') for (let i = 0; i + 3 < w.p.length; i += 2) farRoads.push([w.p[i] / 10, w.p[i + 1] / 10, w.p[i + 2] / 10, w.p[i + 3] / 10, w.w / 20]);
   const onFarRoad = (x, z) => farRoads.some(([ax, az, bx, bz, hw]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < hw + 0.3; });
   const put = (list, [x, z, ry], [hx, hz]) => {
+    if (list === racks) [x, z] = offCircle(x, z, hx); // (a rack is its long half-extent across)
     if (list === benches && (NO_BENCH.some(([bx, bz, r]) => (x - bx) ** 2 + (z - bz) ** 2 < r * r) || onFarRoad(x, z))) return;
     taken.push([x, z, ry, hx, hz]); list.push([x, height(x, z), z, ry]);
   };
@@ -178,7 +188,7 @@ export function buildProps({ world, height, col, scene }) {
   const lampOK = (x, z) => !onRoad(x, z, 0.2, false) && !onPath(x, z, 0.1, 'm') && !inFountain(x, z, 0.5);
   const lamps = [], benches = [], racks = [], bins = [], scooters = [], bikes = [];
   const lampKey = new Set();
-  const addLamp = (x, z, ry) => { if (!lampOK(x, z)) return; const k = Math.floor(x / 24) + ',' + Math.floor(z / 24); if (lampKey.has(k)) return; lampKey.add(k); lamps.push([x, height(x, z), z, ry]); };
+  const addLamp = (x, z, ry) => { [x, z] = offCircle(x, z, 0.5); if (!lampOK(x, z)) return; const k = Math.floor(x / 24) + ',' + Math.floor(z / 24); if (lampKey.has(k)) return; lampKey.add(k); lamps.push([x, height(x, z), z, ry]); };
   for (const p of world.points) {
     let x = p.x / 10, z = p.z / 10;
     if (p.k === 'lamp') {
@@ -213,7 +223,7 @@ export function buildProps({ world, height, col, scene }) {
   // ---- rideable bikes and e-scooters: one in each rack's empty slot, more lined up past its ends in the same row
   // (perpendicular to the path, like the racked ones); never on a path, building, lot or each other
   const BIKE = [0.3, 0.86], SCOOT = [0.25, 0.46];
-  const park = (list, x, z, ry, size) => { if (size) taken.push([x, z, ry, ...size]); list.push([x, height(x, z), z, ry]); };
+  const park = (list, x, z, ry, size) => { if (onCircle(x, z, 1)) return false; if (size) taken.push([x, z, ry, ...size]); list.push([x, height(x, z), z, ry]); return true; };
   for (const [x, , z, ry] of racks) {
     const c = Math.cos(ry), s = Math.sin(ry), at = (lx) => [x + c * lx, z - s * lx]; // a spot along the rack's row
     // the empty slot (local x = -0.8), facing along the rack's local +z
