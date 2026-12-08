@@ -69,8 +69,8 @@ export default {
     }
   },
   // Terrapin's Turf's front (from its header photo): a white stucco entry block with an arched doorway, a dark glass band
-  // carrying the red double-T, and low stucco walls with dark caps on both sides. No interior behind the door.
-  turfFront({ edge, kit, THREE, mat, base, height, addSolid, sign }) {
+  // carrying the red double-T, and low stucco walls with dark caps on both sides. The door leads to the bar (src/campus-rooms.js).
+  turfFront({ edge, kit, THREE, mat, base, height, addSolid, addDoor, sign }) {
     const e = edge('E'), [x, z] = e.at(0.5), yaw = Math.atan2(e.nx, e.nz);
     const P = (s, d) => [x + e.rx * s + e.nx * d, z + e.rz * s + e.nz * d];
     const g = Math.max(base, height(...P(0, 1.5))), W = '#f4f2ec', DARK = '#33363a', GLASS = '#1b2836', RED = '#e4152a';
@@ -93,6 +93,7 @@ export default {
     arch(1.75, 1.45, 0.14, W, 1.2); arch(1.4, 1.35, 0.16, '#10151a', 1.28);
     for (const s of [-0.68, 0.68]) box(1.3, 2.35, 0.06, '#2c3a47', s, 1.3, 1.46); // door glass
     box(0.08, 2.6, 0.08, '#8e9498', 0, 1.35, 1.5); // the pair meet in the middle
+    addDoor(...P(0, 1.3), e.nx, e.nz, g, 2.7);
     // the name, small, on the stucco between the arch and the glass
     sign("TERRAPIN'S TURF", 'E', { at: 0.5, y: g - base + 4.35, offset: 1.27, width: 4.6, color: '#2b2e33', panel: W });
     // low stucco walls either side of the entry, dark caps (solid)

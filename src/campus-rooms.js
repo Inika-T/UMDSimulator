@@ -380,3 +380,75 @@ export const xfinity = {
     for (const u of [-9,9]) R.box(0.08,1.05,1.65,'#e5e1d3',u,2.6,26).box(0.55,0.09,0.55,'#ac5138',u-Math.sign(u)*0.35,2.73,26);
   },
 };
+
+// ---------------------------------------------------------------- Terrapin's Turf
+// One floor, from The Diamondback's opening-night report and the bar's event listing: a central bar ringed by
+// flat-screen TVs, booths along the walls, a dining area, an open dance floor and a low-lit lounge with couches.
+// https://dbknews.com/tag/terrapins-turf  ·  https://www.eventective.com/college-park-md/terrapins-turf-786875.html
+export const turf = {
+  key: 'turf', name: "Terrapin's Turf", short: 'Turf', w: 26, d: 22, h: 4.2, questRole: 'food',
+  floor: '#7a6552', wall: '#9a3a32', base: '#2b2624', ceiling: '#55504c',
+  welcome: 'The bar is in the middle, booths along the wall, and the dance floor is at the back.',
+  build(R) {
+    const dark = '#3a3533', oak = '#8a6239', neon = { bg: '#1d1a19', fg: '#ff4d5e', font: '700 84px Arial, sans-serif' };
+    const tv = (u, y, v, face) => {
+      const side = face === 'E' || face === 'W';
+      R.box(side ? 0.08 : 1.7, 0.95, side ? 1.7 : 0.08, '#0d0f11', u, y, v);
+      const o = { N: [0, -0.05], S: [0, 0.05], E: [0.05, 0], W: [-0.05, 0] }[face];
+      R.box(side ? 0.02 : 1.56, 0.8, side ? 1.56 : 0.02, '#3f8a45', u + o[0], y + 0.07, v + o[1]); // the game is on
+      R.box(side ? 0.02 : 1.56, 0.12, side ? 1.56 : 0.02, '#c8102e', u + o[0] * 1.2, y + 0.07, v + o[1] * 1.2); // score bug
+    };
+    // ---- the central bar: an island counter, a back-bar tower of bottles, TVs on every side, stools all round
+    const bu = 0, bv = 9.5, bw = 8, bd = 4;
+    R.counter(bu, bv - bd / 2, bw, 0.7, oak, dark, 1.1).counter(bu, bv + bd / 2, bw, 0.7, oak, dark, 1.1);
+    R.counter(bu - bw / 2, bv, 0.7, bd - 0.7, oak, dark, 1.1).counter(bu + bw / 2, bv, 0.7, bd - 0.7, oak, dark, 1.1);
+    R.solid(3.2, 2.3, 0.9, dark, bu, bv);
+    for (let i = 0; i < 10; i++) for (const s of [-1, 1]) R.box(0.1, 0.3, 0.1, ['#3f7a45', '#c79a3e', '#7fb6d6', '#b5482f', '#e9e3d7'][i % 5], bu - 1.35 + i * 0.3, 2.3, bv + s * 0.3);
+    for (let i = 0; i < 4; i++) R.cyl(0.05, 0.3, '#c9ccd0', bu - 2.4 + i * 0.35, 1.1, bv - bd / 2, 8); // taps
+    R.box(bw + 1.4, 0.25, bd + 1.4, dark, bu, 3.1, bv);
+    for (const u of [-2.2, 2.2]) { tv(bu + u, 2.1, bv - bd / 2 - 0.75, 'N'); tv(bu + u, 2.1, bv + bd / 2 + 0.75, 'S'); }
+    tv(bu - bw / 2 - 0.75, 2.1, bv, 'W'); tv(bu + bw / 2 + 0.75, 2.1, bv, 'E');
+    const stool = (u, v) => R.cyl(0.2, 0.06, '#7d1b1b', u, 0.74, v, 10).cyl(0.04, 0.74, '#8a8f95', u, 0, v, 6);
+    for (let u = -3.3; u <= 3.4; u += 1.1) { stool(bu + u, bv - bd / 2 - 0.8); stool(bu + u, bv + bd / 2 + 0.8); }
+    for (const v of [-0.8, 0.8]) { stool(bu - bw / 2 - 0.8, bv + v); stool(bu + bw / 2 + 0.8, bv + v); }
+    R.person(bu - 1.8, bv - 0.9, bu - 1.8, 0, 2); R.person(bu + 2.2, bv + 0.9, bu + 2.2, 22, 4); // bartenders
+    R.person(bu - 1.1, bv - bd / 2 - 0.8, bu - 1.1, bv, 1, true); R.person(bu + 2.2, bv - bd / 2 - 0.8, bu + 2.2, bv, 5, true);
+    activity(R, bu + 0.6, bv - bd / 2 - 1.5, 'food', 'Order wings at the bar', 'A basket of Old Bay wings lands in front of you.');
+    // ---- booths along the left wall, each under a framed Terps photo
+    for (const v of [3.4, 7.2, 11, 14.8]) {
+      for (const s of [-1, 1]) R.solid(1.7, 0.46, 0.5, '#7d1b1b', -11.9, v + s * 0.95).box(1.7, 0.7, 0.14, '#7d1b1b', -11.9, 0.46, v + s * 1.2);
+      R.table(-11.9, v, 1.3, 1.0, oak);
+      R.box(0.04, 0.6, 0.9, '#e9e3d7', -12.96, 2.0, v).box(0.03, 0.46, 0.76, ['#c8102e', '#ffd200', '#2b2e33', '#3f8a45'][Math.round(v) % 4], -12.93, 2.07, v);
+      R.box(0.02, 0.8, 0.02, '#3a3f42', -11.9, 3.4, v).cyl(0.18, 0.2, '#f3b05a', -11.9, 3.2, v, 10);
+    }
+    R.person(-11.9, 2.45, -11.9, 3.4, 0, true); R.person(-11.9, 4.35, -11.9, 3.4, 3, true); R.person(-11.9, 10.05, -11.9, 11, 5, true);
+    // ---- high-top dining by the front windows, and tonight's sign
+    for (const u of [6.5, 10]) for (const v of [2.6, 5.4]) { R.cyl(0.45, 0.05, oak, u, 1.05, v, 12).cyl(0.06, 1.05, '#8a8f95', u, 0, v, 8).block(u - 0.4, v - 0.4, u + 0.4, v + 0.4); stool(u - 0.85, v); stool(u + 0.85, v); }
+    R.person(10.85, 2.6, 10, 2.6, 2, true);
+    R.sign('TRIVIA NIGHT  ·  TUESDAYS 8 PM', 8.2, 2.9, 0.08, 'S', 6, 0.6, { bg: '#1d1a19', fg: '#ffd200', font: '700 60px Arial, sans-serif' });
+    R.sign("TERRAPIN'S TURF", -6, 2.9, 0.08, 'S', 5, 0.7, neon);
+    R.solid(0.5, 0.75, 0.5, dark, 3.2, 1.6); R.person(3.2, 2.5, 0, 1, 4); // the bouncer and his stool
+    // ---- the dance floor at the back right: lit tiles, a DJ booth, speakers and coloured lights
+    const tiles = ['#c8102e', '#ffd200', '#2f5f9a', '#8a2fb0', '#e9e3d7'];
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) R.box(1.26, 0.03, 1.26, tiles[(i * 2 + j * 3) % 5], 6.2 + i * 1.3, 0.005, 14.9 + j * 1.3);
+    R.solid(3.4, 1.15, 0.9, dark, 8.8, 21.2).box(1.2, 0.1, 0.5, '#8a8f95', 8.8, 1.15, 21.2).box(3.4, 0.5, 0.06, '#8a2fb0', 8.8, 0.5, 20.72);
+    R.person(8.8, 21.75, 8.8, 15, 1);
+    for (const u of [6.2, 11.4]) R.solid(0.8, 1.7, 0.7, '#111315', u, 21.3).cyl(0.26, 0.04, '#3a3f42', u, 1.1, 20.93, 12);
+    for (let i = 0; i < 6; i++) R.box(0.3, 0.3, 0.3, tiles[i % 4], 6.4 + (i % 3) * 2.5, 3.75, 15.4 + Math.floor(i / 3) * 3);
+    R.person(7.6, 16.4, 9, 17.5, 0); R.person(9.6, 17.6, 7.6, 16.4, 3); R.person(10.6, 15.6, 9, 17, 5); R.person(8.2, 18.9, 9.5, 17.6, 2);
+    R.spot(9, 17.2, 'Dance', () => ({ title: 'Turf', text: 'You hit the dance floor. Nobody is watching. Probably.' }), 2.4);
+    // ---- the low-lit lounge at the back left: couches round low tables, behind a rope
+    R.rug(-7.5, 18.6, 7.5, 5.4, '#5a2a3c');
+    const couch = (u, v, face) => { const s = face === 'N' ? 1 : -1; R.solid(2.4, 0.42, 0.9, '#2f3f5a', u, v).box(2.4, 0.5, 0.2, '#2f3f5a', u, 0.42, v + s * 0.35); };
+    couch(-9.4, 20.9, 'N'); couch(-5.6, 20.9, 'N'); couch(-7.5, 16.6, 'S');
+    R.table(-7.5, 18.8, 1.6, 0.8, dark, 0.42); R.box(0.12, 0.3, 0.12, '#3f7a45', -7.3, 0.42, 18.8);
+    R.person(-9.4, 20.5, -7.5, 18.8, 4, true); R.person(-5.6, 20.5, -7.5, 18.8, 1, true);
+    for (const u of [-11.2, -3.8]) R.cyl(0.05, 0.95, '#c79a3e', u, 0, 15.4, 8).cyl(0.16, 0.04, '#c79a3e', u, 0, 15.4, 10);
+    R.box(7.4, 0.05, 0.05, '#7d1b1b', -7.5, 0.82, 15.4).block(-11.3, 15.3, -3.7, 15.5);
+    R.sign('RESERVED', -7.5, 2.9, 21.92, 'N', 3, 0.5, neon);
+    R.sign('FEAR THE TURTLE', 2, 3.0, 21.92, 'N', 5, 0.6, { bg: '#1d1a19', fg: '#ffd200', font: '700 72px Arial, sans-serif' });
+    // the patio window, where you can order from outside
+    R.box(0.06, 1.4, 3, '#1b2836', 12.96, 1.2, 9.5).box(0.4, 0.06, 3.2, oak, 12.8, 1.15, 9.5);
+    plaque(R, 'PATIO ORDERS', 12.92, 9.5, 2.6, 'W', 3.0);
+  },
+};

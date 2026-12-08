@@ -1,4 +1,4 @@
-import { esj, esjGround, clark, vanMunching, clarice, iribe, hornbake, mitchell, eppley, xfinity } from './campus-rooms.js';
+import { esj, esjGround, clark, vanMunching, clarice, iribe, hornbake, mitchell, eppley, xfinity, turf } from './campus-rooms.js';
 import { yahentamitsi, southCampus, north251 } from './dining-rooms.js';
 // The rooms you can walk into (built by src/interiors.js). Room coordinates: u across, v in from the
 // entrance wall (0 at the door), metres.
@@ -131,4 +131,4 @@ const centreville = {
   },
 };
 
-export const ROOMS = [esj, esjGround, stamp, yahentamitsi, centreville, southCampus, north251, clark, vanMunching, clarice, iribe, hornbake, mitchell, eppley, xfinity];
+export const ROOMS = [esj, esjGround, stamp, yahentamitsi, centreville, southCampus, north251, clark, vanMunching, clarice, iribe, hornbake, mitchell, eppley, xfinity, turf];
