@@ -275,7 +275,6 @@ quests, and fillers only when nothing else is left (`dealOrder`, shared with the
 | Add a new piece to a team quest | 20 |
 | Personal bonus quest, or the squirrel chase | 75 |
 | Clear a Circle of Failure curse quest | 50 |
-| Come within 14 m of the Circle of Failure | −50 |
 | Step in its middle | −150 |
 | The lobby clears the board before the clock runs out | 100 to every player online |
 

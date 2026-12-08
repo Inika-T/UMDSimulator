@@ -184,9 +184,8 @@ Top speeds: walk 3, sprint 5.4, huss run 7, e-scooter 13, skateboard 15, bike 17
   costs a blessing if you have one).
 
 ### 6.5 The Circle of Failure (south of South Campus Dining)
-- Within 14 m, once a semester: a curse quest and 2 construction obstacles.
-- In the middle (1.3 m), once a semester: +1 required semester, a curse quest and 3 obstacles, unless shielded.
-- A warning vignette grows from 22 m.
+- Feet on the black seal in the middle (0.85 m), once a semester, and nowhere else: +1 required semester, a curse quest and 3 obstacles, unless shielded.
+- A warning vignette grows from 12 m (just a warning: being near it does nothing).
 - **Curse quests:** see your advisor at the Iribe Center; retake the exam at Iribe (70% + luck, and on a fail a 50% "beg your
   professor" roll); you lost your ID, get a new one at the Mitchell Building.
 
@@ -232,7 +231,7 @@ Kinds in brackets. 🎲 means a dice roll. "Filler" means an easy quest; at most
 | Solve the Diamondback crossword (easy) | Get the paper (McKeldin rack or a copy outside), read the clue, go to the building it names, press E. 6 easy clues. |
 | Win a fight with a squirrel 🎲 | While walking, a squirrel blocks your path every 40–70 s. E to fight: 60% + luck. |
 | Crash a campus tour on an e-scooter | The tour loops the Mall. Hit it on a scooter. 3 hits in a semester and e-scooters are impounded until next semester. |
-| Circle dare | A full lap around the Circle of Failure, on foot, between 14 m and 45 m from the middle. Step inside 14 m and the dare fails. |
+| Circle dare | A full lap around the Circle of Failure, on foot, off the brick circle (outside 5.5 m) and within 80 m of the middle. Step on the bricks and the dare fails. |
 | Find the Muppets creator | Find the Jim Henson and Kermit memorial by Stamp and sit with them (E). No map star: finding it is the quest. |
 | Catch the Shuttle-UM | Board at a stop (Stamp, Xfinity Center or Iribe) with E while it waits; ride and get off at the named stop. |
 | Football game at SECU Stadium (fall only) | Game day: scan in at the student gate (E), stay in the student section for 30 s of the game. Run onto the field and security tackles you (2.8 s) and walks you back. |

@@ -9,7 +9,7 @@ export const POOLS = [
   [ // freshman
     { id: 'f-cross', title: 'Solve the Diamondback crossword', kind: 'crossword', tier: 'easy' },
     { id: 'f-tour', star: true, title: 'Crash a campus tour on an e-scooter', kind: 'tour', hint: 'The tour loops around McKeldin Mall. Press E next to a parked e-scooter.' },
-    { id: 'f-dare', star: true, title: 'Circle dare: walk a lap around the Circle of Failure', kind: 'dare', laps: 1, hint: 'Stay outside 14 m of the middle, on foot, all the way round. Step inside and the dare (and you) fail. A glowing student near the Circle shows the way: follow them.' },
+    { id: 'f-dare', star: true, title: 'Circle dare: walk a lap around the Circle of Failure', kind: 'dare', laps: 1, hint: 'Stay off the brick circle, on foot, all the way round. Step on the bricks and the dare fails; touch the black middle and you are cursed. A glowing student near the Circle shows the way: follow them.' },
     { id: 'f-henson', title: 'Find the Muppets creator', kind: 'henson', hint: 'Go say hi to Kermit and his creator. They\'re near Stamp.' },
     { id: 'f-shuttle', title: 'Catch the Shuttle-UM', kind: 'shuttle' },
     { id: 'f-rub', filler: true, title: "Rub the McKeldin Testudo's nose for luck", kind: 'rub', statue: 'McKeldin' },

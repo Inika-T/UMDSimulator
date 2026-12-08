@@ -1,11 +1,13 @@
 // The glowing student who shows you the Circle dare: a lap around the Circle of Failure that stays outside its
-// 14 m curse radius. The campus crowds the Circle (South Campus Dining Hall, LeFrak, the dorms), so the lap is
+// brick roundel (DARE_IN). The campus crowds the Circle (South Campus Dining Hall, LeFrak, the dorms), so the lap is
 // found on the real map: the shortest closed walk around it, on open ground, between MIN_R and the band's outer edge.
 import * as THREE from 'three';
 import { avatar } from './friends.js';
 
-export const DARE_IN = 14, DARE_OUT = 80; // m from the middle: a lap counts between these (game.js)
-const MIN_R = 16.5, NA = 72, SHOW = 90, SPEED = 2.6, WAIT = 14, START_AT = 40;
+// m from the middle: a lap counts between these (game.js). DARE_IN is the brick roundel's edge (5.2 m, landmarks.js) plus
+// a foot, so stepping on the bricks you can see is what fails it
+export const DARE_IN = 5.5, DARE_OUT = 80;
+const MIN_R = 7, NA = 72, SHOW = 90, SPEED = 2.6, WAIT = 14, START_AT = 40;
 
 // the shortest loop once around the Circle over open ground: [[x, z], ...] closed (first point = last)
 export function findLap(c, col, height) {

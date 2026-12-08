@@ -36,7 +36,7 @@ export const POINTS = {
   TEAM: 150, TEAM_ADD: 20, // every player when a team quest completes; whoever adds a new piece of it
   BONUS: 75, // a personal bonus quest (8 AM Survival, Pool Day, the Finals Shrine...) or the squirrel chase
   CURSE_CLEARED: 50, // a Circle of Failure quest, cleared
-  CIRCLE_NEAR: -50, CIRCLE_MID: -150, // coming within 14 m of the Circle of Failure; stepping in its middle
+  CIRCLE_NEAR: -50, CIRCLE_MID: -150, // (near: no longer sent, only the black seal curses); stepping in its middle
   CLEAR_BOARD: 100, // every player online when the lobby clears a semester's board before the clock runs out
 };
 export const BONUS_RE = /^(c-[a-z]+-\d{1,2}-\d{1,3}|e-[a-z0-9]{2,12}|f-chase)$/;

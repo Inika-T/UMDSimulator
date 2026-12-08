@@ -56,7 +56,7 @@ import { readFileSync } from 'node:fs';
   }
 }
 
-// The Circle of Failure curses feet on the seal only: flying or jumping over it doesn't count, and the chill is 3D
+// The Circle of Failure curses feet on the seal only: flying or jumping over it doesn't count
 {
   const scene = new THREE.Scene(), height = () => 0, col = makeCollision(height);
   const lm = { interact: [], doors: [], testudos: [], stands: {}, circle: { x: 0, z: 0, y: 0, r: 5.2 } };
@@ -70,6 +70,33 @@ import { readFileSync } from 'node:fs';
   assert.ok(!toasts.some((t) => /stepped in/.test(t)), 'jumping over the middle: no curse');
   at(0, 0, 0.5);
   assert.ok(toasts.some((t) => /stepped in the Circle/.test(t)), `feet on the seal: cursed (${toasts})`);
+}
+// Only the black seal curses; the Circle dare is a lap that stays off the brick roundel you can see
+{
+  const scene = new THREE.Scene(), height = () => 0, col = makeCollision(height);
+  const lm = { interact: [], doors: [], testudos: [], stands: {}, circle: { x: 0, z: 0, y: 0, r: 5.2 } };
+  const player = makePlayer(scene, col, height), toasts = [];
+  const ui = new Proxy({ toast: (t, b) => toasts.push(`${t}: ${b}`) }, { get: (t, k) => (k in t ? t[k] : () => {}) });
+  const game = makeGame({ world: { landmarks: {}, places: [], buildings: [] }, lm, scene, col, height, player, props: { scooters: [], bikes: [] }, ui });
+  const at = (x, z) => { player.st.pos.set(x, 0, z); game.update(0.3, true); };
+  const dq = game.debug.quest('f-dare'); game.S.quests = [dq, { id: 'other', kind: 'visit', at: 'nowhere', title: 'other' }];
+  at(1.2, 0); at(3, 0); at(5, 0); at(8, 0);
+  assert.ok(!toasts.some((t) => /stepped in|chill|curse/i.test(t)) && game.S.cursed === 0, `on the bricks next to the seal: no curse (${toasts})`);
+  for (let i = 0; i <= 62; i++) { const a = (i / 60) * 2 * Math.PI; at(6.5 * Math.cos(a), 6.5 * Math.sin(a)); }
+  assert.ok(dq.done, `a lap just off the bricks completes the dare (${toasts})`);
+  assert.equal(game.S.cursed, 0);
+}
+{ // stepping on the bricks during the lap fails the dare (no curse)
+  const scene = new THREE.Scene(), height = () => 0, col = makeCollision(height);
+  const lm = { interact: [], doors: [], testudos: [], stands: {}, circle: { x: 0, z: 0, y: 0, r: 5.2 } };
+  const player = makePlayer(scene, col, height), toasts = [];
+  const ui = new Proxy({ toast: (t, b) => toasts.push(`${t}: ${b}`) }, { get: (t, k) => (k in t ? t[k] : () => {}) });
+  const game = makeGame({ world: { landmarks: {}, places: [], buildings: [] }, lm, scene, col, height, player, props: { scooters: [], bikes: [] }, ui });
+  const at = (x, z) => { player.st.pos.set(x, 0, z); game.update(0.3, true); };
+  const dq = game.debug.quest('f-dare'); game.S.quests = [dq, { id: 'other', kind: 'visit', at: 'nowhere', title: 'other' }];
+  for (let i = 0; i <= 60; i++) { const a = (i / 60) * 2 * Math.PI, r = i === 30 ? 4 : 6.5; at(r * Math.cos(a), r * Math.sin(a)); }
+  assert.ok(!dq.done && toasts.some((t) => /Dare failed/.test(t)), `a step on the bricks fails the lap (${toasts})`);
+  assert.equal(game.S.cursed, 0);
 }
 
 // The Diamondback crossword: the clue is stacked at McKeldin's doors (a full bag can't block it); near the answer the
@@ -711,7 +738,7 @@ for (const [id, it] of Object.entries(ITEMS)) assert.ok(it.name && it.a && it.ic
   assert.equal(floorOf('#b98b5c'), 'wood'); assert.equal(floorOf('#dbd6cb'), 'tile'); assert.equal(floorOf(undefined), 'tile');
 }
 
-// The Circle dare: buildings crowd the Circle, so the lap is found on open ground (outside 14 m, inside the band's edge);
+// The Circle dare: buildings crowd the Circle, so the lap is found on open ground (off the brick roundel, inside the band's edge);
 // a wall across the near side forces it out around the wall
 {
   const { findLap, DARE_IN, DARE_OUT } = await import('../src/circle-guide.js');

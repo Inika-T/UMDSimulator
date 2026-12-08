@@ -28,6 +28,7 @@ export const semTimeAt = (h) => { let x = h < CLOCK.START ? h + 24 : h; x = Math
 // Each of Testudo's blessings (max 2) adds +5% more, and a failed roll spends one blessing on a reroll.
 export const LUCK = { PER: 0.03, CAP: 10, CARRY: 1, BLESS: 0.05, MAX_BLESS: 2, MAX_CHANCE: 0.95, RUB_LUCK: 3, RUB_MAX: 10, SLOTS: 4 };
 const CIRCLE_FEET = 0.6; // m above the Circle of Failure's seal that still counts as standing on it
+const CIRCLE_SEAL = 0.85; // m from the middle: the black seal (0.7 m, landmarks.js) plus a foot. Only this curses you
 // Testudo shields you from the middle of the Circle of Failure (once a semester) only after this many offerings in it
 export const SHIELD_OFFERINGS = 3;
 // a squirrel spoiling for a fight steps into your path at most this often (seconds; random in the range)
@@ -1593,10 +1594,10 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     // the Circle of Failure
     const c = lm.circle;
     if (c) {
-      // only feet on the seal count (flying or jumping over the middle doesn't); near it is measured in 3D, so the chill
-      // and the dare care how high you are too
+      // only feet on the black seal curse you (flying or jumping over the middle doesn't); feet on the brick roundel
+      // around it fail the dare
       const flat = Math.hypot(p.x - c.x, p.z - c.z), up = p.y - (c.y ?? 0), d = Math.hypot(flat, Math.max(0, up));
-      const onIt = flat < 1.3 && up < CIRCLE_FEET;
+      const onIt = flat < CIRCLE_SEAL && up < CIRCLE_FEET, onBricks = flat < DARE_IN && up < CIRCLE_FEET;
       if (onIt && S.cursedSem !== S.sem && S.offersSem >= SHIELD_OFFERINGS && S.shieldSem !== S.sem) {
         // 3+ offerings this semester: Testudo takes the hit for you, once (and it costs a blessing if you have one)
         S.shieldSem = S.sem; S.cursedSem = S.sem; S.blessing = Math.max(0, S.blessing - 1);
@@ -1611,16 +1612,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
         ui.flash('curse');
         addCurseQuest(); spawnObstacles(3);
         save();
-      } else if (d < 14 && dare && dare.on) {
-        dare.on = false; ui.toast('Dare failed', 'You stepped inside 14 m. Start the lap again (and enjoy the curse).', 'bad');
       }
-      if (d < 14 && S.circleNearSem !== S.sem && !onIt) {
-        S.circleNearSem = S.sem;
-        addCurseQuest(); spawnObstacles(2); ui.toast('A chill runs down your spine', mp ? `${POINTS.CIRCLE_NEAR} points. Clear the extra quest for +${POINTS.CURSE_CLEARED}. Construction just popped up on campus.` : "You're near the Circle of Failure. An extra quest was added and construction just popped up on campus.", 'bad');
-        mp?.curse('near');
-        save();
-      }
-      ui.setCircleWarning(d < 22 ? 1 - d / 22 : 0);
+      if (onBricks && dare && dare.on) { dare.on = false; ui.toast('Dare failed', 'You stepped on the Circle. Start the lap again, off the bricks.', 'bad'); }
+      ui.setCircleWarning(d < 12 ? 1 - d / 12 : 0);
     }
   }
   // checks for the new quests, a few times a second (t: seconds since the last check)
