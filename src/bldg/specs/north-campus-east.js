@@ -51,6 +51,8 @@ export default {
       // Enter the short return in the plaza-side notch. The long brick face carries the letters.
       { type: 'entrance', edge: 'facing:-264.2,-574', width: 3.8, height: 3.4, floorY: HERITAGE.U, color: HC_DARK },
       { type: 'custom', name: 'yahentamitsiPorch' },
+      // a second upper door in the west wall, right at the head of the big stair up from Stadium Drive
+      { type: 'entrance', edge: 'facing:-272,-569', at: 0.068, width: 3.4, height: 3.2, floorY: HERITAGE.U, canopy: true, color: HC_DARK },
       // the stair between the dining hall and Johnson-Whittle: the walk between them is at Stadium Drive level (regraded
       // in src/grades.js) and one standard flight at its north end (OSM steps 1056440490) climbs to the plaza, between
       // brick retaining blocks. Rise = plaza 7.05 - walk 4.15; landing runs to the first terrain grid row.
