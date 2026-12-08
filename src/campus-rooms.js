@@ -186,6 +186,41 @@ export const iribe = {
     plaque(R, 'ADVISING', 2.5, 16.5, 2.4, 'N', 1.6);
     activity(R, 2.5, 15.6, 'advisor', 'Speak to your advisor', 'You stop at the advising table.');
     activity(R, 8.8, 15.7, 'exam', 'Meet your professor', 'Your professor has the exam papers ready.');
+    // ---- the double-height atrium (HDR / Architect Magazine): 18 ft windows, white columns, lounges round the stair
+    for (const [u0, u1] of [[-17.3, -1.8], [1.8, 17.3]]) {
+      R.box(u1 - u0, 5.4, 0.05, '#cfe3ec', (u0 + u1) / 2, 0.5, 0.03);
+      for (let u = u0; u <= u1 + 0.01; u += (u1 - u0) / 6) R.box(0.1, 5.5, 0.09, '#4a4f55', u, 0.45, 0.06);
+      R.box(u1 - u0, 0.1, 0.09, '#4a4f55', (u0 + u1) / 2, 3.1, 0.06);
+    }
+    R.box(0.05, 5.4, 9, '#cfe3ec', -17.47, 0.5, 5); for (let v = 0.5; v < 9.6; v += 2.25) R.box(0.09, 5.5, 0.1, '#4a4f55', -17.44, 0.45, v);
+    for (const [u, v] of [[-3.6, 6.4], [3.6, 6.4], [3.6, 23.5], [-16, 19.5]]) R.cyl(0.34, R.h, '#f3f0ea', u, 0, v, 14).block(u - 0.34, v - 0.34, u + 0.34, v + 0.34);
+    const sofa = (u, v, face, hex) => { R.solid(2.2, 0.42, 0.9, hex, u, v).box(2.2, 0.5, 0.22, hex, u, 0.42, v + (face === 'S' ? -0.34 : 0.34)); for (const s of [-1, 1]) R.box(0.2, 0.22, 0.9, hex, u + s * 1.0, 0.42, v); };
+    R.rug(-13, 15.6, 5.4, 5.2, '#8fa3ad');
+    sofa(-13, 13.6, 'S', '#2f5f9a'); sofa(-13, 17.6, 'N', '#c8102e'); R.table(-13, 15.6, 1.3, 0.7, '#e9e3d7', 0.42); R.plant(-16.2, 13.2);
+    R.person(-13.5, 16.9, -13, 15.6, 5, true); R.box(0.34, 0.02, 0.24, '#8a9095', -12.8, 0.49, 15.6); // someone with a laptop out
+    // ---- Breakpoints Café: back bar with the menu, an espresso machine and a pastry case, café tables by the windows
+    R.solid(5.6, 2.3, 0.5, '#3b4046', -12, 10.3).box(5.6, 0.05, 0.6, '#e9e3d7', -12, 1.0, 10.0);
+    R.sign('COFFEE  ·  ESPRESSO  ·  BAGELS  ·  SMOOTHIES', -12, 2.75, 10.03, 'N', 5.2, 0.5, { bg: '#22262a', fg: '#fff5dc', font: '700 44px Arial, sans-serif' });
+    R.box(0.8, 0.5, 0.45, '#c9ccd0', -13.6, 1.05, 10.05).box(0.5, 0.12, 0.3, '#22262a', -13.6, 1.55, 10.05); // espresso machine
+    R.box(1.5, 0.42, 0.7, '#dfeaf0', -10.3, 1.05, 8).box(1.4, 0.05, 0.6, '#c79a5e', -10.3, 1.12, 8).box(1.4, 0.05, 0.6, '#b9814c', -10.3, 1.28, 8); // pastry case
+    R.box(0.36, 0.3, 0.3, '#22262a', -13.9, 1.05, 7.9); R.person(-12.2, 9.2, -12.2, 5, 3);
+    for (const u of [-15, -11.5, -8]) { R.cyl(0.42, 0.04, '#e9e3d7', u, 0.74, 3.4, 14).cyl(0.05, 0.74, '#4a4f55', u, 0, 3.4, 8).block(u - 0.4, 3, u + 0.4, 3.8); R.chair(u - 0.8, 3.4, 'E').chair(u + 0.8, 3.4, 'W'); }
+    R.person(-11.5 + 0.8, 3.4, -11.5, 3.4, 0, true);
+    // ---- the auditorium inside: tiered tables facing the screens, a lectern, and a display wall on its outside
+    R.box(6.6, 2.5, 0.06, '#f6f6f2', 10.75, 1.4, 25.86).box(6.8, 2.7, 0.03, '#22262a', 10.75, 1.3, 25.9);
+    R.solid(0.6, 1.1, 0.5, '#6b4a2e', 7.6, 24.2).box(0.5, 0.04, 0.4, '#22262a', 7.6, 1.1, 24.2);
+    R.box(0.08, 2.4, 5.4, '#15181b', 5.86, 1.1, 21.6);
+    for (let i = 0; i < 12; i++) R.box(0.02, 0.7, 1.2, ['#c8102e', '#ffd200', '#2f5f9a', '#3f7a45', '#e06a2a', '#7fb6d6'][(i * 5) % 6], 5.81, 1.2 + Math.floor(i / 4) * 0.76, 19.6 + (i % 4) * 1.32);
+    studyTable(R, 10.5, 5.2); studyTable(R, 14, 5.2); R.plant(16.6, 1.0);
+    R.sign('COMPUTER SCIENCE', 17.44, 4.7, 5.2, 'W', 7.4, 0.9, { bg: '#f4f1ec', fg: '#c8102e', font: '700 84px Arial, sans-serif' });
+    // ---- the glass-walled labs: a header over the glass, work tables with 3D printers behind it, and the floor above
+    R.box(12, 0.45, 0.14, '#373e43', -8.6, 3.0, 22); plaque(R, 'SANDBOX MAKERSPACE', -8.6, 21.92, 5.2, 'N', 3.22);
+    for (const u of [-13, -8, -3.6]) {
+      R.table(u, 27.6, 2.4, 0.9, '#d9d2c2');
+      for (const s of [-0.6, 0.6]) R.box(0.5, 0.55, 0.5, '#22262a', u + s, 0.8, 27.6).box(0.4, 0.34, 0.03, '#ffb347', u + s, 0.92, 27.34).box(0.16, 0.12, 0.16, ['#c8102e', '#2f5f9a'][s > 0 ? 1 : 0], u + s, 0.86, 27.6);
+    }
+    R.person(-10.6, 26.6, -13, 27.6, 1);
+    R.box(23.5, 0.3, 4.6, '#e4dfd6', -5.75, 4.0, 27.7).box(23.5, 0.95, 0.04, '#bcd3dc', -5.75, 4.3, 25.42).box(23.5, 0.06, 0.08, '#4a4f55', -5.75, 5.25, 25.42);
   },
 };
 
