@@ -95,7 +95,7 @@ export default {
       // the west end of the south run, where the curve begins (the run is 45.4 m, so 0.07 is 3.2 m in: the 6 m door starts flush there)
       { type: 'entrance', edge: 'S', at: 0.07, width: 6, height: 4.2, canopy: true, color: '#5d6d76' },
       // courtyard-side entrance: glass vestibule next to the auditorium, facing the north lawn/plaza
-      { type: 'entrance', edge: 'facing:470,-400', at: 0.85, width: 4, height: 4, canopy: false, color: '#5d6d76' },
+      { type: 'entrance', edge: 'facing:480,-374', at: 0.5, width: 3.2, height: 4, canopy: false, color: '#5d6d76' },
       // the wall curves here, so the flat sign stands 0.9 m off it (flush, the curve swallowed the middle letters)
       { type: 'sign', edge: 'S', at: 0.3, text: 'IRIBE CENTER', y: 3.0, width: 8, offset: 0.9, font: 'sans', color: '#f4f6f7' },
     ],
