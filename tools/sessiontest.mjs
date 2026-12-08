@@ -283,6 +283,8 @@ test('Z drops, X throws (a ragdoll), a door or a disconnect puts them down', () 
   assert.ok(!friend.session.carried, 'dropped'); assert.equal(friend.player.st.rag, null);
   again(); host.key('KeyX'); step(w, both);
   assert.ok(!friend.session.carried && friend.player.st.rag, 'thrown');
+  assert.equal(host.player.st.rag, null, 'only the thrown one ragdolls');
+  assert.ok(host.session.acts.spared(friend.me()) && friend.session.acts.spared(host.me()), 'the flying one cannot bump the thrower back down');
   wait(ACT.PUNCH_COOL); again(); host.inRoom = true; step(w, both); host.inRoom = false;
   assert.ok(!friend.session.carried, 'the carrier went through a door');
   again(); host.use(() => host.session.leave(true)); step(w, [friend]);

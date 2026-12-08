@@ -10,7 +10,7 @@ export const POOLS = [
     { id: 'f-cross', title: 'Solve the Diamondback crossword', kind: 'crossword', tier: 'easy' },
     { id: 'f-fight', star: true, title: 'Win a fight with a squirrel', kind: 'fight', base: 0.6 },
     { id: 'f-tour', star: true, title: 'Crash a campus tour on an e-scooter', kind: 'tour', hint: 'The tour loops around McKeldin Mall. Press E next to a parked e-scooter.' },
-    { id: 'f-dare', star: true, title: 'Circle dare: walk a lap around the Circle of Failure', kind: 'dare', laps: 1, hint: 'Stay outside 14 m of the middle, on foot. Step inside and the dare (and you) fail.' },
+    { id: 'f-dare', star: true, title: 'Circle dare: walk a lap around the Circle of Failure', kind: 'dare', laps: 1, hint: 'Stay outside 14 m of the middle, on foot, all the way round. Step inside and the dare (and you) fail. A glowing student near the Circle shows the way: follow them.' },
     { id: 'f-henson', title: 'Find the Muppets creator', kind: 'henson', hint: 'Go say hi to Kermit and his creator. They\'re near Stamp.' },
     { id: 'f-shuttle', title: 'Catch the Shuttle-UM', kind: 'shuttle' },
     { id: 'f-rub', filler: true, title: "Rub the McKeldin Testudo's nose for luck", kind: 'rub', statue: 'McKeldin' },
@@ -51,7 +51,7 @@ export const POOLS = [
     { id: 'j-turtle', title: 'FEAR THE TURTLE at Ludwig Field, again', kind: 'turtle', hint: 'Press E right after the Terps score.' },
     { id: 'j-cross', title: 'Solve the hard Diamondback crossword', kind: 'crossword', tier: 'hard' },
     { id: 'j-fountain', star: true, title: 'Midnight dip in the McKeldin fountain', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM.' },
-    { id: 'j-dare', star: true, title: 'Double Circle dare: two laps around the Circle of Failure', kind: 'dare', laps: 2, hint: 'Two laps outside 14 m, on foot.' },
+    { id: 'j-dare', star: true, title: 'Double Circle dare: two laps around the Circle of Failure', kind: 'dare', laps: 2, hint: 'Two laps outside 14 m, on foot. The glowing student near the Circle shows the way.' },
     { id: 'j-library', title: 'Library crawl: McKeldin, Hornbake and the Michelle Smith library, before midnight', kind: 'crawl' },
     { id: 'j-laundry', title: 'Laundry Hostage: rescue your clothes', kind: 'laundry', steps: [
       { title: 'Someone dumped your laundry out of the dryer. Get to the laundry room at your dorm', kind: 'laundry' },

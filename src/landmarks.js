@@ -331,10 +331,12 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
     const id = L[key]?.id; const r = ring(id); if (!r) continue;
     const [cx, cz] = centroid(r);
     const e = facingEdge(r, cx + 200, cz); // Route 1 is east of the bars
-    wallSign(scene, text, e, baseOf(id) + 3.9, Math.min(9, e.L * 0.8), { bg, fg, font: '700 84px Georgia, serif', glow: true });
-    // awning
-    const ry = Math.atan2(e.nx, e.nz);
-    k.box(Math.min(e.L * 0.8, 10), 0.12, 1.6, bg, e.mx + e.nx * 0.9, baseOf(id) + 3.2, e.mz + e.nz * 0.9, ry, -0.25);
+    if (key !== 'turf') { // (the Turf has its own white stucco front, bldg/custom/south-campus.js)
+      wallSign(scene, text, e, baseOf(id) + 3.9, Math.min(9, e.L * 0.8), { bg, fg, font: '700 84px Georgia, serif', glow: true });
+      // awning
+      const ry = Math.atan2(e.nx, e.nz);
+      k.box(Math.min(e.L * 0.8, 10), 0.12, 1.6, bg, e.mx + e.nx * 0.9, baseOf(id) + 3.2, e.mz + e.nz * 0.9, ry, -0.25);
+    }
     out.interact.push({ key, name: text.replace(/(^\w|\s\w)/g, (m) => m), x: e.mx + e.nx * 2.5, z: e.mz + e.nz * 2.5, r: 7, bar: true });
   }
 

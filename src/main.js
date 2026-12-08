@@ -34,6 +34,8 @@ import { buildHuey } from './huey.js';
 import { makeShuttle } from './shuttle.js';
 import { buildHenson } from './henson.js';
 import { buildTurfFriends, buildCameos } from './friends.js';
+import { makeNpcTags } from './npc-tags.js';
+import { buildCircleGuide } from './circle-guide.js';
 import { makeSound } from './sound.js';
 import { makeSoundscape } from './soundscape.js';
 import { makeSurfaceMap } from './audio/surface.js';
@@ -159,8 +161,10 @@ async function boot() {
   ui.doneQuests = () => game.S.quests.filter((q) => q.done).map((q) => q.id); // finished ones leave a green star
   const henson = buildHenson({ world, scene, col, height });
   const busPeople = [];
-  const turfFriends = buildTurfFriends({ scene, col, height, lm });
-  const cameos = buildCameos({ scene, col, height, lm, world, props, diamond: B.detail?.notes?.diamond }); // Samarth, Thomas and Alan: one line each, no quest
+  const npcTags = makeNpcTags();
+  const circleGuide = buildCircleGuide({ scene, col, height, lm, tags: npcTags }); // the glowing student who walks the Circle dare
+  const turfFriends = buildTurfFriends({ scene, col, height, lm, tags: npcTags });
+  const cameos = buildCameos({ scene, col, height, lm, world, props, diamond: B.detail?.notes?.diamond, tags: npcTags }); // Samarth, Thomas and Alan: one line each, no quest
   game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, cameos, courts: B.detail?.courts || [], pools: B.detail?.pools || [], arches: B.detail?.arches || [], specs, rooms: interiors });
   events.onScore = game.onScore;
   await ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
@@ -232,6 +236,7 @@ async function boot() {
     if (e.code === 'KeyL' && !e.repeat && session?.active) { openLobbyPanel(); return; }
     if (e.code === 'KeyM') { toggleMap(); return; }
     // in a lobby: X punch, K kiss, Z pick up (drop / throw while carrying); Space jumps off a head (src/mp/acts.js)
+    if (e.code === 'KeyX' && !e.repeat && !session?.carried && game.punchFriend()) { e.preventDefault(); return; } // James and Leeann
     if (session?.key(e.code)) { e.preventDefault(); return; }
     if (session?.carried && e.code !== 'KeyQ' && e.code !== 'KeyI') return; // on someone's head: Space is the way down
     const want = MODE_KEYS[e.code];
@@ -646,6 +651,9 @@ async function boot() {
       }
     }
     session.update(dt, camera, run);
+    turfFriends?.update(dt);
+    circleGuide?.update(dt, player.st.pos, mode === 'play' && game.dareOpen && player.st.mode === 'walk');
+    npcTags.update(camera, mode === 'play' && !interiors.current);
     soundscape.update(dt, { mode, run, hour, thrust: !!input.jump });
     B.updateVisibility(camera.position.x, camera.position.z, PRESETS[quality].buildings);
     const flying = mode === 'play' && player.st.mode === 'jetpack' && !player.st.onGround;
@@ -712,6 +720,7 @@ async function boot() {
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
     sound, soundscape, THREE, scene, camera, renderer, world, session, online, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
+    circleGuide, turfFriends,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => {
       const landmark = world.landmarks[key], l = landmark || lm.testudos.find(t => t.name.toLowerCase().includes(key));

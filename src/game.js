@@ -6,6 +6,7 @@ import { decodeRing } from './data.js';
 import { ITEMS, itemId, itemMesh, makePickups } from './items.js';
 import { friendMesh } from './henson.js';
 import { avatar } from './friends.js';
+import { DARE_IN, DARE_OUT } from './circle-guide.js';
 import { lin } from './gfx.js';
 import { seasonFor } from './seasons.js';
 import { BRAWL } from './squirrels.js';
@@ -369,7 +370,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (vb && !vb.playing && openQ('volley')) { const j = volleyJoin(vb.c), d = Math.hypot(px - j.x, pz - j.z); if (d < VOLLEY.NEAR) opts.push({ d: d - 4, type: 'volley', label: 'Join the pickup game' }); }
     if (snowQ) for (const k of snowQ.kiosks) { if (k.done) continue; const d = Math.hypot(px - k.x, pz - k.z); if (d < 3) opts.push({ d: d - 4, type: 'kiosk', k, label: 'Check your email at the kiosk' }); }
     for (const c of ext.cameos || []) { const d = Math.hypot(px - c.x, pz - c.z); if (d < 3) opts.push({ d, type: 'cameo', c, label: c.name ? `Say hi to ${c.name}` : 'Say hi' }); }
-    if (ext.turfFriends) { const d = Math.hypot(px - ext.turfFriends.x, pz - ext.turfFriends.z); if (d < 3.5) opts.push({ d, type: 'turf', label: open('turf') ? 'Join James and Leeann for trivia (🎲)' : 'Say hi to James and Leeann' }); }
+    if (ext.turfFriends) { const d = Math.hypot(px - ext.turfFriends.x, pz - ext.turfFriends.z); if (d < 4) { const label = open('turf') ? 'Join James and Leeann for trivia (🎲)' : 'Say hi to James and Leeann'; opts.push({ d, type: 'turf', label, keys: [['E', label], ['X', 'Punch']] }); } }
     const sec = lm.stands.secu;
     if (sec && gameDay() && !rush && sec.inBowl(px, pz) && sec.inStudent(px, pz)) opts.push({ d: 9, type: 'leave-secu', label: 'Leave the stadium' });
     if (open('turtle') && atLudwig(px, pz)) opts.push({ d: 10, type: 'turtle', label: 'FEAR THE TURTLE! (right after a Terps goal)' });
@@ -1284,6 +1285,19 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
 
   // ---- Terrapin's Turf trivia night with James and Leeann: a roll for the win, the quest counts either way
   const TURF_WIN = 0.55;
+  // X: punch James or Leeann if one is within reach (true when one was)
+  const PUNCH_LINES = ['"Ow! What was that for?"', '"Hey! We were in the middle of a conversation!"', '"Okay, okay, I deserved that. No I did not!"', '"Is this about the trivia thing?"'];
+  function punchFriend() {
+    const tf = ext.turfFriends, st = player.st; if (!tf || st.rag || st.frozen || st.mode !== 'walk' || riding) return false;
+    let best = null, bd = 2.6;
+    for (const m of tf.people) { const d = Math.hypot(m.x - st.pos.x, m.z - st.pos.z); if (d < bd && m.state === 'stand') { bd = d; best = m; } }
+    if (!best) return false;
+    st.facing = Math.atan2(best.x - st.pos.x, best.z - st.pos.z);
+    const down = tf.punch(best, st.pos.x, st.pos.z);
+    ui.soundAt?.('punch', best.x, best.z, { ref: 8 });
+    ui.toast(down ? `${best.name} goes down` : best.name, down ? pickLine([`${best.name} hits the patio. A few people clap. You are not proud.`, `${best.name} sits down hard and stares at you. Maybe go say sorry.`]) : pickLine(PUNCH_LINES), down ? 'bad' : 'warn');
+    return true;
+  }
   function turfTrivia() {
     const q = openQ('turf');
     if (!q) { ui.toast('James and Leeann', pickLine(['"Trivia is Tuesday. Be here. We need someone who knows sports."', 'Leeann waves her cup at you. James is arguing about the Big Ten.'])); return; }
@@ -1613,15 +1627,16 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     // midnight in the fountain (needs the running clock)
     const f = lm.fountain;
     if (f && player.st.inWater && !game.clockHeld) { const h = hourAt(S.semTime); if (h < 1 / 6) progress((q) => q.kind === 'midnight'); }
-    // the Circle dare: laps around the middle, on foot, between 14 m and 45 m
+    // the Circle dare: laps around the middle, on foot, between DARE_IN and DARE_OUT metres (buildings crowd the Circle,
+    // so a lap needs the wide band: see circle-guide.js, whose glowing student walks one)
     const dq = openQ('dare'), c = lm.circle;
     if (dq && c) {
       const d = Math.hypot(p.x - c.x, p.z - c.z), a = Math.atan2(p.z - c.z, p.x - c.x);
-      if (d >= 14 && d < 45 && mode === 'walk') {
+      if (d >= DARE_IN && d < DARE_OUT && mode === 'walk') {
         if (!dare || !dare.on) dare = { on: true, a, sum: 0 };
         else { let da = a - dare.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; dare.sum += da; dare.a = a; }
         if (Math.abs(dare.sum) >= Math.PI * 2 * (dq.laps || 1)) { dare = null; ui.toast('Dare complete', 'You circled the Circle of Failure and it never got you.', 'good'); progress((v) => v.id === dq.id); }
-      } else if (dare && dare.on && (d >= 45 || mode !== 'walk')) { dare.on = false; if (mode !== 'walk') ui.toast('Dare reset', 'It has to be on foot.', 'warn'); }
+      } else if (dare && dare.on && (d >= DARE_OUT || mode !== 'walk')) { dare.on = false; if (mode !== 'walk') ui.toast('Dare reset', 'It has to be on foot.', 'warn'); }
     }
     // squirrel thief: the squirrels come for your bag while the quest is open
     const tq = openQ('thief');
@@ -1802,9 +1817,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       case 'dare': {
         const c = lm.circle;
         if (!c) return null;
-        // Stay in the band where a lap counts, continuing in the player's direction.
-        const angle = Math.atan2(p.z - c.z, p.x - c.x) + (dare?.on ? Math.sign(dare.sum || 1) * Math.PI / 4 : 0);
-        return { x: c.x + 28 * Math.cos(angle), z: c.z + 28 * Math.sin(angle) };
+        return { x: c.x, z: c.z, y: c.y }; // the exclamation mark floats over the Circle itself
       }
       case 'turtle': return spot('ludwig');
       case 'tour': return ext.tour?.guide;
@@ -1963,7 +1976,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
 
   // debug handles (agent / testing)
   const debug = {
-    complete: () => { for (const q of S.quests) q.done = true; finishSemester(); }, state: () => S, circle: () => { player.teleport(lm.circle.x, lm.circle.z); },
+    complete: () => { for (const q of S.quests) q.done = true; finishSemester(); }, punchFriend: () => punchFriend(), state: () => S, circle: () => { player.teleport(lm.circle.x, lm.circle.z); },
     hour: (h) => { S.semTime = semTimeAt(h); return hourAt(S.semTime); }, // jumps the semester clock: the day is the semester
     give: (id) => give(id), luck: (n) => { S.luck = n; save(); return S.luck; }, rubs: (n) => { S.rubsSem = n; save(); return n; },
     bless: (n) => { S.blessing = n; save(); return n; }, slots: (n) => { S.slots = n; save(); return n; },
@@ -1981,7 +1994,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     event: (k) => { S.evSem = S.sem; S.ev[k] = true; if (k === 'shrine') { const q = newQuest(SHRINE_QUEST); S.quests.push(q); return q; } if (k === 'snow') return startSnow(player.st.pos); if (k === 'pool') return startPool(); if (k === 'panic') { const q = newQuest(PANIC_QUEST); S.quests.push(q); return q; } if (k === 'fire') { const p = player.st.pos, d = dormList().sort((a, b) => ringDist(a.r, p.x, p.z) - ringDist(b.r, p.x, p.z))[0]; return d ? startFire(d, p) : null; } return k === 'am8' ? startAm8(player.st.pos) : null; },
   };
   const game = {
-    get S() { return S; }, update, interact, takeRide, rideNearest, park, hint, questTargets, semName, yearOf, reset, save, showGraduation, debug,
+    get S() { return S; }, get dareOpen() { return !!openQ('dare'); }, update, interact, takeRide, rideNearest, park, hint, punchFriend, questTargets, semName, yearOf, reset, save, showGraduation, debug,
     get flyerCall() {
       return tablers?.speaker && { position: tablers.speaker.m.position, text: tablers.line };
     },

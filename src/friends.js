@@ -61,43 +61,66 @@ export function avatar(o) {
   return k.mesh('friend');
 }
 
-// a name tag that always faces the camera
-export function nameTag(text) {
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
-  const c = cv.getContext('2d');
-  c.fillStyle = 'rgba(20,20,20,0.72)'; c.beginPath(); c.roundRect(4, 8, 248, 48, 22); c.fill();
-  c.fillStyle = '#ffd200'; c.font = '700 30px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 128, 33);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthWrite: false }));
-  s.scale.set(1.2, 0.3, 1); s.position.y = 2.15;
-  return s;
-}
-
-// James and Leeann stand out front of the Turf, 3-4 m to the side of its door, facing the street
-export function buildTurfFriends({ scene, col, height, lm }) {
+// James and Leeann stand out front of the Turf, a few metres from its door on the street side, facing the street.
+// You can punch them (X): a stagger each time, and three in a row put them on the ground for a few seconds.
+const PUNCHES_DOWN = 3, PUNCH_WINDOW = 4, DOWN_S = 3, FALL_S = 0.3, RISE_S = 0.5;
+const _up = new THREE.Vector3(0, 1, 0), _yaw = new THREE.Quaternion(), _tilt = new THREE.Quaternion(), _ax = new THREE.Vector3();
+export function buildTurfFriends({ scene, col, height, lm, tags }) {
   const door = lm.interact.find((i) => i.key === 'turf'); if (!door) return null;
-  // somewhere open beside the door (not inside the bar or a sign)
+  // somewhere open out front of the door (not inside the bar, a wall or a sign): straight out first, then along the street
   let at = null;
-  for (const [dx, dz] of [[4, 0], [-4, 0], [0, 4], [0, -4], [5, 3], [-5, 3], [5, -3], [-5, -3]]) {
+  for (const [dx, dz] of [[5, 0], [6, 0], [5, 3], [5, -3], [-5, 0], [0, 5], [0, -5], [-5, 3], [-5, -3]]) {
     const x = door.x + dx, z = door.z + dz;
-    if (!col.solidAt(x, z) && !col.solidAt(x + 1.2, z) && !col.solidAt(x - 1.2, z)) { at = { x, z }; break; }
+    if (!col.solidAt(x, z) && !col.solidAt(x + 1.5, z) && !col.solidAt(x - 1.5, z) && !col.solidAt(x, z + 1.5) && !col.solidAt(x, z - 1.5)) { at = { x, z }; break; }
   }
-  if (!at) at = { x: door.x, z: door.z };
+  if (!at) at = { x: door.x + 4, z: door.z };
   const people = [
-    { name: 'James', o: { shirt: '#2f6fc4', trim: '#2a62ad', top: 'hoodie', pants: '#3b3b44', skin: '#e0ac85', hair: '#6b4a2e', style: 'curly', eyes: '#6b4423' }, dx: -0.6 },
-    { name: 'Leeann', o: { shirt: '#f4f1ea', trim: '#dcd8cc', top: 'tee', pants: '#3b3b44', skin: '#ecc9a4', hair: '#0e0e10', style: 'long', tips: '#2f7fe0', eyes: '#2a1c12', cup: true }, dx: 0.6 },
+    { name: 'James', o: { shirt: '#2f6fc4', trim: '#2a62ad', top: 'hoodie', pants: '#3b3b44', skin: '#e0ac85', hair: '#6b4a2e', style: 'curly', eyes: '#6b4423' }, dx: -0.8 },
+    { name: 'Leeann', o: { shirt: '#f4f1ea', trim: '#dcd8cc', top: 'tee', pants: '#3b3b44', skin: '#ecc9a4', hair: '#0e0e10', style: 'long', tips: '#2f7fe0', eyes: '#2a1c12', cup: true }, dx: 0.8 },
   ];
   const face = Math.atan2(door.x - at.x, door.z - at.z) + Math.PI; // turned away from the bar, toward the street
   const group = new THREE.Group(); group.name = 'turf-friends';
+  const list = [];
   for (const p of people) {
     const g = new THREE.Group();
-    g.add(avatar(p.o)); g.add(nameTag(p.name));
+    g.add(avatar(p.o)); tags?.add(g, p.name);
     const x = at.x + Math.cos(face) * p.dx, z = at.z - Math.sin(face) * p.dx;
-    g.position.set(x, col.groundAt(x, z, height(x, z) + 0.5), z); g.rotation.y = face + (p.dx < 0 ? 0.35 : -0.35); // turned a bit toward each other
+    g.position.set(x, col.groundAt(x, z, height(x, z) + 0.5), z);
+    const yaw = face + (p.dx < 0 ? 0.35 : -0.35); // turned a bit toward each other
+    g.rotation.y = yaw;
     group.add(g);
     col.addCircle(x, z, 0.35, g.position.y + 1.8);
+    list.push({ name: p.name, g, x, z, yaw, hits: [], t: 0, state: 'stand', dx: 0, dz: 1, wob: 0 });
   }
   scene.add(group);
-  return { x: at.x, z: at.z, group };
+  function pose(m) { // tipped over about their feet toward (m.dx, m.dz): 0 upright, 1 flat on their back
+    _yaw.setFromAxisAngle(_up, m.yaw);
+    _ax.set(m.dz, 0, -m.dx);
+    _tilt.setFromAxisAngle(_ax, m.tilt);
+    m.g.quaternion.copy(_tilt).multiply(_yaw);
+  }
+  // a punch from (fx, fz) at person m; true when it put them down
+  function punch(m, fx, fz, now = performance.now() / 1000) {
+    if (m.state !== 'stand') return false;
+    const l = Math.hypot(m.x - fx, m.z - fz) || 1; m.dx = (m.x - fx) / l; m.dz = (m.z - fz) / l;
+    m.hits = m.hits.filter((t) => now - t < PUNCH_WINDOW); m.hits.push(now);
+    if (m.hits.length >= PUNCHES_DOWN) { m.hits.length = 0; m.state = 'fall'; m.t = 0; return true; }
+    m.wob = 1; return false;
+  }
+  function update(dt) {
+    for (const m of list) {
+      if (m.state === 'stand') {
+        if (m.wob > 0) { m.wob = Math.max(0, m.wob - dt * 2.5); m.tilt = 0.28 * m.wob * Math.sin((1 - m.wob) * 14 + 1.4); pose(m); } else if (m.tilt) { m.tilt = 0; pose(m); }
+        continue;
+      }
+      m.t += dt;
+      if (m.state === 'fall') { const k = Math.min(1, m.t / FALL_S); m.tilt = (Math.PI / 2) * k * k; if (k >= 1) { m.state = 'down'; m.t = 0; } }
+      else if (m.state === 'down') { m.tilt = Math.PI / 2; if (m.t >= DOWN_S) { m.state = 'rise'; m.t = 0; } }
+      else { const k = Math.min(1, m.t / RISE_S); m.tilt = (Math.PI / 2) * (1 - k); if (k >= 1) { m.state = 'stand'; m.tilt = 0; } }
+      pose(m);
+    }
+  }
+  return { x: at.x, z: at.z, group, people: list, punch, update };
 }
 
 // Cameos: three friends standing around campus with one thing to say each (E next to them). No quest logic.
@@ -113,7 +136,7 @@ const CAMEOS = [
   { name: null, where: 'centreville', o: { shirt: '#f79cc3', trim: '#ee86b2', top: 'tee', pants: '#5c86c9', skin: '#f0c9a8', hair: '#cfa867', style: 'long', eyes: '#6b4423' },
     lines: ['"Centreville has the best lounge on North Campus. I will not be taking questions."', '"Heading to The Y? Save me a seat by the windows."'] },
 ];
-export function buildCameos({ scene, col, height, lm, world, props, diamond }) {
+export function buildCameos({ scene, col, height, lm, world, props, diamond, tags }) {
   const posts = [...(props?.placed?.lamps || []), ...(props?.placed?.benches || [])]; // [x, y, z, ...]: lamps are not walls, so the wall check misses them
   // somewhere to stand with nothing solid within 2 m and no lamp post or bench within 3 m
   const open = (x, z) => { for (let dx = -2; dx <= 2; dx += 0.2) for (let dz = -2; dz <= 2; dz += 0.2) if (dx * dx + dz * dz <= 4 && col.solidAt(x + dx, z + dz)) return false; return !posts.some((p) => Math.hypot(p[0] - x, p[2] - z) < 3); };
@@ -141,7 +164,7 @@ export function buildCameos({ scene, col, height, lm, world, props, diamond }) {
   const list = [];
   for (const c of CAMEOS) {
     const at = spots[c.where](); if (!at) { console.warn(`[cameos] nowhere to stand for ${c.name}`); continue; }
-    const g = new THREE.Group(); g.add(avatar(c.o)); if (c.name) g.add(nameTag(c.name));
+    const g = new THREE.Group(); g.add(avatar(c.o)); if (c.name) tags?.add(g, c.name);
     g.position.set(at.x, col.groundAt(at.x, at.z, height(at.x, at.z) + 0.5), at.z); g.rotation.y = at.face;
     group.add(g); col.addCircle(at.x, at.z, 0.35, g.position.y + 1.8);
     list.push({ name: c.name, x: at.x, z: at.z, lines: c.lines });

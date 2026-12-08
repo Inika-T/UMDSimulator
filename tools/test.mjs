@@ -688,4 +688,35 @@ for (const [id, it] of Object.entries(ITEMS)) assert.ok(it.name && it.a && it.ic
   assert.equal(at('#a08e72'), 'gravel'); assert.equal(at('#a6503c'), 'brick');
   assert.equal(floorOf('#b98b5c'), 'wood'); assert.equal(floorOf('#dbd6cb'), 'tile'); assert.equal(floorOf(undefined), 'tile');
 }
+
+// The Circle dare: buildings crowd the Circle, so the lap is found on open ground (outside 14 m, inside the band's edge);
+// a wall across the near side forces it out around the wall
+{
+  const { findLap, DARE_IN, DARE_OUT } = await import('../src/circle-guide.js');
+  const scene = new THREE.Scene(), height = () => 0, col = makeCollision(height);
+  col.addSolid({ ring: [[-10, 24], [10, 24], [10, 30], [-10, 30]], base: -1, top: 20, name: 'wall' }); // a block 24-30 m south of the Circle
+  const c = { x: 0, z: 0 }, lap = findLap(c, col, height);
+  assert.ok(lap && lap.length > 20, 'a lap exists');
+  assert.deepEqual(lap[0], lap.at(-1), 'it closes');
+  let sum = 0; for (let i = 0; i + 1 < lap.length; i++) { let da = Math.atan2(lap[i + 1][1], lap[i + 1][0]) - Math.atan2(lap[i][1], lap[i][0]); if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; sum += da; }
+  assert.ok(Math.abs(sum) > Math.PI * 2 - 0.1, `it goes once round (${sum})`);
+  for (const [x, z] of lap) { const r = Math.hypot(x, z); assert.ok(r > DARE_IN + 1 && r < DARE_OUT && !col.solidAt(x, z, 0.5), `on open ground in the band (${r})`); }
+  void scene;
+}
+
+// James and Leeann can be punched: a stagger each time, three in four seconds put them down, then they get up again
+{
+  const { buildTurfFriends } = await import('../src/friends.js');
+  const scene = new THREE.Scene(), height = () => 0, col = makeCollision(height), tagged = [];
+  const f = buildTurfFriends({ scene, col, height, lm: { interact: [{ key: 'turf', x: 50, z: 50 }] }, tags: { add: (g, name) => tagged.push(name) } });
+  assert.deepEqual(tagged, ['James', 'Leeann'], 'both have name tags');
+  const m = f.people[0];
+  assert.equal(f.punch(m, m.x - 1, m.z, 0), false); f.update(0.1); assert.equal(m.state, 'stand', 'one punch: a stagger');
+  assert.equal(f.punch(m, m.x - 1, m.z, 1), false); assert.equal(f.punch(m, m.x - 1, m.z, 2), true, 'the third punch inside 4 s puts them down');
+  for (let i = 0; i < 20; i++) f.update(0.05);
+  assert.equal(m.state, 'down'); assert.ok(m.tilt > 1.5, 'flat on the ground');
+  for (let i = 0; i < 120; i++) f.update(0.05);
+  assert.equal(m.state, 'stand', 'back on their feet'); assert.equal(m.tilt, 0);
+  assert.equal(f.punch(m, m.x - 1, m.z, 100), false); assert.equal(f.punch(m, m.x - 1, m.z, 110), false, 'punches 10 s apart do not add up');
+}
 console.log('tools/test.mjs: all checks passed');

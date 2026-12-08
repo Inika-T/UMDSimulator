@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { ACT } from './rules.js';
 
 const SEAT = -0.72; // head centre -> the passenger's feet (their hips rest on top of the head)
+const SPARE_MS = 2500; // after a throw, the two of them can't knock each other down
 const JUMP = 15; // m: a seat that moves this far in one frame is a teleport (a door, the bus): hold on until the drop
 const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _proj = new THREE.Vector3();
 const blushGeo = new THREE.SphereGeometry(0.035, 8, 6), blushMat = new THREE.MeshBasicMaterial({ color: '#ff5d8f', transparent: true, opacity: 0.8 });
@@ -20,6 +21,7 @@ export function makeActs({ net, remotes, player, game, ui, me, nameOf, inRoom = 
   const kissToast = new Map(); // n -> when their last kiss was announced
   let carrying = null, carriedBy = null, target = null, askedAt = 0, lastPunch = 0, lastKiss = 0;
   let seat = null; // a passenger's last spot on the carrier's head
+let spare = null, spareUntil = 0; // the other half of a throw: the flying one can't ragdoll the thrower back (n, until when)
   const near = [];
 
   const now = () => performance.now();
@@ -86,6 +88,7 @@ export function makeActs({ net, remotes, player, game, ui, me, nameOf, inRoom = 
   function letGo(how, v) {
     if (carrying == null) return;
     net.send({ t: 'drop', how, ...v });
+    if (how === 'throw') { spare = carrying; spareUntil = now() + SPARE_MS; }
     pairs.delete(me()); carrying = null;
   }
   function throwIt() {
@@ -110,6 +113,7 @@ export function makeActs({ net, remotes, player, game, ui, me, nameOf, inRoom = 
   // off the head: you fall from where you sat (a throw sends you flying; jumping off gives a hop)
   function release(how, v) {
     if (carriedBy == null) return;
+    if (how === 'throw') { spare = carriedBy; spareUntil = now() + SPARE_MS; }
     carriedBy = null;
     const st = player.st;
     st.vel.set(0, how === 'jump' ? 5 : 0, 0); st.onGround = false; st.speed = 0;
@@ -257,7 +261,7 @@ export function makeActs({ net, remotes, player, game, ui, me, nameOf, inRoom = 
   // out of the lobby: everyone down, effects gone
   function reset() {
     if (carriedBy != null) release('left');
-    pairs.clear(); carrying = null; target = null; seat = null; anim.clear(); hits.length = 0;
+    pairs.clear(); carrying = null; target = null; seat = null; spare = null; anim.clear(); hits.length = 0;
     for (const f of fx) f.el.remove();
     fx.length = 0;
   }
@@ -268,6 +272,7 @@ export function makeActs({ net, remotes, player, game, ui, me, nameOf, inRoom = 
     get carrying() { return carrying; },
     get carriedBy() { return carriedBy; },
     partner: () => carrying ?? carriedBy,
+    spared: (n) => n === spare && now() < spareUntil,
     pairs,
   };
 }

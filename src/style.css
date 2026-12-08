@@ -200,7 +200,7 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 [hidden] { display: none !important; }
 
 /* multiplayer: other players' name tags and chat bubbles, the lobby bar, the Tab scoreboard, chat, lobby screens */
-#tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; } /* right after the canvas: the HUD draws over it */
+#tags, #npctags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; } /* right after the canvas: the HUD draws over it */
 /* other players' name tags and the keys under them: real page text, so as sharp as the HUD (placed by src/mp/remotes.js) */
 .ptag { position: absolute; left: 0; top: 0; box-sizing: border-box; height: 36px; padding: 0 14px 0 12px; border-left: 7px solid #ffd200; background: rgba(28, 22, 19, .9); color: #fff; font-size: 22px; font-weight: 700; line-height: 36px; white-space: nowrap; }
 .ptag.hint { height: 30px; padding: 0 12px; font-size: 19px; line-height: 30px; color: #ffd200; }

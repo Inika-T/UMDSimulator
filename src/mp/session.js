@@ -209,7 +209,7 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
       else { restoreGift(g); ui.toast("Couldn't give it", { full: `${nameOf(g.to)} has no room.`, far: 'Get closer.', gone: "They're gone." }[m.why] || 'Try again.', 'warn'); }
     },
     hit(m) {
-      if (player.st.rag || acts.carriedBy != null) return; // (up on a head, a bump can't reach you)
+      if (player.st.rag || acts.carriedBy != null || acts.spared(m.from)) return; // (up on a head, a bump can't reach you; nor the one you just threw)
       game.park();
       player.crash(m.vx, m.vy, m.vz, 1.6);
       ui.toast('Ooof', `${nameOf(m.from)} ran you over.`, 'bad');
@@ -394,7 +394,7 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
     setSettings(s) { net.send({ t: 'settings', ...s }); },
     chat(text) { if (text.trim()) net.send({ t: 'chat', text: text.trim().slice(0, 140) }); },
     // other players to bump into: never the one on your head (or whose head you're on)
-    near(x, z, r, out) { remotes.near(x, player.st.pos.y, z, r, out); const k = out.findIndex((o) => o.n === acts.partner()); if (k >= 0) out.splice(k, 1); return out; },
+    near(x, z, r, out) { remotes.near(x, player.st.pos.y, z, r, out); for (let k = out.length - 1; k >= 0; k--) if (out[k].n === acts.partner() || acts.spared(out[k].n)) out.splice(k, 1); return out; },
     dots: () => remotes.dots(),
     standings() { return [...players.values()].filter((p) => p.online || p.pts).sort((a, b) => b.pts - a.pts || a.n - b.n); },
     // the line under a board quest in the quest list

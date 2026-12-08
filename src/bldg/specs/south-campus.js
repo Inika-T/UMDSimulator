@@ -440,11 +440,14 @@ export default {
   },
   93686051: {
     name: "Terrapin's Turf",
-    sources: [OSM(93686051), 'https://terrapinsturf.weebly.com/', AER],
-    wall: '#8f4533', trim: '#e7e1d4', roofColor: '#55585c',
-    height: 7.5,
-    windows: { type: 'storefront', floors: 2 },
-    roof: { shape: 'flat', parapet: 0.6, color: '#55585c' },
+    sources: [OSM(93686051), 'https://terrapinsturf.weebly.com/', 'https://terrapinsturf.weebly.com/uploads/4/2/5/6/42560465/header_images/1417402105.jpg', AER],
+    // From the bar's own header photo: white stucco, a projecting arched entry under a glass band with the red double-T logo,
+    // low stucco walls either side with dark caps, dark glass above, a dark grey roof.
+    wall: '#f1eee6', trim: '#ffffff', roofColor: '#4a4d51', base: '#d9d5cb',
+    height: 8,
+    windows: { type: 'ribbon', floors: 2 },
+    roof: { shape: 'flat', parapet: 0.55, color: '#4a4d51' },
+    features: [{ type: 'custom', name: 'turfFront', edge: 'E' }],
   },
   93686056: {
     name: "Raising Cane's",

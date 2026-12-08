@@ -68,4 +68,40 @@ export default {
       kit.add(new THREE.CircleGeometry(radius,16),color,mat(x+e.nx*out,base+12.4,z+e.nz*out,yaw));
     }
   },
+  // Terrapin's Turf's front (from its header photo): a white stucco entry block with an arched doorway, a dark glass band
+  // carrying the red double-T, and low stucco walls with dark caps on both sides. No interior behind the door.
+  turfFront({ edge, kit, THREE, mat, base, height, addSolid, sign }) {
+    const e = edge('E'), [x, z] = e.at(0.5), yaw = Math.atan2(e.nx, e.nz);
+    const P = (s, d) => [x + e.rx * s + e.nx * d, z + e.rz * s + e.nz * d];
+    const g = Math.max(base, height(...P(0, 1.5))), W = '#f4f2ec', DARK = '#33363a', GLASS = '#1b2836', RED = '#e4152a';
+    const box = (w, h, d, hex, s, y, out) => { const [px, pz] = P(s, out); kit.box(w, h, d, hex, px, g + y, pz, yaw); };
+    // the entry block: 7 m wide, standing 1.2 m proud of the wall, up past the roof edge
+    box(7, 9.4, 1.2, W, 0, 4.7, 0.6);
+    box(7.3, 0.22, 1.5, DARK, 0, 9.5, 0.65); // dark cap
+    // the glass band with its white frame, and the red T T on it
+    box(5.7, 2.1, 0.1, W, 0, 6.2, 1.25);
+    box(5.3, 1.7, 0.1, GLASS, 0, 6.2, 1.3);
+    for (const s of [-1.15, 1.15]) {
+      box(1.15, 0.28, 0.08, RED, s, 6.6, 1.37); // the bar of the T
+      box(0.3, 1.05, 0.08, RED, s, 6.05, 1.37); // its stem
+    }
+    // the arched doorway: a white arch frame round a dark opening with a pair of glass doors
+    const arch = (r, h, d, hex, out) => {
+      const sh = new THREE.Shape(); sh.moveTo(-r, 0); sh.lineTo(-r, h); sh.absarc(0, h, r, Math.PI, 0, true); sh.lineTo(r, 0); sh.closePath();
+      const [px, pz] = P(0, out); kit.add(new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 10 }), hex, mat(px, g, pz, yaw));
+    };
+    arch(1.75, 1.45, 0.14, W, 1.2); arch(1.4, 1.35, 0.16, '#10151a', 1.28);
+    for (const s of [-0.68, 0.68]) box(1.3, 2.35, 0.06, '#2c3a47', s, 1.3, 1.46); // door glass
+    box(0.08, 2.6, 0.08, '#8e9498', 0, 1.35, 1.5); // the pair meet in the middle
+    // the name, small, on the stucco between the arch and the glass
+    sign("TERRAPIN'S TURF", 'E', { at: 0.5, y: g - base + 4.35, offset: 1.27, width: 4.6, color: '#2b2e33', panel: W });
+    // low stucco walls either side of the entry, dark caps (solid)
+    for (const sd of [-1, 1]) {
+      const s0 = sd * 3.5, s1 = sd * 10.5, d0 = 0.2, d1 = 1.0;
+      const ring = [P(s0, d0), P(s1, d0), P(s1, d1), P(s0, d1)];
+      box(7, 1.45, d1 - d0, W, (s0 + s1) / 2, 0.725, (d0 + d1) / 2);
+      box(7.1, 0.12, d1 - d0 + 0.14, DARK, (s0 + s1) / 2, 1.51, (d0 + d1) / 2);
+      addSolid({ ring, base: g - 1, top: g + 1.57, name: 'turf wall' });
+    }
+  },
 };

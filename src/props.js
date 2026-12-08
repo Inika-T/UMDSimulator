@@ -156,8 +156,8 @@ export function buildProps({ world, height, col, scene }) {
   const RACK = [1.8, 0.85], BENCH = [0.85, 0.3]; // half-extents: a rack with its bikes, a bench
   const rackRot = (ux, uz) => Math.atan2(-uz, ux) + (rnd() < 0.5 ? Math.PI : 0); // hoops (local x) along the path
   const benchRot = (ux, uz, nx, nz) => Math.atan2(-nx, -nz); // seat (local +z) faces the path, so the bench runs along it
-  // spots kept clear of benches by hand [x, z, radius]: the front steps of South Campus Dining Hall
-  const NO_BENCH = [[-156.8, 292.3, 4]];
+  // spots kept clear of benches by hand [x, z, radius]: the front steps of South Campus Dining Hall, and the Circle of Failure
+  const NO_BENCH = [[-156.8, 292.3, 4], ...(world.landmarks?.circle ? [[world.landmarks.circle.x / 10, world.landmarks.circle.z / 10, 30]] : [])];
   // the roads out at the map's edge are left out of the road grid above, so benches check them here
   const farRoads = [];
   for (const w of world.ways) if (w.far && w.c === 'r') for (let i = 0; i + 3 < w.p.length; i += 2) farRoads.push([w.p[i] / 10, w.p[i + 1] / 10, w.p[i + 2] / 10, w.p[i + 3] / 10, w.w / 20]);
