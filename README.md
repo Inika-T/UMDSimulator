@@ -45,7 +45,6 @@ For multiplayer locally, run the lobby Worker next to `npm run dev`: `npm run ro
 | T | Refresh Testudo while you're on a waitlist (Waitlist Warrior: mash it) |
 | Q | Quest list |
 | M | Campus map |
-| 1-5 | Walk, skateboard, nearby e-scooter, nearby bike, jetpack. Press the current mode again to dismount. |
 | J | Jetpack on / off (it comes off by itself when you land) |
 | I | Show the current ride's controls again |
 | Enter | In a lobby: chat |
@@ -53,7 +52,7 @@ For multiplayer locally, run the lobby Worker next to `npm run dev`: `npm run ro
 | G | In a lobby: give your snack (or the oldest thing in your bag) to the nearest player |
 | L | In a lobby: the waiting room and its settings (frees the mouse); once the game is on, the lobby menu |
 
-Shift (sprint), J (jetpack) and I (show the ride's controls card again) still work but you don't need them.
+Shift also sprints.
 
 ## What is on campus
 
