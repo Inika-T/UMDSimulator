@@ -6,7 +6,7 @@ import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { Kit } from './kit.js';
 import { litMaterial, U } from './gfx.js';
 
-export const SQ = { MAX: 16, R: 70, NOTICE: 8, CHASE: 4.6, CREEP: 0.8, HOP: 2.2, FLEE: 5.5, GIVEUP: 7, THIEF_T: 25, CATCH: 1.3 };
+export const SQ = { MAX: 16, R: 70, NOTICE: 8, CHASE: 4.6, CREEP: 0.8, HOP: 2.2, FLEE: 5.5, GIVEUP: 7, THIEF_T: 25, CATCH: 1.3, GRACE: 1.5, DASH: 2 }; // GRACE: after a steal, seconds it can't be caught while it dashes off at DASH x speed
 // modes that belong to a quest: never scared off by a rush, never despawned for distance
 const QUEST_MODES = new Set(['grab', 'thief', 'block', 'snatch', 'offeringThief', 'brawl']);
 // a squirrel fight, in seconds: squaring up, the scuffle (dust cloud), then a beat of stillness before the result
@@ -120,7 +120,7 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
   function spawnThief(x, z, item, px, pz) {
     let s = pool.pop();
     if (!s) { s = list.find((q) => !QUEST_MODES.has(q.mode)); if (!s) return null; list.splice(list.indexOf(s), 1); }
-    Object.assign(s, { x, z, y: height(x, z), gy: undefined, yaw: 0, pitch: 0, mode: 'thief', item, t: SQ.THIEF_T * 1.4, head: Math.atan2(x - px, z - pz), turn: 0.6, bait: null, tree: nearestTree(x, z), tx: x, tz: z, phase: 0, calm: 0, stares: 0, loot: false });
+    Object.assign(s, { x, z, y: height(x, z), gy: undefined, yaw: 0, pitch: 0, mode: 'thief', item, t: SQ.THIEF_T * 1.4, grace: SQ.GRACE, head: Math.atan2(x - px, z - pz), turn: 0.6, bait: null, tree: nearestTree(x, z), tx: x, tz: z, phase: 0, calm: 0, stares: 0, loot: false });
     list.push(s);
     return s;
   }
@@ -251,7 +251,7 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
           if (!wanted || s.t <= 0 || left < 0) { s.mode = 'roam'; s.calm = 8; s.tx = T.xs[s.tree]; s.tz = T.zs[s.tree]; break; }
           if (d < 0.6) {
             const id = game.stealItem?.();
-            if (id) { s.mode = 'thief'; s.item = id; s.t = SQ.THIEF_T; s.head = Math.atan2(s.x - px, s.z - pz); s.turn = 0; }
+            if (id) { s.mode = 'thief'; s.item = id; s.t = SQ.THIEF_T; s.grace = SQ.GRACE; s.head = Math.atan2(s.x - px, s.z - pz); s.turn = 0; }
             else s.mode = 'roam';
           }
           break;
@@ -279,12 +279,13 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
           break;
         }
         case 'thief': { // zig-zag away from you with the loot; it tires after a while. Get close and you grab it back
-          s.pitch = 0; s.t -= dt; s.turn -= dt;
-          if (s.turn <= 0) {
+          s.pitch = 0; s.t -= dt; s.turn -= dt; s.grace = Math.max(0, (s.grace || 0) - dt);
+          if (s.grace > 0) s.head = Math.atan2(s.x - px, s.z - pz); // the getaway: straight away from you, no zig-zag yet
+          else if (s.turn <= 0) {
             s.turn = 0.5 + rnd() * 0.5;
             s.head = Math.atan2(s.x - px, s.z - pz) + (rnd() - 0.5) * 1.8;
           }
-          speed = (game.thiefSpeed || 4.4) * (s.t < SQ.THIEF_T - 15 ? 0.8 : 1);
+          speed = (game.thiefSpeed || 4.4) * (s.grace > 0 ? SQ.DASH : s.t < SQ.THIEF_T - 15 ? 0.8 : 1);
           // something in the way (the statue's base, a wall): swing round it, to whichever side is open first
           if (col.solidAt(s.x + Math.sin(s.head) * 0.6, s.z + Math.cos(s.head) * 0.6)) {
             for (const off of [0.5, -0.5, 1, -1, 1.5, -1.5, 2.1, -2.1, 2.8]) {
@@ -293,7 +294,7 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
             }
           }
           if (move(s, s.x + Math.sin(s.head) * 4, s.z + Math.cos(s.head) * 4, speed, dt) < 0) s.turn = 0; // a wall: turn
-          if (d < SQ.CATCH) { game.recoverItem?.(s.item); s.item = null; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
+          if (d < SQ.CATCH && s.grace <= 0) { game.recoverItem?.(s.item); s.item = null; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
           else if (s.t <= 0) { game.thiefEscaped?.(s.item); s.item = null; s.mode = 'flee'; s.tree = nearestTree(s.x, s.z); }
           break;
         }

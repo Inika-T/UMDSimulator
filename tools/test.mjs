@@ -521,6 +521,18 @@ for (let h = 7; h < 12; h++) assert.ok(Math.abs(hourAngle(h) + hourAngle(24 - h)
   S.apply('fall', 'Oct');
   assert.equal(SKY.decl, -9, 'mid-October sun'); assert.equal(trees.mid[0].material.uniforms.uBare.value, 0);
 }
+{ // A squirrel that just stole from you gets a head start: no instant catch while it is still right next to you.
+  const height = () => 0, col = makeCollision(height), recovered = [];
+  const trees = { trunks: { grid: new Map([['0,0', [0]]]), xs: [50], zs: [50] } };
+  const sq = makeSquirrels({ scene: new THREE.Scene(), trees, height, col, game: { recoverItem: (id) => recovered.push(id), thiefEscaped() {} }, ui: { toast() {} } });
+  const s = sq.spawnThief(0.5, 0, 'phone', 0, 0);
+  sq.update(0.05, 0, 0, 0, 0);
+  assert.equal(recovered.length, 0, 'not caught the moment it grabs it');
+  let t = 0; while (t < SQ.GRACE - 0.1) { sq.update(0.05, s.x - 0.3, s.z, 5.4, 0); t += 0.05; } // stuck to its tail the whole getaway
+  assert.equal(recovered.length, 0, 'not caught during the getaway dash');
+  sq.update(0.05, s.x - 0.3, s.z, 5.4, 0); sq.update(0.05, s.x - 0.3, s.z, 5.4, 0);
+  assert.deepEqual(recovered, ['phone'], 'catchable once the head start is over');
+}
 { // The offering thief keeps its marker and a walkable route even with another thief and a fresh offering nearby.
   const height = () => 0, col = makeCollision(height), recovered = [];
   col.addCircle(0, 0, 1.1, 0.9);
