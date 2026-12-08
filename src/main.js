@@ -605,7 +605,7 @@ async function boot() {
     seasons.update(settings.season, game, SEMESTER_SECONDS);
     weather.update(focus.x, focus.z);
     weather.setIndoors(!!interiors.current);
-    squirrels.update(liveDt, focus.x, focus.z, mode === 'play' ? player.st.speed : 0, { off: 0, low: 0.5, normal: 1, high: 1 }[settings.crowd] ?? 1); // Crowds setting (the pool tops out at normal)
+    squirrels.update(liveDt, focus.x, focus.z, mode === 'play' ? player.st.speed : 0, { off: 0, low: 0.5, normal: 1, high: 1 }[settings.crowd] ?? 1, !!interiors.current || !!lm.mck?.inside(player.st.pos)); // Crowds setting (the pool tops out at normal)
     // shadow box follows the focus, snapped to texels to avoid shimmer
     const texel = (sc.right - sc.left) / sun.shadow.mapSize.x;
     const fx = Math.round(focus.x / texel) * texel, fz = Math.round(focus.z / texel) * texel;

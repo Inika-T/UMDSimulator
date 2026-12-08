@@ -177,12 +177,13 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
     if (fx) ui.soundAt?.(fx, s.x, s.z, { ref: 7, range: 40 });
   }
 
-  function update(dt, px, pz, playerSpeed, density = 1) {
+  // indoors (a room, or McKeldin's first floor): the squirrels outside leave you alone, and you don't hear them
+  function update(dt, px, pz, playerSpeed, density = 1, indoors = false) {
     const want = Math.round(SQ.MAX * density);
     for (let n = 0; n < 2 && list.length < want; n++) spawn(px, pz);
-    const snack = game.snack;
+    const snack = indoors ? null : game.snack, wanted = !indoors && game.thiefWanted;
     // the thief quest: with something in your bag, the nearest squirrel comes for it
-    if (game.thiefWanted && !list.some((s) => s.mode === 'grab' || s.mode === 'thief')) {
+    if (wanted && !list.some((s) => s.mode === 'grab' || s.mode === 'thief')) {
       const c = list.filter((s) => !QUEST_MODES.has(s.mode) && s.mode !== 'climb' && s.mode !== 'flee' && (s.x - px) ** 2 + (s.z - pz) ** 2 < 30 * 30)
         .sort((a, b) => ((a.x - px) ** 2 + (a.z - pz) ** 2) - ((b.x - px) ** 2 + (b.z - pz) ** 2))[0];
       if (c) { c.mode = 'grab'; c.t = 12; c.calm = 0; }
@@ -191,8 +192,8 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
       const s = list[k], d = Math.hypot(px - s.x, pz - s.z);
       let speed = 0, gone = false;
       s.calm = Math.max(0, s.calm - dt);
-      if (s.mode !== s._m) { s._m = s.mode; if (d < 26) squirrelSound(s); } // a new behaviour: a little noise, if it is near
-      const canNotice = s.calm <= 0 && d < SQ.NOTICE && rnd() < dt * (snack ? 0.6 : 0.1); // even a snack is not noticed at once
+      if (s.mode !== s._m) { s._m = s.mode; if (d < 26 && !indoors) squirrelSound(s); } // a new behaviour: a little noise, if it is near
+      const canNotice = !indoors && s.calm <= 0 && d < SQ.NOTICE && rnd() < dt * (snack ? 0.3 : 0.05); // even a snack is not noticed at once
       const rushed = d < 2.4 && playerSpeed > 0.5 && s.mode !== 'chase' && !QUEST_MODES.has(s.mode);
       if (rushed && s.mode !== 'flee' && s.mode !== 'climb') { s.mode = 'flee'; s.bait = null; } // run at it to save your offering
       switch (s.mode) {
@@ -247,7 +248,7 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
         case 'grab': { // straight at you for whatever is in your bag
           s.pitch = 0; speed = SQ.CHASE; s.t -= dt;
           const left = move(s, px, pz, speed, dt);
-          if (!game.thiefWanted || s.t <= 0 || left < 0) { s.mode = 'roam'; s.calm = 8; s.tx = T.xs[s.tree]; s.tz = T.zs[s.tree]; break; }
+          if (!wanted || s.t <= 0 || left < 0) { s.mode = 'roam'; s.calm = 8; s.tx = T.xs[s.tree]; s.tz = T.zs[s.tree]; break; }
           if (d < 0.6) {
             const id = game.stealItem?.();
             if (id) { s.mode = 'thief'; s.item = id; s.t = SQ.THIEF_T; s.head = Math.atan2(s.x - px, s.z - pz); s.turn = 0; }

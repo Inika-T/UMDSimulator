@@ -31,7 +31,7 @@ const CIRCLE_FEET = 0.6; // m above the Circle of Failure's seal that still coun
 // Testudo shields you from the middle of the Circle of Failure (once a semester) only after this many offerings in it
 export const SHIELD_OFFERINGS = 3;
 // a squirrel spoiling for a fight steps into your path at most this often (seconds; random in the range)
-export const FIGHT_EVERY = [40, 70];
+export const FIGHT_EVERY = [90, 150];
 export const rollChance = (base, luck, blessing) => Math.min(LUCK.MAX_CHANCE, Math.max(0, base + Math.min(luck, LUCK.CAP) * LUCK.PER + Math.min(blessing, LUCK.MAX_BLESS) * LUCK.BLESS));
 // what the n-th nose rub of the semester (1-based, shared by all seven statues) does
 export const rubResult = (n) => (n <= LUCK.RUB_LUCK ? 'luck' : n <= LUCK.RUB_MAX ? 'plain' : 'over');
@@ -1653,7 +1653,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     // fight: a squirrel steps into your path now and then while you walk
     const fq = openQ('fight'), sq = ext.squirrels;
     if (blocker && !brawl && (!fq || Math.hypot(p.x - blocker.x, p.z - blocker.z) > 60)) { sq?.release(blocker); blocker = null; fightCool = fightWait(); } // walked off: it sulks for a while
-    if (fq && !blocker && sq && fightCool <= 0 && mode === 'walk' && player.st.speed > 1 && player.st.onGround) {
+    if (fq && !blocker && sq && fightCool <= 0 && mode === 'walk' && player.st.speed > 1 && player.st.onGround && !ext.rooms?.at(p) && !lm.mck?.inside(p)) {
       const bx = p.x + Math.sin(player.st.facing) * 6, bz = p.z + Math.cos(player.st.facing) * 6;
       if (!col.solidAt(bx, bz) && Math.abs(col.groundAt(bx, bz, p.y + 1) - p.y) < 1) {
         blocker = sq.spawnBlocker(bx, bz);
@@ -2038,7 +2038,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       progress((q) => q.kind === 'thief' && !!q.scripted === offering);
       save();
     },
-    thiefEscaped(id) { if (id === 'sock' && laundry) return laundrySock(false); thiefCool = 15; const tq = openQ('thief'); if (tq) tq.escaped = true; ui.toast('It got away', `The squirrel is up a tree with ${ITEMS[id].a}. Another one will try soon.`, 'bad'); save(); },
+    thiefEscaped(id) { if (id === 'sock' && laundry) return laundrySock(false); thiefCool = 45; const tq = openQ('thief'); if (tq) tq.escaped = true; ui.toast('It got away', `The squirrel is up a tree with ${ITEMS[id].a}. Another one will try soon.`, 'bad'); save(); },
     stealSnack() { const s = S.snack; if (!s) return null; S.snack = null; S.squirrelThefts = (S.squirrelThefts || 0) + 1; save(); return s.name; },
   };
   // Restore the semester after quest handlers and their event state are initialized.
