@@ -878,20 +878,28 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       const at = room.def.laundry.pieces;
       LAUNDRY.PIECES.forEach((kind, i) => {
         if (kind !== 'sock') { const [u, v] = at[i % at.length]; q.pieces.push({ kind, x: room.X(u), z: room.Z(v), in: true, got: false }); return; }
-        const D = home.door; let x = home.x, z = home.z;
-        for (let tries = 0; tries < 30; tries++) { const o = 5 + Math.random() * 5, sd = (Math.random() - 0.5) * 8; const tx = D.x + D.nx * o - D.nz * sd, tz = D.z + D.nz * o + D.nx * sd; if (!col.solidAt(tx, tz)) { x = tx; z = tz; break; } }
+        const D = home.door; let x = home.x, z = home.z; // (the doorstep, if nowhere better turns up)
+        for (let tries = 0; tries < 40; tries++) { const o = 3.5 + Math.random() * 4, sd = (Math.random() - 0.5) * 6; const tx = D.x + D.nx * o - D.nz * sd, tz = D.z + D.nz * o + D.nx * sd; if (standable(tx, tz, D.y)) { x = tx; z = tz; break; } }
         q.pieces.push({ kind, x, z, got: false });
       });
       return;
     }
     for (const kind of LAUNDRY.PIECES) {
-      for (let tries = 0; tries < 30; tries++) {
+      let at = null;
+      for (let tries = 0; tries < 40 && !at; tries++) {
         const a = Math.random() * Math.PI * 2, d = LAUNDRY.SPREAD[0] + Math.random() * (LAUNDRY.SPREAD[1] - LAUNDRY.SPREAD[0]);
         const x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
-        if (col.solidAt(x, z) || q.pieces.some((p) => Math.hypot(p.x - x, p.z - z) < 2.5)) continue;
-        q.pieces.push({ kind, x, z, got: false }); break;
+        if (standable(x, z, height(c.x, c.z)) && !q.pieces.some((p) => Math.hypot(p.x - x, p.z - z) < 2.5)) at = { x, z };
       }
+      q.pieces.push({ kind, ...(at || { x: c.x, z: c.z }), got: false }); // (always all five: at worst, at the door)
     }
+  }
+  // somewhere you can walk up to: open ground about level with y, with room to stand (not in a hedge, a railing or a wall)
+  function standable(x, z, y) {
+    const g = col.groundAt(x, z, y + 0.6);
+    if (Math.abs(g - y) > 0.8 || col.solidAt(x, z, g + 0.5) || col.solidAt(x, z, g + 1.5)) return false;
+    const pos = { x, y: g, z }; col.resolve(pos, 0.45);
+    return Math.hypot(pos.x - x, pos.z - z) < 0.01;
   }
   function laundryMeshes(q) {
     if (laundry) { scene.remove(laundry.group); laundry.inside?.parent?.remove(laundry.inside); }
@@ -906,7 +914,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const q = laundry?.q; if (!q) return;
     p.got = true; laundry.meshes[q.pieces.indexOf(p)].visible = false;
     const left = q.pieces.filter((x) => !x.got).length;
-    ui.toast(`🧺 Your ${p.kind}`, left ? `${left} to go.` : 'Every piece. Folded? No. Rescued? Yes.', left ? undefined : 'good');
+    const out = left && q.pieces.every((x) => x.got || !x.in) && p.in; // the last one indoors: say where the rest is
+    ui.toast(`🧺 Your ${p.kind}`, !left ? 'Every piece. Folded? No. Rescued? Yes.' : out ? `${left} to go: your sock went out the front door. Follow the star outside.` : `${left} to go.`, left ? undefined : 'good');
     if (!left) { const id = q.id; laundryMeshes(null); progress((v) => v.id === id); } else save();
   }
   function laundryTick(p) {
@@ -922,6 +931,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     }
     if (v.kind === 'laundry') { if (Math.hypot(p.x - q.dorm.x, p.z - q.dorm.z) < 15) { scatterLaundry(q); ui.toast('🧺 Laundry room', 'Your clothes are all over the lawn. Someone needed the dryer. Pick them up (E).', 'warn'); progress((x) => x.id === q.id && x.kind === 'laundry'); } return; }
     if (!laundry) { if (!sockThief()) for (const x of q.pieces) x.stolen = false; laundryMeshes(q); } // (a reload lost the thief: the sock is back)
+    else if (q.pieces.some((x) => x.stolen) && !sockThief()) { for (const x of q.pieces) if (x.stolen) { x.stolen = false; x.dropped = true; } laundryMeshes(q); } // the thief is gone: the sock is where it was
     // the last piece is a sock, and a squirrel wants it
     const rest = q.pieces.filter((x) => !x.got);
     if (!now && rest.length === 1 && rest[0].kind === 'sock' && !rest[0].stolen && !rest[0].dropped && Math.hypot(p.x - rest[0].x, p.z - rest[0].z) < LAUNDRY.SNATCH) {
@@ -936,7 +946,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const sock = q.pieces.find((x) => x.kind === 'sock' && !x.got); if (!sock) return;
     if (ok) { sock.stolen = false; ui.toast('Got it', 'You tackle the squirrel (gently) and pry your sock from its tiny hands.', 'good'); pickLaundry(sock); return; }
     const th = sockThief();
-    if (th && !col.solidAt(th.x, th.z)) { sock.x = th.x; sock.z = th.z; }
+    if (th && standable(th.x, th.z, th.gy ?? height(th.x, th.z))) { sock.x = th.x; sock.z = th.z; } // (else it's back where it was)
     sock.stolen = false; sock.dropped = true; laundryMeshes(q); // once dropped, it stays put
     ui.toast('It dropped it', 'The squirrel loses interest and drops your sock. Go get it before it changes its mind.', 'warn'); save();
   }
