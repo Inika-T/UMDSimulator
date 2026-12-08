@@ -159,6 +159,7 @@ vec3 toneOut(vec3 c) {
 //   vPars / vMain: vertex declarations / code (may edit 'transformed', 'objectNormal'; 'worldPosition' after).
 //   fPars / albedo / emission / alpha: fragment declarations and expressions.
 // Snow (uSnow) settles on anything facing up: roofs, ledges, branches, conifers. Opt out with noSnow.
+// Nothing up at the rooms' height (interiors.js ROOM_Y = 400) gets any: people and furniture indoors stay dry.
 export function litMaterial(o = {}) {
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.lights, o.uniforms || {}]);
   Object.assign(uniforms, U, o.sharedUniforms || {}); // shared objects by reference, so one update reaches all
@@ -223,7 +224,7 @@ export function litMaterial(o = {}) {
         ${o.side === THREE.DoubleSide ? 'if (!gl_FrontFacing) n = -n;' : ''}
         ${o.fPre || ''}
         vec3 albedo = ${o.albedo || 'vec3(0.5)'};
-        ${o.unlit || o.noSnow ? '' : 'albedo = mix(albedo, vec3(0.82, 0.84, 0.88), uSnow * smoothstep(0.4, 0.85, n.y) * (0.8 + 0.2 * noiseT(vWorld.xz * 3.0 + vWorld.y)));'}
+        ${o.unlit || o.noSnow ? '' : 'albedo = mix(albedo, vec3(0.82, 0.84, 0.88), uSnow * step(vWorld.y, 350.0) * smoothstep(0.4, 0.85, n.y) * (0.8 + 0.2 * noiseT(vWorld.xz * 3.0 + vWorld.y)));'}
         float alpha = ${o.alpha || '1.0'};
         ${o.alphaTest ? `if (alpha < ${o.alphaTest.toFixed(3)}) discard;` : ''}
         float shadow = ${o.noShadow ? '1.0' : 'getShadowMask()'};
