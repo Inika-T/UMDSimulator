@@ -6,7 +6,8 @@ import { Kit } from './kit.js';
 // a standing student, facing +z.
 // o: { shirt, trim, pants, skin, hair, eyes (iris colour), style ('short' | 'curly' | 'long'), tips (colour of the ends of long hair),
 //      top ('stripe' | 'hoodie' | 'merch' | 'henley' | 'tee': short sleeves), glasses, fringe (hair swept over the forehead), blush (rosy cheeks),
-//      grin (a smile showing teeth; everyone smiles a little), cup (holding a drink) }
+//      grin (a smile showing teeth; everyone smiles a little), cup (holding a drink),
+//      can (holding a can of light beer) }
 const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
 // one arm, hanging from the shoulder at the origin (so it can swing up to wave): s = -1 left, 1 right
 function arm(k, o, s, x = 0, y = 0) {
@@ -14,9 +15,9 @@ function arm(k, o, s, x = 0, y = 0) {
   k.box(0.115, 0.2, 0.135, o.shirt, x, y - 0.1, 0); k.box(0.085, 0.37, 0.105, o.skin, x, y - 0.395, 0); // bare below a short sleeve
 }
 const SHOULDER = [0.248, 1.378], HANG = 0.08; // where an arm joins the body, and how far it hangs out from it
-// A friend who waves: the avatar without one arm, and that arm on its own so it can move. The arm without the cup waves.
+// A friend who waves: the avatar without one arm, and that arm on its own so it can move. The arm without the drink waves.
 export function wavingAvatar(o) {
-  const s = o.cup ? -1 : 1, g = new THREE.Group();
+  const s = o.cup || o.can ? -1 : 1, g = new THREE.Group();
   g.add(avatar(o, s));
   const k = new Kit(); arm(k, o, s);
   const a = k.mesh('friend-arm'); a.position.set(s * SHOULDER[0], SHOULDER[1], 0); a.rotation.z = s * HANG;
@@ -84,6 +85,10 @@ export function avatar(o, noArm = 0) {
     }
   }
   if (o.cup) { k.cyl(0.045, 0.035, 0.14, 8, '#e21833', 0.3, 0.86, 0.1); k.cyl(0.046, 0.046, 0.02, 8, '#f4f1ea', 0.3, 0.94, 0.1); }
+  if (o.can) { // a light beer can: white with a blue band, silver top and bottom
+    k.cyl(0.036, 0.036, 0.13, 10, '#f1f3f5', 0.3, 0.865, 0.1); k.cyl(0.0365, 0.0365, 0.045, 10, '#1f4f9a', 0.3, 0.87, 0.1);
+    k.cyl(0.03, 0.036, 0.012, 10, '#c3c8cc', 0.3, 0.936, 0.1); k.cyl(0.036, 0.031, 0.01, 10, '#c3c8cc', 0.3, 0.795, 0.1);
+  }
   return k.mesh('friend');
 }
 
@@ -102,7 +107,7 @@ export function buildTurfFriends({ scene, col, height, lm, tags }) {
   }
   if (!at) at = { x: door.x + nx * 4, z: door.z + nz * 4 };
   const people = [
-    { name: 'James', o: { shirt: '#2f6fc4', trim: '#2a62ad', top: 'hoodie', pants: '#3b3b44', skin: '#e0ac85', hair: '#6b4a2e', style: 'curly', eyes: '#6b4423' }, dx: -0.8 },
+    { name: 'James', o: { shirt: '#2f6fc4', trim: '#2a62ad', top: 'hoodie', pants: '#3b3b44', skin: '#e0ac85', hair: '#6b4a2e', style: 'curly', eyes: '#6b4423', can: true }, dx: -0.8 },
     { name: 'Leeann', o: { shirt: '#f4f1ea', trim: '#dcd8cc', top: 'tee', pants: '#3b3b44', skin: '#ecc9a4', hair: '#0e0e10', style: 'long', tips: '#2f7fe0', eyes: '#2a1c12', cup: true }, dx: 0.8 },
   ];
   const face = Math.atan2(nx, nz); // turned away from the bar, toward the street
