@@ -13,7 +13,7 @@ import { BRAWL } from './squirrels.js';
 import { addScore } from './leaderboard.js';
 import { online } from './online.js';
 import { QUEST_BY_ID, POINTS } from './mp/rules.js';
-import { POOLS, dealOrder, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, bonusOn, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, FAIR_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { POOLS, dealOrder, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, bonusOn, CHIPOTLE, CHIPOTLE_QUEST, CHIPOTLE_LINES, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, FAIR_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 import { DOOR_NEAR, HOME, doorBuilding } from './doors.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
@@ -940,6 +940,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     ui.toast('It dropped it', 'The squirrel loses interest and drops your sock. Go get it before it changes its mind.', 'warn'); save();
   }
 
+  // the pavement in front of Chipotle's door downtown (src/downtown.js)
+  const chipotleDoor = () => { const s = ext.downtown?.shops.find((x) => x.name === CHIPOTLE.SHOP); return s ? { x: s.x + s.nx * 2, z: s.z + s.nz * 2 } : null; };
   function eventsTick(p, t) {
     if (S.evSem !== S.sem) { S.evSem = S.sem; S.ev = {}; }
     const ev = S.ev, h = hourAt(S.semTime), on = (k) => bonusOn(S.sem, k); // (the bonus quests take turns: quests.js BONUS_PLAN)
@@ -966,6 +968,13 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     }
     const pq = S.quests.find((q) => q.kind === 'panic' && !q.done);
     if (pq && !last) { ui.toast('Panic postponed', 'This is not your last semester anymore. The panic can wait.', 'warn'); dropEvent(pq); ev.panic = false; }
+    // Late-night Chipotle: from 10 PM, until it closes at midnight
+    const chip = chipotleDoor(), cq = openQ('chipotle');
+    if (!('chipotle' in ev) && on('chipotle') && S.started && chip && h >= CHIPOTLE.FROM) {
+      ev.chipotle = true; S.quests.push(newQuest(CHIPOTLE_QUEST)); save();
+      ui.toast('🌯 Late-night Chipotle', pickLine(CHIPOTLE_LINES.start), 'warn');
+    } else if (cq && h < CHIPOTLE.FROM) { ui.toast('🌯 Closed', CHIPOTLE_LINES.closed); dropEvent(cq); }
+    else if (cq && chip && Math.hypot(p.x - chip.x, p.z - chip.z) < CHIPOTLE.R) { ui.toast('🌯 Late-night Chipotle', pickLine(CHIPOTLE_LINES.win), 'good'); progress((v) => v.id === cq.id); }
     // 1 AM Fire Alarm: 12:30 to 1 AM, near a dorm
     const fq = openQ('fire');
     if (fq) fireTick(fq, p, t, seasonFor(S.sem % 2 === 1, frac).season === 'winter');
@@ -1864,6 +1873,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       }
       case 'snow': return nearestTarget(q.kiosks, (s) => !s.done);
       case 'turf': return ext.turfFriends;
+      case 'chipotle': return chipotleDoor();
       case 'trivia': return lm.mckeldinDoor;
       case 'rubbed7': {
         const have = q.mpType === 'team' ? mp?.teamHave?.(q.id) || [] : S.rubbed;

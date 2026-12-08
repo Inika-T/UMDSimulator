@@ -94,9 +94,9 @@ export const TRIVIA_QUEST = { id: 'n-trivia', star: true, title: 'Final exam: UM
 // chase (Freshman Fall) and Senior Year Panic (your last semester) are on top of this.
 export const BONUS_PLAN = [
   [], ['snow', 'fire'],          // freshman
-  ['pool'], ['am8', 'shrine'],   // sophomore
+  ['pool', 'chipotle'], ['am8', 'shrine'],   // sophomore
   ['fire'], ['pool', 'am8'],     // junior
-  [], ['snow', 'shrine'],        // senior
+  ['chipotle'], ['snow', 'shrine'],        // senior
 ];
 export const bonusOn = (sem, kind) => !!BONUS_PLAN[((sem % BONUS_PLAN.length) + BONUS_PLAN.length) % BONUS_PLAN.length]?.includes(kind);
 // 8 AM Survival: offered at the start of a semester's day (before UNTIL o'clock) with CHANCE. The class is a
@@ -226,6 +226,15 @@ export const POOL_LINES = {
   open: 'The Eppley outdoor pool is open. It is 90 degrees and you have a 2 PM. Choose wisely.',
   win: "Fifty meters. The lifeguard nods at you. You feel like you could sprint across campus.",
   closed: 'The outdoor pool closed for the season. Your goggles go back in the drawer.',
+};
+// Late-night Chipotle: from FROM o'clock (10 PM) the craving hits. Get to the Chipotle in the College Park Shopping
+// Center (its shopfront, src/downtown.js) before it closes at midnight: within R m of the door.
+export const CHIPOTLE = { FROM: 22, R: 5, SHOP: 'CHIPOTLE' };
+export const CHIPOTLE_QUEST = { id: 'e-chipotle', title: 'Bonus · Late-night Chipotle run', kind: 'chipotle', event: true, hint: 'Chipotle is in the College Park Shopping Center on Route 1, just south of Knox Road. Get to its door before midnight.' };
+export const CHIPOTLE_LINES = {
+  start: ['It is 10 PM and the dining halls are closed. You need a burrito bowl. Chipotle closes at midnight.', 'Your roommate texts: "chipotle run??" It is 10 PM. You are already putting on shoes.'],
+  win: ['The line is out the door and every single person is a Terp. You get the bowl. Guac was extra. Worth it.', 'They are out of chicken, steak and fajita veggies. You get a bowl of rice, beans and regret. Still counts.'],
+  closed: 'Midnight. Chipotle is closed. You eat a granola bar from the bottom of your backpack.',
 };
 export const CURSE_QUESTS = [
   { id: 'c-advising', title: 'Circle of Failure: see your advisor at the Iribe Center', kind: 'interact', at: 'iribe', advising: true },
