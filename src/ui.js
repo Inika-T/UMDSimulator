@@ -93,15 +93,17 @@ export function makeUI() {
 
   ui.mode = 'walk';
   ui.setMode = (m) => {
-    if (ui.mode !== m) $('#tip').hidden = true;
+    const was = ui.mode;
+    if (was !== m) $('#tip').hidden = true;
     ui.mode = m;
+    if (m === 'scooter' && was !== 'scooter') showTip('scooter'); // hopping on an e-scooter: how to ride it
     for (const item of document.querySelectorAll('#modes [data-m]')) item.classList.toggle('on', item.dataset.m === m);
     $('#fuel').hidden = true;
   };
   const TIPS = {
     huss: ['Press R to huss', ['Hold <b>R</b> while moving to keep speeding up.'], 'Tip'],
     skate: ['Skateboard', ['Hold <b>R</b> to keep pushing, or tap for one push. Release to coast.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>E</b> or <b>1</b> picks your board back up.']],
-    scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>E</b> or <b>1</b> parks it. <b>E</b> or <b>3</b> next to a parked one hops on.']],
+    scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>E</b> or <b>1</b> parks it. <b>E</b> or <b>3</b> next to a parked one hops on.', '<b>I</b> shows these controls again.']],
     bike: ['Bike', ['Hold <b>R</b> to keep pedaling, or tap for one stroke. Release to coast.', '<b>S</b> brakes.', '<b>E</b> or <b>1</b> gets off. <b>E</b> or <b>4</b> next to a parked one hops on.']],
     jetpack: ['Jetpack', ['<b>J</b> or <b>5</b> switches to the jetpack. Hold <b>Space</b> to take off and thrust, let go to drop.', 'Tap <b>R</b> to boom forward once, or hold it to repeat.', 'Unlimited fuel. Land and you are back on foot, or press <b>J</b> or <b>1</b> to take it off.']],
   };
