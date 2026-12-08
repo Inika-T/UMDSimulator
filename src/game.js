@@ -13,7 +13,7 @@ import { BRAWL } from './squirrels.js';
 import { addScore } from './leaderboard.js';
 import { online } from './online.js';
 import { QUEST_BY_ID, POINTS } from './mp/rules.js';
-import { POOLS, dealOrder, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, FAIR_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
+import { POOLS, dealOrder, CURSE_QUESTS, TRIVIA_QUEST, INTRO_QUEST, CHASE_QUEST, RIDDLES, ADVISOR_LINES, RETAKE, BEG_LINES, WAITLIST, WAITLIST_JUMPS, AM8, AM8_QUEST, bonusOn, AM8_LINES, SHRINE, SHRINE_QUEST, SNOW, SNOW_QUEST, SNOW_RUMORS, SNOW_EMAILS, SNOW_END, PANIC, PANIC_QUEST, GAUNTLET, FLYER_LINES, FAIR_LINES, HEIST, HEIST_CAUGHT, DORMS, FIRE, FIRE_QUEST, FIRE_LINES, LAUNDRY, BEACH, BEACH_LINES, VOLLEY, VOLLEY_LINES, POOL, POOL_QUEST, POOL_LINES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from './quests.js';
 import { DOOR_NEAR, HOME, doorBuilding } from './doors.js';
 
 export const SEMESTER_SECONDS = 12 * 60; // real seconds per semester (14 game weeks, played as one long day)
@@ -942,18 +942,18 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
 
   function eventsTick(p, t) {
     if (S.evSem !== S.sem) { S.evSem = S.sem; S.ev = {}; }
-    const ev = S.ev, h = hourAt(S.semTime);
+    const ev = S.ev, h = hourAt(S.semTime), on = (k) => bonusOn(S.sem, k); // (the bonus quests take turns: quests.js BONUS_PLAN)
     // 8 AM Survival: rolled once, at the very start of the semester's day (not in your first semester)
-    if (!('am8' in ev) && S.started && S.sem > 0 && h < AM8.UNTIL && !openQ('am8')) { ev.am8 = Math.random() < AM8.CHANCE; if (ev.am8) startAm8(p); save(); }
+    if (!('am8' in ev) && on('am8') && S.started && S.sem > 0 && h < AM8.UNTIL && !openQ('am8')) { ev.am8 = Math.random() < AM8.CHANCE; if (ev.am8) startAm8(p); save(); }
     // Finals Shrine: all of finals week
     const week = 1 + Math.floor((S.semTime / SEMESTER_SECONDS) * 14);
-    if (!ev.shrine && week >= SHRINE.FROM_WEEK) {
+    if (!ev.shrine && on('shrine') && week >= SHRINE.FROM_WEEK) {
       ev.shrine = true; S.quests.push(newQuest(SHRINE_QUEST)); save();
       ui.toast('Finals week', 'The McKeldin Testudo is buried in offerings: snacks, textbooks, candles. Leave one for extra luck (O).', 'warn');
     }
     // Snow Day Rumor: Spring semester, while it's still winter
     const frac = S.semTime / SEMESTER_SECONDS, winter = S.sem % 2 === 1 && seasonFor(true, frac).season === 'winter';
-    if (!('snow' in ev) && S.started && winter && frac >= SNOW.FROM) { ev.snow = Math.random() < SNOW.CHANCE; if (ev.snow) { startSnow(p); rumorT = SNOW.RUMOR_EVERY[0]; } save(); }
+    if (!('snow' in ev) && on('snow') && S.started && winter && frac >= SNOW.FROM) { ev.snow = Math.random() < SNOW.CHANCE; if (ev.snow) { startSnow(p); rumorT = SNOW.RUMOR_EVERY[0]; } save(); }
     const nq = openQ('snow');
     if (nq !== snowQ) showKiosks(nq || null);
     if (nq && !winter) { ui.toast('Spring is here', 'The snow melted. The email never came. It never does.'); dropEvent(nq); showKiosks(null); }
@@ -970,7 +970,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const fq = openQ('fire');
     if (fq) fireTick(fq, p, t, seasonFor(S.sem % 2 === 1, frac).season === 'winter');
     else if (fireRing) fireRingMesh(null);
-    if (!('fire' in ev) && S.started && h >= FIRE.FROM && h < FIRE.UNTIL) {
+    if (!('fire' in ev) && on('fire') && S.started && h >= FIRE.FROM && h < FIRE.UNTIL) {
       const dorm = dormList().find((d) => Math.hypot(p.x - d.cx, p.z - d.cz) < 150 && ringDist(d.r, p.x, p.z) < FIRE.NEAR);
       if (dorm) { ev.fire = Math.random() < FIRE.CHANCE; if (ev.fire) startFire(dorm, p); save(); }
     }
@@ -1267,7 +1267,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   function startPool() { const q = newQuest(POOL_QUEST, { swum: 0 }); S.quests.push(q); ui.toast('☀️ Pool Day', POOL_LINES.open, 'warn'); save(); return q; }
   function poolTick(p, ev) {
     const open = poolOpen();
-    if (!('pool' in ev) && S.started && open && ext.pools?.length) { ev.pool = Math.random() < POOL.CHANCE; if (ev.pool) startPool(); save(); }
+    if (!('pool' in ev) && bonusOn(S.sem, 'pool') && S.started && open && ext.pools?.length) { ev.pool = Math.random() < POOL.CHANCE; if (ev.pool) startPool(); save(); }
     const q = openQ('pool');
     if (!q) { if (swimMeter) { meter(null); swimMeter = false; } swimAt = null; return; }
     if (!open) { ui.toast('Pool closed', POOL_LINES.closed); dropEvent(q); if (swimMeter) { meter(null); swimMeter = false; } return; }

@@ -21,7 +21,7 @@ import stampZone from '../src/bldg/specs/stamp-hornbake.js';
 import mallZone from '../src/bldg/specs/mckeldin-mall.js';
 import { makeGame, hourAt, semTimeAt, rollChance, rubResult, questView, LUCK, SEMESTER_SECONDS } from '../src/game.js';
 import { ITEMS, itemId, LEGACY_OFFERINGS } from '../src/items.js';
-import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, RIDDLES, TRIVIA, TRIVIA_N, TRIVIA_PASS } from '../src/quests.js';
+import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, RIDDLES, TRIVIA, TRIVIA_N, TRIVIA_PASS, BONUS_PLAN, bonusOn } from '../src/quests.js';
 import { makeBuildingLabels, LABELS } from '../src/labels.js';
 import fs from 'node:fs';
 import { NAMES as FX_NAMES, SURFACES as STEP_SURFACES } from '../src/audio/fx.js';
@@ -662,6 +662,16 @@ for (const [id, it] of Object.entries(ITEMS)) assert.ok(it.name && it.a && it.ic
 { // quest data
   const all = [...POOLS.flat(), ...CURSE_QUESTS, TRIVIA_QUEST], ids = all.map((q) => q.id);
   assert.equal(new Set(ids).size, ids.length, 'quest ids are unique');
+  // no kind of quest comes back in a later year, and the bonus quests take turns
+  const kinds = POOLS.map((p) => new Set(p.filter((q) => !['interact', 'visit', 'ride'].includes(q.kind) && !(q.kind === 'game')).map((q) => q.kind)));
+  kinds.forEach((a, y) => kinds.slice(y + 1).forEach((b) => a.forEach((k) => assert.ok(!b.has(k), `${k} is dealt in one year only`))));
+  assert.equal(BONUS_PLAN.length, 8);
+  for (const k of new Set(BONUS_PLAN.flat())) {
+    const sems = BONUS_PLAN.map((b, i) => (b.includes(k) ? i : -1)).filter((i) => i >= 0);
+    assert.ok(sems.length <= 2, `${k} comes up in at most two semesters`);
+    sems.forEach((s, i) => { if (i) assert.ok(s - sems[i - 1] > 1, `${k} never two semesters running`); assert.ok(bonusOn(s, k)); });
+  }
+  assert.ok(!bonusOn(0, 'am8') && !bonusOn(2, 'snow'));
   POOLS.forEach((p, y) => assert.ok(p.length >= (y === 3 ? 6 : 7), `year ${y} pool can deal a full year without repeats`));
   // each year deals 2 + 3 new quests (senior: 2 + 2 plus the trivia final) and at most one filler a semester
   POOLS.forEach((p, y) => { assert.ok(p.filter((q) => !q.filler).length >= (y === 3 ? 4 : 5), `year ${y} has enough new quests`); assert.ok(p.filter((q) => q.filler).length >= 2, `year ${y} has a filler per semester`); });

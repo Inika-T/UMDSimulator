@@ -89,6 +89,16 @@ export const TRIVIA_QUEST = { id: 'n-trivia', star: true, title: 'Final exam: UM
 
 // Bonus quests: they only show up while their moment lasts (event: true) and they're optional. The semester ends
 // when every regular quest is done; an open bonus quest just goes away with it.
+// Which bonus quests a semester can bring (Freshman Fall first). They take turns, so each one comes up in at most two
+// semesters out of the eight and never two semesters running; its own chance and moment still apply. The squirrel
+// chase (Freshman Fall) and Senior Year Panic (your last semester) are on top of this.
+export const BONUS_PLAN = [
+  [], ['snow', 'fire'],          // freshman
+  ['pool'], ['am8', 'shrine'],   // sophomore
+  ['fire'], ['pool', 'am8'],     // junior
+  [], ['snow', 'shrine'],        // senior
+];
+export const bonusOn = (sem, kind) => !!BONUS_PLAN[((sem % BONUS_PLAN.length) + BONUS_PLAN.length) % BONUS_PLAN.length]?.includes(kind);
 // 8 AM Survival: offered at the start of a semester's day (before UNTIL o'clock) with CHANCE. The class is a
 // building MIN_D to MAX_D metres away (straight line); you get d / SPEED + SLACK seconds, which is a brisk walk with
 // some sprinting, around corners. A bike or e-scooter makes it easy. Coffee or a snack on the way costs STOP s.
