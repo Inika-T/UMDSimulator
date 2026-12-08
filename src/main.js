@@ -23,6 +23,7 @@ import { makeWeather } from './weather.js';
 import { makeSeasons } from './seasons.js';
 import { makeSquirrels } from './squirrels.js';
 import { buildPurpleLine } from './purpleline.js';
+import { buildDowntown } from './downtown.js';
 import { makeSteam } from './steam.js';
 import { SEMESTER_SECONDS } from './game.js';
 import { makeEvents } from './events.js';
@@ -134,6 +135,7 @@ async function boot() {
   applyCrowd();
   const weather = makeWeather({ scene, trees, height });
   const purpleLine = buildPurpleLine({ scene, height, col });
+  const downtown = buildDowntown({ world, scene, height });
   // students keep out of the fenced work zones and the McKeldin fountain (its five basins and the hedge planter uphill)
   const F = lm.fountain;
   const inFountain = (x, z) => {
@@ -721,7 +723,7 @@ async function boot() {
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
     sound, soundscape, THREE, scene, camera, renderer, world, session, online, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
-    circleGuide, turfFriends,
+    circleGuide, turfFriends, downtown,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => {
       const landmark = world.landmarks[key], l = landmark || lm.testudos.find(t => t.name.toLowerCase().includes(key));
