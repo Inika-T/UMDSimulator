@@ -99,13 +99,14 @@ export function makeUI() {
     if (m === 'scooter' && was !== 'scooter') showTip('scooter'); // hopping on an e-scooter: how to ride it
     for (const item of document.querySelectorAll('#modes [data-m]')) item.classList.toggle('on', item.dataset.m === m);
     $('#fuel').hidden = true;
+    $('#rhint').hidden = m === 'walk'; // on any ride: R is the go-faster key
   };
   const TIPS = {
     huss: ['Press R to huss', ['Hold <b>R</b> while moving to keep speeding up.'], 'Tip'],
     skate: ['Skateboard', ['Hold <b>R</b> to keep pushing, or tap for one push. Release to coast.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>E</b> or <b>1</b> picks your board back up.']],
     scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>E</b> or <b>1</b> parks it. <b>E</b> or <b>3</b> next to a parked one hops on.', '<b>I</b> shows these controls again.']],
     bike: ['Bike', ['Hold <b>R</b> to keep pedaling, or tap for one stroke. Release to coast.', '<b>S</b> brakes.', '<b>E</b> or <b>1</b> gets off. <b>E</b> or <b>4</b> next to a parked one hops on.']],
-    jetpack: ['Jetpack', ['<b>J</b> or <b>5</b> switches to the jetpack. Hold <b>Space</b> to take off and thrust, let go to drop.', 'Tap <b>R</b> to boom forward once, or hold it to repeat.', 'Unlimited fuel. Land and you are back on foot, or press <b>J</b> or <b>1</b> to take it off.']],
+    jetpack: ['Jetpack', ['<b>J</b> or <b>5</b> switches to the jetpack. Hold <b>Space</b> or <b>J</b> to take off and thrust, let go to drop.', 'Tap <b>R</b> to boom forward once, or hold it to repeat.', 'Unlimited fuel. Land and you are back on foot, or press <b>5</b> or <b>1</b> to take it off.']],
   };
   ui.showQuests = () => { $('#questlist').hidden = false; };
   ui.showRideTip = (mode) => {
@@ -282,6 +283,7 @@ export function makeUI() {
     const label = (n, x, y) => { ctx.fillStyle = 'rgba(28,22,19,.75)'; const w = ctx.measureText(n).width + 10; ctx.fillRect(x - w / 2, y - 18, w, 16); ctx.fillStyle = '#fbf7ef'; ctx.fillText(n, x, y - 6); };
     for (const it of M.lm.interact) { if (it.greek) continue; const [x, y] = P(it.x, it.z); label(shortName(it), x, y); }
     if (M.lm.circle) { const [x, y] = P(M.lm.circle.x, M.lm.circle.z); ctx.fillStyle = '#3a2f2a'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); label('Circle of Failure', x, y); }
+    if (M.lm.stands?.ludwig) { const [x, y] = P(M.lm.stands.ludwig.cx, M.lm.stands.ludwig.cz); label('Ludwig Field', x, y); }
     const done = ui.doneQuests?.() || [];
     for (const id of done) { const at = questAt.get(id); if (at) { const [x, y] = P(at.x, at.z); star(ctx, x, y, '#3fae5a', 8); } }
     // every Shuttle-UM bus, and its stops

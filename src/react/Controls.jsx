@@ -7,7 +7,7 @@ const KEYS = [
   ['S', 'Skateboard, e-scooter or bike: brake'],
   ['Space', 'Jump · ollie · jetpack thrust'],
   ['E', 'Use the nearby action shown on screen. In open space, ride your skateboard or pick it up.'],
-  ['J', 'Jetpack on / off (it comes off by itself when you land)'],
+  ['J', 'Jetpack on, hold to thrust (it comes off by itself when you land)'],
   ['1 – 5', "Walk · skateboard (anywhere) · e-scooter · bike (both: stand next to a parked one) · jetpack. The key of the mode you're in puts you back on foot"],
   ['I', 'Show controls for your current ride'],
   ['O', 'Leave an offering at a Testudo (your snack first, else the oldest thing in your bag)'],

@@ -93,9 +93,11 @@ export function avatar(o, noArm = 0) {
 }
 
 // James and Leeann stand on the grass by the street out front of the Turf, off to one side of its door, facing the street.
-// You can punch them (X): a stagger each time, and three in a row put them on the ground for a few seconds.
-const PUNCHES_DOWN = 3, PUNCH_WINDOW = 4, DOWN_S = 3, FALL_S = 0.3, RISE_S = 0.5;
+// You can punch them (X): a stagger each time, and three in a row ragdoll them: they fly back tumbling, bounce, lie on
+// their back for a few seconds, get up where they landed and walk back to their spot.
+const PUNCHES_DOWN = 3, PUNCH_WINDOW = 4, DOWN_S = 3, RISE_S = 0.6, LAUNCH = 5, LIFT = 4.5, WALK = 1.4;
 const _up = new THREE.Vector3(0, 1, 0), _yaw = new THREE.Quaternion(), _tilt = new THREE.Quaternion(), _ax = new THREE.Vector3();
+const _dq = new THREE.Quaternion(), _c = new THREE.Vector3(), _e = new THREE.Euler();
 export function buildTurfFriends({ scene, col, height, lm, tags }) {
   const door = lm.interact.find((i) => i.key === 'turf'); if (!door) return null;
   // somewhere open out front of the door (not inside the bar, a wall or a sign): straight out first, then along the street
@@ -122,7 +124,8 @@ export function buildTurfFriends({ scene, col, height, lm, tags }) {
     g.rotation.y = yaw;
     group.add(g);
     col.addCircle(x, z, 0.35, g.position.y + 1.8);
-    list.push({ name: p.name, g, x, z, yaw, hits: [], t: 0, state: 'stand', dx: 0, dz: 1, wob: 0, w });
+    list.push({ name: p.name, g, x, z, hx: x, hz: z, yaw, hits: [], t: 0, state: 'stand', dx: 0, dz: 1, wob: 0, w,
+      vx: 0, vy: 0, vz: 0, cy: 0, spin: 0, bounced: false, q: new THREE.Quaternion(), ax: new THREE.Vector3(), lieQ: new THREE.Quaternion(), upQ: new THREE.Quaternion() });
   }
   scene.add(group);
   function pose(m) { // tipped over about their feet toward (m.dx, m.dz): 0 upright, 1 flat on their back
@@ -136,21 +139,66 @@ export function buildTurfFriends({ scene, col, height, lm, tags }) {
     if (m.state !== 'stand') return false;
     const l = Math.hypot(m.x - fx, m.z - fz) || 1; m.dx = (m.x - fx) / l; m.dz = (m.z - fz) / l;
     m.hits = m.hits.filter((t) => now - t < PUNCH_WINDOW); m.hits.push(now);
-    if (m.hits.length >= PUNCHES_DOWN) { m.hits.length = 0; m.state = 'fall'; m.t = 0; return true; }
+    if (m.hits.length >= PUNCHES_DOWN) { // ragdoll: launched back and up, tumbling backward (about the tip-over axis)
+      m.hits.length = 0; m.state = 'fly'; m.t = 0; m.bounced = false;
+      m.vx = m.dx * LAUNCH; m.vz = m.dz * LAUNCH; m.vy = LIFT; m.cy = m.g.position.y + 0.95; m.spin = 8 + Math.random() * 3;
+      m.ax.set(m.dz + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.4, -m.dx + (Math.random() - 0.5) * 0.5).normalize();
+      m.q.copy(m.g.quaternion);
+      return true;
+    }
     m.wob = 1; return false;
+  }
+  const groundAt = (x, z, y) => col.groundAt(x, z, y ?? height(x, z) + 0.5);
+  // the body turns about its middle (0, 0.95, 0) with its centre at height cy
+  function place(m) {
+    m.g.quaternion.copy(m.q); _c.set(0, 0.95, 0).applyQuaternion(m.q);
+    m.g.position.set(m.x - _c.x, m.cy - _c.y, m.z - _c.z);
+  }
+  function rag(m, dt) {
+    m.t += dt;
+    if (m.state === 'fly') {
+      m.vy -= 9.8 * 1.6 * dt;
+      const nx = m.x + m.vx * dt, nz = m.z + m.vz * dt;
+      const home = Math.hypot(nx - m.hx, nz - m.hz) < 0.6; // their own collider stays at their spot
+      if (!home && col.solidAt(nx, nz)) { m.vx *= -0.35; m.vz *= -0.35; } else { m.x = nx; m.z = nz; } // bounce off walls
+      m.cy += m.vy * dt;
+      m.q.premultiply(_dq.setFromAxisAngle(m.ax, m.spin * dt));
+      const ground = groundAt(m.x, m.z, m.cy + 0.3);
+      if (m.cy - 0.3 <= ground && m.vy < 0) {
+        if (!m.bounced && m.vy < -4) { m.bounced = true; m.vy *= -0.3; m.vx *= 0.45; m.vz *= 0.45; m.spin *= 0.5; m.cy = ground + 0.3; }
+        else { // flat on their back, head the way the tumble left it
+          m.state = 'down'; m.t = 0; const yaw = _e.setFromQuaternion(m.q, 'YXZ').y;
+          m.lieQ.setFromEuler(_e.set(-Math.PI / 2, yaw, 0, 'YXZ')); m.upQ.setFromAxisAngle(_up, yaw);
+        }
+      }
+      m.w.arm.rotation.z = m.w.side * (HANG + 1.6 + 0.9 * Math.sin(m.t * 19)); // the free arm flails
+    } else if (m.state === 'down') {
+      const ground = groundAt(m.x, m.z);
+      m.q.slerp(m.lieQ, Math.min(1, dt * 12)); m.cy += (ground + 0.2 - m.cy) * Math.min(1, dt * 14);
+      m.w.arm.rotation.z = m.w.side * (HANG + 1.3);
+      if (m.t >= DOWN_S) { m.state = 'rise'; m.t = 0; }
+    } else if (m.state === 'rise') {
+      const ground = groundAt(m.x, m.z), k = Math.min(1, m.t / RISE_S);
+      m.q.slerp(m.upQ, Math.min(1, dt * 8)); m.cy = ground + 0.2 + 0.75 * k;
+      if (k >= 1) { m.state = 'back'; m.t = 0; }
+    } else { // walk back to their spot, then turn to face the street again
+      const ex = m.hx - m.x, ez = m.hz - m.z, d = Math.hypot(ex, ez);
+      if (d > 0.04) { const st = Math.min(d, WALK * dt); m.x += ex / d * st; m.z += ez / d * st; _yaw.setFromAxisAngle(_up, Math.atan2(ex, ez)); }
+      else { m.x = m.hx; m.z = m.hz; _yaw.setFromAxisAngle(_up, m.yaw); }
+      m.q.slerp(_yaw, Math.min(1, dt * 8));
+      m.cy = groundAt(m.x, m.z) + 0.95 + (d > 0.04 ? Math.abs(Math.sin(m.t * 9)) * 0.04 : 0);
+      if (d <= 0.04 && m.q.angleTo(_yaw) < 0.02) { m.state = 'stand'; m.tilt = 0; pose(m); m.g.position.set(m.x, groundAt(m.x, m.z), m.z); return; }
+    }
+    place(m);
   }
   function update(dt, px = Infinity, pz = Infinity) {
     for (const m of list) {
-      waveUpdate(m.w, dt, Math.hypot(px - m.x, pz - m.z), m.state === 'stand'); // a wave as you walk up (not while they're on the ground)
+      waveUpdate(m.w, dt, Math.hypot(px - m.x, pz - m.z), m.state === 'stand'); // a wave as you walk up (not while they're down)
       if (m.state === 'stand') {
         if (m.wob > 0) { m.wob = Math.max(0, m.wob - dt * 2.5); m.tilt = 0.28 * m.wob * Math.sin((1 - m.wob) * 14 + 1.4); pose(m); } else if (m.tilt) { m.tilt = 0; pose(m); }
         continue;
       }
-      m.t += dt;
-      if (m.state === 'fall') { const k = Math.min(1, m.t / FALL_S); m.tilt = (Math.PI / 2) * k * k; if (k >= 1) { m.state = 'down'; m.t = 0; } }
-      else if (m.state === 'down') { m.tilt = Math.PI / 2; if (m.t >= DOWN_S) { m.state = 'rise'; m.t = 0; } }
-      else { const k = Math.min(1, m.t / RISE_S); m.tilt = (Math.PI / 2) * (1 - k); if (k >= 1) { m.state = 'stand'; m.tilt = 0; } }
-      pose(m);
+      rag(m, dt);
     }
   }
   return { x: at.x, z: at.z, group, people: list, punch, update };

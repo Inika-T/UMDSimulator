@@ -780,10 +780,15 @@ for (const [id, it] of Object.entries(ITEMS)) assert.ok(it.name && it.a && it.ic
   const m = f.people[0];
   assert.equal(f.punch(m, m.x - 1, m.z, 0), false); f.update(0.1); assert.equal(m.state, 'stand', 'one punch: a stagger');
   assert.equal(f.punch(m, m.x - 1, m.z, 1), false); assert.equal(f.punch(m, m.x - 1, m.z, 2), true, 'the third punch inside 4 s puts them down');
-  for (let i = 0; i < 20; i++) f.update(0.05);
-  assert.equal(m.state, 'down'); assert.ok(m.tilt > 1.5, 'flat on the ground');
-  for (let i = 0; i < 120; i++) f.update(0.05);
+  assert.equal(m.state, 'fly', 'ragdolled');
+  for (let i = 0; i < 40; i++) f.update(0.05);
+  assert.equal(m.state, 'down');
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(m.g.quaternion);
+  assert.ok(Math.abs(up.y) < 0.2, `flat on the ground (${up.y})`);
+  assert.ok(m.x - m.hx > 1, `knocked back away from the punch (${m.x - m.hx})`);
+  for (let i = 0; i < 240; i++) f.update(0.05);
   assert.equal(m.state, 'stand', 'back on their feet'); assert.equal(m.tilt, 0);
+  assert.ok(Math.hypot(m.x - m.hx, m.z - m.hz) < 0.05, 'walked back to their spot');
   assert.equal(f.punch(m, m.x - 1, m.z, 100), false); assert.equal(f.punch(m, m.x - 1, m.z, 110), false, 'punches 10 s apart do not add up');
 }
 console.log('tools/test.mjs: all checks passed');

@@ -109,7 +109,8 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 }
 #modes div.on { opacity: 1; background: rgba(251,247,239,.12); }
 #modes { width: max-content; max-width: calc(100vw - 24px); }
-#modes.passenger [data-m], #modes #prompt:empty { display: none; }
+#modes.passenger [data-m], #modes.passenger #rhint, #modes #prompt:empty, #modes #rhint[hidden] { display: none; }
+#modes #rhint { opacity: 1; color: var(--gold); }
 #modes #prompt { opacity: 1; flex-wrap: wrap; gap: 6px 26px; padding: 6px 16px; }
 #prompt > span { display: inline-flex; align-items: center; gap: 8px; font-size: 15.5px; white-space: nowrap; }
 #prompt .key { font-size: 13.5px; padding: 0 .5em; }

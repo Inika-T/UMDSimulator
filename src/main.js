@@ -254,10 +254,7 @@ async function boot() {
       else if (want === 'jetpack') { toWalk(); setMode('jetpack'); player.liftoff(); }
       else { toWalk(); game.rideNearest(want); }
     }
-    if (e.code === 'KeyJ' && !e.repeat) { // jetpack on (with a hop to get airborne) or off
-      if (player.st.mode === 'jetpack') toWalk();
-      else { toWalk(); setMode('jetpack'); player.liftoff(); }
-    }
+    if (e.code === 'KeyJ' && !e.repeat && player.st.mode !== 'jetpack') { toWalk(); setMode('jetpack'); player.liftoff(); } // jetpack on (with a hop); held, J thrusts like Space
     if (e.code === 'KeyR' && !e.repeat) input.push = true;
     if (e.code === 'KeyF' && !e.repeat) game.eat();
     if (e.code === 'KeyO') game.interact(true);
@@ -526,7 +523,7 @@ async function boot() {
       input.f = !!(keys.KeyW || keys.ArrowUp); input.b = !!(keys.KeyS || keys.ArrowDown);
       input.l = !!(keys.KeyA || keys.ArrowLeft); input.r = !!(keys.KeyD || keys.ArrowRight);
       input.run = !!(keys.KeyR || keys.ShiftLeft || keys.ShiftRight); // R is the one go-faster key (Shift still sprints)
-      input.jump = !!keys.Space; input.throttle = !!keys.KeyR;
+      input.jump = !!(keys.Space || (keys.KeyJ && player.st.mode === 'jetpack')); input.throttle = !!keys.KeyR;
       if (run && session.carried) { // on someone's head: you go where they go
         session.ride();
         game.update(dt, true);
