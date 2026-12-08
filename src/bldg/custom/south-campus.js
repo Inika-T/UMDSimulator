@@ -70,8 +70,10 @@ export default {
   },
   // Terrapin's Turf's front (from its header photo): a white stucco entry block with an arched doorway, a dark glass band
   // carrying the red double-T, and low stucco walls with dark caps on both sides. The door leads to the bar (src/campus-rooms.js).
-  turfFront({ edge, kit, THREE, mat, base, height, addSolid, addDoor, sign }) {
-    const e = edge('E'), [x, z] = e.at(0.5), yaw = Math.atan2(e.nx, e.nz);
+  // It is on the Knox Road end of the building (the south front), where the sidewalk and the street corner are.
+  turfFront({ edge, kit, THREE, mat, base, height, addSolid, addDoor, sign, ring }) {
+    const FRONT = 'facing:297.2,556', e = edge(FRONT), [x, z] = e.at(0.5), yaw = Math.atan2(e.nx, e.nz);
+    const along = ring.map(([px, pz]) => (px - x) * e.rx + (pz - z) * e.rz), sMin = Math.min(...along), sMax = Math.max(...along); // the building's own width
     const P = (s, d) => [x + e.rx * s + e.nx * d, z + e.rz * s + e.nz * d];
     const g = Math.max(base, height(...P(0, 1.5))), W = '#f4f2ec', DARK = '#33363a', GLASS = '#1b2836', RED = '#e4152a';
     const box = (w, h, d, hex, s, y, out) => { const [px, pz] = P(s, out); kit.box(w, h, d, hex, px, g + y, pz, yaw); };
@@ -95,14 +97,15 @@ export default {
     box(0.08, 2.6, 0.08, '#8e9498', 0, 1.35, 1.5); // the pair meet in the middle
     addDoor(...P(0, 1.3), e.nx, e.nz, g, 2.7);
     // the name, small, on the stucco between the arch and the glass
-    sign("TERRAPIN'S TURF", 'E', { at: 0.5, y: g - base + 4.35, offset: 1.27, width: 4.6, color: '#2b2e33', panel: W });
+    sign("TERRAPIN'S TURF", FRONT, { at: 0.5, y: g - base + 4.35, offset: 1.27, width: 4.6, color: '#2b2e33', panel: W });
     // low stucco walls either side of the entry, dark caps (solid)
     for (const sd of [-1, 1]) {
-      const s0 = sd * 3.5, s1 = sd * 10.5, d0 = 0.2, d1 = 1.0;
-      const ring = [P(s0, d0), P(s1, d0), P(s1, d1), P(s0, d1)];
-      box(7, 1.45, d1 - d0, W, (s0 + s1) / 2, 0.725, (d0 + d1) / 2);
-      box(7.1, 0.12, d1 - d0 + 0.14, DARK, (s0 + s1) / 2, 1.51, (d0 + d1) / 2);
-      addSolid({ ring, base: g - 1, top: g + 1.57, name: 'turf wall' });
+      const s0 = sd * 3.5, s1 = sd < 0 ? Math.max(-10.5, sMin) : Math.min(10.5, sMax), len = Math.abs(s1 - s0), d0 = 0.2, d1 = 1.0;
+      if (len < 1) continue;
+      const wall = [P(s0, d0), P(s1, d0), P(s1, d1), P(s0, d1)];
+      box(len, 1.45, d1 - d0, W, (s0 + s1) / 2, 0.725, (d0 + d1) / 2);
+      box(len + 0.1, 0.12, d1 - d0 + 0.14, DARK, (s0 + s1) / 2, 1.51, (d0 + d1) / 2);
+      addSolid({ ring: wall, base: g - 1, top: g + 1.57, name: 'turf wall' });
     }
   },
 };

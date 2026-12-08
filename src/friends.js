@@ -87,7 +87,7 @@ export function avatar(o, noArm = 0) {
   return k.mesh('friend');
 }
 
-// James and Leeann stand out front of the Turf, a few metres from its door on the street side, facing the street.
+// James and Leeann stand on the grass by the street out front of the Turf, off to one side of its door, facing the street.
 // You can punch them (X): a stagger each time, and three in a row put them on the ground for a few seconds.
 const PUNCHES_DOWN = 3, PUNCH_WINDOW = 4, DOWN_S = 3, FALL_S = 0.3, RISE_S = 0.5;
 const _up = new THREE.Vector3(0, 1, 0), _yaw = new THREE.Quaternion(), _tilt = new THREE.Quaternion(), _ax = new THREE.Vector3();
@@ -95,16 +95,17 @@ export function buildTurfFriends({ scene, col, height, lm, tags }) {
   const door = lm.interact.find((i) => i.key === 'turf'); if (!door) return null;
   // somewhere open out front of the door (not inside the bar, a wall or a sign): straight out first, then along the street
   let at = null;
-  for (const [dx, dz] of [[5, 0], [6, 0], [5, 3], [5, -3], [-5, 0], [0, 5], [0, -5], [-5, 3], [-5, -3]]) {
-    const x = door.x + dx, z = door.z + dz;
+  const nx = door.door?.nx ?? 1, nz = door.door?.nz ?? 0; // out from the door; (-nz, nx) runs along the front
+  for (const [out, side] of [[3.2, 4.5], [3.2, -4.5], [4.2, 4.5], [4.2, -4.5], [3.2, 3], [3.2, -3], [4, 0], [5, 0]]) {
+    const x = door.x + nx * out - nz * side, z = door.z + nz * out + nx * side;
     if (!col.solidAt(x, z) && !col.solidAt(x + 1.5, z) && !col.solidAt(x - 1.5, z) && !col.solidAt(x, z + 1.5) && !col.solidAt(x, z - 1.5)) { at = { x, z }; break; }
   }
-  if (!at) at = { x: door.x + 4, z: door.z };
+  if (!at) at = { x: door.x + nx * 4, z: door.z + nz * 4 };
   const people = [
     { name: 'James', o: { shirt: '#2f6fc4', trim: '#2a62ad', top: 'hoodie', pants: '#3b3b44', skin: '#e0ac85', hair: '#6b4a2e', style: 'curly', eyes: '#6b4423' }, dx: -0.8 },
     { name: 'Leeann', o: { shirt: '#f4f1ea', trim: '#dcd8cc', top: 'tee', pants: '#3b3b44', skin: '#ecc9a4', hair: '#0e0e10', style: 'long', tips: '#2f7fe0', eyes: '#2a1c12', cup: true }, dx: 0.8 },
   ];
-  const face = Math.atan2(door.x - at.x, door.z - at.z) + Math.PI; // turned away from the bar, toward the street
+  const face = Math.atan2(nx, nz); // turned away from the bar, toward the street
   const group = new THREE.Group(); group.name = 'turf-friends';
   const list = [];
   for (const p of people) {

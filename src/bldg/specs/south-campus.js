@@ -447,7 +447,7 @@ export default {
     height: 8,
     windows: { type: 'ribbon', floors: 2 },
     roof: { shape: 'flat', parapet: 0.55, color: '#4a4d51' },
-    features: [{ type: 'custom', name: 'turfFront', edge: 'E' }],
+    features: [{ type: 'custom', name: 'turfFront', edge: 'S' }], // the entry faces Knox Road
   },
   93686056: {
     name: "Raising Cane's",
