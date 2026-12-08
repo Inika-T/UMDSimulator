@@ -1,3 +1,5 @@
+import { secuBowl, SECU_DROP } from './landmarks.js';
+
 // Local regrading where the elevation data (about 10 m) is too coarse for a real level change. Each grade reshapes
 // height() inside a box, so the terrain mesh, collision, buildings and props all see the same ground.
 //
@@ -23,7 +25,31 @@ export const ESJ_WEST = {
   courtEnd: -117, upper: 7.8, lower: 3.85, stairWidth: 4.4, stairRun: 7.68,
 };
 
-export function applyGrades(height, terrain) {
+// SECU Stadium: the elevation data is coarse, so the ground ran above the seats on the hillside and a little above and
+// below the field. Inside the bowl the ground is levelled just under the field (SECU_DROP), then eases back up to the
+// natural slope over FEATHER metres outside the back wall.
+const SECU_FEATHER = 16;
+function secuGrade(height, world) {
+  const b = world && secuBowl(world); if (!b) return;
+  const level = height(b.fx, b.fz) - SECU_DROP, N = 180;
+  const R = Array.from({ length: N + 1 }, (_, i) => Math.max(b.outerR((i / N) * Math.PI * 2), 20) + 6.5); // the back wall ring and a little beyond
+  const reach = Math.max(...R) + SECU_FEATHER;
+  height.grades.push({
+    bb: [b.fx - reach, b.fz - reach, b.fx + reach, b.fz + reach],
+    at(x, z, h) {
+      const dx = x - b.fx, dz = z - b.fz, d = Math.hypot(dx, dz);
+      let th = Math.atan2(dz, dx); if (th < 0) th += Math.PI * 2;
+      const f = (th / (Math.PI * 2)) * N, i = Math.floor(f), t = f - i, r = R[i] + (R[Math.min(N, i + 1)] - R[i]) * t;
+      if (d <= r) return level;
+      if (d >= r + SECU_FEATHER) return h;
+      const k = (d - r) / SECU_FEATHER, w = k * k * (3 - 2 * k);
+      return level + (h - level) * w;
+    },
+  });
+}
+
+export function applyGrades(height, terrain, world = null) {
+  secuGrade(height, world);
   const e = ESJ_WEST;
   height.grades.push({
     bb: [e.west - 13, e.north - 8, e.facade + 6, e.courtEnd + 9],

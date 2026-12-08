@@ -167,6 +167,30 @@ function makeStands({ cx, cz, ax, az, halfL, halfW, outerR, base, heightAt, rows
   }
   return { at, seats, prof, maxR: Math.max(...prof.map((p) => p.ro)) };
 }
+// SECU Stadium: the field's centre and long axis, its size, and how far the bowl reaches in each direction (the stadium
+// outline, less 5 m). Shared by the bowl here and the regrade under it (grades.js).
+export function secuBowl(world) {
+  const sec = world.stadiums.find((s) => /SECU/.test(s.n));
+  const field = world.areas.find((a) => a.n === 'Capital One Field');
+  if (!sec || !field) return null;
+  const fr = decodeRing(field.p), [fx, fz] = centroid(fr);
+  let lx = 1, lz = 0, len = 0;
+  for (let i = 0; i < fr.length; i++) { const a = fr[i], c = fr[(i + 1) % fr.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > len) { len = l; lx = (c[0] - a[0]) / l; lz = (c[1] - a[1]) / l; } }
+  let wid = 0; for (const [x, z] of fr) wid = Math.max(wid, Math.abs(-(x - fx) * lz + (z - fz) * lx) * 2);
+  const outline = decodeRing(sec.p);
+  const outerR = (th) => { // ray from field centre to the outline
+    const dx = Math.cos(th), dz = Math.sin(th); let best = 140;
+    for (let i = 0; i < outline.length; i++) {
+      const a = outline[i], c = outline[(i + 1) % outline.length];
+      const ex = c[0] - a[0], ez = c[1] - a[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-6) continue;
+      const t = ((a[0] - fx) * ez - (a[1] - fz) * ex) / den, u = ((a[0] - fx) * dz - (a[1] - fz) * dx) / den;
+      if (t > 0 && u >= 0 && u <= 1) best = Math.min(best, t);
+    }
+    return best - 5;
+  };
+  return { fx, fz, lx, lz, len, wid, outerR };
+}
+export const SECU_DROP = 0.12; // m: the ground under the field and stands sits this far below the field surface
 export function buildLandmarks({ world, height, col, scene, buildingsById, specs = null }) {
   const k = new Kit();
   const out = { testudos: [], interact: [], stands: {} };
@@ -371,25 +395,10 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
 
   // ---- SECU Stadium bowl
   {
-    const sec = world.stadiums.find((s) => /SECU/.test(s.n));
-    const field = world.areas.find((a) => a.n === 'Capital One Field');
-    if (sec && field) {
-      const fr = decodeRing(field.p), [fx, fz] = centroid(fr);
-      let lx = 1, lz = 0, len = 0;
-      for (let i = 0; i < fr.length; i++) { const a = fr[i], c = fr[(i + 1) % fr.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > len) { len = l; lx = (c[0] - a[0]) / l; lz = (c[1] - a[1]) / l; } }
-      let wid = 0; for (const [x, z] of fr) wid = Math.max(wid, Math.abs(-(x - fx) * lz + (z - fz) * lx) * 2);
-      const outline = decodeRing(sec.p);
-      const outerR = (th) => { // ray from field centre to the outline
-        const dx = Math.cos(th), dz = Math.sin(th); let best = 140;
-        for (let i = 0; i < outline.length; i++) {
-          const a = outline[i], c = outline[(i + 1) % outline.length];
-          const ex = c[0] - a[0], ez = c[1] - a[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-6) continue;
-          const t = ((a[0] - fx) * ez - (a[1] - fz) * ex) / den, u = ((a[0] - fx) * dz - (a[1] - fz) * dx) / den;
-          if (t > 0 && u >= 0 && u <= 1) best = Math.min(best, t);
-        }
-        return best - 5;
-      };
-      const base = height(fx, fz);
+    const bowl = secuBowl(world);
+    if (bowl) {
+      const { fx, fz, lx, lz, len, wid, outerR } = bowl;
+      const base = height(fx, fz) + SECU_DROP; // (the ground inside the bowl is regraded SECU_DROP below the field: grades.js)
       const heightAt = (th) => {
         const along = Math.abs(Math.cos(th) * lx + Math.sin(th) * lz); // 1 at the end zones
         const northEnd = (Math.cos(th) * lx + Math.sin(th) * lz) * (lz < 0 ? 1 : -1) > 0.7; // open end toward the team house

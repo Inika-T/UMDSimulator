@@ -91,7 +91,7 @@ async function boot() {
   setLoad(0.02, 'Downloading map data…');
   const { world, terrain } = await loadData('data/', (f) => setLoad(0.02 + f * 0.6));
   const height = makeHeight(terrain);
-  applyGrades(height, terrain); // local regrades (the Heritage stair) before anything samples the ground
+  applyGrades(height, terrain, world); // local regrades (the Heritage stair) before anything samples the ground
 
   setLoad(0.64, 'Painting the ground…'); await frame();
   const T = buildTerrain(world, terrain, height, scene);
