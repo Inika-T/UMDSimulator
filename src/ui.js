@@ -259,7 +259,7 @@ export function makeUI() {
     ctx.restore();
   };
   // What students actually call each place (the map has no room for "Edward St. John Learning and Teaching Center")
-  const SHORT = { stamp: 'Stamp', y: 'The Y', iribe: 'Iribe', clark: 'Clark', vanmunching: 'Van Munching', south: 'South Dining', clarice: 'Clarice', xfinity: 'Xfinity',
+  const SHORT = { stamp: 'Stamp', y: 'Yahentamitsi', iribe: 'Iribe', clark: 'Clark', vanmunching: 'Van Munching', south: 'South Dining', clarice: 'Clarice', xfinity: 'Xfinity',
     y251: '251 North', mitchell: 'Mitchell', cornerstone: 'C-Stone', turf: 'Turfs', looneys: 'Looneys', secu: 'SECU', hornbake: 'Hornbake', esj: 'ESJ', eppley: 'Eppley', centreville: 'Centreville' };
   const shortName = (it) => SHORT[it.key] || (it.bar ? it.name.toLowerCase().replace(/(^|s)S/g, (m) => m.toUpperCase()) : it.name);
   // where each quest's star last was, so a finished quest can leave a green star behind (this session only)
@@ -277,7 +277,9 @@ export function makeUI() {
     for (const t of M.lm.testudos) { const [x, y] = P(t.x, t.z); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd200'; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); }
     for (const s of M.props.scooters) if (!s.taken) { const [x, y] = P(s.x, s.z); ctx.fillStyle = '#e21833'; ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); }
     for (const s of M.props.bikes) if (!s.taken) { const [x, y] = P(s.x, s.z); ctx.fillStyle = '#2d6ad8'; ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); }
-    for (const it of M.lm.interact) { if (it.greek) continue; const [x, y] = P(it.x, it.z), n = shortName(it); ctx.fillStyle = 'rgba(28,22,19,.75)'; const w = ctx.measureText(n).width + 10; ctx.fillRect(x - w / 2, y - 18, w, 16); ctx.fillStyle = '#fbf7ef'; ctx.fillText(n, x, y - 6); }
+    const label = (n, x, y) => { ctx.fillStyle = 'rgba(28,22,19,.75)'; const w = ctx.measureText(n).width + 10; ctx.fillRect(x - w / 2, y - 18, w, 16); ctx.fillStyle = '#fbf7ef'; ctx.fillText(n, x, y - 6); };
+    for (const it of M.lm.interact) { if (it.greek) continue; const [x, y] = P(it.x, it.z); label(shortName(it), x, y); }
+    if (M.lm.circle) { const [x, y] = P(M.lm.circle.x, M.lm.circle.z); ctx.fillStyle = '#3a2f2a'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); label('Circle of Failure', x, y); }
     const done = ui.doneQuests?.() || [];
     for (const id of done) { const at = questAt.get(id); if (at) { const [x, y] = P(at.x, at.z); star(ctx, x, y, '#3fae5a', 8); } }
     // every Shuttle-UM bus, and its stops

@@ -560,6 +560,24 @@ for (let h = 7; h < 12; h++) assert.ok(Math.abs(hourAngle(h) + hourAngle(24 - h)
   sq.update(0.05, s.x - 0.3, s.z, 5.4, 0); sq.update(0.05, s.x - 0.3, s.z, 5.4, 0);
   assert.deepEqual(recovered, ['phone'], 'catchable once the head start is over');
 }
+{ // The offering thief runs away from you along its route: standing by the statue doesn't catch it, chasing it down does
+  const height = () => 0, col = makeCollision(height), recovered = [];
+  const trees = { trunks: { grid: new Map([['0,0', [0]]]), xs: [50], zs: [50] } };
+  const sq = makeSquirrels({ scene: new THREE.Scene(), trees, height, col, game: { onSnatch: () => 'candle', recoverItem: (item) => recovered.push(item) }, ui: {} });
+  const runner = sq.spawnOfferingRunner({ x: 0, y: 0, z: 0, ry: 0 });
+  const me = { x: 0, z: 2.2 }; // right in front of Testudo, on its route
+  for (let i = 0; i < 400; i++) sq.update(0.05, me.x, me.z, 0, 0); // 20 s standing still
+  assert.equal(recovered.length, 0, 'standing at the statue: it never runs into your arms');
+  assert.equal(runner.mode, 'offeringThief');
+  let t = 0;
+  for (; t < 30 && !recovered.length; t += 0.05) { // sprint straight at it
+    const dx = runner.x - me.x, dz = runner.z - me.z, L = Math.hypot(dx, dz) || 1, step = Math.min(L, 5.4 * 0.05);
+    me.x += dx / L * step; me.z += dz / L * step;
+    sq.update(0.05, me.x, me.z, 5.4, 0);
+  }
+  assert.deepEqual(recovered, ['candle'], 'chasing it down catches it');
+  assert.ok(t > 2, `it takes some chasing (${t.toFixed(1)} s)`);
+}
 { // The offering thief keeps its marker and a walkable route even with another thief and a fresh offering nearby.
   const height = () => 0, col = makeCollision(height), recovered = [];
   col.addCircle(0, 0, 1.1, 0.9);

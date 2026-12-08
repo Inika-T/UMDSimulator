@@ -6,7 +6,9 @@ import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { Kit } from './kit.js';
 import { litMaterial, U } from './gfx.js';
 
-export const SQ = { MAX: 16, R: 70, NOTICE: 8, CHASE: 4.6, CREEP: 0.8, HOP: 2.2, FLEE: 5.5, GIVEUP: 7, THIEF_T: 25, CATCH: 1.3, GRACE: 1.5, DASH: 2 }; // GRACE: after a steal, seconds it can't be caught while it dashes off at DASH x speed
+export const SQ = { MAX: 16, R: 70, NOTICE: 8, CHASE: 4.6, CREEP: 0.8, HOP: 2.2, FLEE: 5.5, GIVEUP: 7, THIEF_T: 25, CATCH: 1.3, GRACE: 1.5, DASH: 2, DODGES: 2, DODGE_T: 0.8 };
+// GRACE: after a steal, seconds it can't be caught while it dashes off at DASH x speed. The offering thief, cornered,
+// darts past you DODGES times (DODGE_T s each, uncatchable) before it tires
 // modes that belong to a quest: never scared off by a rush, never despawned for distance
 const QUEST_MODES = new Set(['grab', 'thief', 'block', 'snatch', 'offeringThief', 'brawl']);
 // a squirrel fight, in seconds: squaring up, the scuffle (dust cloud), then a beat of stillness before the result
@@ -154,7 +156,7 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
     const { near, far } = route, start = item ? near : far;
     const s = spawnThief(start.x, start.z, item, statue.x, statue.z);
     if (!s) return null;
-    Object.assign(s, { mode: item ? 'offeringThief' : 'snatch', route, target: item ? far : near, t: 0.6 });
+    Object.assign(s, { mode: item ? 'offeringThief' : 'snatch', route, target: item ? far : near, t: SQ.GRACE, dodges: 0 });
     offeringRunner = s;
     return s;
   }
@@ -261,21 +263,24 @@ export function makeSquirrels({ scene, trees, height, col, game, ui }) {
           if (move(s, s.target.x, s.target.z, speed, dt) <= 0.05) {
             const item = game.onSnatch();
             if (offeringRunner === s && item) {
-              s.mode = 'offeringThief'; s.item = item; s.target = s.route.far;
+              s.mode = 'offeringThief'; s.item = item; s.target = s.route.far; s.t = SQ.GRACE; s.dodges = 0; // the getaway: past you, can't be caught yet
             }
           }
           break;
         }
-        case 'offeringThief': {
+        case 'offeringThief': { // runs along its route, to whichever end is away from you; corner it to catch it
           s.t -= dt;
-          if (s.t <= 0 && d < SQ.CATCH) {
-            game.recoverItem(s.item, true);
-            clearOfferingRunner();
-            break;
+          if (s.t <= 0) {
+            if (d < SQ.CATCH) { game.recoverItem(s.item, true); clearOfferingRunner(); break; }
+            const { near, far } = s.route, ux = far.x - near.x, uz = far.z - near.z;
+            const along = (x, z) => (x - near.x) * ux + (z - near.z) * uz;
+            const away = along(px, pz) < along(s.x, s.z) ? far : near;
+            const cornered = Math.hypot(s.x - away.x, s.z - away.z) < 0.6 && d < 3.5;
+            if (cornered && s.dodges < SQ.DODGES) { s.dodges++; s.t = SQ.DODGE_T; s.target = away === far ? near : far; } // darts past you
+            else s.target = away;
           }
-          speed = game.thiefSpeed || SQ.CHASE;
-          if (move(s, s.target.x, s.target.z, speed, dt) <= 0.05)
-            s.target = s.target === s.route.far ? s.route.near : s.route.far;
+          speed = (game.thiefSpeed || SQ.CHASE) * (s.t > 0 ? SQ.DASH : 1);
+          move(s, s.target.x, s.target.z, speed, dt);
           break;
         }
         case 'thief': { // zig-zag away from you with the loot; it tires after a while. Get close and you grab it back
