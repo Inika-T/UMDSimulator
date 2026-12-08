@@ -6,7 +6,7 @@
 import { decodeRing } from './data.js';
 import { doorName } from './doors.js';
 
-export const LABELS = { MARGIN: 20, SLACK: 1.15, SWITCH: 4, CELL: 100 };
+export const LABELS = { MARGIN: 10, SLACK: 1.15, SWITCH: 4, CELL: 100 };
 
 export function makeBuildingLabels(world) {
   const list = [], grid = new Map();

@@ -69,7 +69,8 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #banner.out, #tip.out { opacity: 0; }
 #banner.glow b { color: var(--gold); text-shadow: 0 0 12px #ffd200, 0 0 36px #ffb000, 0 0 70px #ff8a00; animation: glowpulse .7s ease-in-out infinite alternate; }
 @keyframes glowpulse { from { transform: scale(1); } to { transform: scale(1.08); } }
-#banner.bldg { transform: translateY(-9vh); } /* building name labels: nearer the top of the screen */
+#banner.bldg { transform: translateY(-15vh); } /* building name labels: near the top of the screen */
+#banner.bldg b { font-size: 32px; } #banner.bldg small { font-size: 12.5px; } /* and a little smaller than place names */
 #banner small { display: block; font-size: 14.5px; letter-spacing: .3em; text-transform: uppercase; opacity: .8; }
 #banner b { display: block; font-size: 42px; font-weight: 800; margin-top: 4px; }
 
@@ -78,6 +79,7 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
   #notices { left: auto; right: 18px; width: min(480px, calc(50vw - 24px)); grid-template-rows: auto auto; }
   #banner.bldg { transform: none; } /* (already at the top here) */
   #banner b { font-size: clamp(20px, 4vw, 32px); }
+  #banner.bldg b { font-size: clamp(17px, 3.2vw, 26px); }
 }
 .toast { padding: 12px 18px; font-size: 17.5px; animation: tin .3s ease-out; }
 .toast b { display: block; font-size: 20px; margin-bottom: 3px; }
