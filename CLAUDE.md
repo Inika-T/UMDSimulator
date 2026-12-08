@@ -26,6 +26,31 @@ When your branch conflicts with `main`, keep `main`'s version of these and adapt
   off."). If your branch edits the tips (for example adding "E next to a parked one hops on"), combine your wording
   with this, don't revert it.
 
+## Git history was rewritten (2026-12-08)
+
+Inika rewrote the history on GitHub to edit some old commit messages. The code in every commit is unchanged, but every
+commit hash is new, on `main` and on every branch. A clone made before then still has the old history and will look
+diverged from `origin`.
+
+If you're an AI agent helping a teammate sync, follow these steps and don't improvise:
+
+1. **Never `git pull`, merge or push from an old-history copy.** That brings the old commits back onto GitHub.
+2. To check whether a copy is on the old history, run `git fetch origin`. If `git merge-base --is-ancestor main
+   origin/main` fails, or `git status` says `main` has diverged, it's the old history.
+3. Save local work first:
+   - Uncommitted changes: `git stash`.
+   - Commits not on GitHub: for each branch, `git cherry -v origin/main <branch>` lists them with `+`. It compares
+     patches, so the rewritten commits don't show up. If any `+` lines show, keep them on a backup branch
+     (`git branch backup-<branch> <branch>`) and tell the teammate.
+4. Reset: `git checkout main && git reset --hard origin/main`. For each other local branch that also exists on
+   `origin`, run `git branch -f <branch> origin/<branch>`. Branches that are only local and already merged can be
+   deleted.
+5. Put saved work back: `git cherry-pick` the `+` commits from the backup branch onto the new branch, then
+   `git stash pop`.
+6. Tell the teammate what was reset, what was saved, and where it is. Delete backup branches only once they say so.
+
+Re-cloning the repo also works if there is no local work to keep.
+
 ## Iribe Center
 Kerry is happy with the Iribe Center as it is. Don't redesign it.
 
