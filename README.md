@@ -1,5 +1,7 @@
 # UMD Simulator
 
+**Play it now: [umdsimulator.pages.dev](https://umdsimulator.pages.dev)**
+
 An unofficial, walkable 3D University of Maryland, College Park, in the browser. The campus is 1:1, built from OpenStreetMap buildings and real elevation data. It is made for new students: the quests walk you round the places you will actually use.
 
 Walk or ride the campus, rub Testudo's nose, find all seven Testudo statues, jump in the McKeldin fountain, and catch a football and a soccer game. Each semester you get 3 to 4 quests that change with your year. Graduate on time, in 8 semesters. Stay away from the middle of the Circle of Failure.
