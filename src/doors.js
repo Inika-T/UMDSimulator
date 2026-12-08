@@ -7,7 +7,7 @@
 const DOORS = [
   { key: 'stamp', name: 'Adele H. Stamp Student Union', b: /^Adele H\. Stamp/, kind: 'portico' }, // the south front on Campus Drive
   { key: 'y', name: 'Yahentamitsi Dining Hall', b: /^Yahentamitsi/, near: [-268.8, -569.3] },
-  { key: 'iribe', name: 'Iribe Center', b: /Iribe Center/ },
+  { key: 'iribe', name: 'Iribe Center', b: /Iribe Center/, near: [498.6, -328.1] }, // the Campus Drive entrance (OSM node 6417808817), not the courtyard vestibule
   { key: 'clark', name: 'A. James Clark Hall', b: /^A\. James Clark Hall$/ },
   { key: 'vanmunching', name: 'Van Munching Hall', b: /^Van Munching Hall$/ },
   { key: 'south', name: 'South Campus Dining Hall', b: /^South Campus Dining/ },

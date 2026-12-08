@@ -78,6 +78,26 @@ export function itemMesh(id, name = 'item') {
   return k.mesh(name, false);
 }
 
+// lay a flower bed flush on the slope: a plane fitted to the ground under the oval, tilted to it, then raised just enough
+// that no edge of the oval sinks into a bump
+const _up = new THREE.Vector3(0, 1, 0), _n = new THREE.Vector3(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
+function layBed(m, pl, height) {
+  const { rx, rz, ry } = pl.bed, R = 0.4, N = 12;
+  const at = (a, r) => { const lx = Math.cos(a) * r * (rx + R), lz = Math.sin(a) * r * (rz + R), c = Math.cos(ry), s = Math.sin(ry); return [pl.x + lx * c + lz * s, pl.z - lx * s + lz * c]; };
+  // the slope: the height difference across the bed, east-west and north-south
+  const w = Math.max(rx, rz) * 0.5 + 0.3;
+  const gx = (height(pl.x + w, pl.z) - height(pl.x - w, pl.z)) / (2 * w), gz = (height(pl.x, pl.z + w) - height(pl.x, pl.z - w)) / (2 * w);
+  _n.set(-gx, 1, -gz).normalize();
+  _qa.setFromUnitVectors(_up, _n); _qb.setFromAxisAngle(_up, ry); // yaw in the bed's own frame, then tilt
+  m.quaternion.copy(_qa).multiply(_qb);
+  // the plane through the middle at the tilt: how far the ground rises above it anywhere under the oval
+  const y0 = height(pl.x, pl.z); let lift = 0;
+  for (let i = 0; i < N; i++) for (const r of [0.5, 1]) {
+    const [x, z] = at((i / N) * Math.PI * 2, r), plane = y0 + gx * (x - pl.x) + gz * (z - pl.z);
+    lift = Math.max(lift, height(x, z) - plane);
+  }
+  m.position.y = y0 + lift;
+}
 // Pickups: an item floating a little off the ground, slowly turning and bobbing over a gold ring. E picks it up;
 // it comes back after RESPAWN seconds of play. places: [{ item, x, z }] (moved off walls if needed).
 export const RESPAWN = 90;
@@ -89,8 +109,9 @@ export function makePickups({ scene, col, height, places }) {
   for (const pl of places) {
     if (pl.bed) { // a flower bed: no ring, no floating item; pick a flower anywhere along its edge
       const y = height(pl.x, pl.z), m = flowerBed(pl.bed.kinds, pl.bed.rx, pl.bed.rz, list.length + 3);
-      m.position.set(pl.x, y, pl.z); m.rotation.y = pl.bed.ry; m.receiveShadow = true; group.add(m);
-      list.push({ item: pl.item, x: pl.x, z: pl.z, y, g: m, bed: pl.bed, away: 0 });
+      m.position.set(pl.x, y, pl.z); m.receiveShadow = true; group.add(m);
+      layBed(m, pl, height);
+      list.push({ item: pl.item, x: pl.x, z: pl.z, y: m.position.y, g: m, bed: pl.bed, away: 0 });
       continue;
     }
     let { x, z } = pl;

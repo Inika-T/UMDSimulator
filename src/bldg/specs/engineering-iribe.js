@@ -91,12 +91,13 @@ export default {
       { type: 'band', y: 22.3, height: 0.55, color: IR_COPPER },
       { type: 'band', y: 26.7, height: 0.55, color: IR_COPPER },
       { type: 'band', y: 27.4, height: 2.6, color: IR_SILVER },
-      // main entrance on Campus Drive (OSM entrance node 6417808817), glass doors under a canopy
-      { type: 'entrance', edge: 'S', at: 0.4, width: 6, height: 4.2, canopy: true, color: '#5d6d76' },
+      // main entrance on Campus Drive, glass doors under a canopy. At the OSM entrance node 6417808817 (38.9889573, -76.9360973):
+      // the west end of the south run, where the curve begins (the run is 45.4 m, so 0.07 is 3.2 m in: the 6 m door starts flush there)
+      { type: 'entrance', edge: 'S', at: 0.07, width: 6, height: 4.2, canopy: true, color: '#5d6d76' },
       // courtyard-side entrance: glass vestibule next to the auditorium, facing the north lawn/plaza
       { type: 'entrance', edge: 'facing:470,-400', at: 0.85, width: 4, height: 4, canopy: false, color: '#5d6d76' },
       // the wall curves here, so the flat sign stands 0.9 m off it (flush, the curve swallowed the middle letters)
-      { type: 'sign', edge: 'S', at: 0.2, text: 'IRIBE CENTER', y: 3.0, width: 8, offset: 0.9, font: 'sans', color: '#f4f6f7' },
+      { type: 'sign', edge: 'S', at: 0.3, text: 'IRIBE CENTER', y: 3.0, width: 8, offset: 0.9, font: 'sans', color: '#f4f6f7' },
     ],
     notes: 'Real look: 6 storeys of blue-grey glass with copper-orange sunshade bands, vertical glass/white fins on ' +
       'the west and east ends, silver louvred rooftop screen; east end cantilevers ~2 storeys over the plaza on ' +
