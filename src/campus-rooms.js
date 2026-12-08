@@ -185,7 +185,10 @@ export const iribe = {
     R.table(2.5, 17, 3, 1.1); R.person(2.5, 18, 2.5, 14, 2);
     plaque(R, 'ADVISING', 2.5, 16.5, 2.4, 'N', 1.6);
     activity(R, 2.5, 15.6, 'advisor', 'Speak to your advisor', 'You stop at the advising table.');
-    activity(R, 8.8, 15.7, 'exam', 'Meet your professor', 'Your professor has the exam papers ready.');
+    // your professor, standing just outside the auditorium door (retakes and office hours both happen here)
+    R.person(4.7, 9.1, 0, 9.1, 1); R.box(0.3, 0.02, 0.22, '#f4f1ea', 4.45, 1.0, 9.1); // holding the exam papers
+    plaque(R, 'OFFICE HOURS', 7.3, 9.86, 2.0, 'N', 2.1); // on the auditorium wall by its door
+    activity(R, 3.9, 9.1, 'exam', 'Talk to your professor', 'Your professor has the exam papers ready.');
     // ---- the double-height atrium (HDR / Architect Magazine): 18 ft windows, white columns, lounges round the stair
     for (const [u0, u1] of [[-17.3, -1.8], [1.8, 17.3]]) {
       R.box(u1 - u0, 5.4, 0.05, '#cfe3ec', (u0 + u1) / 2, 0.5, 0.03);
