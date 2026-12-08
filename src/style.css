@@ -63,21 +63,19 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #quests li small { display: block; opacity: .6; font-size: 13px; }
 #quests li.note { padding-left: 0; opacity: .7; font-style: italic; } #quests li.note::before { display: none; } /* a lobby's waiting room: no quests yet */
 
-#notices { position: fixed; z-index: 60; pointer-events: none; inset: 14px 0 auto; margin-inline: auto; width: min(480px, calc(100vw - 752px)); display: grid; grid-template-rows: minmax(calc(22vh - 22px), auto) auto; gap: 8px; overflow-wrap: anywhere; }
-#banner { grid-row: 2; text-align: center; transition: opacity .4s; text-shadow: 0 2px 16px rgba(0,0,0,.45); }
+#notices { position: fixed; z-index: 60; pointer-events: none; inset: 14px 0 auto; margin-inline: auto; width: min(480px, calc(100vw - 752px)); display: grid; grid-template-rows: auto auto; gap: 8px; overflow-wrap: anywhere; }
+#banner { grid-row: 1; text-align: center; transition: opacity .4s; text-shadow: 0 2px 16px rgba(0,0,0,.45); }
 #hud[hidden] ~ #notices #banner { display: none; }
 #banner.out, #tip.out { opacity: 0; }
 #banner.glow b { color: var(--gold); text-shadow: 0 0 12px #ffd200, 0 0 36px #ffb000, 0 0 70px #ff8a00; animation: glowpulse .7s ease-in-out infinite alternate; }
 @keyframes glowpulse { from { transform: scale(1); } to { transform: scale(1.08); } }
-#banner.bldg { transform: translateY(-15vh); } /* building name labels: near the top of the screen */
-#banner.bldg b { font-size: 32px; } #banner.bldg small { font-size: 12.5px; } /* and a little smaller than place names */
+#banner.bldg b { font-size: 32px; } #banner.bldg small { font-size: 12.5px; } /* building names: a little smaller than place names */
 #banner small { display: block; font-size: 14.5px; letter-spacing: .3em; text-transform: uppercase; opacity: .8; }
 #banner b { display: block; font-size: 42px; font-weight: 800; margin-top: 4px; }
 
-#toasts { grid-row: 1; display: flex; flex-direction: column; gap: 8px; }
+#toasts { grid-row: 2; /* under the place / building name, which is anchored at the top */ display: flex; flex-direction: column; gap: 8px; }
 @media (max-width: 1060px) {
-  #notices { left: auto; right: 18px; width: min(480px, calc(50vw - 24px)); grid-template-rows: auto auto; }
-  #banner.bldg { transform: none; } /* (already at the top here) */
+  #notices { left: auto; right: 18px; width: min(480px, calc(50vw - 24px)); }
   #banner b { font-size: clamp(20px, 4vw, 32px); }
   #banner.bldg b { font-size: clamp(17px, 3.2vw, 26px); }
 }

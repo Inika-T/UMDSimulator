@@ -85,7 +85,7 @@ export function makeUI() {
   ui.glow = (small, big) => { ui.banner(small, big); const b = $('#banner'); b.classList.add('glow'); setTimeout(() => b.classList.remove('glow'), 5200); showPopup(b, 5000); };
   ui.banner = (small, big) => {
     const b = $('#banner');
-    b.classList.toggle('bldg', small === 'Building'); // building names sit a little higher
+    b.classList.toggle('bldg', small === 'Building'); // building names are a little smaller
     b.querySelector('small').textContent = small;
     b.querySelector('b').textContent = big;
     showPopup(b, 3200);
