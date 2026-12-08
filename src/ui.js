@@ -57,8 +57,9 @@ export function makeUI() {
     if (fx === 'rub' && /\+1 luck/.test(text)) ui.sound?.('luck');
     if (fx === 'quest' || fx === 'semester' || fx === 'grad') ui.musicDuck?.();
     toasts.prepend(d);
-    while (toasts.children.length > 4) toasts.lastChild.remove();
-    showPopup(d, kind === 'bad' ? 6000 : 4500, true);
+    // toasts stay twice as long as they used to, so keep the stack to three: four long ones reach the middle of the screen
+    while (toasts.children.length > 3) toasts.lastChild.remove();
+    showPopup(d, kind === 'bad' ? 12000 : 9000, true);
   };
   ui.flash = (kind) => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = kind; };
   ui.splash = () => { ui.flash('splash'); ui.sound?.('splash'); };
