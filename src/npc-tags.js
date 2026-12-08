@@ -3,7 +3,7 @@
 // anchor is projected to the screen and the text moved there on whole device pixels.
 import * as THREE from 'three';
 
-const SHOW = 30; // m: farther than this the tag is left off (it can't tell when a wall is in the way)
+const SHOW = 14; // m: farther than this the tag is left off (it can't tell when a wall is in the way)
 const _v = new THREE.Vector3();
 const snap = (v) => Math.round(v * (globalThis.devicePixelRatio || 1)) / (globalThis.devicePixelRatio || 1);
 
@@ -30,8 +30,8 @@ export function makeNpcTags() {
       t.el.hidden = !on;
       if (!on) continue;
       if (!t.w) t.w = t.el.offsetWidth;
-      t.el.style.transform = `translate(${snap((_v.x + 1) * innerWidth / 2 - t.w / 2)}px, ${snap((1 - _v.y) * innerHeight / 2 - 36)}px)`;
-      t.el.style.opacity = d > 20 ? Math.max(0.35, 1 - (d - 20) / 10) : 1;
+      t.el.style.transform = `translate(${snap((_v.x + 1) * innerWidth / 2 - t.w / 2)}px, ${snap((1 - _v.y) * innerHeight / 2 - 24)}px)`;
+      t.el.style.opacity = d > 8 ? Math.max(0.3, 1 - (d - 8) / 6) : 1;
     }
   }
   return { add, update, layer };

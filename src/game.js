@@ -369,7 +369,6 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (laundry) for (const lp of laundry.q.pieces) { if (lp.got || lp.stolen || lp.in) continue; const d = Math.hypot(px - lp.x, pz - lp.z); if (d < 2.2) opts.push({ d: d - 4, type: 'laundry', lp, label: `Pick up your ${lp.kind}` }); }
     if (vb && !vb.playing && openQ('volley')) { const j = volleyJoin(vb.c), d = Math.hypot(px - j.x, pz - j.z); if (d < VOLLEY.NEAR) opts.push({ d: d - 4, type: 'volley', label: 'Join the pickup game' }); }
     if (snowQ) for (const k of snowQ.kiosks) { if (k.done) continue; const d = Math.hypot(px - k.x, pz - k.z); if (d < 3) opts.push({ d: d - 4, type: 'kiosk', k, label: 'Check your email at the kiosk' }); }
-    for (const c of ext.cameos || []) { const d = Math.hypot(px - c.x, pz - c.z); if (d < 3) opts.push({ d, type: 'cameo', c, label: c.name ? `Say hi to ${c.name}` : 'Say hi' }); }
     if (ext.turfFriends) { const d = Math.hypot(px - ext.turfFriends.x, pz - ext.turfFriends.z); if (d < 4) { const label = open('turf') ? 'Join James and Leeann for trivia (🎲)' : 'Say hi to James and Leeann'; opts.push({ d, type: 'turf', label, keys: [['E', label], ['X', 'Punch']] }); } }
     const sec = lm.stands.secu;
     if (sec && gameDay() && !rush && sec.inBowl(px, pz) && sec.inStudent(px, pz)) opts.push({ d: 9, type: 'leave-secu', label: 'Leave the stadium' });
@@ -512,7 +511,6 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (o.type === 'henson') { ui.flash('rub'); ui.toast('📸 Photo with Jim Henson and Kermit', pickLine(['Kermit is right: it\'s not easy being green. It is easy being a Terp.', 'You sit, smile, and the photo comes out great. Henson was a Terp too.']), 'good'); progress((q) => q.kind === 'henson'); return true; }
     if (o.type === 'deliver') { deliver(); return true; }
     if (o.type === 'turf') { turfTrivia(); return true; }
-    if (o.type === 'cameo') { ui.toast(o.c.name || 'Hi!', pickLine(o.c.lines)); return true; }
     if (o.type === 'kiosk') { checkKiosk(o.k); return true; }
     if (o.type === 'laundry') { pickLaundry(o.lp); return true; }
     if (o.type === 'heist') { const q = openQ('heist'); q.got = q.got || {}; const what = q.got.cookie ? 'fruit' : 'cookie'; q.got[what] = true; heist[what].visible = false; ui.toast(what === 'cookie' ? '🍪 Cookie acquired' : '🍎 Fruit acquired', q.got.cookie && q.got.fruit ? (heist.room ? 'Now walk out the door. Casually.' : `Now walk away. Casually. ${HEIST.ESCAPE} m from the door and you're clear.`) : 'One more. Don\'t look at the swipe checker.'); save(); return true; }

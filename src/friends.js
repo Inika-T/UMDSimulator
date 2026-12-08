@@ -8,11 +8,37 @@ import { Kit } from './kit.js';
 //      top ('stripe' | 'hoodie' | 'merch' | 'henley' | 'tee': short sleeves), glasses, fringe (hair swept over the forehead), blush (rosy cheeks),
 //      grin (a smile showing teeth; everyone smiles a little), cup (holding a drink) }
 const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
-export function avatar(o) {
+// one arm, hanging from the shoulder at the origin (so it can swing up to wave): s = -1 left, 1 right
+function arm(k, o, s, x = 0, y = 0) {
+  if (o.top !== 'tee') { k.box(0.1, 0.56, 0.12, o.shirt, x, y - 0.28, 0); return; }
+  k.box(0.115, 0.2, 0.135, o.shirt, x, y - 0.1, 0); k.box(0.085, 0.37, 0.105, o.skin, x, y - 0.395, 0); // bare below a short sleeve
+}
+const SHOULDER = [0.248, 1.378], HANG = 0.08; // where an arm joins the body, and how far it hangs out from it
+// A friend who waves: the avatar without one arm, and that arm on its own so it can move. The arm without the cup waves.
+export function wavingAvatar(o) {
+  const s = o.cup ? -1 : 1, g = new THREE.Group();
+  g.add(avatar(o, s));
+  const k = new Kit(); arm(k, o, s);
+  const a = k.mesh('friend-arm'); a.position.set(s * SHOULDER[0], SHOULDER[1], 0); a.rotation.z = s * HANG;
+  g.add(a);
+  return { g, arm: a, side: s, wave: 0, t: 0, near: false };
+}
+// call every frame: w waves for a few seconds each time you walk up (d = how far away you are)
+const WAVE_AT = 6, WAVE_OFF = 9, WAVE_S = 2.6;
+export function waveUpdate(w, dt, d, can = true) {
+  if (d < WAVE_AT && !w.near && can) { w.near = true; w.t = WAVE_S; } else if (d > WAVE_OFF) w.near = false;
+  w.t = Math.max(0, w.t - dt);
+  const want = w.t > 0 && can ? 1 : 0;
+  w.wave += (want - w.wave) * Math.min(1, dt * 7);
+  w.arm.rotation.z = w.side * (HANG + w.wave * (2.55 + 0.28 * Math.sin(performance.now() / 1000 * 9)));
+}
+// noArm: leave out the left (-1) or right (1) arm (wavingAvatar adds it back as its own mesh)
+export function avatar(o, noArm = 0) {
   const k = new Kit(), Z = 0.128; // Z: the front of the torso
   for (const x of [-0.09, 0.09]) { k.box(0.13, 0.8, 0.16, o.pants, x, 0.4, 0); k.box(0.14, 0.08, 0.24, '#f2f2ec', x, 0.04, 0.03); } // legs, sneakers
   k.box(0.42, 0.6, 0.25, o.shirt, 0, 1.1, 0); // torso
   for (const s of [-1, 1]) { // arms (bare below a short sleeve on a tee)
+    if (s === noArm) continue;
     if (o.top !== 'tee') { k.box(0.1, 0.56, 0.12, o.shirt, s * 0.27, 1.1, 0, 0, 0, s * 0.08); continue; }
     k.box(0.115, 0.2, 0.135, o.shirt, s * (0.27 - 0.0144), 1.28, 0, 0, 0, s * 0.08); k.box(0.085, 0.37, 0.105, o.skin, s * (0.27 + 0.0092), 0.985, 0, 0, 0, s * 0.08);
   }
@@ -83,14 +109,14 @@ export function buildTurfFriends({ scene, col, height, lm, tags }) {
   const list = [];
   for (const p of people) {
     const g = new THREE.Group();
-    g.add(avatar(p.o)); tags?.add(g, p.name);
+    const w = wavingAvatar(p.o); g.add(w.g); tags?.add(g, p.name);
     const x = at.x + Math.cos(face) * p.dx, z = at.z - Math.sin(face) * p.dx;
     g.position.set(x, col.groundAt(x, z, height(x, z) + 0.5), z);
     const yaw = face + (p.dx < 0 ? 0.35 : -0.35); // turned a bit toward each other
     g.rotation.y = yaw;
     group.add(g);
     col.addCircle(x, z, 0.35, g.position.y + 1.8);
-    list.push({ name: p.name, g, x, z, yaw, hits: [], t: 0, state: 'stand', dx: 0, dz: 1, wob: 0 });
+    list.push({ name: p.name, g, x, z, yaw, hits: [], t: 0, state: 'stand', dx: 0, dz: 1, wob: 0, w });
   }
   scene.add(group);
   function pose(m) { // tipped over about their feet toward (m.dx, m.dz): 0 upright, 1 flat on their back
@@ -107,8 +133,9 @@ export function buildTurfFriends({ scene, col, height, lm, tags }) {
     if (m.hits.length >= PUNCHES_DOWN) { m.hits.length = 0; m.state = 'fall'; m.t = 0; return true; }
     m.wob = 1; return false;
   }
-  function update(dt) {
+  function update(dt, px = Infinity, pz = Infinity) {
     for (const m of list) {
+      waveUpdate(m.w, dt, Math.hypot(px - m.x, pz - m.z), m.state === 'stand'); // a wave as you walk up (not while they're on the ground)
       if (m.state === 'stand') {
         if (m.wob > 0) { m.wob = Math.max(0, m.wob - dt * 2.5); m.tilt = 0.28 * m.wob * Math.sin((1 - m.wob) * 14 + 1.4); pose(m); } else if (m.tilt) { m.tilt = 0; pose(m); }
         continue;
@@ -123,18 +150,14 @@ export function buildTurfFriends({ scene, col, height, lm, tags }) {
   return { x: at.x, z: at.z, group, people: list, punch, update };
 }
 
-// Cameos: three friends standing around campus with one thing to say each (E next to them). No quest logic.
+// Cameos: friends standing around campus. They turn to you and wave when you walk up. No quest logic.
 //   Samarth on the sideline of the soccer field (Ludwig), Thomas by the baseball field (Shipley), Alan outside Iribe.
 const CAMEOS = [
-  { name: 'Samarth', where: 'soccer', o: { shirt: '#e21833', top: 'merch', pants: '#1c1c1c', skin: '#a8734f', hair: '#17110d', eyes: '#6b4423', glasses: true },
-    lines: ['"Next goal wins." It has been next goal wins for forty minutes.', '"You playing? We need one more. We always need one more."'] },
-  { name: 'Thomas', where: 'baseball', o: { shirt: '#161616', trim: '#101010', top: 'henley', pants: '#b9b3a3', skin: '#f2cdb0', hair: '#e3c56b', eyes: '#6b4423', cup: true },
-    lines: ['"Bottom of the ninth, two outs. I am mostly here for the sunflower seeds."', '"Shipley is the best seat on campus and nobody knows it."'] },
-  { name: 'Alan', where: 'iribe', o: { shirt: '#3b3b44', trim: '#ffd200', pants: '#2b3442', skin: '#ecc9a4', hair: '#0e0e10', eyes: '#2a1c12' },
-    lines: ['"It compiled on the first try. I do not trust it."', '"I have been in Iribe since Tuesday. What day is it?"'] },
-  // no name given yet: she has no name tag and E just says hi
-  { name: null, where: 'centreville', o: { shirt: '#f79cc3', trim: '#ee86b2', top: 'tee', pants: '#5c86c9', skin: '#f0c9a8', hair: '#cfa867', style: 'long', eyes: '#6b4423' },
-    lines: ['"Centreville has the best lounge on North Campus. I will not be taking questions."', '"Heading to The Y? Save me a seat by the windows."'] },
+  { name: 'Samarth', where: 'soccer', o: { shirt: '#e21833', top: 'merch', pants: '#1c1c1c', skin: '#a8734f', hair: '#17110d', eyes: '#6b4423', glasses: true } },
+  { name: 'Thomas', where: 'baseball', o: { shirt: '#161616', trim: '#101010', top: 'henley', pants: '#b9b3a3', skin: '#f2cdb0', hair: '#e3c56b', eyes: '#6b4423', cup: true } },
+  { name: 'Alan', where: 'iribe', o: { shirt: '#3b3b44', trim: '#ffd200', pants: '#2b3442', skin: '#ecc9a4', hair: '#0e0e10', eyes: '#2a1c12' } },
+  // no name given yet: she has no name tag
+  { name: null, where: 'centreville', o: { shirt: '#f79cc3', trim: '#ee86b2', top: 'tee', pants: '#5c86c9', skin: '#f0c9a8', hair: '#cfa867', style: 'long', eyes: '#6b4423' } },
 ];
 export function buildCameos({ scene, col, height, lm, world, props, diamond, tags }) {
   const posts = [...(props?.placed?.lamps || []), ...(props?.placed?.benches || [])]; // [x, y, z, ...]: lamps are not walls, so the wall check misses them
@@ -164,10 +187,20 @@ export function buildCameos({ scene, col, height, lm, world, props, diamond, tag
   const list = [];
   for (const c of CAMEOS) {
     const at = spots[c.where](); if (!at) { console.warn(`[cameos] nowhere to stand for ${c.name}`); continue; }
-    const g = new THREE.Group(); g.add(avatar(c.o)); if (c.name) tags?.add(g, c.name);
+    const g = new THREE.Group(), w = wavingAvatar(c.o); g.add(w.g); if (c.name) tags?.add(g, c.name);
     g.position.set(at.x, col.groundAt(at.x, at.z, height(at.x, at.z) + 0.5), at.z); g.rotation.y = at.face;
     group.add(g); col.addCircle(at.x, at.z, 0.35, g.position.y + 1.8);
-    list.push({ name: c.name, x: at.x, z: at.z, lines: c.lines });
+    list.push({ name: c.name, x: at.x, z: at.z, g, w, yaw: at.face, home: at.face });
   }
-  return list;
+  // every frame: wave at you when you come close, turned your way while you are; back to where they were looking after
+  function update(dt, px, pz) {
+    for (const m of list) {
+      const d = Math.hypot(px - m.x, pz - m.z);
+      waveUpdate(m.w, dt, d);
+      const want = d < WAVE_OFF ? Math.atan2(px - m.x, pz - m.z) : m.home;
+      let turn = want - m.yaw; turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
+      m.yaw += turn * Math.min(1, dt * 4); m.g.rotation.y = m.yaw;
+    }
+  }
+  return { list, update };
 }

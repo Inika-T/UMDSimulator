@@ -164,8 +164,8 @@ async function boot() {
   const npcTags = makeNpcTags();
   const circleGuide = buildCircleGuide({ scene, col, height, lm, tags: npcTags }); // the glowing student who walks the Circle dare
   const turfFriends = buildTurfFriends({ scene, col, height, lm, tags: npcTags });
-  const cameos = buildCameos({ scene, col, height, lm, world, props, diamond: B.detail?.notes?.diamond, tags: npcTags }); // Samarth, Thomas and Alan: one line each, no quest
-  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, cameos, courts: B.detail?.courts || [], pools: B.detail?.pools || [], arches: B.detail?.arches || [], specs, rooms: interiors });
+  const cameos = buildCameos({ scene, col, height, lm, world, props, diamond: B.detail?.notes?.diamond, tags: npcTags }); // Samarth, Thomas, Alan and a friend at Centreville: they wave when you walk up
+  game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, courts: B.detail?.courts || [], pools: B.detail?.pools || [], arches: B.detail?.arches || [], specs, rooms: interiors });
   events.onScore = game.onScore;
   await ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);
 
@@ -651,7 +651,8 @@ async function boot() {
       }
     }
     session.update(dt, camera, run);
-    turfFriends?.update(dt);
+    turfFriends?.update(dt, player.st.pos.x, player.st.pos.z);
+    if (mode === 'play') cameos.update(dt, player.st.pos.x, player.st.pos.z);
     circleGuide?.update(dt, player.st.pos, mode === 'play' && game.dareOpen && player.st.mode === 'walk');
     npcTags.update(camera, mode === 'play' && !interiors.current);
     soundscape.update(dt, { mode, run, hour, thrust: !!input.jump });
