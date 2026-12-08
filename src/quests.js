@@ -31,7 +31,6 @@ export const POOLS = [
   [ // sophomore
     { id: 's-thief', star: true, title: 'Catch a squirrel thief', kind: 'thief', speed: 4.4, hint: 'Carry something in your bag near the trees. When a squirrel grabs it, chase it down.' },
     { id: 's-turtle', title: 'FEAR THE TURTLE at a Ludwig Field soccer game', kind: 'turtle', hint: 'Be at Ludwig Field and press E right after the Terps score. Not before.' },
-    { id: 's-fountain', star: true, title: 'Be in the McKeldin fountain at midnight', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM. The clock is under the minimap.' },
     { id: 's-cross', title: 'Solve the Diamondback crossword', kind: 'crossword', tier: 'easy' },
     { id: 's-dairy', title: 'Maryland Dairy ice cream run', kind: 'dairy' },
     { id: 's-251', filler: true, title: 'Late-night food at 251 North', kind: 'interact', at: 'y251' },
@@ -50,7 +49,6 @@ export const POOLS = [
   [ // junior
     { id: 'j-turtle', title: 'FEAR THE TURTLE at Ludwig Field, again', kind: 'turtle', hint: 'Press E right after the Terps score.' },
     { id: 'j-cross', title: 'Solve the hard Diamondback crossword', kind: 'crossword', tier: 'hard' },
-    { id: 'j-fountain', star: true, title: 'Midnight dip in the McKeldin fountain', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM.' },
     { id: 'j-dare', star: true, title: 'Double Circle dare: two laps around the Circle of Failure', kind: 'dare', laps: 2, hint: 'Two laps outside 14 m, on foot. The glowing student near the Circle shows the way.' },
     { id: 'j-library', title: 'Library crawl: McKeldin, Hornbake and the Michelle Smith library, before midnight', kind: 'crawl' },
     { id: 'j-laundry', title: 'Laundry Hostage: rescue your clothes', kind: 'laundry', steps: [
@@ -74,6 +72,7 @@ export const POOLS = [
     ] },
     { id: 'n-tour', star: true, title: 'Crash one last campus tour', kind: 'tour', hint: 'On an e-scooter, around McKeldin Mall.' },
     { id: 'n-fight', star: true, title: 'Fight the biggest squirrel on campus', kind: 'fight', base: 0.4 },
+    { id: 'n-fountain', star: true, title: 'Senior tradition: be in the McKeldin fountain at midnight', kind: 'midnight', timed: true, hint: 'Exactly 12:00 AM. The clock is under the minimap.' },
     { id: 'n-corner', filler: true, title: 'Celebrate 21 at Cornerstone', kind: 'interact', at: 'cornerstone' },
     { id: 'n-looneys', filler: true, title: 'Last call on Route 1', kind: 'interact', at: 'looneys' },
     // back from main
