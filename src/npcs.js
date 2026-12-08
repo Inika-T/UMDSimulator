@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { litMaterial, lin } from './gfx.js';
 import { makeCharacter } from './player.js';
+import { paved } from './paths.js';
 
 export const DENSITY = { off: 0, low: 0.45, normal: 1, high: 1.7 };
 const R = 120, MAX = 360, BASE = 150, CELL = 40, STRIDE = 1.25;
@@ -138,6 +139,7 @@ export function makeNPCs({ world, height, col, scene }) {
   let cache = null; // candidate edges near the player
   let closedAt = () => false; // fenced-off areas (work zones), set by block()
   const wall = (x, z) => col.solidAt(x, z) || closedAt(x, z);
+  const onPaved = paved(world);
   function candidates(px, pz) {
     const cx = Math.floor(px / CELL), cz = Math.floor(pz / CELL);
     if (cache && cache.cx === cx && cache.cz === cz) return cache;
@@ -172,11 +174,11 @@ export function makeNPCs({ world, height, col, scene }) {
     const kind = rnd(), side = rnd() < 0.5 ? 1 : -1;
     if (kind < 0.4 && e.busy > 0.45) {
       const o = e.w / 2 + 2.5 + rnd() * 4, sx = x - uz * o * side, sz = z + ux * o * side;
-      if (wall(sx, sz)) return 0;
+      if (wall(sx, sz) || onPaved(sx, sz, 1.2)) return 0; // on the grass: never on a road or across a path
       return idler(sx, sz, rnd() * 6.3, POSE.sit);
     }
     const o = e.w / 2 + 0.5, gx = x - uz * o * side, gz = z + ux * o * side;
-    if (wall(gx, gz)) return 0;
+    if (wall(gx, gz) || onPaved(gx, gz, 0.8, true)) return 0; // a sidewalk's edge can be the road next to it
     if (kind < 0.7) return idler(gx, gz, rnd() * 6.3, POSE.phone);
     const k = 2 + (rnd() < 0.4 ? 1 : 0); let made = 0;
     for (let i = 0; i < k; i++) {

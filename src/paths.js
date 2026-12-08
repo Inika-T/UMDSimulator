@@ -247,3 +247,31 @@ export function walkways(world) { return processed(world).ways; }
 // [{ x, z, dirx, dirz (road direction), width (crossing band, m), length (road width, m), crx, crz, road, far }]
 export function crossings(world) { return processed(world).crossings; }
 export function pathStats(world) { return processed(world).stats; }
+
+// Is (x, z) on a road or a path? paved(world)(x, z, margin, roadsOnly): true within margin metres of the edge of any
+// way (roads and service roads only with roadsOnly). Used to keep people from sitting or standing around in the street.
+const _paved = new WeakMap();
+export function paved(world) {
+  let test = _paved.get(world); if (test) return test;
+  const CELL = 24, PAD = 8, grid = new Map(), segs = [];
+  for (const w of walkways(world)) {
+    const hw = (w.w || 20) / 20, road = w.c === 'r' || w.c === 's';
+    for (let i = 0; i + 3 < w.p.length; i += 2) {
+      const s = { ax: w.p[i] / 10, az: w.p[i + 1] / 10, bx: w.p[i + 2] / 10, bz: w.p[i + 3] / 10, hw, road }, k = segs.push(s) - 1;
+      const x0 = Math.floor((Math.min(s.ax, s.bx) - hw - PAD) / CELL), x1 = Math.floor((Math.max(s.ax, s.bx) + hw + PAD) / CELL);
+      const z0 = Math.floor((Math.min(s.az, s.bz) - hw - PAD) / CELL), z1 = Math.floor((Math.max(s.az, s.bz) + hw + PAD) / CELL);
+      for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const key = cx + ',' + cz; let c = grid.get(key); if (!c) grid.set(key, c = []); c.push(k); }
+    }
+  }
+  test = (x, z, margin = 0, roadsOnly = false) => {
+    const c = grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (!c) return false;
+    for (const k of c) {
+      const s = segs[k]; if (roadsOnly && !s.road) continue;
+      const dx = s.bx - s.ax, dz = s.bz - s.az, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - s.ax) * dx + (z - s.az) * dz) / l2));
+      if (Math.hypot(x - s.ax - dx * t, z - s.az - dz * t) < s.hw + Math.min(margin, PAD)) return true;
+    }
+    return false;
+  };
+  _paved.set(world, test);
+  return test;
+}
