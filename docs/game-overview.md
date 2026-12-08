@@ -383,6 +383,12 @@ space beside the quest panel. The E prompt and activity progress meter appear ne
 Bottom: movement modes. Bottom right: minimap with quest stars, the clock and month. M: the big map.
 
 ## 11. History (most recent first)
+- 8 Dec: quest pass. No quest comes back in a later year: the midnight fountain dip is senior only, one soccer game
+  (sophomore), no junior football, one crossword, tour, dare and waitlist (freshman), one squirrel fight (senior),
+  volleyball is the junior pickup game. Laundry Hostage is freshman, the Eppley workout junior. Some fillers are
+  regular quests now. Bonus quests take turns (`BONUS_PLAN` in `src/quests.js`): each in at most two semesters, never
+  two running. New bonus: late-night Chipotle run (10 PM to midnight, sophomore and senior Fall). **The quest tables
+  in section 7 above still show the old pools.**
 - Removed stamina costs and restored the numbered transport shortcuts.
 - 6 Dec: list pass (on `interiors`): the jetpack boom no longer goes through walls; small bug fixes (door before
   pickup, 1 AM Fire Alarm, separate ice-cream bar, volleyball score saved, Pool Day star, Huey text, month under a

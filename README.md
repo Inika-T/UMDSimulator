@@ -81,15 +81,15 @@ Shift also sprints.
 
 ## Quests
 
-Each semester deals 3 to 4 quests from your year's pool, and bonus quests can show up on top.
+Each semester deals 3 to 4 quests from your year's pool, and bonus quests can show up on top. No quest comes back in a later year, and the bonus quests take turns: each one can come up in at most two of the eight semesters.
 
 | Year | Examples |
 | --- | --- |
-| Freshman | Find Stamp, eat at The Y, First Look Fair on the Mall, work out at Eppley, find La Plata Beach, catch the Shuttle-UM, Waitlist Warrior, a football game, the Diamondback crossword |
-| Sophomore | Maryland Dairy ice cream run, late-night 251 North, the Flyer Gauntlet, pickup volleyball, Fraternity Row, a soccer game, the fountain at midnight |
-| Junior | Library crawl, Laundry Hostage, career fair at Xfinity, group project at ESJ, case competition at Van Munching, rehearsal at The Clarice, volleyball against the club team |
-| Senior | Rub all 7 Testudos, the helicopter rumor, 21 at Cornerstone, last call on Route 1, fly the jetpack over McKeldin, trivia night with James and Leeann, the UMD trivia final |
-| Bonus | 8 AM Survival, Finals Shrine, Snow Day Rumor, 1 AM Fire Alarm, Pool Day at Eppley, Senior Year Panic |
+| Freshman | Crash a campus tour, the Circle dare, a football game, First Look Fair on the Mall, Laundry Hostage, find La Plata Beach, catch the Shuttle-UM, Waitlist Warrior, the cookie heist at The Y, the Diamondback crossword |
+| Sophomore | Catch a squirrel thief, the Homecoming game, a soccer game, Maryland Dairy ice cream run, the Flyer Gauntlet, late-night 251 North, Fraternity Row |
+| Junior | Pickup volleyball at La Plata Beach, the library crawl, work out at Eppley, career fair at Xfinity, group project at ESJ, case competition at Van Munching, rehearsal at The Clarice |
+| Senior | Rub all 7 Testudos, the helicopter rumor, fight the biggest squirrel, the fountain at midnight, fly the jetpack over McKeldin, trivia night with James and Leeann, 21 at Cornerstone, last call on Route 1, the UMD trivia final |
+| Bonus | 8 AM Survival, Finals Shrine, Snow Day Rumor, 1 AM Fire Alarm, Pool Day at Eppley, late-night Chipotle run, Senior Year Panic |
 | Circle of Failure | See your advisor at Iribe, retake the exam, replace your lost ID at Mitchell |
 
 The full list, with every rule and number, is in [docs/game-overview.md](docs/game-overview.md).
