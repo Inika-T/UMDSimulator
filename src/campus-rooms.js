@@ -223,28 +223,103 @@ export const mitchell = {
   },
 };
 
+// ---- gym equipment for Eppley (all low boxes: the treadmill and bike consoles face +u, toward the windows)
+function treadmill(R, u, v) {
+  R.solid(1.9, 0.22, 0.8, '#2b3036', u, v).box(1.3, 0.03, 0.6, '#15181b', u - 0.2, 0.22, v);
+  for (const s of [-1, 1]) R.box(0.09, 1.15, 0.09, '#50565a', u + 0.8, 0.2, v + s * 0.33).box(0.75, 0.05, 0.05, '#8a9095', u + 0.45, 1.1, v + s * 0.36);
+  R.box(0.12, 0.36, 0.72, '#1d2126', u + 0.82, 1.3, v).box(0.02, 0.24, 0.5, '#7fb6d6', u + 0.75, 1.36, v);
+}
+function benchPress(R, u, v) {
+  R.solid(0.5, 0.45, 1.5, '#22262a', u, v).box(0.42, 0.08, 1.4, '#b3262e', u, 0.45, v);
+  for (const s of [-1, 1]) R.box(0.08, 1.15, 0.08, '#8a9095', u + s * 0.55, 0, v - 0.6).box(0.07, 0.46, 0.46, '#15181b', u + s * 0.82, 0.86, v - 0.6);
+  R.box(2.0, 0.05, 0.05, '#c9ccd0', u, 1.07, v - 0.6);
+}
+function squatRack(R, u, v) {
+  R.rug(u, v, 2.6, 2.3, '#8a6a45');
+  for (const a of [-1, 1]) for (const b of [-1, 1]) R.box(0.1, 2.35, 0.1, '#b3262e', u + a * 0.62, 0, v + b * 0.6);
+  for (const a of [-1, 1]) R.box(0.1, 0.1, 1.3, '#b3262e', u + a * 0.62, 2.3, v);
+  R.box(1.34, 0.1, 0.1, '#b3262e', u, 2.3, v + 0.6);
+  R.box(2.15, 0.05, 0.05, '#c9ccd0', u, 1.45, v - 0.6);
+  for (const a of [-1, 1]) R.box(0.07, 0.46, 0.46, '#15181b', u + a * 0.9, 1.24, v - 0.6).box(0.05, 0.36, 0.36, '#2f5f9a', u + a * 0.98, 1.29, v - 0.6);
+  R.block(u - 0.7, v - 0.7, u + 0.7, v + 0.7);
+}
+function machine(R, u, v) { // a selectorized machine: weight stack tower, seat and pad
+  R.solid(0.5, 1.9, 0.35, '#3a4046', u, v + 0.6).box(0.3, 1.3, 0.06, '#15181b', u, 0.3, v + 0.4);
+  R.solid(0.5, 0.5, 0.5, '#22262a', u, v - 0.1).box(0.44, 0.08, 0.46, '#b3262e', u, 0.5, v - 0.1).box(0.44, 0.6, 0.08, '#b3262e', u, 0.58, v + 0.18);
+  R.box(1.1, 0.05, 0.05, '#c9ccd0', u, 1.75, v + 0.3);
+}
+function bike(R, u, v) {
+  R.solid(1.1, 0.12, 0.5, '#2b3036', u, v).box(0.1, 0.9, 0.1, '#50565a', u - 0.25, 0.1, v).box(0.3, 0.07, 0.24, '#15181b', u - 0.28, 1.0, v);
+  R.box(0.1, 1.1, 0.1, '#50565a', u + 0.38, 0.1, v).box(0.06, 0.05, 0.5, '#8a9095', u + 0.38, 1.2, v).box(0.04, 0.2, 0.28, '#7fb6d6', u + 0.44, 1.25, v);
+  R.cyl(0.24, 0.06, '#15181b', u + 0.05, 0.2, v, 10);
+}
+
+// RecWell: natatorium, fitness centre with cardio, free weights and selectorized machines, courts, a bouldering zone
+// and the indoor track above. https://recwell.umd.edu/eppley-recreation-center-0
 export const eppley = {
   key: 'eppley', name: 'Eppley Recreation Center', w: 38, d: 29, h: 6.4, questRole: 'workout',
   floor: '#c6bca8', wall: '#ebe4d6', base: '#963a32',
+  welcome: 'Swipe in at Member Services. The pool is to your left, the fitness center straight ahead.',
   build(R) {
-    R.counter(4.5,5.7,4.5,1.1); R.person(4.5,6.8,4.5,3,0);
-    plaque(R,'MEMBER SERVICES',4.5,5,3.8);
-    for (const u of [-4,-2,0]) R.solid(0.4,0.95,1.4,'#687377',u,6.5);
-    R.glassWall(-8,4,-8,27,4);
-    R.rug(-13.5,15,8.8,20,'#729fb3');
-    for (const u of [-16,-14,-12,-10]) R.box(0.09,0.04,19.5,'#263c58',u,0.03,15);
-    plaque(R,'NATATORIUM',-8,8,3.4,'E');
-    R.rug(8.2,18.8,16,15,'#565858');
-    // RecWell's suspended track overlooks the gym and weight room.
-    R.box(17,0.23,2.2,'#757a7b',8.2,4.2,24.8);
-    for (const u of [0.4,4.3,8.2,12.1,16]) R.box(0.08,1,0.08,'#5b6264',u,4.4,23.75);
-    R.box(17,0.08,0.08,'#616668',8.2,5.4,23.75);
-    for (const u of [5,10,15]) for (const v of [15,20]) {
-      R.solid(1.2,0.23,2.25,'#353b41',u,v);
-      R.box(1.1,0.6,0.2,'#525b63',u,0.55,v+0.9).box(0.16,0.65,0.16,'#50565a',u,0.15,v+0.8);
+    // ---- lobby: member services, turnstiles, lockers and a Maryland-red band round the wall
+    R.box(38, 0.45, 0.05, '#c8102e', 0, 4.1, 0.03);
+    R.sign('UNIVERSITY RECREATION & WELLNESS', 9.5, 4.95, 0.08, 'S', 9.5, 0.6, { bg: '#c8102e', fg: '#ffffff', font: '700 64px Arial, sans-serif' });
+    R.counter(4.5, 5.7, 4.5, 1.1); R.person(4.5, 6.8, 4.5, 3, 0);
+    R.box(1.0, 0.3, 0.04, '#1d2126', 3.4, 1.05, 5.3).box(0.5, 0.32, 0.3, '#f4f1ea', 5.9, 1.05, 5.6); // a screen and a stack of towels
+    plaque(R, 'MEMBER SERVICES', 4.5, 5, 3.8);
+    for (const u of [-4, -2, 0]) { R.solid(0.4, 0.95, 1.4, '#687377', u, 6.5); R.box(0.42, 0.06, 0.5, '#c8102e', u, 0.95, 6.1).box(0.75, 0.05, 0.05, '#c9ccd0', u + 0.55, 0.8, 6.5); }
+    R.solid(5, 1.9, 0.5, '#8b9399', -5, 0.35); // day lockers
+    for (let u = -7.3; u < -2.6; u += 0.5) R.box(0.02, 1.8, 0.02, '#5b6368', u, 0.05, 0.61).box(0.06, 0.1, 0.03, '#2b3036', u + 0.25, 1.0, 0.61).box(0.06, 0.1, 0.03, '#2b3036', u + 0.25, 0.45, 0.61);
+    bench(R, 11, 2.2); R.plant(8.4, 0.9); R.plant(14.2, 0.9);
+    // ---- natatorium behind glass: a six-lane lap pool with lane ropes, starting blocks, flags and a guard chair
+    R.glassWall(-8, 4, -8, 27, 4);
+    plaque(R, 'NATATORIUM', -8, 8, 3.4, 'E');
+    R.rug(-13.5, 16.5, 10.9, 24.8, '#d6ddd8'); // tile deck
+    R.box(9.6, 0.1, 18, '#3f8fb5', -13.8, 0, 16).block(-18.6, 7, -9, 25);
+    for (const [su, sv, u, v] of [[10.2, 0.3, -13.8, 6.85], [10.2, 0.3, -13.8, 25.15], [0.3, 18, -18.75, 16], [0.3, 18, -8.85, 16]]) R.box(su, 0.14, sv, '#ecebe3', u, 0, v); // coping
+    for (let lane = 0; lane < 6; lane++) {
+      const u = -17.8 + lane * 1.6;
+      R.box(0.26, 0.012, 16.4, '#1f4f73', u, 0.1, 16).box(0.9, 0.012, 0.26, '#1f4f73', u, 0.1, 7.9).box(0.9, 0.012, 0.26, '#1f4f73', u, 0.1, 24.1); // lane line and its T ends
+      R.solid(0.55, 0.42, 0.55, '#d9dcdf', u, 6.4).box(0.6, 0.06, 0.62, '#2f5f9a', u, 0.42, 6.4); // starting block
+      if (lane) for (let v = 7.3, i = 0; v < 24.8; v += 0.6, i++) R.box(0.11, 0.09, 0.52, i % 2 ? '#f4f1ea' : '#c8102e', u - 0.8, 0.07, v); // lane rope
     }
-    plaque(R,'FITNESS CENTER',9,28.87,4.5);
-    activity(R,5,13.3,'workout','Start your workout','You claim an open treadmill.');
+    for (const v of [11, 21]) { // backstroke flags across the pool
+      R.box(10.6, 0.02, 0.02, '#f4f1ea', -13.8, 2.5, v);
+      for (let u = -18.6, i = 0; u < -9; u += 0.48, i++) R.box(0.3, 0.26, 0.02, ['#c8102e', '#ffd200', '#f4f1ea', '#1c1c1c'][i % 4], u, 2.24, v);
+      for (const u of [-19, -8.5]) R.box(0.07, 2.55, 0.07, '#8a9095', u, 0, v);
+    }
+    R.solid(0.7, 1.7, 0.7, '#f4f1ea', -8.7, 16).box(0.74, 0.08, 0.74, '#c8102e', -8.7, 1.7, 16).box(0.08, 0.6, 0.74, '#c8102e', -8.4, 1.78, 16); // lifeguard chair
+    R.box(0.06, 1.2, 1.2, '#f4f1ea', -18.96, 3.2, 16).box(0.03, 0.05, 0.5, '#c8102e', -18.92, 3.8, 16.2).box(0.03, 0.4, 0.05, '#1c1c1c', -18.92, 3.8, 16); // pace clock
+    for (let v = 8; v < 25; v += 4.2) R.solid(0.5, 0.42, 3.2, '#8b9399', -18.55, v); // benches along the far wall
+    // ---- fitness centre: mirrors and dumbbells, benches, racks, machines, cardio along the windows
+    R.rug(9.6, 17, 18.6, 12.4, '#4d5052');
+    R.wall(7, 10.6, 16, 10.6, '#d9d2c2', 0.2, 3.2).box(8.6, 1.9, 0.04, '#bcd3dc', 11.5, 0.9, 10.73);
+    R.solid(8.2, 0.9, 0.5, '#30353a', 11.5, 11.25);
+    for (let u = 7.7; u < 15.4; u += 0.62) for (const y of [0.92, 0.5]) R.box(0.36, 0.13, 0.13, '#15181b', u, y, y > 0.6 ? 11.2 : 11.52).box(0.08, 0.2, 0.2, '#8a9095', u - 0.16, y - 0.03, y > 0.6 ? 11.2 : 11.52).box(0.08, 0.2, 0.2, '#8a9095', u + 0.16, y - 0.03, y > 0.6 ? 11.2 : 11.52);
+    for (const u of [4, 8]) for (const v of [14.8, 18.4]) benchPress(R, u, v);
+    for (const v of [14.8, 18.6]) squatRack(R, 12.5, v);
+    for (const u of [4, 8, 12]) machine(R, u, 21.7);
+    for (let v = 12.2; v < 22; v += 1.5) treadmill(R, 17.2, v);
+    for (const v of [12.2, 13.5]) bike(R, 1.6, v);
+    R.box(0.06, 3.8, 12.6, '#cfe3ec', 18.97, 1.0, 17); // the window wall the cardio row looks out of
+    for (let v = 10.7; v < 23.5; v += 2.1) R.box(0.1, 3.9, 0.09, '#4a4f55', 18.93, 0.95, v);
+    R.person(11.4, 16.6, 12.5, 14.8, 4); R.person(9.4, 12.3, 9.4, 11.2, 1); R.person(15.9, 15.2, 17.2, 15.2, 2);
+    activity(R, 5, 13.3, 'workout', 'Start your workout', 'You grab an open bench and start your first set.');
+    // ---- a court under the track, and the bouldering zone by the entrance
+    R.rug(9.6, 26.1, 18.6, 5.4, '#c79a5e');
+    R.box(18.6, 0.012, 0.08, '#f4f1ea', 9.6, 0.026, 23.45).box(0.08, 0.012, 5.4, '#f4f1ea', 0.35, 0.026, 26.1);
+    R.box(4.6, 0.012, 3.6, '#c8102e', 16.6, 0.026, 26.1).cyl(1.8, 0.012, '#f4f1ea', 14.3, 0.027, 26.1, 20).cyl(1.72, 0.012, '#c79a5e', 14.3, 0.028, 26.1, 20);
+    R.box(0.08, 1.1, 1.8, '#f6f6f2', 18.45, 2.9, 26.1).box(0.04, 0.45, 0.6, '#c8102e', 18.4, 3.0, 26.1).box(0.46, 0.04, 0.46, '#e06a2a', 18.18, 3.05, 26.1).box(0.5, 0.12, 0.12, '#30353a', 18.72, 3.3, 26.1);
+    // RecWell's suspended track overlooks the gym and weight room.
+    R.box(17, 0.23, 2.2, '#757a7b', 8.2, 4.2, 24.8).box(17, 0.02, 0.06, '#f4f1ea', 8.2, 4.43, 24.8);
+    for (const u of [0.4, 4.3, 8.2, 12.1, 16]) R.box(0.08, 1, 0.08, '#5b6264', u, 4.4, 23.75);
+    R.box(17, 0.08, 0.08, '#616668', 8.2, 5.4, 23.75);
+    plaque(R, 'FITNESS CENTER', 9, 28.87, 4.5);
+    R.solid(0.6, 5.2, 6, '#8f8577', 18.7, 4.6).box(0.5, 1.6, 6, '#7d7467', 18.3, 3.6, 4.6); // bouldering wall, overhanging at the top
+    const holds = ['#c8102e', '#ffd200', '#2f5f9a', '#3f7a45', '#e06a2a', '#7a4a8a'];
+    for (let i = 0; i < 46; i++) { const y = 0.5 + ((i * 37) % 44) / 10, v = 1.9 + ((i * 53) % 54) / 10; R.box(0.12, 0.14 + (i % 3) * 0.04, 0.16 + (i % 2) * 0.08, holds[i % 6], y > 3.6 ? 18.02 : 18.36, y, v); }
+    R.box(3.2, 0.28, 6.2, '#2f5f9a', 16.7, 0, 4.6).box(3.2, 0.02, 0.1, '#ffd200', 16.7, 0.28, 4.6);
+    plaque(R, 'BOULDERING ZONE', 15.1, 0.12, 3.6, 'S', 3.2);
   },
 };
 
