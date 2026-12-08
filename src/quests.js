@@ -24,7 +24,10 @@ export const POOLS = [
       { title: 'Walk through the Pyon-Chen archway to the beach, on foot', kind: 'archwalk' },
     ] },
     { id: 'f-fair', title: 'First Look Fair: sign up for 3 clubs on McKeldin Mall', kind: 'fair', need: 3, fallOnly: true, hint: 'The Mall is lined with club tables. E at a table to sign up.' },
-    { id: 'f-eppley', title: 'Find Eppley Recreation Center and get a workout in', kind: 'interact', at: 'eppley', hint: 'North Campus, next to La Plata Beach. Walk up to the front doors.' },
+    { id: 'f-laundry', title: 'Laundry Hostage: rescue your clothes', kind: 'laundry', steps: [
+      { title: 'Someone dumped your laundry out of the dryer. Get to the laundry room at your dorm', kind: 'laundry' },
+      { title: 'Pick up your clothes (E). All of them', kind: 'laundrypick' },
+    ] },
     { id: 'f-scoot', filler: true, title: 'Ride an e-scooter 400 m', kind: 'ride', mode: 'scooter', dist: 400, hint: 'E next to a parked e-scooter.' },
   ],
   [ // sophomore
@@ -44,10 +47,7 @@ export const POOLS = [
   ],
   [ // junior
     { id: 'j-library', title: 'Library crawl: McKeldin, Hornbake and the Michelle Smith library, before midnight', kind: 'crawl', mp: 'race' }, // (the junior board's race in a lobby)
-    { id: 'j-laundry', title: 'Laundry Hostage: rescue your clothes', kind: 'laundry', steps: [
-      { title: 'Someone dumped your laundry out of the dryer. Get to the laundry room at your dorm', kind: 'laundry' },
-      { title: 'Pick up your clothes (E). All of them', kind: 'laundrypick' },
-    ] },
+    { id: 'j-eppley', title: 'Find Eppley Recreation Center and get a workout in', kind: 'interact', at: 'eppley', hint: 'North Campus, next to La Plata Beach. Walk up to the front doors.' },
     { id: 'j-volley', star: true, title: 'Pickup volleyball at La Plata Beach: win a game to 5', kind: 'volley', need: 4.4, ret: 0.5, spike: 0.15, hint: 'E at the south end of the west court to join. Get under the ball before it lands (the yellow ring). Sprint for the far ones.' },
     { id: 'j-fair', title: 'Career fair at Xfinity Center', kind: 'interact', at: 'xfinity' },
     { id: 'j-esj', title: 'Group project meeting at ESJ', kind: 'interact', at: 'esj', hint: 'Edward St. John, on the north side of the Mall. Your group is in the study room off the lobby (E at the table).' },
