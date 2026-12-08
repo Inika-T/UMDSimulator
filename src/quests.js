@@ -18,7 +18,7 @@ export const POOLS = [
     // back from main
     { id: 'f-football', star: true, title: 'Go to a football game at SECU Stadium', kind: 'game', at: 'secu', secs: 30, fallOnly: true, hint: 'Game day! Scan in at the student gate (E) and stay in the student section for the game.' },
     { id: 'f-waitlist', title: 'Waitlist Warrior: get into CMSC131', kind: 'waitlist', at: 'iribe', course: 'CMSC131', start: 47, hint: 'Mash T to refresh Testudo (any refresh might get you in), or have your advisor sign you in: advising is at the Iribe Center.' },
-    { id: 'f-heist', title: 'Take a cookie and an apple to go from The Y', kind: 'heist', at: 'y', hint: 'Go into The Y. The to-go station is on the left, past the swipe desk. Grab both (E) while the swipe checker looks away, then walk back out the door.' },
+    { id: 'f-heist', title: 'Take a cookie and an apple to go from The Y', kind: 'heist', at: 'y', hint: 'Go into The Y. The swipe checker stands at the desk right of the door, and the to-go station is on your left. Grab both (E) while they look away, then walk back out the door.' },
     { id: 'f-beach', title: 'Find La Plata Beach', kind: 'beach', steps: [
       { title: 'Upperclassmen keep talking about "the beach". Start in the Heritage courtyard behind Pyon-Chen Hall', kind: 'archgo' },
       { title: 'Walk through the Pyon-Chen archway to the beach, on foot', kind: 'archwalk' },

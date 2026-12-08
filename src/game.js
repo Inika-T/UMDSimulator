@@ -1104,7 +1104,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     // with an interior, the heist happens in the dining room: the swipe checker stands by the door looking in, the
     // to-go station is across the room (rooms.js places both), and you are clear once you are back outside
     const room = ext.rooms?.rooms.get('y'), RH = room?.def.heist;
-    if (RH) { ox = 0; oz = 1; }
+    if (RH) { ox = 0; oz = 1; if (room.checker) room.checker.visible = false; } // the quest's checker takes the desk
     const gx = RH ? room.X(RH.guard[0]) : door.x + ox, gz = RH ? room.Z(RH.guard[1]) : door.z + oz, base = Math.atan2(ox, oz);
     const guard = avatar({ shirt: '#1c1c1c', trim: '#e21833', pants: '#2b3442', skin: '#9a6345', hair: '#1d1611' });
     guard.position.set(gx, RH ? room.y0 : col.groundAt(gx, gz, height(gx, gz) + 0.5), gz); group.add(guard);
@@ -1124,7 +1124,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     (RH ? room.group : scene).add(group); // in a room, it is drawn with the room
     return { group, guard, cone, cookie, fruit, gx, gz, base, sx, sz, door, t: 0, cool: 0, room: RH ? room : null };
   }
-  function clearHeist() { if (heist) { heist.group.parent?.remove(heist.group); heist = null; } }
+  function clearHeist() { if (heist) { if (heist.room?.checker) heist.room.checker.visible = true; heist.group.parent?.remove(heist.group); heist = null; } }
   // every frame while the quest is open and you're near The Y
   function heistTick(dt) {
     const q = openQ('heist');

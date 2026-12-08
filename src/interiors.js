@@ -72,8 +72,9 @@ function makeRoom(def, cx, cz, scene, col) {
       group.add(m); return R;
     },
     // a person standing (or sitting: lowered into a chair) at (u,v), turned to face (fu,fv)
+    // i: an index into PEOPLE, or a look of its own ({ shirt, trim, pants, skin, hair })
     person(u, v, fu, fv, i = 0, sit = false) {
-      const m = avatar(PEOPLE[i % PEOPLE.length]); m.material = m.material; m.castShadow = false;
+      const m = avatar(typeof i === 'object' ? i : PEOPLE[i % PEOPLE.length]); m.material = m.material; m.castShadow = false;
       m.position.set(X(u), y0 - (sit ? 0.32 : 0), Z(v)); m.rotation.y = Math.atan2(fu - u, fv - v); group.add(m);
       if (!sit) R.block(u - 0.25, v - 0.25, u + 0.25, v + 0.25);
       return m;
