@@ -163,7 +163,7 @@ export function makeUI() {
     }
     $('#blessrow').hidden = !S.blessing; $('#bless').textContent = `${'✦'.repeat(S.blessing)} +${Math.round(S.blessing * LUCK.BLESS * 100)}% rolls`;
     $('#luck').textContent = `${S.luck}${S.luck >= LUCK.CAP ? ' max' : ''} · 🐢 ${S.rubbed.length}/7`;
-    $('#rubs').textContent = S.rubsSem >= LUCK.RUB_MAX ? 'Testudo needs a break' : `Rubs ${S.rubsSem}/${LUCK.RUB_MAX}`;
+    $('#rubs').textContent = `Rubs ${Math.min(S.rubsSem, LUCK.RUB_MAX)}/${LUCK.RUB_MAX}`;
     const snack = S.snack ? `<span class="snack" title="${esc(S.snack.name)} (F to eat)">${ITEMS.snack.icon}</span>` : '';
     const bag = snack + S.inv.map((id) => `<span title="${esc(ITEMS[id]?.name || id)}">${ITEMS[id]?.icon || '?'}</span>`).join('') + '<span class="empty">·</span>'.repeat(Math.max(0, S.slots - S.inv.length));
     if ($('#bag').innerHTML !== bag) $('#bag').innerHTML = bag;
