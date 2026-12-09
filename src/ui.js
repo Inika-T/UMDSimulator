@@ -47,8 +47,12 @@ export function makeUI() {
   ];
   const toastFx = (title, kind) => { for (const [re, fx] of TOAST_FX) if (re.test(title)) return fx; return kind === 'good' ? 'good' : kind === 'bad' ? 'bad' : kind === 'warn' ? 'warn' : 'tick'; };
   const toasts = $('#toasts');
-  ui.toast = (title, text = '', kind = '') => {
+  // key: a toast with the same key that is still on screen just stays longer (and pulses) instead of stacking a new one
+  ui.toast = (title, text = '', kind = '', { key } = {}) => {
+    const same = key && [...toasts.children].find((e) => e.dataset.key === key && !e.classList.contains('out'));
+    if (same) { toasts.prepend(same); same.classList.remove('bump'); void same.offsetWidth; same.classList.add('bump'); showPopup(same, kind === 'bad' ? 12000 : 9000, true); return same; }
     const d = document.createElement('div');
+    if (key) d.dataset.key = key;
     d.className = 'toast panel ' + kind;
     d.innerHTML = `<b></b><span></span>`;
     d.querySelector('b').textContent = title; d.querySelector('span').textContent = text;
@@ -63,7 +67,7 @@ export function makeUI() {
     return d;
   };
   ui.flash = (kind) => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = kind; };
-  ui.splash = () => { ui.flash('splash'); ui.sound?.('splash'); };
+  ui.splash = (at) => { ui.flash('splash'); ui.sound?.('splash'); if (at) ui.splashFx?.(at); }; // at: { x, y: water level, z }
   ui.showCatch = (text) => {
     const message = $('#catch-message');
     message.textContent = text;
@@ -101,7 +105,9 @@ export function makeUI() {
     if (m === 'scooter' && was !== 'scooter') showTip('scooter'); // hopping on an e-scooter: how to ride it
     for (const item of document.querySelectorAll('#modes [data-m]')) item.classList.toggle('on', item.dataset.m === m);
     $('#fuel').hidden = true;
-    $('#rhint').hidden = m === 'walk'; // on any ride: R is the go-faster key
+    // R is the go-faster key everywhere: sprint on foot, go faster on a ride
+    $('#rhint').hidden = false;
+    $('#rhint').lastChild.textContent = m === 'walk' ? 'Sprint' : 'Go faster';
   };
   const TIPS = {
     huss: ['Press R to huss', ['Hold <b>R</b> while moving to keep speeding up.'], 'Tip'],

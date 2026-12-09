@@ -68,7 +68,7 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #quests li small { display: block; opacity: .6; font-size: 13px; }
 #quests li.note { padding-left: 0; opacity: .7; font-style: italic; } #quests li.note::before { display: none; } /* a lobby's waiting room: no quests yet */
 
-#notices { position: fixed; z-index: 60; pointer-events: none; inset: 14px 0 auto; margin-inline: auto; width: min(480px, calc(100vw - 752px)); display: grid; grid-template-rows: auto auto; gap: 8px; overflow-wrap: anywhere; }
+#notices { position: fixed; z-index: 60; pointer-events: none; inset: 14px 0 auto; margin-inline: auto; width: min(620px, calc(100vw - 752px)); display: grid; grid-template-rows: auto auto; gap: 8px; overflow-wrap: anywhere; }
 #banner { grid-row: 1; text-align: center; transition: opacity .4s; text-shadow: 0 2px 16px rgba(0,0,0,.45); }
 #hud[hidden] ~ #notices #banner { display: none; }
 #banner.out, #tip.out { opacity: 0; }
@@ -84,12 +84,18 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
   #banner b { font-size: clamp(20px, 4vw, 32px); }
   #banner.bldg b { font-size: clamp(17px, 3.2vw, 26px); }
 }
-.toast { padding: 12px 18px; font-size: 17.5px; animation: tin .3s ease-out; }
-.toast b { display: block; font-size: 20px; margin-bottom: 3px; }
+.toast { padding: 10px 16px; font-size: 16px; animation: tin .3s ease-out; transition: padding .25s, opacity .25s; }
+.toast b { display: block; font-size: 18px; margin-bottom: 3px; transition: font-size .25s; }
 .toast span { opacity: .75; }
+/* only the newest toast (first in the stack) shows its text; older ones shrink to a faded one-line title */
+.toast:not(:first-child) { padding: 5px 12px; opacity: .7; }
+.toast:not(:first-child) b { font-size: 14px; margin-bottom: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toast:not(:first-child) span { display: none; }
 .toast.good { border-top-color: var(--gold); }
 .toast.bad { border-top-color: var(--red); background: rgba(80, 14, 20, .86); }
 .toast.warn { border-top-color: #f08a24; }
+.toast.bump { animation: tbump .35s ease-out; }
+@keyframes tbump { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
 .toast.out { opacity: 0; transform: translateY(-12px); transition: all .4s; }
 @keyframes tdown { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 @keyframes tin { from { opacity: 0; transform: translateY(-10px); } }
@@ -159,7 +165,8 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #catch-message.out { opacity: 0; }
 #flash.rub { animation: rub .6s; background: radial-gradient(circle, rgba(255,210,0,.55), transparent 60%); }
 #flash.curse { animation: rub 1.4s; background: rgba(120, 0, 20, .6); }
-#flash.splash { animation: rub .9s; background: radial-gradient(circle, rgba(180,230,255,.6), rgba(120,180,220,.3)); }
+#flash.splash { animation: splash .8s ease-out; background: radial-gradient(ellipse at center, transparent 55%, rgba(150,205,235,.45) 100%); }
+@keyframes splash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes rub { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
 
 /* vignette (cheap, CSS) */
@@ -219,7 +226,7 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 .mp-chat-bubble { position: absolute; left: 0; top: 0; max-width: 260px; padding: 6px 10px; font-size: 15px; line-height: 1.35; color: #1a1512; background: #fbf7ef; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,.3); overflow-wrap: anywhere; text-align: center; }
 .mpfx { position: absolute; left: 0; top: 0; font-size: 28px; pointer-events: none; will-change: transform, opacity; text-shadow: 0 2px 6px rgba(0,0,0,.35); } /* punch and kiss effects over heads */
 .pdot { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(0,0,0,.35); vertical-align: 0; }
-#mp-bar { position: fixed; z-index: 85; /* above the menus (#modal is 80): its Lobby button always works */ right: 18px; top: 18px; max-width: calc(50vw - 276px); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 14px; align-items: center; padding: 7px 12px; font-size: 15px; } /* stays clear of the toasts in the middle */
+#mp-bar { position: fixed; z-index: 85; /* above the menus (#modal is 80): its Lobby button always works */ right: 18px; top: 18px; max-width: calc(50vw - 340px); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 14px; align-items: center; padding: 7px 12px; font-size: 15px; } /* stays clear of the toasts in the middle */
 #mp-bar span { opacity: .85; white-space: nowrap; }
 #mp-bar b { color: var(--gold); }
 .mp-code { font-weight: 800; letter-spacing: .12em; color: var(--gold); }

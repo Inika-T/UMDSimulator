@@ -952,7 +952,7 @@ export function specExtras(S) {
     const p = player.st.pos;
     for (const pl of out.pools) {
       const inside = p.x > pl.bb[0] && p.x < pl.bb[2] && p.z > pl.bb[1] && p.z < pl.bb[3] && pip(p.x, p.z, pl.ring) && p.y < pl.waterY + 0.4;
-      if (inside && !pl.inside) { ui.splash?.(); if (!toast.has(pl)) { toast.add(pl); ui.toast?.('SPLASH', `You jumped in the ${pl.name}.`); } }
+      if (inside && !pl.inside) { ui.splash?.({ x: p.x, y: pl.waterY, z: p.z }); if (!toast.has(pl)) { toast.add(pl); ui.toast?.('SPLASH', `You jumped in the ${pl.name}.`); } }
       pl.inside = inside;
       if (inside) player.st.inWater = true;
     }

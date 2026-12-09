@@ -16,6 +16,7 @@ import { makeQuestMarkers } from './quest-markers.js';
 import { placeDoors } from './doors.js';
 import { buildInteriors } from './interiors.js';
 import { makeNoseRub } from './noserub.js';
+import { makeSplash } from './splash.js';
 import { makeNPCs } from './npcs.js';
 import { makeBumps } from './bumps.js';
 import { makeTraffic } from './traffic.js';
@@ -125,6 +126,8 @@ async function boot() {
   const questMarkers = makeQuestMarkers();
   const rub = makeNoseRub({ scene, lm, player, col });
   game.onRub = rub.start;
+  const splash = makeSplash({ scene });
+  ui.splashFx = splash.burst;
   const npcs = makeNPCs({ world, height, col, scene });
   { // a student knocked flying thumps where they were (bumps.js and the jetpack both go through npcs.knock)
     const knock = npcs.knock;
@@ -553,6 +556,7 @@ async function boot() {
         if (busHit?.front && busHit.v > 6) game.busHit(busHit); // you got in front of one too late for it to stop
         bumps.update(propHit);
         rub.update(dt, input);
+        splash.update(dt);
         game.update(dt, true);
         B.detail?.tick(player, ui); // spec'd pools: swim + splash
         player.st.swim = !!B.detail?.pools.some((pl) => pl.inside); // in a pool (Pool Day counts the metres)

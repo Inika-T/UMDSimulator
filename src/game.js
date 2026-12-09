@@ -1587,7 +1587,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       const dx = p.x - f.cx, dz = p.z - f.cz, u = dx * f.lx + dz * f.lz, v = -dx * f.lz + dz * f.lx;
       const t = Math.abs(u) < f.len / 2 && Math.abs(v) < f.wid / 2 ? f.tierAt(u) : null; // which basin you're over
       const inPool = !!t && p.y < t.waterY + 0.4;
-      if (inPool && !player.st.inWater) { ui.splash(); ui.toast('SPLASH', 'You jumped in the McKeldin fountain.'); progress((q) => q.kind === 'fountain'); }
+      if (inPool && !player.st.inWater) { ui.splash({ x: p.x, y: t.waterY, z: p.z }); ui.toast('SPLASH', 'You jumped in the McKeldin fountain.', '', { key: 'splash-fountain' }); progress((q) => q.kind === 'fountain'); }
       player.st.inWater = inPool;
     }
     // games: be in the stands or on the field while a game quest is active
