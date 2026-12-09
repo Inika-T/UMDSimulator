@@ -152,7 +152,6 @@ export function makeUI() {
   ui.hud = (game, player, hour) => {
     const S = game.S;
     $('#semname').textContent = game.semName(S.sem);
-    $('#week').textContent = `Week ${Math.min(14, 1 + Math.floor((S.semTime / SEMESTER_SECONDS) * 14))} of 14`;
     $('#sembar').style.width = ((S.semTime / SEMESTER_SECONDS) * 100).toFixed(1) + '%';
     const late = S.required - ON_TIME;
     const o = $('#outlook'), mh = game.mp && game.mpHud?.();
@@ -163,7 +162,7 @@ export function makeUI() {
       o.classList.toggle('late', late > 0);
     }
     $('#blessrow').hidden = !S.blessing; $('#bless').textContent = `${'✦'.repeat(S.blessing)} +${Math.round(S.blessing * LUCK.BLESS * 100)}% rolls`;
-    $('#luck').textContent = `${S.luck}${S.luck >= LUCK.CAP ? ' (max)' : ''} · Testudos rubbed ${S.rubbed.length}/7`;
+    $('#luck').textContent = `${S.luck}${S.luck >= LUCK.CAP ? ' max' : ''} · 🐢 ${S.rubbed.length}/7`;
     $('#rubs').textContent = S.rubsSem >= LUCK.RUB_MAX ? 'Testudo needs a break' : `Rubs ${S.rubsSem}/${LUCK.RUB_MAX}`;
     const snack = S.snack ? `<span class="snack" title="${esc(S.snack.name)} (F to eat)">${ITEMS.snack.icon}</span>` : '';
     const bag = snack + S.inv.map((id) => `<span title="${esc(ITEMS[id]?.name || id)}">${ITEMS[id]?.icon || '?'}</span>`).join('') + '<span class="empty">·</span>'.repeat(Math.max(0, S.slots - S.inv.length));

@@ -48,7 +48,6 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #semcard .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 8px; }
 #semcard .row.small { font-size: 14.5px; opacity: .75; margin: 8px 0 0; }
 #semcard b { font-size: 18.5px; }
-#semcard #week { font-size: 14.5px; opacity: .7; }
 #semcard #luck { font-size: 14.5px; }
 #semcard #bag span { margin-left: 3px; font-size: 16.5px; }
 #semcard #bag .empty { opacity: .45; }
