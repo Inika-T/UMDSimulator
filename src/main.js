@@ -166,7 +166,7 @@ async function boot() {
   const npcTags = makeNpcTags();
   const circleGuide = buildCircleGuide({ scene, col, height, lm, tags: npcTags }); // the glowing student who walks the Circle dare
   const turfFriends = buildTurfFriends({ scene, col, height, lm, tags: npcTags });
-  const cameos = buildCameos({ scene, col, height, lm, world, props, diamond: B.detail?.notes?.diamond, tags: npcTags }); // Samarth, Thomas, Alan and a friend at Centreville: they wave when you walk up
+  const cameos = buildCameos({ scene, col, height, lm, world, props, diamond: B.detail?.notes?.diamond, tags: npcTags }); // Samarth, Thomas, Alan, Lily and a friend at Centreville: they wave when you walk up
   game.attach({ squirrels, tour: tourGroup, huey, events, shuttle, henson, turfFriends, downtown, courts: B.detail?.courts || [], pools: B.detail?.pools || [], arches: B.detail?.arches || [], specs, rooms: interiors });
   events.onScore = game.onScore;
   await ui.initMap(world, T.coreCanvas, T.coreBox, lm, props);

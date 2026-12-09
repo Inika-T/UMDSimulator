@@ -205,11 +205,13 @@ export function buildTurfFriends({ scene, col, height, lm, tags }) {
 }
 
 // Cameos: friends standing around campus. They turn to you and wave when you walk up. No quest logic.
-//   Samarth on the sideline of the soccer field (Ludwig), Thomas by the baseball field (Shipley), Alan outside Iribe.
+//   Samarth on the sideline of the soccer field (Ludwig), Thomas by the baseball field (Shipley), Alan outside Iribe,
+//   Lily out front of Eppley, Colin out front of Stamp.
 const CAMEOS = [
   { name: 'Samarth', where: 'soccer', o: { shirt: '#e21833', top: 'merch', pants: '#1c1c1c', skin: '#a8734f', hair: '#17110d', eyes: '#6b4423', glasses: true } },
   { name: 'Thomas', where: 'baseball', o: { shirt: '#161616', trim: '#101010', top: 'henley', pants: '#b9b3a3', skin: '#f2cdb0', hair: '#e3c56b', eyes: '#6b4423', cup: true } },
   { name: 'Alan', where: 'iribe', o: { shirt: '#3b3b44', trim: '#ffd200', pants: '#2b3442', skin: '#ecc9a4', hair: '#0e0e10', eyes: '#2a1c12' } },
+  { name: 'Lily', where: 'eppley', o: { shirt: '#8e5bd0', trim: '#7646b8', top: 'tee', pants: '#2b3442', skin: '#ecc9a4', hair: '#0e0e10', style: 'long', eyes: '#0d0d0f' } },
   // no name given yet: she has no name tag
   { name: null, where: 'centreville', o: { shirt: '#f79cc3', trim: '#ee86b2', top: 'tee', pants: '#5c86c9', skin: '#f0c9a8', hair: '#cfa867', style: 'long', eyes: '#6b4423' } },
 ];
@@ -223,6 +225,8 @@ export function buildCameos({ scene, col, height, lm, world, props, diamond, tag
     for (let k = 0; k < 16; k++) { const a = a0 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * (Math.PI / 8), x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; if (open(x, z)) return { x, z, face: Math.atan2(cx - x, cz - z) + Math.PI }; }
     return null;
   };
+  // beside a quest building's door, facing out
+  const byDoor = (key) => { const d = lm.interact.find((i) => i.key === key)?.door; if (!d) return null; for (const out of [3.5, 5, 6.5]) for (const along of [3.5, 5, 6.5, 8]) for (const s of [1, -1]) { const x = d.x + d.nx * out - d.nz * along * s, z = d.z + d.nz * out + d.nx * along * s; if (open(x, z)) return { x, z, face: Math.atan2(d.nx, d.nz) }; } return null; };
   const spots = {
     soccer: () => { const f = lm.stands?.ludwig; if (!f) return null; const h = f.wid / 2 + 3; for (const s of [1, -1]) { const x = f.cx - f.lz * h * s, z = f.cz + f.lx * h * s; if (open(x, z)) return { x, z, face: Math.atan2(f.cx - x, f.cz - z) }; } return null; }, // facing the pitch
     baseball: () => { // on deck at Shipley Field: in foul ground on the first-base side of home plate, watching the mound
@@ -235,7 +239,7 @@ export function buildCameos({ scene, col, height, lm, world, props, diamond, tag
       for (const k of [0.75, 0.9, 1.05, 1.2]) { const at = ringSpot(cx, cz, r * k + 3, 0, 0); if (at) return at; }
       return null;
     },
-    iribe: () => { const d = lm.interact.find((i) => i.key === 'iribe')?.door; if (!d) return null; for (const out of [3.5, 5, 6.5]) for (const along of [3.5, 5, 6.5, 8]) for (const s of [1, -1]) { const x = d.x + d.nx * out - d.nz * along * s, z = d.z + d.nz * out + d.nx * along * s; if (open(x, z)) return { x, z, face: Math.atan2(d.nx, d.nz) }; } return null; }, // beside the door, facing out
+    iribe: () => byDoor('iribe'), eppley: () => byDoor('eppley'), stamp: () => byDoor('stamp'),
   };
   const group = new THREE.Group(); group.name = 'cameos'; scene.add(group);
   const list = [];
