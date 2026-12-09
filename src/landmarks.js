@@ -188,7 +188,15 @@ export function secuBowl(world) {
     }
     return best - 5;
   };
-  return { fx, fz, lx, lz, len, wid, outerR };
+  // how high the stands rise at each direction (m above the field): tall along the sidelines, low at the south end
+  // zone, and just a low rail at the open north end toward the team house
+  const rake = (th) => {
+    const along = Math.abs(Math.cos(th) * lx + Math.sin(th) * lz); // 1 at the end zones
+    const northEnd = (Math.cos(th) * lx + Math.sin(th) * lz) * (lz < 0 ? 1 : -1) > 0.7;
+    if (northEnd) return 2.0;
+    return 6 + 20 * Math.pow(1 - along, 0.8);
+  };
+  return { fx, fz, lx, lz, len, wid, outerR, rake };
 }
 export const SECU_DROP = 0.12; // m: the ground under the field and stands sits this far below the field surface
 export function buildLandmarks({ world, height, col, scene, buildingsById, specs = null }) {
@@ -397,14 +405,8 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
   {
     const bowl = secuBowl(world);
     if (bowl) {
-      const { fx, fz, lx, lz, len, wid, outerR } = bowl;
+      const { fx, fz, lx, lz, len, wid, outerR, rake: heightAt } = bowl;
       const base = height(fx, fz) + SECU_DROP; // (the ground inside the bowl is regraded SECU_DROP below the field: grades.js)
-      const heightAt = (th) => {
-        const along = Math.abs(Math.cos(th) * lx + Math.sin(th) * lz); // 1 at the end zones
-        const northEnd = (Math.cos(th) * lx + Math.sin(th) * lz) * (lz < 0 ? 1 : -1) > 0.7; // open end toward the team house
-        if (northEnd) return 2.0;
-        return 6 + 20 * Math.pow(1 - along, 0.8);
-      };
       const st = makeStands({ cx: fx, cz: fz, ax: lx, az: lz, halfL: len / 2 + 9, halfW: wid / 2 + 7, outerR, base, heightAt, seatColor: ['#b8202e', '#b8202e', '#e8e4da', '#b8202e', '#d9b02a'], k });
       col.addSurface({ bb: [fx - 160, fz - 160, fx + 160, fz + 160], at: (x, z) => {
         const y = st.at(x, z); if (y != null) return y;
