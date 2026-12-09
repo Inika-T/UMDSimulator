@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { handle, MIN_TIME, MIN_REAL, TOP, RENAME_EVERY } from '../server/api.js';
+import { handle, MIN_TIME, MIN_REAL, TOP, RENAME_EVERY, CREATE_BURST, CREATE_WINDOW, OPEN_LOBBIES } from '../server/api.js';
 import { writeResults } from '../server/mpdb.js';
 import { RoomCore } from '../server/room.js';
 import { CODE_RE } from '../src/mp/rules.js';
@@ -163,11 +163,14 @@ assert.ok(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM tickets WHERE user_id = 
 
 // --- multiplayer lobbies
 assert.equal((await anon.get('/api/me')).data.rooms, true);
-let cr = await alice.post('/api/rooms', { semMin: 2, sems: 4 });
+let cr = await anon.post('/api/rooms', { semMin: 2, sems: 4 });
+assert.equal(cr.status, 401, 'guests join, only accounts create'); assert.equal(cr.data.error, 'signed_out'); assert.match(cr.data.message, /join one with a code/);
+cr = await alice.post('/api/rooms', { semMin: 2, sems: 4 });
 assert.equal(cr.status, 201); const code = cr.data.code; assert.match(code, CODE_RE);
 let info = await anon.get('/api/rooms/' + code.toLowerCase());
 assert.equal(info.status, 200, 'codes are case-insensitive'); assert.deepEqual(info.data.settings, { semMin: 2, sems: 4 }); assert.equal(info.data.phase, 'lobby');
-assert.deepEqual((await anon.get('/api/rooms/' + (await anon.post('/api/rooms', { semMin: 99, sems: -1 })).data.code)).data.settings, { semMin: 6, sems: 2 }, 'bad settings fall back to the defaults');
+const nameless = await signedIn('nameless'); // signed in, no username yet: can still host
+assert.deepEqual((await anon.get('/api/rooms/' + (await nameless.post('/api/rooms', { semMin: 99, sems: -1 })).data.code)).data.settings, { semMin: 6, sems: 2 }, 'bad settings fall back to the defaults');
 assert.equal((await anon.get('/api/rooms/ABC')).status, 404, 'malformed code');
 assert.equal((await anon.get('/api/rooms/' + (code === 'ZZZZZ' ? 'YYYYY' : 'ZZZZZ'))).status, 404, 'no such lobby');
 assert.equal((await alice.post('/api/rooms', {}, { Origin: 'https://evil.example' })).status, 403, 'cross-site lobby');
@@ -180,6 +183,28 @@ await anon.get(`/api/rooms/${code}/ws`, { Upgrade: 'websocket', 'X-Umd-Uid': 'de
 ws = sockets.at(-1);
 assert.equal(ws.headers['x-umd-uid'], undefined, "a guest can't claim to be someone"); assert.equal(ws.headers['x-umd-name'], undefined);
 assert.equal((await handle(new Request(ORIGIN + '/api/rooms', { method: 'POST', body: '{}' }), { DB: env.DB })).status, 503, 'no rooms bound');
+
+// --- lobby limits per account: a few at a time, and only so many open at once
+const maker = await signedIn('maker', 'maker');
+const made = [];
+for (let i = 0; i < CREATE_BURST; i++) {
+  if (made.length >= OPEN_LOBBIES) rooms.delete(made.shift()); // (the lobby closed by itself: nobody used it)
+  const r = await maker.post('/api/rooms', {}); assert.equal(r.status, 201, JSON.stringify(r.data)); made.push(r.data.code);
+}
+cr = await maker.post('/api/rooms', {});
+assert.equal(cr.status, 429); assert.equal(cr.data.error, 'too_many', `the ${CREATE_BURST + 1}th in ${CREATE_WINDOW / 60} minutes`);
+wait(CREATE_WINDOW + 1);
+cr = await maker.post('/api/rooms', {});
+assert.equal(cr.status, 429); assert.equal(cr.data.error, 'open_lobbies', `${OPEN_LOBBIES} still open`);
+for (const c of made) assert.ok(cr.data.message.includes(c), 'names the open lobbies');
+rooms.delete(made[0]);
+assert.equal((await maker.post('/api/rooms', {})).status, 201, 'one closed: room for another');
+assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM room_creates WHERE user_id = 'dev:maker'").get().n, CREATE_BURST + 1);
+wait(86400 + 1);
+const later = await signedIn('later');
+assert.equal((await later.post('/api/rooms', {})).status, 201);
+assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM room_creates WHERE user_id = 'dev:maker'").get().n, 0, 'rows older than a day are dropped');
+
 
 // --- the multiplayer board
 const game = (id, rows, players = 2) => ({ gameId: id, code: 'TERP4', endedAt: 1000 + rows.length, sems: 2, players, winner: 'x', rows });

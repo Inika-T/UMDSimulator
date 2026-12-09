@@ -127,7 +127,7 @@ All JSON. Errors are `{error, message}` with a matching status. Writes from anot
 | `POST /api/runs/finish` | `{ticket, time}` | `{slot, time, best, improved, rank}` |
 | `GET /api/board?slot=N` | | `{slot, rows, me, total}` (solo, per semester) |
 | `GET /api/users/:name` | | profile |
-| **`POST /api/rooms`** | `{semMin?, sems?}` | `201 {code}`. Bad settings fall back to 6 min × 2. `503 no_rooms` without the binding |
+| **`POST /api/rooms`** | `{semMin?, sems?}` | `201 {code}`. Bad settings fall back to 6 min × 2. `401 signed_out` for guests, `429 too_many` / `open_lobbies` over the [limits](#limits), `503 no_rooms` without the binding |
 | **`GET /api/rooms/:code`** | | `{exists, code, phase, sem, settings: {semMin, sems}, online, max, host}`; `404 no_room`. Codes are case-insensitive |
 | **`GET /api/rooms/:code/ws`** | `Upgrade: websocket` | `101` and the socket. `426` without the upgrade, `403` from another origin, `404` if the lobby doesn't exist |
 | **`GET /api/mpboard?by=best\|wins\|points`** | | `{by, rows: [{rank, username, games, wins, points, best, at, me}], me, total}`. Top 10 plus your own row |
@@ -210,7 +210,8 @@ room → others:  ['s', n, t, x, y, z, ...]
 | `carry` / `drop` | `by, n` / `by, n, how, vx?, vy?, vz?` | `n` is now on `by`'s head / off it (`how: left` when either one left) |
 | `err` | `code, message` | `version`, `bad`, `full`, `slow`, `start` |
 
-Close codes: `4000` old version, `4001` the same player opened another tab, `4002` bad hello, `4003` lobby full.
+Close codes: `4000` old version, `4001` the same player opened another tab, `4002` bad hello, `4003` lobby full,
+`4005` idle for 15 minutes, `4006` too many messages. The client doesn't reconnect after any of these.
 The client doesn't reconnect after these; after any other drop it retries with backoff (0.8 s doubling to 8 s).
 
 ## Player interactions
@@ -285,9 +286,10 @@ Standings: most points; on a tie, whoever reached their score first; then who jo
 - **Room state** (players and points, board, claims, bikes, offerings, the last 30 chat lines) lives in the Durable
   Object's storage under one key and is written on every change. Position frames are memory only.
 - **Hibernatable WebSockets.** An idle lobby is evicted from memory without dropping anyone. Each socket carries an
-  attachment (`{n, ident}`), so when the object wakes it re-attaches sockets to players.
-- **Alarms** fire at the end of the semester (the clock also advances on any message) and 6 hours after the last player
-  left, when the room deletes itself and the code can be used again.
+  attachment (`{n, ident, act}`), so when the object wakes it re-attaches sockets to players. `act` is when the player
+  was last active (for the idle kick), refreshed at most every 30 s, so it costs no storage writes.
+- **Alarms** fire at the end of the semester (the clock also advances on any message), for idle warnings and kicks, and
+  when an empty room's lifetime runs out (see [Limits](#limits)): the room deletes itself and the code can be used again.
 - **Results** go to D1 once per game, from the Durable Object, for signed-in players only
   (`migrations/0002_multiplayer.sql`, `server/mpdb.js`):
   - `mp_games`: one row per game, keyed `CODE-startTime`.
@@ -311,6 +313,21 @@ Standings: most points; on a tie, whoever reached their score first; then who jo
 - **Known limit:** movement and quest completion are reported by the player's own game. A modified client could teleport
   or claim a quest it didn't do; the guards above slow that down but don't stop it. Stopping it would take the room
   re-running each player's movement and quest checks, which is more than a lobby game for friends needs.
+
+## Limits
+
+So that one person or script can't use up the free plan's daily allowance (which would stop multiplayer and the API for
+everyone until 00:00 UTC). All in code, no Cloudflare WAF rules (those need a custom domain).
+
+| Limit | Where | Constants |
+|---|---|---|
+| **Idle kick.** A player who does nothing for 15 minutes is disconnected (close code `4005`), with a "Still there?" warning a minute before (`{t: 'idle', at}`; `at: 0` takes it down). Activity: moving more than 5 cm, a change of mode or flags, any handled message except `ping` and `sync`. Riding the shuttle doesn't count. Each player on their own; if a kick leaves a mid-game lobby with nobody in it, the game ends and its results are saved. A hidden tab sends no frames, so it's kicked too | `server/room.js` | `IDLE_KICK` 15 min, `IDLE_WARN` 60 s |
+| **Empty-lobby lifetimes** (`lifeFor`). A lobby nobody ever joined: 5 min. Empty in the waiting room or results: 10 min. Empty mid-game: 30 min, so dropped players can come back (the semester clock keeps running). A game that ends while empty gets its 10 minutes from the end | `server/room.js` | `LIFE_UNUSED`, `LIFE_LOBBY`, `LIFE_PLAY` |
+| **Flood limit.** Every message on a socket, state frames included, before the hello too: a token bucket of 80, refilled at 40 a second. Over it, the socket is closed (`4006`). A normal game sends about 15 frames a second plus a few more. The chat limit (5 lines in 10 s) is separate | `server/room.js` | `FLOOD_BURST`, `FLOOD_RATE` |
+| **Sign in to create.** Only accounts create lobbies (`401 signed_out`); guests still join with a code. A signed-in account without a username can host | `server/api.js`, `src/mp/ui.js` | |
+| **Per account:** 5 lobbies in 10 minutes (`429 too_many`), and 2 open at once (`429 open_lobbies`, naming them). Kept in D1 `room_creates` (`migrations/0003_room_limits.sql`): account, code and time, deleted after a day | `server/api.js` | `CREATE_BURST`, `CREATE_WINDOW`, `OPEN_LOBBIES` |
+
+To try the idle kick locally, lower `IDLE_KICK` to about a minute (and put it back before committing).
 
 ## Scale and cost
 
@@ -346,9 +363,9 @@ has a built-in `WebSocket`, so a bot is `new WebSocket('ws://127.0.0.1:8788/api/
 
 | Command | What it covers |
 |---|---|
-| `node tools/roomtest.mjs` | The room's rules with a fake clock and fake sockets: joining, rejoin, host hand-off, full lobbies, the clock, the deal, race / everyone / team quests, points, bikes, chat limits, gifts, hits, punch / kiss / carry, results written once, garbage input |
+| `node tools/roomtest.mjs` | The room's rules with a fake clock and fake sockets: joining, rejoin, host hand-off, full lobbies, the clock, the deal, race / everyone / team quests, points, bikes, chat limits, gifts, hits, punch / kiss / carry, results written once, idle warnings and kicks, lobby lifetimes, the flood limit, garbage input |
 | `node tools/sessiontest.mjs` | Real game sessions (`src/mp/session.js` and `src/game.js`) against the real room in Node, over fake sockets with a fake clock and DOM: Start and the quest board on every player, a refused or lost Start, a board that drifts, unknown quests, and punch / kiss / carry between two players |
-| `node tools/apitest.mjs` | The API on a real SQLite database: lobby creation and codes, the socket hand-off and its identity headers, cross-site refusal, the multiplayer board and its idempotent writes |
+| `node tools/apitest.mjs` | The API on a real SQLite database: lobby creation and codes, sign-in to create, per-account limits, the socket hand-off and its identity headers, cross-site refusal, the multiplayer board and its idempotent writes |
 | `node tools/clocktest.mjs` | The shared world: two shuttles, tours and game-day goal schedules at very different frame rates end up identical |
 | `npm test` | All of the above plus the game's own checks |
 | `npm run test:mp` | `tools/mptest.mjs`: the real game in a browser plus scripted bot players over real WebSockets, through the local Pages API and Durable Object. Lobby flow, clock sync, position accuracy (with injected jitter and packet loss), bikes, race and everyone quests, gifts, knockdowns, chat, drop and rejoin, reload, leave, and the frame cost of 7 other players. Needs both dev servers and Playwright (`PLAYWRIGHT_DIR` or `npm i -D playwright`) |

@@ -5,7 +5,8 @@ import { MP_VERSION } from './rules.js';
 
 const PING_EVERY = 2500, FAST_PINGS = 6; // a burst of pings when you connect, then one every 2.5 s
 const KEEP = 10; // clock samples kept; the one with the shortest round trip wins
-const STOP = new Set([4000, 4001, 4002, 4003]); // version, replaced by another tab, bad hello, full: don't retry
+// version, replaced by another tab, bad hello, full, idle too long, too many messages: don't retry
+const STOP = new Set([4000, 4001, 4002, 4003, 4005, 4006]);
 export const GONE = 4004; // (ours, not the server's) the lobby doesn't exist any more
 
 export function makeNet({ onMessage, onStatus }) {

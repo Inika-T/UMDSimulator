@@ -433,9 +433,9 @@ async function boot() {
   function openPlay(code = '') {
     if (!online.rooms) { startPlay(); return; }
     session.ui.playMenu({
-      available: true, solo: game.S.finished ? 'Results' : game.S.started ? 'Continue' : 'Play', signedIn: !!online.me?.username,
+      available: true, solo: game.S.finished ? 'Results' : game.S.started ? 'Continue' : 'Play', signedIn: !!online.me?.username, canHost: !!online.me,
       name: nameIn.value, code, onSolo: startPlay, onCreate: createLobby, onJoin: joinLobby,
-      onName: (v) => { nameIn.value = v.slice(0, 24); saveName(); },
+      onName: (v) => { nameIn.value = v.slice(0, 24); saveName(); }, onSignIn: () => online.signIn(),
     });
   }
   async function createLobby(set) {

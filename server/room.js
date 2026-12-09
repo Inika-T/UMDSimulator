@@ -13,7 +13,16 @@ import {
   VEH_RE, ITEM_RE, ACT, DROPS, F,
 } from '../src/mp/rules.js';
 
-export const IDLE_LIFE = 6 * 3600e3; // a room nobody is in is deleted after this long
+// How long a room nobody is in lives, by phase (lifeFor): never used, waiting room or results, mid-game (so people
+// whose connection dropped can come back; the semester clock keeps running meanwhile)
+export const LIFE_UNUSED = 5 * 60e3, LIFE_LOBBY = 10 * 60e3, LIFE_PLAY = 30 * 60e3;
+export const lifeFor = (r) => (r.nextN === 1 ? LIFE_UNUSED : r.phase === 'play' ? LIFE_PLAY : LIFE_LOBBY);
+// A player who does nothing for IDLE_KICK is disconnected (close code 4005), with a warning IDLE_WARN before
+export const IDLE_KICK = 15 * 60e3, IDLE_WARN = 60e3;
+// Messages per socket, state frames included: a token bucket refilled at FLOOD_RATE a second, holding FLOOD_BURST.
+// Over it, the socket is closed (4006). A normal client sends about 15 state frames a second and a few more.
+export const FLOOD_RATE = 40, FLOOD_BURST = 80;
+const MOVED = 0.05; // m between two state frames that counts as moving
 const CHAT_KEEP = 30, OFFER_KEEP = 80, VEH_KEEP = 3000;
 const CHAT_BURST = 5, CHAT_WINDOW = 10e3; // at most 5 chat lines in any 10 s
 const HIT_RANGE = 5, GIVE_RANGE = 6, HIT_COOL = 800, HIT_TAKEN_COOL = 2500, TOUR_COOL = 3000;
@@ -59,15 +68,36 @@ export class RoomCore {
     const r = this.room; if (!r) { this.io.alarm(null); return; }
     let at = Infinity;
     if (r.phase === 'play') at = r.semStart + r.semLen;
-    if (r.emptySince != null) at = Math.min(at, r.emptySince + IDLE_LIFE);
+    if (r.emptySince != null) at = Math.min(at, r.emptySince + lifeFor(r));
+    for (const n of this.conns.keys()) { const l = this.live.get(n); if (l) at = Math.min(at, l.activeAt + IDLE_KICK - (l.warned ? 0 : IDLE_WARN)); }
     this.io.alarm(Number.isFinite(at) ? at : null);
   }
   alarm() {
     const r = this.room; if (!r) return;
     const now = this.io.now();
-    if (r.emptySince != null && now >= r.emptySince + IDLE_LIFE) { this.room = null; this.io.wipe(); return; }
+    if (r.emptySince != null && now >= r.emptySince + lifeFor(r)) { this.room = null; this.io.wipe(); return; }
     this.tick();
+    this.idleCheck(now);
     this.reschedule();
+  }
+  // warn, then disconnect, each player who did nothing for a while (they block "everyone" quests, and an open tab
+  // keeps the room awake forever)
+  idleCheck(now) {
+    let kicked = false;
+    for (const [n, conn] of [...this.conns]) {
+      const l = this.live.get(n); if (!l) continue;
+      const kickAt = l.activeAt + IDLE_KICK;
+      if (now >= kickAt) { this.io.close(conn, 4005, 'idle'); this.close(conn); kicked = true; }
+      else if (!l.warned && now >= kickAt - IDLE_WARN) { l.warned = true; this.to(conn, { t: 'idle', at: kickAt }); }
+    }
+    // the whole lobby idled out mid-game: end it now, so the results are saved (the room then expires as usual)
+    if (kicked && this.room?.phase === 'play' && !this.online().length) this.endGame();
+  }
+  // player n did something (moved, chatted, played...): the idle clock starts over
+  active(n) {
+    const l = this.live.get(n); if (!l) return;
+    l.activeAt = this.io.now();
+    if (l.warned) { l.warned = false; this.toN(n, { t: 'idle', at: 0 }); }
   }
   // the semester clock (on every message, and by alarm when the room is quiet)
   tick() {
@@ -96,10 +126,11 @@ export class RoomCore {
   // a socket opened. ident: { uid, uname } when the API saw a signed-in session (trusted: set by our own Worker)
   open(conn, ident = null) { this.byConn.set(conn, { ident }); }
   // after the Durable Object wakes from hibernation: put a socket back under its player
-  restore(conn, n, ident = null) {
+  // act: when they were last active, from the socket's attachment (null: a free grace period from now)
+  restore(conn, n, ident = null, act = null) {
     if (n == null) { this.byConn.set(conn, { ident }); return; }
     this.byConn.set(conn, { n, ident }); this.conns.set(n, conn);
-    if (!this.live.has(n)) this.live.set(n, liveFor());
+    if (!this.live.has(n)) { const l = liveFor(this.io.now()); if (Number.isFinite(act)) l.activeAt = l.savedAct = Math.min(act, l.activeAt); this.live.set(n, l); }
   }
   hello(conn, m) {
     const r = this.room, slot = this.byConn.get(conn);
@@ -122,7 +153,7 @@ export class RoomCore {
     if (!p) p = r.players[pid] = { pid, n: r.nextN++, name, uid: id?.uid || null, look: null, pts: 0, q: 0, lastAt: 0, online: false, bonus: [], curse: [], joined: this.io.now() };
     p.name = name; p.look = cleanLook(m.look) || p.look; p.online = true;
     if (id?.uid) p.uid = id.uid;
-    slot.n = p.n; this.conns.set(p.n, conn); this.live.set(p.n, liveFor());
+    slot.n = p.n; this.conns.set(p.n, conn); this.live.set(p.n, liveFor(this.io.now()));
     if (!r.players[r.host]?.online) r.host = pid;
     r.emptySince = null;
     this.save(); this.reschedule();
@@ -152,6 +183,7 @@ export class RoomCore {
   message(conn, raw) {
     if (!this.room || typeof raw !== 'string') return;
     const slot = this.byConn.get(conn); if (!slot) return;
+    if (this.flood(conn, slot)) return;
     if (raw.charCodeAt(0) === 91) { if (slot.n != null) this.state(slot.n, raw); return; } // '[': a state frame
     if (raw.length > MAX_MSG) return;
     let m; try { m = JSON.parse(raw); } catch { return; }
@@ -161,7 +193,19 @@ export class RoomCore {
     const n = slot.n; if (n == null) return;
     this.tick();
     const p = this.player(n); if (!p) return;
-    if (typeof m.t === 'string' && Object.hasOwn(HANDLERS, m.t)) HANDLERS[m.t].call(this, p, m, conn);
+    if (typeof m.t === 'string' && Object.hasOwn(HANDLERS, m.t)) {
+      if (m.t !== 'sync') this.active(n); // (before the handler: 'leave' takes the player away)
+      HANDLERS[m.t].call(this, p, m, conn);
+    }
+  }
+  // true when this socket sent too much and was closed (every message counts, before it's even parsed)
+  flood(conn, slot) {
+    const now = this.io.now();
+    slot.tok = Math.min(FLOOD_BURST, (slot.tok ?? FLOOD_BURST) + ((now - (slot.tokAt ?? now)) * FLOOD_RATE) / 1000);
+    slot.tokAt = now;
+    if (slot.tok >= 1) { slot.tok--; return false; }
+    this.io.close(conn, 4006, 'flood'); this.close(conn);
+    return true;
   }
   // ['s', t, x, y, z, facing, mode, speed, lean, push, heat, flags, ...ragdoll]
   state(n, raw) {
@@ -173,6 +217,9 @@ export class RoomCore {
     const now = this.io.now();
     a[1] = Math.max(now - 2000, Math.min(now + 200, a[1])); // a sender's clock can't be far off ours
     const l = this.live.get(n); if (!l) return;
+    // moving counts as activity, standing still doesn't; nor does the shuttle carrying you along
+    const o = l.s;
+    if (!o || a[6] !== o[6] || a[11] !== o[11] || (!(a[11] & F.BUS) && Math.hypot(a[2] - o[2], a[3] - o[3], a[4] - o[4]) > MOVED)) this.active(n);
     l.s = a; l.at = now;
     const out = JSON.stringify(['s', n, ...a.slice(1)]);
     for (const [k, c] of this.conns) if (k !== n) this.raw(c, out);
@@ -204,6 +251,7 @@ export class RoomCore {
   endGame() {
     const r = this.room, now = this.io.now();
     r.phase = 'results';
+    if (!this.online().length) r.emptySince = now; // ended with nobody in: the results get their full lifetime
     const standings = this.standings();
     r.results = { gameId: r.gameId, at: now, sems: r.settings.sems, standings };
     this.cast({ t: 'results', results: r.results });
@@ -255,7 +303,8 @@ export class RoomCore {
   }
 }
 
-function liveFor() { return { s: null, at: 0, chat: [], hitAt: 0, hitTakenAt: 0, tourAt: 0, questAt: 0, actAt: {} }; }
+// activeAt: the last activity (idle kick), warned: told about the kick, savedAct: activeAt as the socket's attachment has it
+function liveFor(now) { return { s: null, at: 0, chat: [], hitAt: 0, hitTakenAt: 0, tourAt: 0, questAt: 0, actAt: {}, activeAt: now, warned: false, savedAct: now }; }
 export function cleanSettings(s) {
   const semMin = SEM_MINUTES.includes(s?.semMin) ? s.semMin : DEFAULT_SETTINGS.semMin;
   const sems = SEM_COUNTS.includes(s?.sems) ? s.sems : DEFAULT_SETTINGS.sems;

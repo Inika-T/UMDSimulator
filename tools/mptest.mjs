@@ -2,6 +2,7 @@
 // Pages API and the room Durable Object. Checks lobby flow, position accuracy, bikes, quests, gifts, knockdowns,
 // chat, rejoin and the frame cost of other players. Needs both dev servers running (docs/MULTIPLAYER.md):
 //   npx wrangler dev -c wrangler.rooms.toml --port 8787   and   npm run dev   (http://127.0.0.1:8788)
+// Only accounts create lobbies, so the first game signs in with the dev login: .dev.vars needs DEV_LOGIN=1.
 // Usage: node tools/mptest.mjs [--base http://127.0.0.1:8788] [--swiftshader] [--one] [--keep]
 //   --one: skip the second real browser (it needs ~1 GB more memory)
 // Playwright: `npm i -D playwright` or PLAYWRIGHT_DIR=<folder with node_modules/playwright(-core)>.
@@ -96,14 +97,15 @@ const click = async (sel) => { const b = await page.locator(sel).first().boundin
 const mouse = () => ev(() => window.__pl.splice(0));
 await step('boot', async () => {
   const t0 = Date.now();
-  await page.goto(BASE + '/');
+  // signed in (only accounts create lobbies; the second game below joins as a guest)
+  await page.goto(BASE + '/api/auth/dev?as=tester'); // redirects to the game
   await until(() => window.sim && !document.querySelector('#menu').hidden, null, 180000);
   const bootMs = Date.now() - t0;
   await until(() => sim.online.ready && sim.online.rooms, null, 20000);
+  assert.ok(await ev(() => !!sim.online.me), 'signed in with the dev login (DEV_LOGIN=1 in .dev.vars)');
   return `title screen in ${bootMs} ms, multiplayer available`;
 });
 await step('create a lobby from the Play menu', async () => {
-  await page.fill('#pname', 'Tester');
   await click('[data-act=play]');
   await until(() => document.querySelector('[data-a=create]'));
   await click('[data-k=semMin] [data-v="2"]'); await click('[data-k=sems] [data-v="2"]');

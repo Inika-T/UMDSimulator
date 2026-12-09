@@ -60,6 +60,7 @@ export function makeUI() {
     // toasts stay twice as long as they used to, so keep the stack to three: four long ones reach the middle of the screen
     while (toasts.children.length > 3) toasts.lastChild.remove();
     showPopup(d, kind === 'bad' ? 12000 : 9000, true);
+    return d;
   };
   ui.flash = (kind) => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = kind; };
   ui.splash = () => { ui.flash('splash'); ui.sound?.('splash'); };

@@ -47,7 +47,8 @@ export function makeMPUI({ ui }) {
   }
 
   // ------------------------------------------------------------------ Play: lobby or solo
-  // opts: { available, solo: 'Play' | 'Continue', signedIn, name, code, onSolo, onCreate(settings), onJoin(code), onName(name) }
+  // opts: { available, solo: 'Play' | 'Continue', signedIn, canHost, name, code, onSolo, onCreate(settings), onJoin(code), onName(name), onSignIn }
+  // canHost: signed in (only accounts create lobbies; guests join with a code)
   let playOpts = null;
   function playMenu(opts) {
     playOpts = opts;
@@ -61,7 +62,8 @@ export function makeMPUI({ ui }) {
       <p class="err" data-err hidden></p>
       <details class="mp-new" ${opts.code ? '' : 'open'}><summary>Or start a new lobby</summary>
         <div class="opts"><label>Semester length</label>${seg('semMin', SEM_MINUTES, ' min')}<label>Semesters</label>${seg('sems', SEM_COUNTS, '')}</div>
-        <div class="actions"><button class="primary" data-a="create">Create a lobby</button></div>
+        ${opts.canHost ? '<div class="actions"><button class="primary" data-a="create">Create a lobby</button></div>'
+          : '<div class="actions"><button class="primary" data-a="signin">Sign in to host a lobby</button></div><p class="note">Hosting needs an account. You can still join a lobby with a code as a guest.</p>'}
       </details>` : '<p class="note">Multiplayer needs the online server, which isn\'t running here. You can still play solo.</p>'}
       <h3 class="mp-h">Solo</h3>
       <div class="actions"><button data-a="solo" ${opts.available ? '' : 'class="primary"'}>${opts.solo === 'Continue' ? 'Continue your run' : 'Start your run'}</button></div>`, () => {});
@@ -78,6 +80,7 @@ export function makeMPUI({ ui }) {
     b.addEventListener('click', async (e) => {
       const a = e.target.dataset.a; if (!a || e.target.disabled) return;
       if (a === 'solo') { ui.closeModal(); opts.onSolo(); return; }
+      if (a === 'signin') { opts.onSignIn?.(); return; }
       if (name) opts.onName?.(name.value);
       say(''); busy(true);
       const r = a === 'create' ? await opts.onCreate({ ...set }) : await opts.onJoin(normCode(code.value));

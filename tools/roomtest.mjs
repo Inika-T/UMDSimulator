@@ -2,7 +2,7 @@
 // team quests, points, bikes, chat, gifts, knockdowns and the results write. A fake clock and fake sockets, no network.
 // Usage: node tools/roomtest.mjs
 import assert from 'node:assert/strict';
-import { RoomCore, IDLE_LIFE } from '../server/room.js';
+import { RoomCore, lifeFor, LIFE_UNUSED, LIFE_LOBBY, LIFE_PLAY, IDLE_KICK, IDLE_WARN, FLOOD_BURST, FLOOD_RATE } from '../server/room.js';
 import { POOLS } from '../src/quests.js';
 import { MP_VERSION, MAX_PLAYERS, POINTS, START_DELAY, BREAK, MIN_CLAIM, questPoints, dealBoard, QUEST_BY_ID, questType, yearOf, ACT } from '../src/mp/rules.js';
 
@@ -297,10 +297,130 @@ test('play again: back to the waiting room, scores reset, leavers dropped', () =
 test('empty room expires', () => {
   const w = world();
   const a = w.join('Alex'); w.room.close(a.c);
-  assert.equal(w.io.at, w.room.room.emptySince + IDLE_LIFE);
-  w.wait(IDLE_LIFE); w.room.alarm();
+  assert.equal(lifeFor(w.room.room), LIFE_LOBBY);
+  assert.equal(w.io.at, w.room.room.emptySince + LIFE_LOBBY);
+  w.wait(LIFE_LOBBY - 1); w.room.alarm(); assert.equal(w.room.exists, true, 'not a moment early');
+  w.wait(1); w.room.alarm();
   assert.equal(w.io.wiped, true); assert.equal(w.room.exists, false);
   assert.equal(w.room.init('TERP4', {}), true, 'the code can be reused');
+});
+test('lifetimes: a lobby nobody ever joined goes first, mid-game lasts longest', () => {
+  const w = world();
+  assert.equal(w.io.at, w.room.room.created + LIFE_UNUSED, 'never used');
+  w.wait(LIFE_UNUSED); w.room.alarm(); assert.equal(w.room.exists, false);
+  const v = world();
+  const a = v.join('Alex'); begin(v, a); v.room.close(a.c);
+  assert.equal(lifeFor(v.room.room), LIFE_PLAY);
+  v.room.room.settings.semMin = 60; v.room.room.semLen = 3600e3; v.room.reschedule(); // (a long semester: nothing ends meanwhile)
+  v.wait(LIFE_LOBBY + 1); v.room.alarm(); assert.equal(v.room.exists, true, 'a dropped player can come back mid-game');
+  const b = v.join('Alex'); assert.equal(b.n, a.n, 'back in');
+  v.room.close(b.c); v.wait(LIFE_PLAY); v.room.alarm(); assert.equal(v.room.exists, false);
+});
+test('lifetimes: a game that ends while the room is empty keeps its results for the full lobby lifetime', () => {
+  const w = world();
+  const a = w.join('Alex'); begin(w, a); w.room.room.settings.sems = 1;
+  w.room.close(a.c);
+  w.wait(w.room.room.semStart + w.room.room.semLen - w.t); w.room.alarm();
+  const end = w.t;
+  assert.equal(w.room.room.phase, 'results'); assert.equal(w.room.room.emptySince, end);
+  assert.equal(w.io.at, end + LIFE_LOBBY);
+  w.wait(LIFE_LOBBY - 1); w.room.alarm(); assert.equal(w.room.exists, true);
+  w.wait(1); w.room.alarm(); assert.equal(w.room.exists, false);
+});
+
+// ------------------------------------------------------------------ idle players
+test('idle: warned a minute before, kicked with 4005 after 15 minutes', () => {
+  const w = world();
+  const a = w.join('Alex'), start = w.t;
+  assert.equal(w.io.at, start + IDLE_KICK - IDLE_WARN, 'the alarm is set for the warning');
+  w.wait(IDLE_KICK - IDLE_WARN - 1); w.room.alarm(); assert.equal(all(a.c, 'idle').length, 0, 'not yet');
+  w.wait(1); w.room.alarm();
+  assert.deepEqual(last(a.c, 'idle'), { t: 'idle', at: start + IDLE_KICK });
+  assert.equal(w.io.at, start + IDLE_KICK);
+  w.room.alarm(); assert.equal(all(a.c, 'idle').length, 1, 'warned once');
+  w.wait(IDLE_WARN); w.room.alarm();
+  assert.equal(a.c.closed, 4005);
+  assert.equal(w.room.room.players[a.pid], undefined, 'kicked from the waiting room: off the list');
+  assert.equal(w.room.online().length, 0);
+});
+test('idle: moving after the warning cancels it', () => {
+  const w = world();
+  const a = w.join('Alex'); a.state(st(0, 0, w.t));
+  w.wait(IDLE_KICK - IDLE_WARN); w.room.alarm(); assert.ok(last(a.c, 'idle').at);
+  w.wait(30e3); a.state(st(1, 0, w.t));
+  assert.deepEqual(last(a.c, 'idle'), { t: 'idle', at: 0 }, 'told to take the warning down');
+  w.wait(30e3); w.room.alarm(); assert.equal(a.c.closed, 0, 'still in');
+  w.wait(IDLE_KICK - 30e3 - 1); w.room.alarm(); assert.equal(a.c.closed, 0, 'warned again, not kicked yet');
+  w.wait(1); w.room.alarm(); assert.equal(a.c.closed, 4005, 'idle again for 15 minutes from the move');
+});
+test('idle: standing still, pings, sync and the shuttle are not activity; moving, chat and quests are', () => {
+  const w = world();
+  const a = w.join('Alex'); a.state(st(5, 5, w.t));
+  const act = () => w.room.live.get(a.n).activeAt;
+  const t0 = act(); w.wait(1000);
+  a.state(st(5.01, 5, w.t)); a.say({ t: 'ping', c: 1 }); a.say({ t: 'sync' });
+  assert.equal(act(), t0, 'standing still, ping, sync');
+  const bus = (x) => { const f = st(x, 5, w.t); f[11] = 8 | 1; return f; }; // F.BUS | F.GROUND
+  a.state(bus(5)); assert.equal(act(), w.t, 'getting on the shuttle changes the flags'); w.wait(1000);
+  a.state(bus(40)); assert.equal(act(), w.t - 1000, 'riding the shuttle along');
+  a.state(st(40, 5, w.t)); assert.equal(act(), w.t, 'getting off'); w.wait(1000);
+  a.state(st(41, 5, w.t)); assert.equal(act(), w.t, 'walking'); w.wait(1000);
+  const jet = st(41, 5, w.t, 1); a.state(jet); assert.equal(act(), w.t, 'a mode change'); w.wait(1000);
+  a.say({ t: 'chat', text: 'hi' }); assert.equal(act(), w.t, 'chat'); w.wait(1000);
+  a.say({ t: 'quest', qid: 'nope', sem: 0 }); assert.equal(act(), w.t, 'a quest message');
+});
+test('idle: one AFK player of two is kicked, the other stays, the room lives on', () => {
+  const w = world();
+  const a = w.join('Alex'), b = w.join('Sam'); begin(w, a);
+  w.room.room.settings.semMin = 60; w.room.room.semLen = 3600e3; w.room.reschedule();
+  for (let t = 0; t < IDLE_KICK + IDLE_WARN; t += 60e3) { w.wait(60e3); b.state(st(t / 1000, 0, w.t)); w.room.alarm(); }
+  assert.equal(a.c.closed, 4005); assert.equal(b.c.closed, 0);
+  assert.equal(last(b.c, 'left').n, a.n);
+  assert.equal(w.room.room.phase, 'play'); assert.equal(w.room.exists, true);
+  assert.equal(w.io.written.length, 0);
+});
+test('idle: the whole lobby idles out mid-game: the game ends, results are written once, then the room expires', () => {
+  const w = world();
+  const a = w.join('Alex', 'g:alexxxxx', { uid: 'g:1', uname: 'Alex' }), b = w.join('Sam');
+  begin(w, a);
+  w.room.room.settings.semMin = 60; w.room.room.semLen = 3600e3; w.room.reschedule();
+  a.say({ t: 'quest', qid: board(w).find((e) => e.type === 'race').id, sem: 0 }); // (points, so there are results to write)
+  for (let i = 0; i < 20; i++) { w.wait(60e3); w.room.alarm(); }
+  assert.equal(a.c.closed, 4005); assert.equal(b.c.closed, 4005);
+  assert.equal(w.room.room.phase, 'results');
+  assert.equal(w.io.written.length, 1, 'results written once');
+  const end = w.room.room.results.at;
+  assert.equal(w.room.room.emptySince, end);
+  w.wait(end + LIFE_LOBBY - w.t - 1); w.room.alarm(); assert.equal(w.room.exists, true);
+  w.wait(1); w.room.alarm(); assert.equal(w.room.exists, false);
+  assert.equal(w.io.written.length, 1);
+});
+test('idle: a room woken from hibernation remembers when each player was last active', () => {
+  const w = world();
+  const a = w.join('Alex'), start = w.t;
+  const room2 = new RoomCore(w.io); room2.load(w.room.room); // the Durable Object woke up: a new core, same sockets
+  w.wait(5 * 60e3);
+  room2.restore(a.c, a.n, null, start);
+  w.wait(IDLE_KICK - 5 * 60e3); room2.alarm(); room2.alarm();
+  assert.equal(a.c.closed, 4005, 'kicked on time, not 15 minutes after the wake');
+  const b = { got: [], closed: 0 }; room2.restore(b, 7, null, null);
+  assert.equal(room2.live.get(7).activeAt, w.t, 'no time saved: a grace period from the wake');
+});
+
+// ------------------------------------------------------------------ flood
+test('flood: a burst over the limit closes the socket with 4006; a normal stream never does', () => {
+  const w = world();
+  const a = w.join('Alex'), b = w.join('Sam');
+  for (let i = 1; i < FLOOD_BURST; i++) a.say({ t: 'ping', c: i }); // (the hello was the first)
+  assert.equal(a.c.closed, 0, `${FLOOD_BURST} at once is allowed`);
+  a.say({ t: 'ping', c: 0 });
+  assert.equal(a.c.closed, 4006); assert.equal(w.room.online().length, 1, 'gone from the lobby');
+  const s = w.sock(); for (let i = 0; i <= FLOOD_BURST; i++) w.room.message(s, 'x'); assert.equal(s.closed, 4006, 'before the hello too');
+  for (let i = 0; i < 60 * 30; i++) { // a minute of 30 messages a second: state frames, pings, chat
+    w.wait(1000 / 30); i % 2 ? b.state(st(i / 10, 0, w.t)) : b.say({ t: i % 30 ? 'ping' : 'chat', c: i, text: 'x' });
+  }
+  assert.equal(b.c.closed, 0);
+  assert.ok(FLOOD_RATE >= 30);
 });
 test('init refuses an existing room', () => {
   const w = world(); assert.equal(w.room.init('TERP4', {}), false);

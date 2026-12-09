@@ -6,6 +6,8 @@ import { DurableObject } from 'cloudflare:workers';
 import { RoomCore } from './room.js';
 import { writeResults } from './mpdb.js';
 
+const ACT_SAVE = 30e3; // ms: how stale the last-activity time in a socket's attachment may get
+
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -30,7 +32,7 @@ export class Room extends DurableObject {
       // back from hibernation: the sockets are still open; reattach each to its player
       for (const ws of ctx.getWebSockets()) {
         const a = ws.deserializeAttachment() || {};
-        this.core.restore(ws, a.n ?? null, a.ident || null);
+        this.core.restore(ws, a.n ?? null, a.ident || null, a.act ?? null);
       }
     });
   }
@@ -61,8 +63,13 @@ export class Room extends DurableObject {
     if (typeof msg !== 'string') return;
     const had = this.core.byConn.get(ws)?.n;
     this.core.message(ws, msg);
-    const slot = this.core.byConn.get(ws);
-    if (slot?.n != null && slot.n !== had) ws.serializeAttachment({ n: slot.n, ident: slot.ident || null }); // survives hibernation
+    const slot = this.core.byConn.get(ws), l = slot?.n != null ? this.core.live.get(slot.n) : null;
+    // survives hibernation: who this socket is, and (to within ACT_SAVE) when they were last active, so a room woken by
+    // its alarm still knows who has been idle
+    if (l && (slot.n !== had || l.activeAt - l.savedAct >= ACT_SAVE)) {
+      l.savedAct = l.activeAt;
+      ws.serializeAttachment({ n: slot.n, ident: slot.ident || null, act: l.activeAt });
+    }
     await this.flush();
   }
   async webSocketClose(ws, code) {

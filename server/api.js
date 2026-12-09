@@ -21,6 +21,10 @@ export const NAME_RE = /^[A-Za-z0-9_-]{3,20}$/;
 const RESERVED = new Set(['admin', 'administrator', 'moderator', 'guest', 'anonymous', 'anonymous-terp', 'system', 'umd', 'testudo']);
 const LOOK_KEYS = ['skin', 'hair', 'hairStyle', 'top', 'bottom'];
 const MAX_BODY = 4096;
+// Lobbies: each account may create CREATE_BURST in CREATE_WINDOW s, and have OPEN_LOBBIES open at once (a lobby nobody
+// is in closes within 5 to 30 minutes, server/room.js lifeFor, so this frees up by itself)
+export const CREATE_BURST = 5, CREATE_WINDOW = 600, OPEN_LOBBIES = 2;
+const OPEN_CHECK = 10; // the most recent lobbies of an account looked up for OPEN_LOBBIES
 
 const now = () => Math.floor(Date.now() / 1000);
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -230,13 +234,29 @@ async function profile(name, env, u) {
 const roomStub = (env, code) => env.ROOMS.get(env.ROOMS.idFromName(code));
 const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 const noRooms = () => fail(503, 'no_rooms', 'Multiplayer is not available on this server.');
-async function createRoom(req, env) {
+async function createRoom(req, env, u) {
+  if (!u) return fail(401, 'signed_out', 'Sign in to create a lobby. You can still join one with a code.');
   const b = await body(req);
-  const settings = { semMin: b.semMin, sems: b.sems };
+  const settings = { semMin: b.semMin, sems: b.sems }, at = now();
+  const recent = (await env.DB.prepare('SELECT COUNT(*) AS n FROM room_creates WHERE user_id = ? AND created_at > ?').bind(u.id, at - CREATE_WINDOW).first())?.n ?? 0;
+  if (recent >= CREATE_BURST) return fail(429, 'too_many', `You've made ${CREATE_BURST} lobbies in ${CREATE_WINDOW / 60} minutes. Wait a bit, or join one with a code.`);
+  const { results: mine } = await env.DB.prepare('SELECT code FROM room_creates WHERE user_id = ? AND created_at > ? ORDER BY created_at DESC LIMIT ?').bind(u.id, at - 86400, OPEN_CHECK).all();
+  const open = [];
+  for (const { code } of mine) {
+    if (open.includes(code)) continue;
+    const info = await (await roomStub(env, code).fetch('https://room/info')).json();
+    if (info.exists) open.push(code);
+  }
+  if (open.length >= OPEN_LOBBIES) return fail(429, 'open_lobbies', `You already have ${open.length} open lobbies (${open.join(', ')}). Rejoin one of those.`);
   for (let i = 0; i < 6; i++) { // a fresh code; on the rare clash with a live lobby, another
     const code = makeCode(rnd);
     const r = await roomStub(env, code).fetch('https://room/init', { method: 'POST', body: JSON.stringify({ code, settings }) });
-    if (r.ok) return json({ code }, 201);
+    if (!r.ok) continue;
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM room_creates WHERE created_at < ?').bind(at - 86400),
+      env.DB.prepare('INSERT OR IGNORE INTO room_creates (code, user_id, created_at) VALUES (?, ?, ?)').bind(code, u.id, at),
+    ]);
+    return json({ code }, 201);
   }
   return fail(503, 'busy', 'Could not make a lobby. Try again.');
 }
@@ -274,7 +294,7 @@ export async function handle(req, env) {
     if (m === 'GET' && path === '/api/board') return board(url, env, u);
     if (m === 'GET' && path.startsWith('/api/users/')) return profile(decodeURIComponent(path.slice('/api/users/'.length)), env, u);
     if (m === 'GET' && path === '/api/mpboard') return json(await mpBoard(env.DB, url.searchParams.get('by'), u));
-    if (path === '/api/rooms' && m === 'POST') return env.ROOMS ? createRoom(req, env) : noRooms();
+    if (path === '/api/rooms' && m === 'POST') return env.ROOMS ? createRoom(req, env, u) : noRooms();
     const rm = /^\/api\/rooms\/([^/]+)(\/ws)?$/.exec(path);
     if (rm && m === 'GET') {
       if (!env.ROOMS) return noRooms();

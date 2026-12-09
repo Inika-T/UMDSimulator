@@ -28,6 +28,7 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
   const st = { code: null, you: null, host: null, phase: null, settings: null, sem: 0, semStart: 0, semLen: 1, epoch: 0, seed: 0, board: [], results: null, status: 'closed', started: false };
   const players = new Map(); // n -> { n, name, look, pts, q, online, signed }
   let active = false, lastSend = 0, lastSent = null, countdown = null, lastSync = 0;
+  let idleToast = null; // the "still there?" warning, taken down when you move
   let startAt = 0, healAt = 0, unknownSem = -1; // when you pressed Start; the next board check; the semester we warned about
   const claims = new Map(); // qid -> { msg, at } claims to send again (a "too early" / "too fast" answer)
   const gifts = new Map(); // gid -> { item, label, to, at } things you're handing over
@@ -74,7 +75,7 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
     st.status = s;
     mui.status(s, info);
     if (s === 'refused') {
-      const why = { 4000: 'The game was updated. Reload the page to keep playing.', 4001: 'You joined this lobby from another tab.', 4003: 'The lobby is full.', 4004: "That lobby doesn't exist any more." }[info?.code] || 'The lobby refused the connection.';
+      const why = { 4000: 'The game was updated. Reload the page to keep playing.', 4001: 'You joined this lobby from another tab.', 4003: 'The lobby is full.', 4004: "That lobby doesn't exist any more.", 4005: 'You were idle for 15 minutes.', 4006: 'Too many messages: the lobby disconnected you.' }[info?.code] || 'The lobby refused the connection.';
       const wasIn = active;
       leave(true);
       ui.toast('Left the lobby', why, 'bad');
@@ -217,6 +218,11 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
     offer(m) { game.placeOffering(m.ti, m.kind, true); },
     ...acts.handlers, // act, carry, drop
     tour(m) { tour?.scatterAt?.(m.x, m.z); },
+    // the room is about to drop you for doing nothing (at: when); at 0: you moved, never mind
+    idle(m) {
+      idleToast?.remove(); idleToast = null;
+      if (m.at) idleToast = ui.toast('Still there?', `You'll leave the lobby in ${Math.max(1, Math.round((m.at - net.now()) / 1000))} s. Move to stay.`, 'warn');
+    },
     err(m) {
       ui.toast(m.code === 'start' ? "The game didn't start" : 'Lobby', m.message || m.code, 'warn');
       if (m.code === 'start') { startAt = 0; if (st.phase === 'lobby') mui.lobby(); }
