@@ -237,6 +237,7 @@ async function boot() {
     if (e.code === 'KeyG' && !e.repeat && session?.active) { session.give(); return; }
     if (e.code === 'KeyL' && !e.repeat && session?.active) { openLobbyPanel(); return; }
     if (e.code === 'KeyM') { toggleMap(); return; }
+    if (e.code === 'KeyB' && !e.repeat && lost) { returnToCampus(); return; }
     // in a lobby: X punch, K kiss, Z pick up (drop / throw while carrying); Space jumps off a head (src/mp/acts.js)
     if (e.code === 'KeyX' && !e.repeat && !session?.carried && game.punchFriend()) { e.preventDefault(); return; } // James and Leeann
     if (session?.key(e.code)) { e.preventDefault(); return; }
@@ -275,6 +276,22 @@ async function boot() {
     wind += (want - wind) * Math.min(1, dt * 4);
     windEl.style.opacity = wind < 0.01 ? '0' : (wind * 0.85).toFixed(2);
   }
+  // Lost: past the edge of the map (no ground out there). A button appears, and B or a click puts you back at the start.
+  let lost = false;
+  const lostBtn = $('#lost');
+  const offMap = (x, z) => { const b = T.outerBox; return x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1; };
+  function lostTick() {
+    const p = player.st.pos, now = mode === 'play' && !interiors.current && !game.onBus && !session?.carried && offMap(p.x, p.z);
+    if (now !== lost) { lost = now; lostBtn.hidden = !now; }
+  }
+  function returnToCampus() {
+    if (!lost) return;
+    toWalk();
+    if (session?.active) spawnAt(session.st.you); else spawn();
+    lostTick();
+    ui.toast('Back on campus', 'You are at the start again, by McKeldin Mall.', 'good');
+  }
+  lostBtn.addEventListener('click', () => { returnToCampus(); canvas.requestPointerLock?.()?.catch?.(() => {}); });
   function toWalk() { if (game.riding) game.park(); if (player.st.mode !== 'walk') setMode('walk'); }
   // the bottom prompt with the carry keys added (carrying: Z drop, X throw beside the ride's own E; carried: Space)
   function withCarry(base) {
@@ -651,6 +668,7 @@ async function boot() {
       }
     }
     session.update(dt, camera, run);
+    lostTick();
     turfFriends?.update(dt, player.st.pos.x, player.st.pos.z);
     if (mode === 'play') cameos.update(dt, player.st.pos.x, player.st.pos.z);
     circleGuide?.update(dt, player.st.pos, mode === 'play' && game.dareOpen && player.st.mode === 'walk');

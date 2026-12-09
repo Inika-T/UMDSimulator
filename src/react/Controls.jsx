@@ -15,6 +15,7 @@ const KEYS = [
   ['T', "Refresh Testudo while you're on a waitlist (mash it)"],
   ['Q', 'Show or hide quests'],
   ['M', 'Campus map'],
+  ['B', 'Return to campus (only when you are off the map)'],
   ['Esc', 'Pause (in a lobby: the lobby menu; the campus keeps going)'],
   ['L', 'In a lobby: the waiting room and its settings, or the lobby menu once the game is on'],
   ['Enter · Tab · G', 'In a lobby: chat · hold for the scoreboard · give your snack or oldest item to the player next to you'],

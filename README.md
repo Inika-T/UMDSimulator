@@ -45,6 +45,7 @@ For multiplayer locally, run the lobby Worker next to `npm run dev`: `npm run ro
 | T | Refresh Testudo while you're on a waitlist (Waitlist Warrior: mash it) |
 | Q | Quest list |
 | M | Campus map |
+| B | Return to campus (only when you have gone past the edge of the map; the button on screen does the same) |
 | J | Jetpack on / off (it comes off by itself when you land) |
 | I | Show the current ride's controls again |
 | Enter | In a lobby: chat |
