@@ -9,17 +9,17 @@
 <style>
   /* critical styles so the loading screen paints before anything else */
   html,body{margin:0;height:100%;background:#1a1512;overflow:hidden;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:#fbf7ef}
-  #title{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;justify-content:flex-end;padding:0 6vw 9vh;background:linear-gradient(90deg,rgba(26,21,18,.92) 0%,rgba(26,21,18,.55) 42%,rgba(26,21,18,0) 70%)}
+  #title{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;justify-content:flex-start;overflow-y:auto;padding:0 6vw 9vh;background:linear-gradient(90deg,rgba(26,21,18,.92) 0%,rgba(26,21,18,.55) 42%,rgba(26,21,18,0) 70%)}
   #title.loading{background:#1a1512}
-  .flag{display:flex;height:10px;width:280px;margin-bottom:22px}
+  .flag{display:flex;height:10px;width:280px;margin:auto 0 min(22px,3vh);flex:none}
   .flag i{flex:1}
   .flag i:nth-child(1){background:repeating-linear-gradient(90deg,#111 0 10px,#ffd200 10px 20px)}
   .flag i:nth-child(2){background:#e21833}
   .flag i:nth-child(3){background:#f4f1ea}
   .flag i:nth-child(4){background:repeating-linear-gradient(90deg,#ffd200 0 10px,#111 10px 20px)}
-  #title h1{margin:0;font-weight:900;font-size:clamp(48px,7.5vw,112px);letter-spacing:-.02em;line-height:.92;text-transform:uppercase}
+  #title h1{margin:0;font-weight:900;font-size:clamp(40px,min(7.5vw,12vh),112px);letter-spacing:-.02em;line-height:.92;text-transform:uppercase}
   #title h1 span{display:block;font-size:.42em;letter-spacing:.32em;font-weight:700;opacity:.7;margin-top:.5em}
-  #load{margin-top:34px;width:min(420px,80vw)}
+  #load{margin-top:min(34px,4vh);width:min(420px,80vw)}
   #loadbar{height:6px;background:rgba(251,247,239,.14);border-radius:3px;overflow:hidden}
   #loadbar b{display:block;height:100%;width:0;background:#e21833;transition:width .25s}
   #loadmsg{margin-top:10px;font-size:15.5px;opacity:.7;min-height:1.3em}

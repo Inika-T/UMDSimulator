@@ -8,7 +8,9 @@ import { litMaterial, lin, PAL } from './gfx.js';
 import { buildMcKeldin } from './mckeldin.js';
 import { buildSundial } from './sundial.js';
 
-export const SKIP_IDS = new Set([980371045]); // SECU Stadium stands mapped as one solid block: replaced by the bowl
+// SECU Stadium stands mapped as one solid block (980371045): replaced by the bowl. Three small unnamed outbuildings (980371039,
+// 980371040, 1183444263) are mapped right on the stands' back wall, 7 to 10 m inside the bowl, so they are dropped too.
+export const SKIP_IDS = new Set([980371045, 980371039, 980371040, 1183444263]);
 
 const BRONZE = '#8a6a40', PATINA = '#6f9a80', GRANITE = '#a19c95', NOSE = '#cfa863', NOSE_EDGE = '#ad8a52'; // worn brass, fading into the bronze
 
@@ -178,10 +180,13 @@ export function secuBowl(world) {
   for (let i = 0; i < fr.length; i++) { const a = fr[i], c = fr[(i + 1) % fr.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > len) { len = l; lx = (c[0] - a[0]) / l; lz = (c[1] - a[1]) / l; } }
   let wid = 0; for (const [x, z] of fr) wid = Math.max(wid, Math.abs(-(x - fx) * lz + (z - fz) * lx) * 2);
   const outline = decodeRing(sec.p);
-  const outerR = (th) => { // ray from field centre to the outline
+  // Tyser Tower (west sideline) and the Football Team House (south end) are mapped over the outline: the stands stop at
+  // their field-side walls instead of running through them
+  const rings = [outline, ...[25215513, 23579497].map((id) => world.buildings.find((b) => b.id === id)).filter(Boolean).map((b) => decodeRing(b.p))];
+  const outerR = (th) => { // ray from field centre to the outline (or a building in the way, if that comes first)
     const dx = Math.cos(th), dz = Math.sin(th); let best = 140;
-    for (let i = 0; i < outline.length; i++) {
-      const a = outline[i], c = outline[(i + 1) % outline.length];
+    for (const ring of rings) for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], c = ring[(i + 1) % ring.length];
       const ex = c[0] - a[0], ez = c[1] - a[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-6) continue;
       const t = ((a[0] - fx) * ez - (a[1] - fz) * ex) / den, u = ((a[0] - fx) * dz - (a[1] - fz) * dx) / den;
       if (t > 0 && u >= 0 && u <= 1) best = Math.min(best, t);
@@ -441,7 +446,9 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
       const angOf = (x, z) => { let a = Math.atan2(z - fz, x - fx); if (a < 0) a += Math.PI * 2; return a; };
       const profAt = (th) => st.prof[Math.floor((th / (Math.PI * 2)) * (st.prof.length - 1)) % (st.prof.length - 1)];
       // student section: the middle of the sideline nearest campus (the side whose normal points toward the Mall)
-      const side = (-lz * (0 - fx) + lx * (0 - fz)) > 0 ? 1 : -1;
+      // (never the Tyser Tower side: the stands stop at the tower there, so the gate would open onto its wall)
+      const tyser = buildingsById.get(25215513), tc = tyser && centroid(decodeRing(tyser.p));
+      const side = tc ? ((-lz * (tc[0] - fx) + lx * (tc[1] - fz)) > 0 ? -1 : 1) : (-lz * (0 - fx) + lx * (0 - fz)) > 0 ? 1 : -1;
       const studentTh = angOf(fx - lz * side, fz + lx * side);
       const SECTION = 0.42; // radians either side of the middle
       const angDiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
