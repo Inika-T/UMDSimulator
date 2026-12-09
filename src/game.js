@@ -272,7 +272,8 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   const placeList = [
     ['fries', at('y', 5, 3)], ['apple', at('south', -5, 4)], ['coffee', at('stamp', 5, -4)], ['pen', at('iribe', 4, 4)],
     ['note', at('clark', -4, 4)], ['candle', at('clarice', 5, 3)], ['oldbay', at('y251', -4, 3)],
-    ['diamondback', lm.mckeldinDoor ? { x: lm.mckeldinDoor.x + 6, z: lm.mckeldinDoor.z + 5 } : null],
+    // a stack of papers: take as many as you like (one can go to a Testudo or a squirrel)
+    ['diamondback', lm.mckeldinDoor ? { x: lm.mckeldinDoor.x + 6, z: lm.mckeldinDoor.z + 5, endless: true } : null],
   ].filter(([, p]) => p).map(([item, p]) => ({ item, ...p })).concat(mallFlowerBeds());
   const pickups = makePickups({ scene, col, height, places: placeList });
   // flower beds on the McKeldin Mall lawns, away from every path, the fountain and the Testudo (the first-offering

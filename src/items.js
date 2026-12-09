@@ -99,7 +99,8 @@ function layBed(m, pl, height) {
   m.position.y = y0 + lift;
 }
 // Pickups: an item floating a little off the ground, slowly turning and bobbing over a gold ring. E picks it up;
-// it comes back after RESPAWN seconds of play. places: [{ item, x, z }] (moved off walls if needed).
+// it comes back after RESPAWN seconds of play. places: [{ item, x, z, endless? }] (moved off walls if needed);
+// an endless one (the Diamondback stack) is always there.
 export const RESPAWN = 90;
 export function makePickups({ scene, col, height, places }) {
   const group = new THREE.Group(); group.name = 'pickups'; scene.add(group);
@@ -122,7 +123,7 @@ export function makePickups({ scene, col, height, places }) {
     const ring = new THREE.Mesh(ringMesh.geometry, ringMesh.material); ring.receiveShadow = true;
     const m = itemMesh(pl.item, 'pickup-item'); m.scale.setScalar(2.4); m.castShadow = true;
     g.add(ring, m); group.add(g);
-    list.push({ item: pl.item, x, z, y, g, m, away: 0, ph: list.length * 1.7 });
+    list.push({ item: pl.item, x, z, y, g, m, away: 0, ph: list.length * 1.7, endless: !!pl.endless });
   }
   return {
     list,
@@ -136,7 +137,7 @@ export function makePickups({ scene, col, height, places }) {
       }
       return best ? { p: best, d: bd } : null;
     },
-    take(p) { if (p.bed) return; p.away = RESPAWN; p.g.visible = false; }, // a bed never runs out
+    take(p) { if (p.bed || p.endless) return; p.away = RESPAWN; p.g.visible = false; }, // a bed or an endless stack never runs out
     update(dt, t) {
       for (const p of list) {
         if (p.away > 0 && (p.away -= dt) <= 0) { p.away = 0; p.g.visible = true; }
