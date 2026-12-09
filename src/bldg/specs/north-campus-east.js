@@ -628,6 +628,7 @@ export default {
     height: 51.5,
     windows: { type: 'georgian', floors: 16, floorHeight: 3.1, width: 1.2, spacing: 3.0 },
     roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 3 },
+    features: [{ type: 'sign', edge: 'facing:760,-734', at: 0.5, text: 'UNIVERSITY VIEW', y: 6.2, width: 11, font: 'sans', panel: '#22262a', color: '#f4f1ea' }],
     notes: 'Student high-rise on Route 1; tan brick/precast. Name from umd.io coordinates.',
   },
   'r20447086_1739': {
@@ -637,6 +638,7 @@ export default {
     height: 36.3,
     windows: { type: 'georgian', floors: 11, floorHeight: 3.1, width: 1.2, spacing: 3.0 },
     roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 2 },
+    features: [{ type: 'sign', edge: 'facing:760,-721', at: 0.5, text: 'UNIVERSITY VIEW II', y: 6.2, width: 11, font: 'sans', panel: '#22262a', color: '#f4f1ea' }],
   },
   'r9674475_1728': {
     name: 'Alloy by Alta',
