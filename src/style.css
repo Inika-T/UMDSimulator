@@ -84,13 +84,9 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
   #banner b { font-size: clamp(20px, 4vw, 32px); }
   #banner.bldg b { font-size: clamp(17px, 3.2vw, 26px); }
 }
-.toast { padding: 10px 16px; font-size: 16px; animation: tin .3s ease-out; transition: padding .25s, opacity .25s; }
-.toast b { display: block; font-size: 18px; margin-bottom: 3px; transition: font-size .25s; }
+.toast { padding: 10px 16px; font-size: 16px; animation: tin .3s ease-out; }
+.toast b { display: block; font-size: 18px; margin-bottom: 3px; }
 .toast span { opacity: .75; }
-/* only the newest toast (first in the stack) shows its text; older ones shrink to a faded one-line title */
-.toast:not(:first-child) { padding: 5px 12px; opacity: .7; }
-.toast:not(:first-child) b { font-size: 14px; margin-bottom: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.toast:not(:first-child) span { display: none; }
 .toast.good { border-top-color: var(--gold); }
 .toast.bad { border-top-color: var(--red); background: rgba(80, 14, 20, .86); }
 .toast.warn { border-top-color: #f08a24; }

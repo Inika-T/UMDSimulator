@@ -50,7 +50,7 @@ export function makeUI() {
   // key: a toast with the same key that is still on screen just stays longer (and pulses) instead of stacking a new one
   ui.toast = (title, text = '', kind = '', { key } = {}) => {
     const same = key && [...toasts.children].find((e) => e.dataset.key === key && !e.classList.contains('out'));
-    if (same) { toasts.prepend(same); same.classList.remove('bump'); void same.offsetWidth; same.classList.add('bump'); showPopup(same, kind === 'bad' ? 12000 : 9000, true); return same; }
+    if (same) { toasts.append(same); same.classList.remove('bump'); void same.offsetWidth; same.classList.add('bump'); showPopup(same, kind === 'bad' ? 12000 : 9000, true); return same; }
     const d = document.createElement('div');
     if (key) d.dataset.key = key;
     d.className = 'toast panel ' + kind;
@@ -60,9 +60,9 @@ export function makeUI() {
     ui.sound?.(fx);
     if (fx === 'rub' && /\+1 luck/.test(text)) ui.sound?.('luck');
     if (fx === 'quest' || fx === 'semester' || fx === 'grad') ui.musicDuck?.();
-    toasts.prepend(d);
+    toasts.append(d); // newest at the bottom, older ones above it
     // toasts stay twice as long as they used to, so keep the stack to three: four long ones reach the middle of the screen
-    while (toasts.children.length > 3) toasts.lastChild.remove();
+    while (toasts.children.length > 3) toasts.firstChild.remove();
     showPopup(d, kind === 'bad' ? 12000 : 9000, true);
     return d;
   };
