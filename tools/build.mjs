@@ -61,3 +61,14 @@ if (bad.length) { console.error('Build refused, local-only files leaked:', bad);
 const size = (p) => fs.statSync(path.join(DIST, p)).size;
 const total = [jsName, cssName, 'index.html', ...Object.keys(manifest.files).map((f) => 'data/' + f)].reduce((a, p) => a + size(p), 0);
 console.log(`dist/ ready: ${jsName} ${(size(jsName) / 1024).toFixed(0)} KB, data ${(Object.values(outManifest.files).reduce((a, b) => a + b, 0) / 1e6).toFixed(2)} MB, total ${(total / 1e6).toFixed(2)} MB`);
+
+// 7. Closure switch (server/closed.js): when CLOSED is true, ship only the "paused" page (no game bundle, no data
+// pack) so nobody can play or use up Cloudflare quota. The API answers 503 at the same time.
+const { CLOSED } = await import('../server/closed.js');
+if (CLOSED) {
+  fs.rmSync(path.join(DIST, 'assets'), { recursive: true, force: true });
+  fs.rmSync(path.join(DIST, 'data'), { recursive: true, force: true });
+  fs.copyFileSync(path.resolve('tools/closed.html'), path.join(DIST, 'index.html'));
+  fs.writeFileSync(path.join(DIST, '_headers'), '/index.html\n  Cache-Control: no-cache\n');
+  console.log('CLOSED: dist/ holds only the paused page.');
+}
