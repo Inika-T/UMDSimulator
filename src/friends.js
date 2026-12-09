@@ -212,6 +212,7 @@ const CAMEOS = [
   { name: 'Thomas', where: 'baseball', o: { shirt: '#161616', trim: '#101010', top: 'henley', pants: '#b9b3a3', skin: '#f2cdb0', hair: '#e3c56b', eyes: '#6b4423', cup: true } },
   { name: 'Alan', where: 'iribe', o: { shirt: '#3b3b44', trim: '#ffd200', pants: '#2b3442', skin: '#ecc9a4', hair: '#0e0e10', eyes: '#2a1c12' } },
   { name: 'Lily', where: 'eppley', o: { shirt: '#8e5bd0', trim: '#7646b8', top: 'tee', pants: '#2b3442', skin: '#ecc9a4', hair: '#0e0e10', style: 'long', eyes: '#0d0d0f' } },
+  { name: 'Colin', where: 'stamp', o: { shirt: '#3f7a5a', trim: '#346649', top: 'hoodie', pants: '#3b3b44', skin: '#ecc9a4', hair: '#0e0e10', eyes: '#0d0d0f' } },
   // no name given yet: she has no name tag
   { name: null, where: 'centreville', o: { shirt: '#f79cc3', trim: '#ee86b2', top: 'tee', pants: '#5c86c9', skin: '#f0c9a8', hair: '#cfa867', style: 'long', eyes: '#6b4423' } },
 ];

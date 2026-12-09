@@ -361,7 +361,7 @@ bottoms. A name for the leaderboard.
 - **Shuttle-UM:** three buses loop Stamp ↔ Iribe (1.9 km, 11 m/s, 10 s at stops), one about every 68 s, all on the
   maps. Board with E, get off at a stop. They wait 1.5 s behind students, then roll on; they always stop for you. Get
   in front of one too late for it to stop and you are flung; once a semester that pays FREE TUITION (+3 luck).
-- **Cameos:** Samarth at Ludwig Field, Thomas by Shipley Field, Alan outside Iribe, Lily out front of Eppley: they turn to you and wave.
+- **Cameos:** Samarth at Ludwig Field, Thomas by Shipley Field, Alan outside Iribe, Lily out front of Eppley, Colin out front of Stamp: they turn to you and wave.
 - **Sound and music:** all generated (`src/sound.js`, `src/audio/`, `src/soundscape.js`); footsteps by surface, rides, jetpack, ambience, quest sounds and time-of-day music. Switches on the title screen, volumes in Settings. See `docs/sound.md`.
 - **Campus tour:** a guide walking backwards and a group looping the Mall.
 - **Squirrels:** up to 24 near you. Forage, stare, steal snacks and items, raid offerings, pick fights.

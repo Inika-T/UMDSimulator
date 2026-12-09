@@ -67,7 +67,7 @@ Shift also sprints.
 - **Purple Line.** Tracks along Campus Drive with wires, two stations and three fenced work zones.
 - **Doors and interiors.** Quest buildings have real doors, and you can walk into most of them: Stamp, The Y (its main door is at the top of the big stair from Stadium Drive), South Campus Dining, 251 North, Iribe, ESJ, Clark Hall, Van Munching, The Clarice, Hornbake, Mitchell, Eppley (pool, fitness centre, court and bouldering wall), Xfinity Center, Terrapin's Turf, Centreville Hall (your dorm) and the first floor of McKeldin. The rooms are laid out from each building's real floor plan or photos.
 - **Downtown College Park.** Route 1 between Lehigh Road and Hartwick Road has today's shops and restaurants (from OpenStreetMap), each with its own sign, awning and glass front: the College Park Shopping Center, Raising Cane's, Marathon Deli, QU Japan, Blaze Pizza, R.J. Bentley's and more. Terrapin's Turf opens onto Knox Road.
-- **Friends.** James and Leeann at Terrapin's Turf, Samarth at the soccer field, Thomas by the baseball field, Alan outside Iribe, Lily out front of Eppley. They wave when you walk up.
+- **Friends.** James and Leeann at Terrapin's Turf, Samarth at the soccer field, Thomas by the baseball field, Alan outside Iribe, Lily out front of Eppley, Colin out front of Stamp. They wave when you walk up.
 - **Sound and music.** Everything is generated in the browser (no audio files): footsteps for each surface, wheels, a jetpack engine, wind at speed, birds and crickets, a fountain, the bus, doors, squirrels, quest and lobby sounds, and calm background music that follows the time of day. Sound and music each switch on or off on the title screen, with volume sliders in Settings. See `docs/sound.md`.
 
 ## Settings
