@@ -229,10 +229,14 @@ async function boot() {
   // every session starts on McKeldin Mall, the middle of campus (quest progress is kept)
 
   const running = () => mode === 'play' && !ui.modalOpen(); // the big map doesn't pause: you can move and look with it open
+  // screenshot mode: hides every overlay (CSS in style.css), leaving the 3D view
+  const togglePhoto = () => { const on = document.body.classList.toggle('photo'); document.getElementById('photobtn').textContent = on ? '📷 Show HUD' : '📷 Hide HUD'; };
+  document.getElementById('photobtn').addEventListener('click', (e) => { togglePhoto(); e.currentTarget.blur(); });
   addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') return;
     keys[e.code] = true;
     if (mode !== 'play') return;
+    if (e.code === 'KeyH' && !e.repeat && !ui.modalOpen()) { togglePhoto(); return; }
     if (e.code === 'Escape') { if (mapOpen) toggleMap(); return; }
     if (e.code === 'Tab' && session?.active) { e.preventDefault(); session.ui.showScore(true); return; }
     if (ui.modalOpen()) return;

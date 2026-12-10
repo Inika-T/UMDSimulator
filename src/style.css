@@ -264,3 +264,12 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #mp-bar button:hover { background: var(--red); }
 #modal .note .key { opacity: 1; }
 #modal input.mp-link { display: block; margin-top: 8px; font-size: 15px; }
+
+/* screenshot mode: H or the camera button hides every overlay, leaving only the 3D view */
+#photobtn { position: absolute; right: 18px; top: 18px; pointer-events: auto; cursor: pointer; font: inherit; font-size: 13px; color: #fbf7ef; background: rgba(26,21,18,.7); border: 1px solid rgba(251,247,239,.25); border-radius: 8px; padding: 6px 10px; }
+#photobtn:hover { background: rgba(26,21,18,.9); }
+body.photo > :not(#view):not(#hud) { display: none !important; }
+body.photo #hud > :not(#photobtn) { display: none !important; }
+body.photo #hud::after { display: none; }
+body.photo #photobtn { opacity: 0; }
+body.photo #photobtn:hover { opacity: .85; }
