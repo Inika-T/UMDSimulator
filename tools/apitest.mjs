@@ -225,6 +225,19 @@ assert.equal(mb.total, 13);
 assert.deepEqual((await anon.get('/api/users/alice')).data.mp, { games: 2, wins: 1, points: 820, best: 900 }, 'profiles show lobby games');
 assert.equal((await anon.get('/api/users/tie_er')).data.mp, null, 'never played a lobby');
 
+// --- the player count: guests and signed-in players, each browser once
+assert.deepEqual((await anon.get('/api/players')).data, { players: 0, plays: 0, signedIn: 0 });
+assert.equal((await anon.post('/api/play', { pid: 'nope' })).status, 400);
+assert.equal((await anon.post('/api/play', {})).status, 400);
+const pidA = 'a'.repeat(32), pidB = 'b'.repeat(32);
+assert.equal((await anon.post('/api/play', { pid: pidA })).data.new, true);
+assert.equal((await anon.post('/api/play', { pid: pidA })).data.new, false, 'the same browser is not a new player');
+assert.equal((await alice.post('/api/play', { pid: pidB })).data.new, true);
+assert.deepEqual((await anon.get('/api/players')).data, { players: 2, plays: 3, signedIn: 1 });
+assert.equal((await anon.post('/api/play', { pid: pidB })).status, 200); // later as a guest: keeps the account link
+assert.equal((await anon.get('/api/players')).data.signedIn, 1);
+assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM players WHERE id = ?').get(pidA).n, 0, 'the raw id is never stored');
+
 // --- sign out
 assert.equal((await alice.post('/api/auth/logout')).status, 200);
 assert.equal(alice.jar.sid, undefined);

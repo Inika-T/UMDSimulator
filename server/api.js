@@ -202,6 +202,25 @@ async function finishTicket(req, env, u) {
   return json({ slot: t.slot, time, best: row.best, improved: !old || time < old.best, rank: await rankOf(env, t.slot, row.best, row.best_at) });
 }
 
+// ------------------------------------------------------------------ player count
+// Every browser that presses Play checks in once per page load with a random id it made for itself (src/online.js).
+// Only the id's hash is stored, so one browser counts once and the count says nothing about who played.
+const PID_RE = /^[0-9a-f]{32}$/;
+async function trackPlay(req, env, u) {
+  const { pid } = await body(req);
+  if (typeof pid !== 'string' || !PID_RE.test(pid)) return fail(400, 'bad_pid', 'Bad player id.');
+  const id = await sha(pid), at = now();
+  const row = await env.DB.prepare(`INSERT INTO players (id, first_seen, last_seen, user_id) VALUES (?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET plays = plays + 1, last_seen = excluded.last_seen, user_id = COALESCE(excluded.user_id, user_id)
+    RETURNING plays`).bind(id, at, at, u?.id ?? null).first();
+  if (row.plays === 1) console.log('new player', u?.username || (u ? u.id : 'guest'));
+  return json({ ok: true, new: row.plays === 1 });
+}
+async function playerCount(env) {
+  const r = await env.DB.prepare('SELECT COUNT(*) AS players, COALESCE(SUM(plays), 0) AS plays, COUNT(user_id) AS signedIn FROM players').first();
+  return json({ players: r.players, plays: r.plays, signedIn: r.signedIn });
+}
+
 // ------------------------------------------------------------------ boards and profiles
 async function board(url, env, u) {
   const slot = Number(url.searchParams.get('slot'));
@@ -291,6 +310,8 @@ export async function handle(req, env) {
 
     const u = await currentUser(req, env);
     if (m === 'GET' && path === '/api/me') return json({ user: u ? meView(u) : null, google: !!env.GOOGLE_CLIENT_ID, dev: env.DEV_LOGIN === '1', rooms: !!env.ROOMS });
+    if (m === 'GET' && path === '/api/players') return playerCount(env);
+    if (m === 'POST' && path === '/api/play') return trackPlay(req, env, u);
     if (m === 'GET' && path === '/api/board') return board(url, env, u);
     if (m === 'GET' && path.startsWith('/api/users/')) return profile(decodeURIComponent(path.slice('/api/users/'.length)), env, u);
     if (m === 'GET' && path === '/api/mpboard') return json(await mpBoard(env.DB, url.searchParams.get('by'), u));

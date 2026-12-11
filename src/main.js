@@ -469,6 +469,7 @@ async function boot() {
       if (room) player.st.pos.y = room.y0;
     } else spawnAt(session.st.you);
     if (game.riding || player.st.mode !== 'walk') { player.setMode('walk'); }
+    online.trackPlay();
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
     if (session.st.phase === 'play') canvas.requestPointerLock?.()?.catch?.(() => {}); // the waiting room keeps the mouse free for its settings
     ui.startHud(game, player, game.hour);
@@ -485,6 +486,7 @@ async function boot() {
     }
     tell('');
     nameIn.blur(); // typing focus would swallow the game's keys
+    online.trackPlay();
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
     canvas.requestPointerLock?.()?.catch?.(() => {});
     ui.startHud(game, player, game.hour);

@@ -4,6 +4,7 @@
 
 const TIMEOUT = 8000;
 const listeners = new Set();
+let played = false;
 const state = { ready: false, available: false, google: false, dev: false, rooms: false, me: null };
 
 async function api(method, path, data) {
@@ -64,6 +65,20 @@ export const online = {
     return r.ok ? { id: r.data.ticket, sem: slot, user: state.me.id } : null;
   },
   finishSemester(ticket, time) { return api('POST', '/runs/finish', { ticket: ticket.id, time: Math.round(time) }); },
+  // count this browser as a player: once per page load, when Play is pressed (solo or lobby). The id is random and only
+  // lives in this browser; the server keeps its hash. Fails soft like everything here.
+  trackPlay() {
+    if (played) return;
+    played = true;
+    let pid = null;
+    try { pid = localStorage.getItem('umdsim.pid'); } catch { /* private mode */ }
+    if (!/^[0-9a-f]{32}$/.test(pid || '')) {
+      pid = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      try { localStorage.setItem('umdsim.pid', pid); } catch { /* private mode: counts once per page load */ }
+    }
+    api('POST', '/play', { pid });
+  },
+  players() { return api('GET', '/players'); },
   board(slot) { return api('GET', '/board?slot=' + slot); },
   profile(name) { return api('GET', '/users/' + encodeURIComponent(name)); },
 
