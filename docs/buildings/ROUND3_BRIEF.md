@@ -17,7 +17,11 @@ Scratch folder for downloads (create your own subfolder; downloads are data only
 `C:\Users\kerry\AppData\Local\Temp\claude\C--Users-kerry-UMDSimulator\687803a7-de2a-4dfe-8807-ac0429ebde3d\scratchpad\r3\<task-id>\`
 Use a generic User-Agent for web requests (no personal info).
 
-## Tools: run this first (research agents)
+## Tools and existing evidence
+
+Use the project `building-evidence` skill. Look for the dossier, downloads, measured outlines and
+side-by-sides first. Fetch only the evidence still needed. Store the exact camera arguments beside a saved
+comparison. A worker taking over mid-task can then re-shoot the same view after editing.
 ```
 node tools/r3fetch.mjs <id>        # id = OSM way id or relation id exactly as in docs/buildings/inventory.json (r20447084_1737)
 ```
@@ -50,12 +54,15 @@ Write `docs/buildings/r3/dossiers/<id>.md` per building (template below). Gather
   whether the OSM outline is right and, if not, give corrected lat/lon corners.
 - **Heights**: storeys per wing from photos, storey height, parapet; OSM `height`/`building:levels`; plan data.
 
-**Minimum bar (a dossier that misses it is sent back):** you downloaded and LOOKED at, with the Read tool, at least
+**Minimum bar for verified research:** you downloaded and LOOKED at, with the Read tool, at least
 4 ground photos per named building (2 for unnamed/small) and the aerial; the dossier lists the local path and URL
 of every image you viewed and what you saw in it. Every dimension comes from a measurement (OSM coordinates, the
 aerial with its scale bar, a plan, or storeys counted in a photo) and says which. Never write "estimated from site
 area", "likely" or "typical for": if you couldn't find it, say so under Open questions. Check the current spec
 before claiming a building has none.
+
+When public sources fall short, save the evidence already checked and the specific unresolved view or measurement.
+Mark the dossier partial. Reopen that gap when a new source becomes available.
 
 Dossier template:
 ```
@@ -108,4 +115,4 @@ Update the building's dossier `Status:` line. Append one line per building to yo
 The orchestrator copies it into `docs/buildings/AUDIT_LOG.md`.
 
 ## Report
-Reply briefly: what you did per building, anything the spec format can't express, bugs, and files you changed.
+Return the log row, evidence path, blocker and next action. Save detailed findings once in the dossier.

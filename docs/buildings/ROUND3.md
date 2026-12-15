@@ -2,19 +2,41 @@
 
 Started 2026-12-15 at Kerry's request: research photos and floor plans, make outlines accurate, line up in-game
 shots with real photos, run critic loops, and log every building touched for Kerry's manual audit
-(`AUDIT_LOG.md`). Agent brief: `ROUND3_BRIEF.md`. Branch `buildings` only; orchestrator commits as Kerry (no
-co-author trailer) after each finished agent and pushes to origin/buildings.
+(`AUDIT_LOG.md`). Agent brief: `ROUND3_BRIEF.md`. The coordinator commits verified tasks on `buildings` as Kerry,
+without a co-author trailer. The last push was denied. Keep commits local until write access is restored.
+
+## December 15 resume at 6 p.m. Eastern
+
+Kerry's queued Claude prompt asks for the efficiency changes now recorded here. Use this file as the source for
+dispatch. In the existing session, check the active model with `/model` and select Sonnet if the session retained
+Opus. The repository default is Sonnet. At the first tick, compare `CronList` with the rules here. Replace the
+old Round 3 hourly task if its prompt still assigns every research job to Haiku or retries the denied push. Keep
+one hourly task on the existing cadence and within Kerry's original week. Its prompt only needs to say
+“Read docs/buildings/ROUND3.md, reconcile current work, and advance the next eligible task.”
+
+At cutoff the five interrupted workers were T2a, T2b, T2c and both halves of H3. Check the diff and the named
+dossiers before continuing any of them. T1's independent critique is already committed (`46e26a5`).
+H1 and the H2 audio redesign are committed (`a00199d`, `d5df416`).
 
 ## Rules for the orchestrator (read on every loop tick)
-- Models: research = SONNET (haiku dossiers on 2026-12-15 were guesswork: no photos viewed, dimensions estimated); spec, render check = sonnet; critic = sonnet; simple
-  sheds/garages spec = haiku. Framework/tooling = sonnet.
-- At most ONE browser-using agent (render check) at a time (2.4 GB free RAM); at most ~4 agents at once.
+- Use Sonnet for coordination, interpreting photos and plans, implementation, and independent visual critique.
+  Use the project `building-source-finder` (Haiku) only for a specific missing URL or labeled measurement.
+  For well-specified small structures, Haiku can translate verified dimensions into the existing spec format.
+  Run inventory lookups, measurement, rendering and spec checks with the existing tools.
+- Trial two active workers total, one browser job at a time. Give each an independently finishable building or
+  evidence gap. Reuse the worker's saved evidence across research, spec and render. Keep the critic independent.
 - Never two agents writing the same `src/bldg/specs/<zone>.js` at once. Research agents only write dossiers.
 - Per building pipeline: research -> spec -> render check -> critic -> (if any "must fix") spec+render fix once ->
   done. Log each step in AUDIT_LOG.md and tick it here.
-- After each agent: `node tools/checkspecs.mjs --quiet`, then commit only the files it touched and push.
-- Usage limit hit: agents die mid-task. On the next tick, re-dispatch the unfinished task (its dossier says how far
-  it got). Never lose a task: status lives in this file.
+- Check the changed zone after spec edits. Before committing the batch, use `node tools/checkspecs.mjs --quiet`.
+  Record completed checks once. A source-only handoff needs a source check.
+- Workers checkpoint evidence and render paths in the dossier at each completed stage. Return one line per
+  building with ID, result, evidence path, blocker and next action. Keep the detailed critique in the dossier.
+  After interruption, continue at the first missing step. Check whether a previously blocked source has a
+  genuinely different alternative before assigning more searches.
+- At the end of a usage window, record buildings that passed photo/render review, repeat research passes and
+  unfinished tasks. When coordinator context grows large, compact at a batch boundary with queue IDs, evidence
+  paths and unresolved items. The queue and dossiers carry the detailed state.
 - Skip on purpose: Iribe Center (684949095) and its vestibule (698370196), McKeldin Library (23408799, hand-built),
   the McKeldin fountain. Check `src/landmarks.js`/`src/stadium*` before speccing a stadium/landmark id that might
   be hand-built (e.g. 980371045).
@@ -35,15 +57,15 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 ### P0.5 Kerry's high-priority edits (2026-12-15)
 - [x] H1 McKeldin Library entrances: brick-paved plaza past the Testudo statue, stairs DOWN to McKeldin Mall (elevation dip), check other entrances; brick-bordered planters with bushes on both sides of Testudo; remove the extra bench on the right side of the sundial circle (the one not in the ring). (done; pedestal colour + wall tier go to H3)
 - [x] H2 audio: jetpack -> quieter whirring; background music -> generated jazz/lo-fi at similar loudness; remove walking footstep sounds; night crickets much sparser. (done: jet loop -12 dB whir, lo-fi jazz score within 2 dB, steps removed, crickets sparse)
-- [~] H3 (research running: west + east halves, dossiers only; build after T1/T2a) (include: Testudo pedestal tan stone, McKeldin stone base greyer/rusticated, taller Mall-edge wall with lower tier) AFTER the currently running audits (T1, T2a, T2f, T3a) and H1: a very scrutinizing accuracy audit of every building around McKeldin Mall (mckeldin-mall zone + frontages): research, render line-ups, critic, fixes. Do this before P2b onwards.
+- [~] H3 (both research workers interrupted; build after T1/T2a) (include: Testudo pedestal tan stone, McKeldin stone base greyer/rusticated, taller Mall-edge wall with lower tier) AFTER the currently running audits (T1, T2a, T2f, T3a) and H1: a very scrutinizing accuracy audit of every building around McKeldin Mall (mckeldin-mall zone + frontages): research, render line-ups, critic, fixes. Do this before P2b onwards.
 
 ### P1 University View (Kerry: "looks wrong")
-- [~] T1 (first pass committed f52675c; critic running; then one fix pass on north-campus-east.js after T2a build) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
+- [~] T1 (first pass f52675c, critique 46e26a5; reconcile T2a's partial edits before the remaining fix pass) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
 
 ### P2 off-campus / apartment complexes
-- [~] T2a (research done; sonnet spec+render running) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
-- [~] T2b (sonnet research running) South Knox/Route 1: Terrapin Row 511269249, Hub College Park 1184662013, College Park Towers 245394203 + 245394270, 429358269 (south-campus)
-- [~] T2c (research done; sonnet build running) Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
+- [~] T2a (dossiers done; spec/custom edits interrupted before render sign-off) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
+- [~] T2b (research interrupted; check scratch r3/T2b for downloaded evidence) South Knox/Route 1: Terrapin Row 511269249, Hub College Park 1184662013, College Park Towers 245394203 + 245394270, 429358269 (south-campus)
+- [~] T2c (dossiers done; partial spec edits awaiting reconciliation and renders) Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
 - [ ] T2d South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
 - [ ] T2e Leonardtown (east-mall-clarice 23988742-23988745 + south-east 23988747/49/58), Smith Manor 613049571, Discovery House 1462831192
 - [x] T2f (built; photo bar not met for Parkside, Courtyards, UTC: listing sites 403; critic later) far/off-campus (after T0): Parkside at College Park 227830301, The Courtyards (235770841..855), Mosaic at Metro 246733766, The Six 746394054/1495231797/1495231798, Monument Village 495571846, Attick Towers 224818358, Towers at UTC 184499881
