@@ -102,3 +102,5 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - H3 rear/side photo gaps (15 Mall buildings): a building-source-finder run hit its 6-turn cap and then reported
   "source unavailable" for all 15 from the old dossiers, not from its own searches (flagged unreliable, not
   recorded). Gaps still OPEN. Retry in batches of 2-3 buildings per source-finder run.
+- Source-finder retry (Taliaferro): none found, searches listed; Marie Mount/Symons not reached (6-turn cap fits
+  ~1 building per run). Rear-facade gaps parked as low priority; render line-ups may settle heights instead.
