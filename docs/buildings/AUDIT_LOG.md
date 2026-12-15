@@ -54,3 +54,13 @@ floor plans found or not, outline measurements, critique). Tick "Kerry OK" when 
 |  | 23546215 | Worcester Hall | mckeldin-mall | H3 research | rows right; lighter roof + green copper gutter; no dark base band; swan-neck doorcase + octagonal window | medium | | |
 |  | 24306090 | Morrill Hall | mckeldin-mall | H3 research | front is E; flat-top mansard, 6 dormers; tower ~4 m wide, taller cap; 8 steps; dark belt course | medium | | |
 |  | 23585331 | UMD Health Center | mckeldin-mall | H3 research | paired arched dormers; window pitch 3.7 m; 13 m pediment pavilion projecting 2 m; level entry | medium | | |
+|  | 23937007 | Symons Hall | mckeldin-mall | H3 research | lighter slate roof; portico 9.8 m with full-height shafts; 9-tread ~15 m stair; dormers every slope; gabled E bay | medium | | |
+|  | 476961971 (+697457105) | ESJ + Holzapfel | mckeldin-mall | H3 research | lower heights to match portal (N wing eave ~11.8, ridge 16.07); Holzapfel W range uniform 8.5 m hip; Mall portico 11 steps; W entrance verified (Kerry-approved) | medium-high | | |
+|  | 23970685 | Mitchell Building | mckeldin-mall | H3 research | rebuild: 65.5x13.8 m hip range + 3 S pavilions + N portico bump; ~10 steps + brick terrace; darker brick | medium | | |
+|  | 23544752 | Miller Administration Building | mckeldin-mall | H3 research | portico stair ~22 treads (~4 m rise, ~24 m wide); pedimented 4-column porches on both end pavilions; recheck heights | medium | | |
+|  | 23891545 | Lee Building | mckeldin-mall | H3 research | windows 4.3 m spacing x1.6; 2 floors x 4.2 + basement; portico 12x4, 8 steps; lettered hood W door | medium | | |
+|  | 958049551 | Thurgood Marshall Hall | mckeldin-mall | H3 research | brick base W arm; glass colonnade E arm with round columns + lettered beam; cantilevered glass box + pergola W end; blank white E wall | medium-high | | |
+|  | 23502752 | Woods Hall | mckeldin-mall | H3 research | wings basement + 1 floor (~7 m); central pavilions 3 rows, flat roof, corner chimneys; portico 13.9 m | medium | | |
+|  | 23579209 | Skinner Building | mckeldin-mall | H3 research | slate vent boxes not chimneys; pitch ~18 behind tall stone cornice; 3 floors + basement; portico 15x4.5, 6 steps | medium | | |
+|  | 23544831 | Marie Mount Hall | mckeldin-mall | H3 research | front range stone base + 2 floors, eave ~11.5 m (spec 15 m / 4 floors); darker brick, paler roof; drop quoins | medium | | |
+|  | 23579314 | Memorial Chapel | mckeldin-mall | H3 research | nave/transept pitch 40 -> ~28; steeple ~45 m verified; side windows 2.1 m | medium-high | | |
