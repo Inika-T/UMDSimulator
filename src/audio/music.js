@@ -9,8 +9,8 @@
 // night), swung drums (soft kick, brushed snare, muted hats), and an occasional short melody built from a pentatonic.
 // Lo-fi warmth: everything passes through a slow "tape wobble" (a short delay whose time is modulated by two LFOs)
 // and a gentle low-pass, and a looping buffer of quiet vinyl crackle sits under it. Indoors the music is muffled and
-// quieter; duck() lowers it for big moments. Notes are scheduled a little ahead on a timer, so it keeps going when the
-// tab is in the background. CPU: a handful of short voices per beat, five long-lived nodes, nothing built per frame.
+// quieter; duck() lowers it for big moments. A timer schedules notes ahead, and the score resumes at the next
+// unscheduled step if the audio clock has passed it. CPU: a handful of short voices per beat, nothing built per frame.
 import { tone, hiss, fm, makeReverb, mtof, rand, pick } from './synth.js';
 
 const LEVEL = 1.3; // overall loudness of the score (tuned with tools/soundcheck.mjs to match the old generated score)
@@ -168,11 +168,14 @@ export function makeMusic(sound) {
     const ctx = sound.ctx;
     if (!ctx || !r) return;
     if (!sound.running || !sound.musicOn) return;
-    while (next < ctx.currentTime + horizon) {
+    const now = ctx.currentTime;
+    // Rebase the next step after a mute or a delayed timer rather than queueing expired notes.
+    if (next < now) next = now + 0.03;
+    while (next < now + horizon) {
       let m = MOODS[mood];
       const inChorus = bar % 8, bi = bar % 4;
       if (step === 0) {
-        if (inChorus === 0) { if (want !== mood && bar > 0) { mood = want; m = MOODS[mood]; } startChorus(m); } // moods change on a chorus line
+        if (inChorus === 0) { mood = want; m = MOODS[mood]; startChorus(m); } // pick the mood at each chorus, including the first
         const [root, q] = prog.bars[bi], nr = prog.bars[(bi + 1) % 4][0];
         nextRoot = nr; voicing = voice(root, q); chord = { notes: voicing, root, q };
         if (mood !== 'day') pad(next, chord, 60 / bpm * 4);
@@ -195,10 +198,10 @@ export function makeMusic(sound) {
   return {
     // called every frame: { hour, indoors, title }. Cheap: it only sets a few targets.
     update(dt, s) {
+      want = moodFor(s.hour ?? 9);
       if (!sound.running || !sound.musicOn) { if (r) sound.buses.music.gain.setTargetAtTime(0, sound.ctx.currentTime, 0.3); return; }
       if (!init()) return;
       const ctx = sound.ctx;
-      want = moodFor(s.hour ?? 9);
       muffle.frequency.setTargetAtTime(s.indoors ? 1500 : 18000, ctx.currentTime, 0.3);
       sound.buses.music.gain.setTargetAtTime((s.indoors ? 0.38 : 0.55) * (s.title ? 1.1 : 1) * (sound.vol?.music ?? 1), ctx.currentTime, 0.4);
     },

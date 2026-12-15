@@ -7,6 +7,13 @@ const SHOW = 14; // m: farther than this the tag is left off (it can't tell when
 const _v = new THREE.Vector3();
 const snap = (v) => Math.round(v * (globalThis.devicePixelRatio || 1)) / (globalThis.devicePixelRatio || 1);
 
+function visibleInWorld(anchor) {
+  for (let node = anchor; node; node = node.parent) {
+    if (!node.visible) return false;
+  }
+  return true;
+}
+
 export function makeNpcTags() {
   const layer = document.createElement('div'); layer.id = 'npctags';
   const view = document.getElementById('view'); if (view) view.after(layer); else document.body.append(layer);
@@ -23,6 +30,7 @@ export function makeNpcTags() {
     if (!show) return;
     camera.updateWorldMatrix(true, false);
     for (const t of list) {
+      if (!visibleInWorld(t.anchor)) { t.el.hidden = true; continue; }
       t.anchor.getWorldPosition(_v);
       const d = camera.position.distanceTo(_v);
       _v.project(camera);

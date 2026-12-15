@@ -1,6 +1,6 @@
 // Renders every sound in the game offline in a headless browser and checks it, then writes WAV files so you can listen:
 //   node tools/soundcheck.mjs [outDir]      (default: tools/sounds-out/, which is git-ignored)
-// For each one-shot effect (and each footstep surface), each loop, and each music mood it checks that the sound is not
+// For each one-shot effect (including each landing surface), each loop, and each music mood it checks that the sound is not
 // silent, has no NaN, does not clip, and does not run on for ages. Nothing here needs the game or the dev servers:
 // the audio modules (src/audio/) are bundled with esbuild into a blank page.
 import fs from 'node:fs';
@@ -47,6 +47,39 @@ window.renderMusic = async (mood, secs) => {
   const m = makeMusic(sound); m.prime(secs, mood);
   return pack(await ctx.startRendering());
 };
+window.checkMusicResume = async () => {
+  const ctx = new OfflineAudioContext(1, SR * 44, SR), master = chain(ctx), bus = ctx.createGain();
+  bus.gain.value = 0.55; bus.connect(master);
+  const sound = { ctx, buses: { music: bus }, rig: makeRig(ctx, bus), running: true, musicOn: true };
+  const music = makeMusic(sound), frame = { hour: 23, indoors: false, title: true };
+  // Drive the normal scheduler at fixed audio times so the mute test takes less than 42 seconds.
+  const setInterval = window.setInterval;
+  let tick;
+  window.setInterval = (callback) => { tick = callback; return 0; };
+  try { music.update(0, frame); } finally { window.setInterval = setInterval; }
+  tick();
+  const firstMood = music.mood;
+  const muted = ctx.suspend(2), unmuted = ctx.suspend(42), rendered = ctx.startRendering();
+  await muted;
+  sound.musicOn = false;
+  music.update(0, frame);
+  tick();
+  await ctx.resume();
+  await unmuted;
+  const now = ctx.currentTime, starts = [], createOscillator = ctx.createOscillator.bind(ctx);
+  ctx.createOscillator = () => {
+    const osc = createOscillator(), start = osc.start.bind(osc);
+    osc.start = (when) => { starts.push(when); start(when); };
+    return osc;
+  };
+  sound.musicOn = true;
+  music.update(0, frame);
+  tick();
+  await ctx.resume();
+  const data = (await rendered).getChannelData(0);
+  const peak = (from, to) => data.subarray(from * SR, to * SR).reduce((max, x) => Math.max(max, Math.abs(x)), 0);
+  return { firstMood, stale: starts.filter((t) => t < now).length, starts: starts.length, mutedPeak: peak(40, 41), resumedPeak: peak(42, 43.5) };
+};
 `;
 
 const dir = path.join(os.homedir(), 'AppData/Local/ms-playwright');
@@ -83,7 +116,7 @@ if (process.argv.includes('--calibrate')) {
   }
   const body = Object.entries(levels).map(([k, v]) => `  '${k}': ${v},`).join('\n');
   fs.writeFileSync('src/audio/levels.js', [
-    '// Per-effect loudness trims, so quiet sounds (footsteps, taps) are heard and nothing jumps out. Generated: run',
+    '// Per-effect loudness trims, so quiet sounds (landings, taps) are heard and nothing jumps out. Generated: run',
     '// `node tools/soundcheck.mjs --calibrate` after changing an effect; it measures each one offline and rewrites this.',
     'export const LEVEL = {', body, '};', ''].join('\n'));
   console.log(`calibrated ${Object.keys(levels).length} of ${cases.length} effects into src/audio/levels.js\n`);
@@ -124,6 +157,11 @@ const LOOPCASES = {
 };
 for (const k of all.loops) report('loop ' + k, loops + k, await page.evaluate(([n, p]) => window.renderLoop(n, p, 4), [k, LOOPCASES[k] || { g: 0.1 }]), { minPeak: 0.004, maxLen: 6 });
 for (const mood of ['day', 'evening', 'night']) report('music ' + mood, music + mood, await page.evaluate(([m]) => window.renderMusic(m, 45), [mood]), { minPeak: 0.02, maxLen: 50 });
+
+const resume = await page.evaluate(() => window.checkMusicResume());
+const resumed = resume.firstMood === 'night' && resume.stale === 0 && resume.starts > 0 && resume.mutedPeak < 0.001 && resume.resumedPeak > 0.004;
+console.log(`${resumed ? 'ok  ' : 'FAIL'} music title mute/resume`, resume);
+if (!resumed) bad++;
 
 await browser.close();
 if (errors.length) { console.log('page errors:', errors.slice(0, 5)); bad++; }
