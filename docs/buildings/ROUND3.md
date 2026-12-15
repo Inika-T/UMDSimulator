@@ -1,0 +1,55 @@
+# Round 3: queue and orchestrator state
+
+Started 2026-12-15 at Kerry's request: research photos and floor plans, make outlines accurate, line up in-game
+shots with real photos, run critic loops, and log every building touched for Kerry's manual audit
+(`AUDIT_LOG.md`). Agent brief: `ROUND3_BRIEF.md`. Branch `buildings` only; orchestrator commits as Kerry (no
+co-author trailer) after each finished agent and pushes to origin/buildings.
+
+## Rules for the orchestrator (read on every loop tick)
+- Models: research = haiku; spec, render check = sonnet; critic = sonnet (needs judgement on images); simple
+  sheds/garages spec = haiku. Framework/tooling = sonnet.
+- At most ONE browser-using agent (render check) at a time (2.4 GB free RAM); at most ~4 agents at once.
+- Never two agents writing the same `src/bldg/specs/<zone>.js` at once. Research agents only write dossiers.
+- Per building pipeline: research -> spec -> render check -> critic -> (if any "must fix") spec+render fix once ->
+  done. Log each step in AUDIT_LOG.md and tick it here.
+- After each agent: `node tools/checkspecs.mjs --quiet`, then commit only the files it touched and push.
+- Usage limit hit: agents die mid-task. On the next tick, re-dispatch the unfinished task (its dossier says how far
+  it got). Never lose a task: status lives in this file.
+- Skip on purpose: Iribe Center (684949095) and its vestibule (698370196), McKeldin Library (23408799, hand-built),
+  the McKeldin fountain. Check `src/landmarks.js`/`src/stadium*` before speccing a stadium/landmark id that might
+  be hand-built (e.g. 980371045).
+
+## Queue (status: todo / running / done; owner = agent name)
+
+### P0 framework
+- [ ] T0 tools: `tools/sidebyside.mjs`; `off-campus` zone (schema ZONES, inventory extra entries for named
+      apartment complexes near campus incl. `far` ones, renderer handles far specs); shoot.mjs default out dir to
+      this session's scratch.
+
+### P1 University View (Kerry: "looks wrong")
+- [ ] T1 University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
+
+### P2 off-campus / apartment complexes
+- [ ] T2a Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
+- [ ] T2b South Knox/Route 1: Terrapin Row 511269249, Hub College Park 1184662013, College Park Towers 245394203 + 245394270, 429358269 (south-campus)
+- [ ] T2c Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
+- [ ] T2d South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
+- [ ] T2e Leonardtown (east-mall-clarice 23988742-23988745 + south-east 23988747/49/58), Smith Manor 613049571, Discovery House 1462831192
+- [ ] T2f far/off-campus (after T0): Parkside at College Park 227830301, The Courtyards (235770841..855), Mosaic at Metro 246733766, The Six 746394054/1495231797/1495231798, Monument Village 495571846, Attick Towers 224818358, Towers at UTC 184499881
+
+### P3 unspecced campus buildings (167; 45 over 150 m2) by zone, large first
+- [ ] T3a athletics: Stadium Drive Garage 23502759, Golf Course Clubhouse 24794773, Byrd Stadium Maintenance 24304932
+- [ ] T3b south-hill-west (60): Rosenbloom Hillel 26367663, Hope Lutheran 26366694, LDS Institute 26367231, Campus Drive Substation 384614322, 613935073 (school), r20447091_1743, 613935425, then the rest
+- [ ] T3c north-campus-east (39): 1499355458, 1499355466, 1499355507, 302528826, 612767790, ... then the rest
+- [ ] T3d south-campus (16) + south-east (11): Knox Rd / Route 1 retail 93686054, 93685970, 93686055, 93685963, 78456669, 78456671, 78456668, 697162281, then the rest
+- [ ] T3e stamp-hornbake (16; check 980371045 is not hand-built), east-mall-clarice (7), west-campus (11), north-campus-west (3)
+
+### P4 re-verify the 420 existing specs (outline + dimensions vs plans/photos), zone by zone
+- [ ] T4 per zone, named/large first: mckeldin-mall, engineering-iribe (skip Iribe), stamp-hornbake, west-campus,
+      east-campus, north-campus-east, north-campus-west, south-campus, south-hill-west, east-mall-clarice, athletics,
+      south-east
+
+## Orchestrator log
+- 2026-12-15: local `buildings` was old pre-rewrite history with no unique commits; reset to origin/main
+  (origin/buildings was already merged into main). Brief, queue, audit log written. Installed /sharpen and
+  /reframe (cursor/plugins pstack) as personal skills for Kerry.
