@@ -90,3 +90,6 @@ floor plans found or not, outline measurements, critique). Tick "Kerry OK" when 
 |  | 23988742 (+43/44/45/47/49/58) | Leonardtown apartments + community center | east-mall-clarice / south-east | T2e research | 7 FAC photos; 1982, 3 storeys (249 is 2); replace mansard on 42-45 with low gable + brown fascia, dark frames, redder brick, balconies | medium | | |
 |  | 613049571 | Smith Manor Apartments | south-east | T2e research | no exterior photo; likely 3 floors + hip (spec 2) | low | | |
 |  | 1462831192 | Discovery House | south-east | T2e research | 6 storeys, two courtyards; entrance mid-W facade (not S); charcoal centre section, tan court siding; brick podium only in part | medium-high | | |
+|  | 23988742 (+43/44/45/47/49/58) | Leonardtown | east-mall-clarice / south-east | spec pass (NOT rendered) | red-brown brick, dark frames, 9.3 m, low dark-brown gables (mansard gone), 244 W balconies, community centre tan hip + chimney | medium | | render pending |
+|  | 613049571 | Smith Manor | south-east | spec pass (NOT rendered) | 3 floors 9.4 m, grey-green hip | low | | render pending |
+|  | 1462831192 | Discovery House | south-east | spec pass (NOT rendered) | entrance on W facade, W wing split with glazed charcoal lobby, charcoal uppers, brick #8e3f30 | medium | | render pending |
