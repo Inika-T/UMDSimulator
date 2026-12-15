@@ -45,3 +45,12 @@ floor plans found or not, outline measurements, critique). Tick "Kerry OK" when 
 |  | 24304932 | Byrd Stadium Maintenance | athletics | independent critique | Bay grouping and roof differ. Establish facade bearing before changing the chamfer or opening positions. | partial | | .audit/24304932/sbs1-bays.jpg |
 |  | 235770846 (+ complex) | The Courtyards | off-campus | exterior evidence | Operator image and leasing guide show brick lower levels and white upper siding. Site map supports a Building 1 pool-side view; other block identities remain open. | medium | | .audit/235770846/guide-courtyards-exteriors.png |
 |  | 184499881 | Vie Towers | off-campus | exterior evidence | Howard's entrance-court photo shows red-orange brick wings and a glazed base. Rooftop pool independently pictured. Entrance bearing remains open. | partial | | .audit/184499881/howard-property-sign.jpg |
+|  | 23585339 | H J Patterson Hall | mckeldin-mall | H3 research | centre block gabled brick ends + chimneys (not hip); portico ~20 m (not 16); dormer/window spacing off. South side only | medium | | |
+|  | 23578622 | Jimenez Hall | mckeldin-mall | H3 research | dormers one per 3.6 m bay; windows 3.6 m / floors 4.0 m; stair ~15 m with landing | medium | | |
+|  | 23546179 | Chincoteague Hall | mckeldin-mall | H3 research | porch depth 3.9 m; windows 3.6 / floors 4.0; lighter roof; 1 chimney; add string course | medium | | |
+|  | 23544871 | Francis Scott Key Hall | mckeldin-mall | H3 research | centre block extends E to x -97; portico ~18 m; basement + 3 taller floors (needs render line-up); ~20-riser two-flight stair | medium | | |
+|  | 24942053 | Taliaferro Hall | mckeldin-mall | H3 research | 6-column portico ~18.9 m; heights may be far taller than spec (wings ~14, centre ~19-20 vs 10/13.5): confirm by render first | low-medium | | |
+|  | 23546167 | Tydings Hall | mckeldin-mall | H3 research | U-plan right; window pitch 2.6 m, floors 3.9 m; white dentil cornice; paler roof; 3 doors under S portico | medium-high | | |
+|  | 23546215 | Worcester Hall | mckeldin-mall | H3 research | rows right; lighter roof + green copper gutter; no dark base band; swan-neck doorcase + octagonal window | medium | | |
+|  | 24306090 | Morrill Hall | mckeldin-mall | H3 research | front is E; flat-top mansard, 6 dormers; tower ~4 m wide, taller cap; 8 steps; dark belt course | medium | | |
+|  | 23585331 | UMD Health Center | mckeldin-mall | H3 research | paired arched dormers; window pitch 3.7 m; 13 m pediment pavilion projecting 2 m; level entry | medium | | |
