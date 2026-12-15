@@ -22,7 +22,7 @@ co-author trailer) after each finished agent and pushes to origin/buildings.
 ## Queue (status: todo / running / done; owner = agent name)
 
 ### P0 framework
-- [ ] T0 tools: `tools/sidebyside.mjs`; `off-campus` zone (schema ZONES, inventory extra entries for named
+- [x] T0 tools (done: sidebyside.mjs, off-campus zone +16 inventory ids, far specs render as-is): `tools/sidebyside.mjs`; `off-campus` zone (schema ZONES, inventory extra entries for named
       apartment complexes near campus incl. `far` ones, renderer handles far specs); shoot.mjs default out dir to
       this session's scratch.
 

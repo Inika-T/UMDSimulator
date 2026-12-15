@@ -24,15 +24,22 @@ function zone(x, z, n = '') {
   return x < -150 ? 'south-hill-west' : x < 350 ? 'south-campus' : 'south-east';
 }
 
+// Named apartment complexes near campus that the campus test above leaves out (several are 'far' buildings): zone 'off-campus'.
+// Parkside at College Park, The Courtyards (400/200/clubhouse/100/600/300/500/700), Mosaic at Metro, The Six (3), Monument Village,
+// Attick Towers, Towers at University Town Center.
+const OFF_CAMPUS = new Set([227830301, 235770841, 235770843, 235770844, 235770846, 235770848, 235770851, 235770852, 235770855, 246733766,
+  746394054, 1495231797, 1495231798, 495571846, 224818358, 184499881]);
+
 const out = [];
 for (const b of w.buildings) {
-  if (b.far) continue;
+  const extra = OFF_CAMPUS.has(b.id);
+  if (b.far && !extra) continue;
   const r = ring(b.p); let cx = 0, cz = 0; for (const [x, z] of r) { cx += x; cz += z; } cx /= r.length; cz /= r.length;
-  if (!onCampus(cx, cz)) continue;
-  if (['house', 'detached', 'semidetached_house', 'terrace'].includes(b.t)) continue; // neighbourhood houses keep the generic style
+  if (!extra && !onCampus(cx, cz)) continue;
+  if (!extra && ['house', 'detached', 'semidetached_house', 'terrace'].includes(b.t)) continue; // neighbourhood houses keep the generic style
   out.push({
     id: b.id, name: b.n || null, type: b.t || null, area: Math.round(area(r)), x: Math.round(cx), z: Math.round(cz),
-    lat: +(LAT0 - cz / M_LAT).toFixed(6), lon: +(LON0 + cx / M_LON).toFixed(6), h: b.h / 10, levels: b.lv || null, zone: zone(cx, cz, b.n || ''),
+    lat: +(LAT0 - cz / M_LAT).toFixed(6), lon: +(LON0 + cx / M_LON).toFixed(6), h: b.h / 10, levels: b.lv || null, zone: extra ? 'off-campus' : zone(cx, cz, b.n || ''),
   });
 }
 out.sort((a, b) => a.zone.localeCompare(b.zone) || b.area - a.area);

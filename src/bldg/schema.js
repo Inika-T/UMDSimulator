@@ -2,7 +2,7 @@
 // Pure JS: no three, no DOM. validate*() return a list of problems: { level: 'error' | 'warn', msg }.
 
 export const ZONES = ['athletics', 'east-campus', 'east-mall-clarice', 'engineering-iribe', 'mckeldin-mall', 'north-campus-east',
-  'north-campus-west', 'south-campus', 'south-east', 'south-hill-west', 'stamp-hornbake', 'west-campus'];
+  'north-campus-west', 'off-campus', 'south-campus', 'south-east', 'south-hill-west', 'stamp-hornbake', 'west-campus'];
 
 export const WINDOW_TYPES = ['none', 'georgian', 'ribbon', 'curtain', 'storefront', 'house', 'garage', 'slit', 'arched'];
 export const ROOF_SHAPES = ['flat', 'gable', 'hip', 'mansard', 'gambrel', 'shed', 'barrel', 'sawtooth', 'dome', 'cone'];
