@@ -38,10 +38,10 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - [ ] H3 AFTER the currently running audits (T1, T2a, T2f, T3a) and H1: a very scrutinizing accuracy audit of every building around McKeldin Mall (mckeldin-mall zone + frontages): research, render line-ups, critic, fixes. Do this before P2b onwards.
 
 ### P1 University View (Kerry: "looks wrong")
-- [~] T1 (haiku draft thin; sonnet research+spec+render running) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
+- [~] T1 (first pass committed f52675c; critic running; then one fix pass on north-campus-east.js after T2a build) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
 
 ### P2 off-campus / apartment complexes
-- [~] T2a (research DONE; spec+render next, after T1 frees north-campus-east.js) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
+- [~] T2a (research done; sonnet spec+render running) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
 - [ ] T2b South Knox/Route 1: Terrapin Row 511269249, Hub College Park 1184662013, College Park Towers 245394203 + 245394270, 429358269 (south-campus)
 - [ ] T2c Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
 - [ ] T2d South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
