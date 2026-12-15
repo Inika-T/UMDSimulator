@@ -81,7 +81,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 ### P3 unspecced campus buildings (167; 45 over 150 m2) by zone, large first
 - [x] T3a initial build and independent critique. One fix pass remains for the garage gateway and arcade, the
   clubhouse front canopy and the maintenance bay grouping. Use the findings and photo limits in the three dossiers.
-- [ ] T3b south-hill-west (60): Rosenbloom Hillel 26367663, Hope Lutheran 26366694, LDS Institute 26367231, Campus Drive Substation 384614322, 613935073 (school), r20447091_1743, 613935425, then the rest
+- [~] T3b (research running on the 7 large ones, no browser) south-hill-west (60): Rosenbloom Hillel 26367663, Hope Lutheran 26366694, LDS Institute 26367231, Campus Drive Substation 384614322, 613935073 (school), r20447091_1743, 613935425, then the rest
 - [ ] T3c north-campus-east (39): 1499355458, 1499355466, 1499355507, 302528826, 612767790, ... then the rest
 - [ ] T3d south-campus (16) + south-east (11): Knox Rd / Route 1 retail 93686054, 93685970, 93686055, 93685963, 78456669, 78456671, 78456668, 697162281, then the rest
 - [ ] T3e stamp-hornbake (16; check 980371045 is not hand-built), east-mall-clarice (7), west-campus (11), north-campus-west (3)
