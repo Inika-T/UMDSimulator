@@ -65,3 +65,10 @@ floor plans found or not, outline measurements, critique). Tick "Kerry OK" when 
 |  | 23544831 | Marie Mount Hall | mckeldin-mall | H3 research | front range stone base + 2 floors, eave ~11.5 m (spec 15 m / 4 floors); darker brick, paler roof; drop quoins | medium | | |
 |  | 23579314 | Memorial Chapel | mckeldin-mall | H3 research | nave/transept pitch 40 -> ~28; steeple ~45 m verified; side windows 2.1 m | medium-high | | |
 |  | 19 Mall buildings (see dossiers) | McKeldin Mall | mckeldin-mall | H3 spec pass (NOT rendered) | evidence-backed fixes applied to 18 (porticoes, stairs, window/dormer spacing, roof pitch/colours, Marie Mount eave 15->11.5, Chapel pitch 40->28, Woods wings 6.8 m, Skinner chimneys->none); render-dependent items deferred (Taliaferro/Key/Symons heights, ESJ heights, Mitchell + Marshall parts rewrites). Check Key portico lands at x -112 | medium | | render pending |
+|  | r9681950_1729 | South Campus Commons 1 | south-campus | T2d research | mansard (not pitch-30 hips); cream top storey on corner towers; cornice + belt bands; brick #a65540 | medium | | |
+|  | 23972962 | South Campus Commons 2 | south-campus | T2d research | mansard; window bays on long faces (not W end); cream tower tops | medium | | |
+|  | 23987843 | South Campus Commons 3 | south-campus | T2d research | split ring into W block, E C-block + connector with ~7x6.5 m passage under it; buff top storey; pavilion bays ~13.3 m; mansard | medium | | |
+|  | 23987842 | South Campus Commons 4 | south-campus | T2d research | mansard rim + flat deck; S-slope dormers 4.5 m; 8 pavilion bays; portals | medium | | |
+|  | 23891608 | South Campus Commons 5 | south-hill-west | T2d research | window bays on long W face; portals at arm ends; SW tower cap | medium | | |
+|  | 23891618 | South Campus Commons 6 | south-hill-west | T2d research | 2-floor cream portal + 5 steps; bays; hip-capped corner towers | medium | | |
+|  | 24942304 | South Campus Commons 7 | south-hill-west | T2d research | canted SW portal ~8 steps; stepped top (~24 m wings, 27.3 m centre); warmer brick | medium | | |
