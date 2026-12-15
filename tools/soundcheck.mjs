@@ -68,11 +68,11 @@ const all = await page.evaluate(() => window.listAll());
 
 // --calibrate: measure every effect raw (no trim) and write the trims that bring quiet ones up to a target peak
 if (process.argv.includes('--calibrate')) {
-  const target = (key) => (key.startsWith('step:') ? (key.endsWith(':run') ? 0.05 : 0.035) : key.startsWith('land:') ? 0.07 : /^(chirp|tweet|chitter|squeak|nibble)$/.test(key) ? 0.035 : key === 'oof' ? 0.12 : 0.045);
+  const target = (key) => (key.startsWith('land:') ? 0.07 : /^(chirp|tweet|chitter|squeak|nibble)$/.test(key) ? 0.035 : key === 'oof' ? 0.12 : 0.045);
   const cases = [];
-  for (const name of all.fx) if (name !== 'step' && name !== 'land') cases.push([name, name, { power: 0.8 }]);
+  for (const name of all.fx) if (name !== 'land') cases.push([name, name, { power: 0.8 }]);
   for (const s of all.surfaces) {
-    cases.push(['step', 'step:' + s, { surf: s }]); cases.push(['step', 'step:' + s + ':run', { surf: s, run: true }]); cases.push(['land', 'land:' + s, { surf: s, power: 0.9 }]);
+    cases.push(['land', 'land:' + s, { surf: s, power: 0.9 }]);
   }
   const levels = {};
   for (const [name, key, opts] of cases) {
@@ -105,19 +105,17 @@ function report(label, file, r, { minPeak = 0.01, maxLen = 6 } = {}) {
   if (r.peak > 0.98) problems.push(`clips (peak ${r.peak.toFixed(2)})`);
   if (r.length > maxLen) problems.push(`runs ${r.length.toFixed(1)} s`);
   fs.writeFileSync(path.join(outDir, file + '.wav'), wav(r.b64));
-  console.log(`${problems.length ? 'FAIL' : 'ok  '} ${label.padEnd(24)} peak ${r.peak.toFixed(2)}  rms ${r.rms.toFixed(3)}  ${r.length.toFixed(2)} s${problems.length ? '  <- ' + problems.join(', ') : ''}`);
+  console.log(`${problems.length ? 'FAIL' : 'ok  '} ${label.padEnd(24)} peak ${r.peak.toFixed(2)}  rms ${r.rms.toFixed(4)}  ${r.length.toFixed(2)} s${problems.length ? '  <- ' + problems.join(', ') : ''}`);
   if (problems.length) bad++;
 }
 const sub = (d) => { const p = path.join(outDir, d); fs.mkdirSync(p, { recursive: true }); return d + '/'; };
 
 const fx = sub('fx'), steps = sub('steps'), loops = sub('loops'), music = sub('music');
 for (const name of all.fx) {
-  if (name === 'step' || name === 'land') continue;
+  if (name === 'land') continue;
   report('fx ' + name, fx + name, await page.evaluate(([n]) => window.renderFx(n, { power: 0.8 }, 5), [name]), { minPeak: 0.015 });
 }
 for (const s of all.surfaces) {
-  report('step ' + s, steps + 'step-' + s, await page.evaluate(([n]) => window.renderFx('step', { surf: n }, 1), [s]), { minPeak: 0.01, maxLen: 1 });
-  report('run step ' + s, steps + 'run-' + s, await page.evaluate(([n]) => window.renderFx('step', { surf: n, run: true }, 1), [s]), { minPeak: 0.01, maxLen: 1 });
   report('land ' + s, steps + 'land-' + s, await page.evaluate(([n]) => window.renderFx('land', { surf: n, power: 0.9 }, 2), [s]), { minPeak: 0.02, maxLen: 2 });
 }
 const LOOPCASES = {

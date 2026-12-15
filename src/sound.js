@@ -1,6 +1,6 @@
 // Sound: every effect, loop and the music are generated with the Web Audio API (no audio files).
 //   src/audio/synth.js  the building blocks (tones, filtered noise, FM bells, reverb)
-//   src/audio/fx.js     the one-shot effects: footsteps for each surface, landings, jetpack, doors, quests, critters...
+//   src/audio/fx.js     the one-shot effects: landings for each surface, jetpack, doors, quests, critters...
 //   src/audio/loops.js  continuous voices: wheels, jetpack, wind, bus, ambience beds
 //   src/audio/music.js  the generative background music
 //   src/soundscape.js   the per-frame driver that decides what you hear from what you are doing and where you are
@@ -10,7 +10,7 @@ import { makeRig } from './audio/synth.js';
 import { FX, playFx } from './audio/fx.js';
 import { LOOPS } from './audio/loops.js';
 
-const MIN_GAP = { step: 0.05, chitter: 0.25, chirp: 0.15, tweet: 0.15, punch: 0.08, hit: 0.06 }; // seconds between repeats of one effect
+const MIN_GAP = { chitter: 0.25, chirp: 0.15, tweet: 0.15, punch: 0.08, hit: 0.06 }; // seconds between repeats of one effect
 const DEFAULT_GAP = 0.03;
 
 export function makeSound(isOn, isMusicOn = () => true) {

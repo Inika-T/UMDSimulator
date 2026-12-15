@@ -5,7 +5,7 @@
 import { tone, hiss, tick, ring, fm, swell, rand, mtof } from './synth.js';
 import { LEVEL } from './levels.js';
 
-// ---- footsteps, by what you are walking on. Each is one foot: a thump from the heel and a texture on top.
+// ---- foot textures by surface, used by landings (there are no walking footsteps). Each is one foot: a thump from the heel and a texture on top.
 const STEPS = {
   grass: (r, t, v) => { // a soft heel thump, then the swish of blades and a few dry stems crinkling underfoot
     hiss(r, t, 0.09, { vol: 0.05 * v, freq: 260, kind: 'lowpass', src: 'brown', q: 0.5, a: 0.006 });
@@ -28,12 +28,6 @@ const STEPS = {
   stairs: (r, t, v) => { tone(r, t, 210, 0.06, { vol: 0.08 * v, f1: 130, a: 0.003 }); tick(r, t, { vol: 0.06 * v, freq: 1800, q: 1.5, dur: 0.04 }); },
 };
 const SOFT = new Set(['grass', 'carpet', 'sand', 'snow', 'leaves', 'water']);
-
-function step(r, t, o) {
-  const surf = STEPS[o.surf] ? o.surf : 'pave';
-  const v = (o.v ?? 1) * (o.run ? 1.45 : 1) * rand(0.85, 1.1);
-  STEPS[surf](r, t, v);
-}
 
 // a landing: a heavier footfall (louder with power) plus a body thump and a rustle of clothes
 function land(r, t, o) {
@@ -100,20 +94,20 @@ export const FX = {
   skateLand: (r, t, o) => { const p = o.power ?? 0.6; tick(r, t, { vol: 0.16 * p, freq: 1500, q: 2, dur: 0.05 }); tone(r, t, 190, 0.09, { vol: 0.12 * p, f1: 100, type: 'triangle', a: 0.003 }); hiss(r, t, 0.12, { vol: 0.05 * p, freq: 600, kind: 'lowpass', src: 'pink' }); },
   // --- movement
   jump: (r, t, o) => { hiss(r, t, 0.14, { vol: 0.05, freq: 700, f1: 1500, q: 0.7, src: 'pink' }); tone(r, t, 120, 0.08, { vol: 0.05, f1: 160, a: 0.004 }); },
-  step, land,
+  land,
   getup: (r, t) => { swell(r, t, 0.3, { vol: 0.07, freq: 800, f1: 500, q: 0.5, peak: 0.4 }); tone(r, t + 0.12, 130, 0.08, { vol: 0.05, f1: 90 }); },
   bump: (r, t, o) => { const p = o.power ?? 0.5; tone(r, t, 130, 0.1, { vol: 0.2 * p, f1: 70, a: 0.003 }); hiss(r, t, 0.09, { vol: 0.07 * p, freq: 600, kind: 'lowpass', src: 'pink', a: 0.003 }); },
   splash: (r, t) => { swell(r, t, 0.55, { vol: 0.3, freq: 2600, f1: 500, q: 0.6, peak: 0.08, src: 'white' }); swell(r, t + 0.05, 0.9, { vol: 0.12, freq: 900, f1: 300, q: 0.4, peak: 0.15 }); tone(r, t + 0.02, 220, 0.2, { vol: 0.06, f1: 90 }); for (let i = 0; i < 4; i++) tone(r, t + 0.12 + i * 0.07, rand(500, 900), 0.08, { vol: 0.025, f1: rand(900, 1500), a: 0.004 }); },
   swim: (r, t) => { swell(r, t, 0.45, { vol: 0.09, freq: 1300, f1: 600, q: 0.6, peak: 0.3 }); tone(r, t + 0.08, rand(380, 520), 0.12, { vol: 0.025, f1: rand(700, 900) }); },
   // --- jetpack and speed
-  jetOn: (r, t) => { tone(r, t, 70, 0.5, { vol: 0.22, f1: 160, type: 'sawtooth', a: 0.03 }); swell(r, t, 0.7, { vol: 0.22, freq: 500, f1: 1800, q: 0.5, peak: 0.25, src: 'white' }); tick(r, t, { vol: 0.12, freq: 900, q: 1, dur: 0.06 }); },
-  jetOff: (r, t) => { swell(r, t, 0.5, { vol: 0.12, freq: 1600, f1: 300, q: 0.6, peak: 0.1, src: 'white' }); tone(r, t, 140, 0.35, { vol: 0.08, f1: 50, type: 'sawtooth' }); },
+  jetOn: (r, t) => { tone(r, t, 130, 0.5, { vol: 0.05, f1: 230, a: 0.08 }); tone(r, t, 260, 0.45, { vol: 0.02, f1: 460, type: 'triangle', a: 0.08 }); },
+  jetOff: (r, t) => { tone(r, t, 230, 0.5, { vol: 0.04, f1: 110, a: 0.04 }); },
   huss: (r, t) => { hiss(r, t, 0.16, { vol: 0.07, freq: 700, f1: 1800, q: 1.2 }); tick(r, t, { vol: 0.03, freq: 900, dur: 0.03 }); },
   boom: (r, t) => {
-    tone(r, t, 130, 0.65, { vol: 0.42, f1: 34, a: 0.004 });
-    swell(r, t, 0.8, { vol: 0.3, freq: 2400, f1: 200, q: 0.4, peak: 0.06, src: 'white' });
-    hiss(r, t, 0.55, { vol: 0.22, freq: 900, f1: 120, q: 0.5, kind: 'lowpass' });
-    hiss(r, t + 0.04, 0.4, { vol: 0.08, freq: 5000, hp: 3000, q: 0.6 }); // the sonic crack
+    tone(r, t, 130, 0.65, { vol: 0.3, f1: 34, a: 0.004 });
+    swell(r, t, 0.8, { vol: 0.12, freq: 2400, f1: 200, q: 0.4, peak: 0.06, src: 'white' });
+    hiss(r, t, 0.55, { vol: 0.1, freq: 900, f1: 120, q: 0.5, kind: 'lowpass' });
+    hiss(r, t + 0.04, 0.4, { vol: 0.025, freq: 5000, hp: 3000, q: 0.6 }); // the sonic crack
   },
   // a dismayed "oof": a voice-like buzz that falls in pitch, shaped by vowel formants, ending in a breath
   oof: (r, t, o) => {
@@ -163,7 +157,7 @@ export const NAMES = Object.keys(FX);
 export const SURFACES = Object.keys(STEPS);
 
 // play an effect through its loudness trim (src/audio/levels.js). level=false plays it raw (the calibrator measures that).
-export function levelKey(name, o = {}) { return name === 'step' || name === 'land' ? `${name}:${STEPS[o.surf] ? o.surf : 'pave'}${o.run ? ':run' : ''}` : name; }
+export function levelKey(name, o = {}) { return name === 'land' ? `${name}:${STEPS[o.surf] ? o.surf : 'pave'}${o.run ? ':run' : ''}` : name; }
 export function playFx(name, r, t, o = {}, level = true) {
   const f = FX[name]; if (!f) return;
   const m = level ? (LEVEL[levelKey(name, o)] ?? 1) : 1;

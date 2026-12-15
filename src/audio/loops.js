@@ -37,26 +37,22 @@ export const LOOPS = {
       ease(lg.gain, p.low ?? 0, c, 0.1);
     } };
   },
-  // the jetpack: a deep rumble, a roar, a hiss and a thin whine. set({ thrust 0..1, lift 0..1 })
+  // the jetpack: a soft, smooth electric whir (a small turbine): two close sines and a quiet triangle through a low-pass,
+  // with a faint slow shimmer. No noise, no roar. The pitch rises gently with thrust. set({ thrust 0..1, lift 0..1 })
   jet(r) {
-    const o1 = osc(r, 'sawtooth', 52), o2 = osc(r, 'sawtooth', 53.7), lp = filter(r, 'lowpass', 220, 0.6), rumble = gain(r, 0);
-    const roarS = source(r, r.white), roar = filter(r, 'bandpass', 700, 0.5), roarG = gain(r, 0);
-    const hissS = source(r, r.white), hs = filter(r, 'highpass', 3200, 0.6), hissG = gain(r, 0);
-    const whine = osc(r, 'sine', 600), whineG = gain(r, 0), master = gain(r, 0);
-    const flutter = osc(r, 'sine', 23), flutG = gain(r, 0); flutter.connect(flutG).connect(roarG.gain);
-    o1.connect(lp); o2.connect(lp); lp.connect(rumble).connect(master);
-    roarS.connect(roar).connect(roarG).connect(master);
-    hissS.connect(hs).connect(hissG).connect(master);
+    const o1 = osc(r, 'sine', 150), o2 = osc(r, 'sine', 153), o3 = osc(r, 'triangle', 300), lp = filter(r, 'lowpass', 900, 0.4);
+    const whine = osc(r, 'sine', 620), whineG = gain(r, 0), g3 = gain(r, 0), body = gain(r, 0), master = gain(r, 0);
+    const shim = osc(r, 'sine', 5.5), shimG = gain(r, 0); shim.connect(shimG).connect(body.gain);
+    o1.connect(body); o2.connect(body); o3.connect(g3).connect(body); body.connect(lp).connect(master);
     whine.connect(whineG).connect(master);
-    const h = finish(r, [o1, o2, roarS, hissS, whine, flutter], master);
+    const h = finish(r, [o1, o2, o3, whine, shim], master);
     return { ...h, set(p) {
-      const c = r.ctx, th = p.thrust ?? 0, lift = p.lift ?? 0.5;
-      ease(master.gain, th > 0.01 ? 1 : 0, c, th > 0.01 ? 0.08 : 0.25);
-      ease(rumble.gain, 0.3 * th, c, 0.1);
-      ease(o1.frequency, 48 + 22 * lift, c, 0.15); ease(o2.frequency, 49.8 + 22 * lift, c, 0.15);
-      ease(roar.frequency, 450 + 700 * th + 300 * lift, c, 0.1); ease(roarG.gain, 0.13 * th, c, 0.08); ease(flutG.gain, 0.03 * th, c, 0.1);
-      ease(hissG.gain, 0.05 * th, c, 0.1);
-      ease(whine.frequency, 520 + 380 * lift, c, 0.15); ease(whineG.gain, 0.018 * th, c, 0.1);
+      const c = r.ctx, th = p.thrust ?? 0, lift = p.lift ?? 0.5, f = 135 + 70 * th + 25 * lift;
+      ease(master.gain, th > 0.01 ? 1 : 0, c, th > 0.01 ? 0.25 : 0.5);
+      ease(o1.frequency, f, c, 0.3); ease(o2.frequency, f * 1.02, c, 0.3); ease(o3.frequency, f * 2, c, 0.3);
+      ease(body.gain, 0.05 * th, c, 0.25); ease(g3.gain, 0.4, c, 0.3); ease(shimG.gain, 0.006 * th, c, 0.3);
+      ease(lp.frequency, 700 + 500 * th, c, 0.3);
+      ease(whine.frequency, 480 + 260 * th + 80 * lift, c, 0.3); ease(whineG.gain, 0.006 * th, c, 0.25);
     } };
   },
   // wind rushing past your ears. set({ g, f })
@@ -116,19 +112,26 @@ export const LOOPS = {
     const h = finish(r, [s, s2, lfo], master);
     return { ...h, set(p) { ease(master.gain, p.g ?? 0, r.ctx, 0.4); } };
   },
-  // night insects: a few crickets chirping in bursts. set({ g })
+  // night insects: a few crickets, each chirping in a short burst only now and then (long silences between). set({ g })
   crickets(r) {
-    const master = gain(r, 0), nodes = [];
-    for (const [f, rate, duty] of [[4300, 2.1, 0.45], [4650, 1.7, 0.4], [3900, 2.6, 0.5]]) {
-      const o = osc(r, 'sine', f), g = gain(r, 0), chirp = osc(r, 'square', 26), cg = gain(r, 0.5), slow = osc(r, 'square', rate), sg = gain(r, 0.5), sum = gain(r, 0);
-      // chirp (fast pulses) gated by a slow on-off pattern: both are 0..1 square waves scaled by 0.5 and offset by 0.5
+    const master = gain(r, 0), nodes = [], timers = [];
+    for (const [f, rate] of [[4300, 2.1], [4650, 1.7], [3900, 2.6]]) {
+      const o = osc(r, 'sine', f), g = gain(r, 0), chirp = osc(r, 'square', 26), cg = gain(r, 0.5), gate = gain(r, 0);
+      // chirp (fast pulses, 0..1) inside a slow gate that opens only for each burst
       const cOff = r.ctx.createConstantSource(); cOff.offset.value = 0.5; cOff.start();
       chirp.connect(cg).connect(g.gain); cOff.connect(g.gain);
-      o.connect(g).connect(sum); slow.connect(sg).connect(sum.gain); sum.gain.value = 0.5; sum.connect(master);
-      nodes.push(o, chirp, slow, cOff);
+      o.connect(g).connect(gate).connect(master);
+      nodes.push(o, chirp, cOff);
+      const burst = () => { // a burst of about 1-2.5 s, then 18-55 s of quiet
+        const t = r.ctx.currentTime + 0.05, len = 0.8 + Math.random() * 1.7;
+        gate.gain.setTargetAtTime(0.5, t, 0.05); gate.gain.setTargetAtTime(0, t + len, 0.08);
+        timers.push(setTimeout(burst, (len + 18 + Math.random() * 37) * 1000));
+      };
+      if (f === 4300) burst(); else timers.push(setTimeout(burst, (6 + Math.random() * 40 * (rate / 2)) * 1000));
     }
     const h = finish(r, nodes, master);
-    return { ...h, set(p) { ease(master.gain, (p.g ?? 0) * 0.05, r.ctx, 1.5); } };
+    const stop = h.stop;
+    return { ...h, stop() { timers.forEach(clearTimeout); stop(); }, set(p) { ease(master.gain, (p.g ?? 0) * 0.04, r.ctx, 1.5); } };
   },
   // indoors: a room tone: air handling and a faint electrical hum. set({ g })
   room(r) {
