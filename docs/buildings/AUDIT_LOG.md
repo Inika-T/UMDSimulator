@@ -80,3 +80,10 @@ floor plans found or not, outline measurements, critique). Tick "Kerry OK" when 
 |  | 511269249 + 511269725 + extras 1184661584, 964801939 | Terrapin Row | south-campus | spec pass (NOT rendered) | L height 19.81; 4-storey block 511269725 added to inventory + specced; 2 missing 6-storey blocks added as extras (22 m estimated) | medium/low | | render pending |
 |  | 1184662013 | Hub College Park | south-campus | spec pass (NOT rendered) | brick #7a4338, 9 floors 25.76 m, storefront base, charcoal top band | medium | | render pending |
 |  | 245394203 + 245394270 | College Park Towers | south-campus | spec pass (NOT rendered) | tan brick, white punched windows, 203 height 17.76; portico deferred | low-medium | | render pending |
+|  | 26367663 | Rosenbloom Hillel (old, 7612 Mowatt Ln) | south-hill-west | T3b research | 2-storey flat-roof brick, tan canopy; front only | low-medium | | |
+|  | 26366694 | Hope Lutheran Church | south-hill-west | T3b research | brick, mono-pitch roof, 4-column porch, no steeple (OSM gabled wrong) | medium | | |
+|  | 26367231 | LDS Institute of Religion | south-hill-west | T3b research | gabled + SW low wing; aerial only | low | | |
+|  | 384614322 | Campus Drive Substation | south-hill-west | T3b research | flat grey box 9 m; aerial only | low | | |
+|  | 613935073 | former St. Mark school (College Park Academy) | south-hill-west | T3b research | connected flat wings + taller gym; aerial only | low | | |
+|  | r20447091_1743 | Catholic Student Center | south-hill-west | T3b research | Georgian brick, slate hips, 2-storey house + portico, 1-storey wings + chapel, 2020s flat additions in court | medium | | |
+|  | 613935425 | St. Mark the Evangelist Church | south-hill-west | T3b research | brick, green metal cruciform roofs, SE brick bell tower, 18 m | medium | | |
