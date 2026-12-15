@@ -18,6 +18,11 @@ At cutoff the five interrupted workers were T2a, T2b, T2c and both halves of H3.
 dossiers before continuing any of them. T1's independent critique is already committed (`46e26a5`).
 H1 and the H2 audio redesign are committed (`a00199d`, `d5df416`).
 
+Codex verified the H1 steps with walking controls in both directions. The H2/guide follow-up
+(`74f773c`) fixes a late music restart, the first chorus at night and the floating “Follow me” tag.
+The normal title switches and music slider passed in Chromium. The sound checker passed 102 renders and a
+40-second mute/resume regression. Start with the detailed dossier status for the lower-priority jobs below.
+
 ## Rules for the orchestrator (read on every loop tick)
 - Use Sonnet for coordination, interpreting photos and plans, implementation, and independent visual critique.
   Use the project `building-source-finder` (Haiku) only for a specific missing URL or labeled measurement.
@@ -68,10 +73,14 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - [~] T2c (dossiers done; partial spec edits awaiting reconciliation and renders) Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
 - [ ] T2d South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
 - [ ] T2e Leonardtown (east-mall-clarice 23988742-23988745 + south-east 23988747/49/58), Smith Manor 613049571, Discovery House 1462831192
-- [x] T2f (built; photo bar not met for Parkside, Courtyards, UTC: listing sites 403; critic later) far/off-campus (after T0): Parkside at College Park 227830301, The Courtyards (235770841..855), Mosaic at Metro 246733766, The Six 746394054/1495231797/1495231798, Monument Village 495571846, Attick Towers 224818358, Towers at UTC 184499881
+- [x] T2f initial build. New operator photos recovered for Parkside, The Courtyards and Vie Towers despite the
+  earlier listing-site blocks. See the three dossiers for identified views and remaining coverage. The other
+  complexes are Mosaic at Metro 246733766, The Six 746394054/1495231797/1495231798, Monument Village 495571846
+  and Attick Towers 224818358. Their independent critiques remain open.
 
 ### P3 unspecced campus buildings (167; 45 over 150 m2) by zone, large first
-- [x] T3a (built + render-checked; critic later) athletics: Stadium Drive Garage 23502759, Golf Course Clubhouse 24794773, Byrd Stadium Maintenance 24304932
+- [x] T3a initial build and independent critique. One fix pass remains for the garage gateway and arcade, the
+  clubhouse front canopy and the maintenance bay grouping. Use the findings and photo limits in the three dossiers.
 - [ ] T3b south-hill-west (60): Rosenbloom Hillel 26367663, Hope Lutheran 26366694, LDS Institute 26367231, Campus Drive Substation 384614322, 613935073 (school), r20447091_1743, 613935425, then the rest
 - [ ] T3c north-campus-east (39): 1499355458, 1499355466, 1499355507, 302528826, 612767790, ... then the rest
 - [ ] T3d south-campus (16) + south-east (11): Knox Rd / Route 1 retail 93686054, 93685970, 93686055, 93685963, 78456669, 78456671, 78456668, 697162281, then the rest
