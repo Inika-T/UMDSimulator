@@ -189,6 +189,80 @@ export default {
     notes: 'One-storey orange-red brick bathhouse (UMD bldg 399 "Aquatics Center") between Eppley and the pool; you walk through an open passage (archway) from the Eppley side onto the deck. Passage position along the wall is a guess (mid-length).',
   },
 
+  // ------------------------------------------------------------------ Stadium Drive Garage (UMD bldg 218, ele 43)
+  // Crescent of red-brick open-deck garage hugging the west side of SECU Stadium. The outer (west) edge sits on Stadium
+  // Drive (~10 m); the inner edge looks down ~8 m onto the stadium plaza, hence baseLevel 'lowest' and the garage
+  // openings on three storeys. Commons photos show a brick arcade with concrete lintels at street level, a tan precast
+  // parapet band round the top deck, and brick stair towers with a glazed lantern and a teal pyramid roof. The walk-through
+  // arch to the stadium plaza lies between the two west towers (Facilities photo 218 and the Commons entrance photo).
+  23502759: {
+    name: 'Stadium Drive Garage',
+    sources: [
+      'https://commons.wikimedia.org/wiki/File:2008_05_06_-_College_Park_-_UMD_Stadium_Dr_Parking_Garage.jpg',
+      'https://commons.wikimedia.org/wiki/File:2008_05_06_-_College_Park_-_UMD_Stadium_Dr_Parking_Garage_arcade_1.JPG',
+      'https://commons.wikimedia.org/wiki/File:2008_05_06_-_College_Park_-_UMD_Stadium_Dr_Parking_Garage_arcade_2.JPG',
+      'https://commons.wikimedia.org/wiki/File:Entrance,_Stadium_Drive_Garage.jpg',
+      'https://facilities.umd.edu/sites/default/files/UMDBuildings/218.jpg', 'https://www.openstreetmap.org/way/23502759', AERIAL],
+    wall: '#9c4b38', trim: '#cdbf9f', roofColor: '#b9b2a3', base: '#8c4331',
+    baseLevel: 'lowest',
+    height: 12.45, // top deck floor = street (10 m) + 4.15; parapet 2.4 m on top gives OSM's 14.85 m above the lowest ground
+    windows: { type: 'garage', floors: 3, floorHeight: 4.15, width: 4.4, spacing: 5.2 },
+    roof: { shape: 'flat', parapet: 0, color: '#b9b2a3' },
+    features: [
+      { type: 'archway', from: [-620, -587], to: [-590.5, -565], width: 9, height: 12.0, arched: false },
+      { type: 'custom', name: 'stadiumGarage',
+        towers: [
+          { at: [38.991177, -76.949046], bearing: 32, w: 7.4 },
+          { at: [38.991352, -76.948883], bearing: 43, w: 7.4 },
+          { at: [38.991777, -76.947905], bearing: 73, w: 7.4 },
+          { at: [38.990345, -76.949266], bearing: 0, w: 7.4 },
+        ] },
+    ],
+    notes: 'OSM outline kept (it traces the crescent and the tower jogs). Tower positions come from the jogs and the aerial; tower height (about 14 m above the street) and the deck/parapet heights are measured from the Commons photo against the bay and car sizes. Split-level ramps between the half decks and the stairs inside are not modelled.',
+  },
+
+  // ------------------------------------------------------------------ UMD Golf Course Clubhouse (UMD bldg 166)
+  // Red-brick clubhouse (Facilities photo 166): a gabled hall with a white-columned portico and teal metal canopy
+  // facing the drive circle (SSE), a long lower grey-shingle hip wing to the SW. Plan from the OSM outline, which is
+  // rectilinear on a 62 degree axis (checked on the aerial).
+  24794773: {
+    name: 'UMD Golf Course Clubhouse',
+    sources: ['https://facilities.umd.edu/sites/default/files/UMDBuildings/166.jpg', 'https://www.openstreetmap.org/way/24794773', AERIAL],
+    wall: '#8c4838', trim: '#f0ede5', roofColor: '#696b6f', base: '#7a3d2f',
+    height: 5.6,
+    windows: { type: 'georgian', floors: 1, floorHeight: 5.0, width: 1.3, spacing: 4.6 },
+    parts: [
+      { name: 'west wing', height: 4.6, roof: { shape: 'hip', pitch: 22, overhang: 0.4, color: '#696b6f' },
+        ring: [[38.991113, -76.955037], [38.99126, -76.954683], [38.991107, -76.954578], [38.99096, -76.954933]] },
+      { name: 'gabled hall', height: 5.0, roof: { shape: 'gable', pitch: 36, ridge: 'long', overhang: 0.2, color: '#696b6f' },
+        ring: [[38.991268, -76.954688], [38.991333, -76.954529], [38.991147, -76.954402], [38.991081, -76.954561]] },
+      { name: 'front bay', height: 3.6, roof: { shape: 'flat', parapet: 0.2, color: '#696b6f' },
+        ring: [[38.991084, -76.954634], [38.991107, -76.954578], [38.991074, -76.954556], [38.991051, -76.954611]] },
+      { name: 'east bay', height: 4.0, roof: { shape: 'flat', parapet: 0.2, color: '#696b6f' },
+        ring: [[38.991282, -76.954494], [38.991293, -76.954466], [38.99121, -76.954409], [38.991198, -76.954437]] },
+    ],
+    features: [
+      { type: 'portico', part: 1, edge: 'facing:-1091.5,-559.4', at: 0.5, columns: 2, order: 'square', pediment: false, width: 4.4, depth: 2.2, height: 3.1, steps: 3, color: '#f0ede5' },
+    ],
+    notes: 'Walls and roof from the Facilities photo (red brick, grey shingle, teal canopy over white columns). Storey heights from the photo; the OSM 11.3 m is the gable ridge. The portico is placed at the middle of the hall front.',
+  },
+
+  // ------------------------------------------------------------------ Byrd Stadium Maintenance (UMD bldg 369)
+  // Grounds-crew garage (Facilities photo 369): one-storey brick, low tan standing-seam hip roof, two wide open bays.
+  24304932: {
+    name: 'Byrd Stadium Maintenance',
+    sources: ['https://facilities.umd.edu/sites/default/files/UMDBuildings/369.jpg', 'https://www.openstreetmap.org/way/24304932', AERIAL],
+    wall: '#a4513b', trim: '#cdbd9d', roofColor: '#9c8a64', base: '#8d4331',
+    height: 3.8,
+    windows: { type: 'none' },
+    roof: { shape: 'hip', pitch: 13, overhang: 0.8, color: '#9c8a64' },
+    features: [
+      { type: 'entrance', edge: 'facing:-336,-462', at: 0.3, width: 3.6, height: 3.1, ground: true, color: '#cdbd9d' },
+      { type: 'entrance', edge: 'facing:-336,-462', at: 0.7, width: 3.6, height: 3.1, ground: true, color: '#cdbd9d' },
+    ],
+    notes: 'Outline is the OSM pentagon (checked on the aerial). The photo has two open bays on one long face; which face it is cannot be told from the photo, so they sit on the face towards the parking lot.',
+  },
+
   extra: [
     // Main pool: L-shape (lap pool + diving well at the south-west), traced from Esri z20 imagery.
     { name: 'Eppley outdoor pool', kind: 'pool', depth: 2.2, deckWidth: 1.0, deck: '#ddd6c8', coping: '#f2eee6',
