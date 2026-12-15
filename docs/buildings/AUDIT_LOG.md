@@ -16,3 +16,7 @@ floor plans found or not, outline measurements, critique). Tick "Kerry OK" when 
 |  | 495571846 | Monument Village | off-campus | research (draft) | OSM data only | low | | |
 |  | 224818358 | Attick Towers | off-campus | research (draft) | OSM data only | low | | |
 |  | 184499881 | Towers at University Town Center | off-campus | research (draft) | OSM: 16 storeys, 60.7 m | medium | | |
+|  | r8676516_1725 | The Varsity | north-campus-east | research (sonnet) | 3 courtyards measured; red brick + black base, tan siding in courts, curved glass SW lobby; spec windows/colour wrong | medium | | |
+|  | r19050997_1733 | Tempo | north-campus-east | research (sonnet) | 7 floors over 1-storey base (spec says 8); SE corner tower wood-look panel + glazed lantern; 3 courts | medium-high | | |
+|  | r9674475_1728 | Alloy by Alta | north-campus-east | research (sonnet) | brick with panel bays, 2-floor podium + 5, pool terrace; spec pale grey storefront wrong | medium | | |
+|  | 375608495 | Spellman House | north-campus-east | research (sonnet) | two staggered 17x46 m brick slabs, paired windows between piers, black canopy | medium | | |

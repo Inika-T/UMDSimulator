@@ -33,7 +33,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - [x] T0b tools/r3fetch.mjs: OSM outline + measured edges, aerial mosaic with outline, facilities photo (done)
 
 ### P0.5 Kerry's high-priority edits (2026-12-15)
-- [~] H1 McKeldin Library entrances: brick-paved plaza past the Testudo statue, stairs DOWN to McKeldin Mall (elevation dip), check other entrances; remove the extra bench on the right side of the sundial circle (the one not in the ring). (sonnet running)
+- [~] H1 McKeldin Library entrances: brick-paved plaza past the Testudo statue, stairs DOWN to McKeldin Mall (elevation dip), check other entrances; brick-bordered planters with bushes on both sides of Testudo; remove the extra bench on the right side of the sundial circle (the one not in the ring). (sonnet running)
 - [~] H2 audio: jetpack -> quieter whirring; background music -> generated jazz/lo-fi at similar loudness; remove walking footstep sounds. (sonnet running)
 - [ ] H3 AFTER the currently running audits (T1, T2a, T2f, T3a) and H1: a very scrutinizing accuracy audit of every building around McKeldin Mall (mckeldin-mall zone + frontages): research, render line-ups, critic, fixes. Do this before P2b onwards.
 
@@ -41,7 +41,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - [~] T1 (haiku draft thin; sonnet research+spec+render running) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
 
 ### P2 off-campus / apartment complexes
-- [~] T2a (sonnet research running; haiku drafts were thin) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
+- [~] T2a (research DONE; spec+render next, after T1 frees north-campus-east.js) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
 - [ ] T2b South Knox/Route 1: Terrapin Row 511269249, Hub College Park 1184662013, College Park Towers 245394203 + 245394270, 429358269 (south-campus)
 - [ ] T2c Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
 - [ ] T2d South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
