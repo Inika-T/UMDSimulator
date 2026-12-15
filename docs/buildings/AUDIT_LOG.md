@@ -72,3 +72,7 @@ floor plans found or not, outline measurements, critique). Tick "Kerry OK" when 
 |  | 23891608 | South Campus Commons 5 | south-hill-west | T2d research | window bays on long W face; portals at arm ends; SW tower cap | medium | | |
 |  | 23891618 | South Campus Commons 6 | south-hill-west | T2d research | 2-floor cream portal + 5 steps; bays; hip-capped corner towers | medium | | |
 |  | 24942304 | South Campus Commons 7 | south-hill-west | T2d research | canted SW portal ~8 steps; stepped top (~24 m wings, 27.3 m centre); warmer brick | medium | | |
+|  | 511269249 (+1184661584, 964801939, 511269725) | Terrapin Row | south-campus | T2b research | 3 Terrapin Row ways missing from the game (6-storey light-well block, garage-wrapped 6-storey block, 4-storey 14.8 m); L height 18 -> 19.81 (OSM) | medium | | |
+|  | 1184662013 | Hub College Park | south-campus | T2b research | 9 storeys ~2.86 m (8 brick + charcoal top), brick #7a4338, corner balcony cages, storefront canopy + mural | medium | | |
+|  | 245394203 + 245394270 | College Park Towers | south-campus | T2b research | punched windows, cream gabled portico N face of 270, white balconies, grey top-floor bays; only 2 photos (both of 270); heights conflict | low-medium | | |
+|  | 429358269 | apartments at 4300 Knox Rd | south-campus | T2b research | no photo/height; leave generic until a street photo is found | low | | |
