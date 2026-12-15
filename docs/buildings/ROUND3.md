@@ -72,7 +72,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - [~] T2b (spec pass done, unrendered: Terrapin Row + 2 extras + 511269725, Hub, CP Towers; render next)
 - [~] T2c (dossiers done; partial spec edits awaiting reconciliation and renders) Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
 - [~] T2d (SCC 1-4 spec pass done, unrendered; SCC 5-7 after T2c reconcile of south-hill-west.js) South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
-- [~] T2e (research running, no browser) Leonardtown (east-mall-clarice 23988742-23988745 + south-east 23988747/49/58), Smith Manor 613049571, Discovery House 1462831192
+- [~] T2e (research done; spec pass running, render later) Leonardtown (east-mall-clarice 23988742-23988745 + south-east 23988747/49/58), Smith Manor 613049571, Discovery House 1462831192
 - [x] T2f initial build. New operator photos recovered for Parkside, The Courtyards and Vie Towers despite the
   earlier listing-site blocks. See the three dossiers for identified views and remaining coverage. The other
   complexes are Mosaic at Metro 246733766, The Six 746394054/1495231797/1495231798, Monument Village 495571846

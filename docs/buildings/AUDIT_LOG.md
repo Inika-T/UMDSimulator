@@ -87,3 +87,6 @@ floor plans found or not, outline measurements, critique). Tick "Kerry OK" when 
 |  | 613935073 | former St. Mark school (College Park Academy) | south-hill-west | T3b research | connected flat wings + taller gym; aerial only | low | | |
 |  | r20447091_1743 | Catholic Student Center | south-hill-west | T3b research | Georgian brick, slate hips, 2-storey house + portico, 1-storey wings + chapel, 2020s flat additions in court | medium | | |
 |  | 613935425 | St. Mark the Evangelist Church | south-hill-west | T3b research | brick, green metal cruciform roofs, SE brick bell tower, 18 m | medium | | |
+|  | 23988742 (+43/44/45/47/49/58) | Leonardtown apartments + community center | east-mall-clarice / south-east | T2e research | 7 FAC photos; 1982, 3 storeys (249 is 2); replace mansard on 42-45 with low gable + brown fascia, dark frames, redder brick, balconies | medium | | |
+|  | 613049571 | Smith Manor Apartments | south-east | T2e research | no exterior photo; likely 3 floors + hip (spec 2) | low | | |
+|  | 1462831192 | Discovery House | south-east | T2e research | 6 storeys, two courtyards; entrance mid-W facade (not S); charcoal centre section, tan court siding; brick podium only in part | medium-high | | |
