@@ -37,7 +37,7 @@ co-author trailer) after each finished agent and pushes to origin/buildings.
 - [ ] T2c Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
 - [ ] T2d South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
 - [ ] T2e Leonardtown (east-mall-clarice 23988742-23988745 + south-east 23988747/49/58), Smith Manor 613049571, Discovery House 1462831192
-- [~] T2f (research running) far/off-campus (after T0): Parkside at College Park 227830301, The Courtyards (235770841..855), Mosaic at Metro 246733766, The Six 746394054/1495231797/1495231798, Monument Village 495571846, Attick Towers 224818358, Towers at UTC 184499881
+- [~] T2f (haiku draft dossiers; sonnet build running) far/off-campus (after T0): Parkside at College Park 227830301, The Courtyards (235770841..855), Mosaic at Metro 246733766, The Six 746394054/1495231797/1495231798, Monument Village 495571846, Attick Towers 224818358, Towers at UTC 184499881
 
 ### P3 unspecced campus buildings (167; 45 over 150 m2) by zone, large first
 - [~] T3a (research running) athletics: Stadium Drive Garage 23502759, Golf Course Clubhouse 24794773, Byrd Stadium Maintenance 24304932
