@@ -42,8 +42,8 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 
 ### P2 off-campus / apartment complexes
 - [~] T2a (research done; sonnet spec+render running) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
-- [ ] T2b South Knox/Route 1: Terrapin Row 511269249, Hub College Park 1184662013, College Park Towers 245394203 + 245394270, 429358269 (south-campus)
-- [ ] T2c Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
+- [~] T2b (sonnet research running) South Knox/Route 1: Terrapin Row 511269249, Hub College Park 1184662013, College Park Towers 245394203 + 245394270, 429358269 (south-campus)
+- [~] T2c (sonnet research running) Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
 - [ ] T2d South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
 - [ ] T2e Leonardtown (east-mall-clarice 23988742-23988745 + south-east 23988747/49/58), Smith Manor 613049571, Discovery House 1462831192
 - [x] T2f (built; photo bar not met for Parkside, Courtyards, UTC: listing sites 403; critic later) far/off-campus (after T0): Parkside at College Park 227830301, The Courtyards (235770841..855), Mosaic at Metro 246733766, The Six 746394054/1495231797/1495231798, Monument Village 495571846, Attick Towers 224818358, Towers at UTC 184499881
