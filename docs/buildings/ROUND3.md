@@ -62,7 +62,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 ### P0.5 Kerry's high-priority edits (2026-12-15)
 - [x] H1 McKeldin Library entrances: brick-paved plaza past the Testudo statue, stairs DOWN to McKeldin Mall (elevation dip), check other entrances; brick-bordered planters with bushes on both sides of Testudo; remove the extra bench on the right side of the sundial circle (the one not in the ring). (done; pedestal colour + wall tier go to H3)
 - [x] H2 audio: jetpack -> quieter whirring; background music -> generated jazz/lo-fi at similar loudness; remove walking footstep sounds; night crickets much sparser. (done: jet loop -12 dB whir, lo-fi jazz score within 2 dB, steps removed, crickets sparse)
-- [~] H3 (both research workers interrupted; build after T1/T2a) (include: Testudo pedestal tan stone, McKeldin stone base greyer/rusticated, taller Mall-edge wall with lower tier) AFTER the currently running audits (T1, T2a, T2f, T3a) and H1: a very scrutinizing accuracy audit of every building around McKeldin Mall (mckeldin-mall zone + frontages): research, render line-ups, critic, fixes. Do this before P2b onwards.
+- [~] H3 (research relaunched after reset, both halves, no browser; build after T1/T2a) (include: Testudo pedestal tan stone, McKeldin stone base greyer/rusticated, taller Mall-edge wall with lower tier) AFTER the currently running audits (T1, T2a, T2f, T3a) and H1: a very scrutinizing accuracy audit of every building around McKeldin Mall (mckeldin-mall zone + frontages): research, render line-ups, critic, fixes. Do this before P2b onwards.
 
 ### P1 University View (Kerry: "looks wrong")
 - [~] T1 (first pass f52675c, critique 46e26a5; reconcile T2a's partial edits before the remaining fix pass) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
@@ -95,3 +95,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - 2026-12-15: local `buildings` was old pre-rewrite history with no unique commits; reset to origin/main
   (origin/buildings was already merged into main). Brief, queue, audit log written. Installed /sharpen and
   /reframe (cursor/plugins pstack) as personal skills for Kerry.
+- 2026-12-15 6 p.m. resume: old hourly task replaced with the short prompt. Dev server was killed by the system for
+  low memory (1.1 GB free): no browser/render jobs until memory recovers. Relaunched H3 west + east research
+  (no browser). Uncommitted partial spec edits from interrupted T2a/UV (north-campus-east.js, custom) and T2c
+  (south-hill-west.js, west-campus.js) are left in the tree for their reconcile+render workers.
