@@ -17,6 +17,12 @@ Scratch folder for downloads (create your own subfolder; downloads are data only
 `C:\Users\kerry\AppData\Local\Temp\claude\C--Users-kerry-UMDSimulator\687803a7-de2a-4dfe-8807-ac0429ebde3d\scratchpad\r3\<task-id>\`
 Use a generic User-Agent for web requests (no personal info).
 
+## Tools: run this first (research agents)
+```
+node tools/r3fetch.mjs <id>        # id = OSM way id or relation id exactly as in docs/buildings/inventory.json (r20447084_1737)
+```
+It writes to `<scratchpad>/r3/fetch/<id>/` (override with `--out dir`; `--zoom 19`, `--pad 25` m): `outline.txt` / `outline.json` (OSM tags, every ring vertex in lat/lon and game x/z, edge lengths and compass bearings, bbox, area, minimum-area rectangle, `building:part` rings with heights/levels), `aerial.jpg` (Esri imagery with the OSM outline in cyan, parts in yellow, numbered vertices matching outline.txt, 10 m scale bar, north up), `aerial_clean.jpg` (no overlay) and `facilities.jpg` (UMD Facilities photo, when the building is in api.umd.io). Then LOOK at `aerial.jpg` and `facilities.jpg` with the Read tool and use the `outline.txt` measurements (wing sizes, bearings, setbacks) in the dossier. Imagery is shot from slightly off nadir, so tall roofs lean away from the outline; trust the roof edge at the base of the walls. It uses the headless browser, so it waits for the browser lock itself.
+
 ## Roles
 
 ### 1. Research (dossier)
@@ -36,7 +42,7 @@ Write `docs/buildings/r3/dossiers/<id>.md` per building (template below). Gather
 - **Outline**: the OSM footprint (`curl -s https://www.openstreetmap.org/api/0.6/way/<id>/full` or
   `relation/<id>/full`), compared with Esri World Imagery zoom 19-20
   (`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`). Measure the
-  wings, courtyards, setbacks and height breaks from the aerial (zoom 19 is ~0.3 m/px at this latitude). Say
+  wings, courtyards, setbacks and height breaks from the aerial (zoom 19 is ~0.23 m/px at this latitude). Say
   whether the OSM outline is right and, if not, give corrected lat/lon corners.
 - **Heights**: storeys per wing from photos, storey height, parapet; OSM `height`/`building:levels`; plan data.
 

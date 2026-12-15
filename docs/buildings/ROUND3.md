@@ -26,13 +26,13 @@ co-author trailer) after each finished agent and pushes to origin/buildings.
       apartment complexes near campus incl. `far` ones, renderer handles far specs); shoot.mjs default out dir to
       this session's scratch.
 
-- [~] T0b tools/r3fetch.mjs: OSM outline + measured edges, aerial mosaic with outline, facilities photo (running)
+- [x] T0b tools/r3fetch.mjs: OSM outline + measured edges, aerial mosaic with outline, facilities photo (done)
 
 ### P1 University View (Kerry: "looks wrong")
-- [~] T1 (research running) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
+- [~] T1 (haiku draft thin; sonnet research+spec+render running) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
 
 ### P2 off-campus / apartment complexes
-- [ ] T2a (haiku draft dossiers too thin: redo research with sonnet after T0b) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
+- [~] T2a (sonnet research running; haiku drafts were thin) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
 - [ ] T2b South Knox/Route 1: Terrapin Row 511269249, Hub College Park 1184662013, College Park Towers 245394203 + 245394270, 429358269 (south-campus)
 - [ ] T2c Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
 - [ ] T2d South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
