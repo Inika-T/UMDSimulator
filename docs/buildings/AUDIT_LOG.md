@@ -6,3 +6,6 @@ floor plans found or not, outline measurements, critique). Tick "Kerry OK" when 
 
 | Kerry OK | id | name | zone | step | what changed | confidence | commit | side-by-sides |
 |---|---|---|---|---|---|---|---|---|
+|  | 23502759 | Stadium Drive Garage | athletics | research | dossier: 4 Commons photos, OSM outline checked vs z19 | medium | | |
+|  | 24794773 | UMD Golf Course Clubhouse | athletics | research | dossier: no public photos; outline from OSM/aerial | low | | |
+|  | 24304932 | Byrd Stadium Maintenance | athletics | research | dossier: no public photos; 1-storey service bldg | low | | |

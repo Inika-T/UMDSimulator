@@ -40,6 +40,13 @@ Write `docs/buildings/r3/dossiers/<id>.md` per building (template below). Gather
   whether the OSM outline is right and, if not, give corrected lat/lon corners.
 - **Heights**: storeys per wing from photos, storey height, parapet; OSM `height`/`building:levels`; plan data.
 
+**Minimum bar (a dossier that misses it is sent back):** you downloaded and LOOKED at, with the Read tool, at least
+4 ground photos per named building (2 for unnamed/small) and the aerial; the dossier lists the local path and URL
+of every image you viewed and what you saw in it. Every dimension comes from a measurement (OSM coordinates, the
+aerial with its scale bar, a plan, or storeys counted in a photo) and says which. Never write "estimated from site
+area", "likely" or "typical for": if you couldn't find it, say so under Open questions. Check the current spec
+before claiming a building has none.
+
 Dossier template:
 ```
 # <name> (<id>, zone <zone>)

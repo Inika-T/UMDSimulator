@@ -6,7 +6,7 @@ shots with real photos, run critic loops, and log every building touched for Ker
 co-author trailer) after each finished agent and pushes to origin/buildings.
 
 ## Rules for the orchestrator (read on every loop tick)
-- Models: research = haiku; spec, render check = sonnet; critic = sonnet (needs judgement on images); simple
+- Models: research = SONNET (haiku dossiers on 2026-12-15 were guesswork: no photos viewed, dimensions estimated); spec, render check = sonnet; critic = sonnet; simple
   sheds/garages spec = haiku. Framework/tooling = sonnet.
 - At most ONE browser-using agent (render check) at a time (2.4 GB free RAM); at most ~4 agents at once.
 - Never two agents writing the same `src/bldg/specs/<zone>.js` at once. Research agents only write dossiers.
@@ -26,19 +26,21 @@ co-author trailer) after each finished agent and pushes to origin/buildings.
       apartment complexes near campus incl. `far` ones, renderer handles far specs); shoot.mjs default out dir to
       this session's scratch.
 
+- [~] T0b tools/r3fetch.mjs: OSM outline + measured edges, aerial mosaic with outline, facilities photo (running)
+
 ### P1 University View (Kerry: "looks wrong")
-- [ ] T1 University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
+- [~] T1 (research running) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
 
 ### P2 off-campus / apartment complexes
-- [ ] T2a Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
+- [ ] T2a (haiku draft dossiers too thin: redo research with sonnet after T0b) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
 - [ ] T2b South Knox/Route 1: Terrapin Row 511269249, Hub College Park 1184662013, College Park Towers 245394203 + 245394270, 429358269 (south-campus)
 - [ ] T2c Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
 - [ ] T2d South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
 - [ ] T2e Leonardtown (east-mall-clarice 23988742-23988745 + south-east 23988747/49/58), Smith Manor 613049571, Discovery House 1462831192
-- [ ] T2f far/off-campus (after T0): Parkside at College Park 227830301, The Courtyards (235770841..855), Mosaic at Metro 246733766, The Six 746394054/1495231797/1495231798, Monument Village 495571846, Attick Towers 224818358, Towers at UTC 184499881
+- [~] T2f (research running) far/off-campus (after T0): Parkside at College Park 227830301, The Courtyards (235770841..855), Mosaic at Metro 246733766, The Six 746394054/1495231797/1495231798, Monument Village 495571846, Attick Towers 224818358, Towers at UTC 184499881
 
 ### P3 unspecced campus buildings (167; 45 over 150 m2) by zone, large first
-- [ ] T3a athletics: Stadium Drive Garage 23502759, Golf Course Clubhouse 24794773, Byrd Stadium Maintenance 24304932
+- [~] T3a (research running) athletics: Stadium Drive Garage 23502759, Golf Course Clubhouse 24794773, Byrd Stadium Maintenance 24304932
 - [ ] T3b south-hill-west (60): Rosenbloom Hillel 26367663, Hope Lutheran 26366694, LDS Institute 26367231, Campus Drive Substation 384614322, 613935073 (school), r20447091_1743, 613935425, then the rest
 - [ ] T3c north-campus-east (39): 1499355458, 1499355466, 1499355507, 302528826, 612767790, ... then the rest
 - [ ] T3d south-campus (16) + south-east (11): Knox Rd / Route 1 retail 93686054, 93685970, 93686055, 93685963, 78456669, 78456671, 78456668, 697162281, then the rest
