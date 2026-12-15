@@ -23,6 +23,10 @@ node tools/r3fetch.mjs <id>        # id = OSM way id or relation id exactly as i
 ```
 It writes to `<scratchpad>/r3/fetch/<id>/` (override with `--out dir`; `--zoom 19`, `--pad 25` m): `outline.txt` / `outline.json` (OSM tags, every ring vertex in lat/lon and game x/z, edge lengths and compass bearings, bbox, area, minimum-area rectangle, `building:part` rings with heights/levels), `aerial.jpg` (Esri imagery with the OSM outline in cyan, parts in yellow, numbered vertices matching outline.txt, 10 m scale bar, north up), `aerial_clean.jpg` (no overlay) and `facilities.jpg` (UMD Facilities photo, when the building is in api.umd.io). Then LOOK at `aerial.jpg` and `facilities.jpg` with the Read tool and use the `outline.txt` measurements (wing sizes, bearings, setbacks) in the dossier. Imagery is shot from slightly off nadir, so tall roofs lean away from the outline; trust the roof edge at the base of the walls. It uses the headless browser, so it waits for the browser lock itself.
 
+## Kerry's guidance
+Take your time and aim for the best accuracy on every building. Keep the low-poly style: no incredible detail, few
+parts, no tiny ornaments, so the game stays fast.
+
 ## Roles
 
 ### 1. Research (dossier)

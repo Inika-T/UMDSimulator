@@ -19,6 +19,10 @@ co-author trailer) after each finished agent and pushes to origin/buildings.
   the McKeldin fountain. Check `src/landmarks.js`/`src/stadium*` before speccing a stadium/landmark id that might
   be hand-built (e.g. 980371045).
 
+## Kerry's standing guidance (2026-12-15)
+Take your time on every audit and aim for the best accuracy. But no incredible detail: keep the low-poly style so
+the game is not laggy (few parts, merged geometry, no tiny ornaments).
+
 ## Queue (status: todo / running / done; owner = agent name)
 
 ### P0 framework
@@ -27,6 +31,11 @@ co-author trailer) after each finished agent and pushes to origin/buildings.
       this session's scratch.
 
 - [x] T0b tools/r3fetch.mjs: OSM outline + measured edges, aerial mosaic with outline, facilities photo (done)
+
+### P0.5 Kerry's high-priority edits (2026-12-15)
+- [~] H1 McKeldin Library entrances: brick-paved plaza past the Testudo statue, stairs DOWN to McKeldin Mall (elevation dip), check other entrances; remove the extra bench on the right side of the sundial circle (the one not in the ring). (sonnet running)
+- [~] H2 audio: jetpack -> quieter whirring; background music -> generated jazz/lo-fi at similar loudness; remove walking footstep sounds. (sonnet running)
+- [ ] H3 AFTER the currently running audits (T1, T2a, T2f, T3a) and H1: a very scrutinizing accuracy audit of every building around McKeldin Mall (mckeldin-mall zone + frontages): research, render line-ups, critic, fixes. Do this before P2b onwards.
 
 ### P1 University View (Kerry: "looks wrong")
 - [~] T1 (haiku draft thin; sonnet research+spec+render running) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
