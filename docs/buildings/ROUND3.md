@@ -99,3 +99,6 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
   low memory (1.1 GB free): no browser/render jobs until memory recovers. Relaunched H3 west + east research
   (no browser). Uncommitted partial spec edits from interrupted T2a/UV (north-campus-east.js, custom) and T2c
   (south-hill-west.js, west-campus.js) are left in the tree for their reconcile+render workers.
+- H3 rear/side photo gaps (15 Mall buildings): a building-source-finder run hit its 6-turn cap and then reported
+  "source unavailable" for all 15 from the old dossiers, not from its own searches (flagged unreliable, not
+  recorded). Gaps still OPEN. Retry in batches of 2-3 buildings per source-finder run.
