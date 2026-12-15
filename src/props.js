@@ -156,8 +156,9 @@ export function buildProps({ world, height, col, scene }) {
   const RACK = [1.8, 0.85], BENCH = [0.85, 0.3]; // half-extents: a rack with its bikes, a bench
   const rackRot = (ux, uz) => Math.atan2(-uz, ux) + (rnd() < 0.5 ? Math.PI : 0); // hoops (local x) along the path
   const benchRot = (ux, uz, nx, nz) => Math.atan2(-nx, -nz); // seat (local +z) faces the path, so the bench runs along it
-  // spots kept clear of benches by hand [x, z, radius]: the front steps of South Campus Dining Hall, and the Circle of Failure
-  const NO_BENCH = [[-156.8, 292.3, 4], ...(world.landmarks?.circle ? [[world.landmarks.circle.x / 10, world.landmarks.circle.z / 10, 30]] : [])];
+  // spots kept clear of benches by hand [x, z, radius]: the front steps of South Campus Dining Hall, the extra bench east of
+  // the sundial circle on the McKeldin Mall (the ring of benches round the circle stays), and the Circle of Failure
+  const NO_BENCH = [[-156.8, 292.3, 4], [-48.4, 5.2, 2.5], ...(world.landmarks?.circle ? [[world.landmarks.circle.x / 10, world.landmarks.circle.z / 10, 30]] : [])];
   // the Circle of Failure's brick plate (radius 5.2 m, landmarks.js): racks, lamps and parked rides stay off it. Furniture
   // that lands on it slides straight out to just past the edge; `reach` is how far the thing itself extends from its centre
   const CIRCLE = world.landmarks?.circle ? [world.landmarks.circle.x / 10, world.landmarks.circle.z / 10, 5.2] : null;

@@ -5,7 +5,7 @@ import { Kit, mat, signMaterial } from './kit.js';
 import { decodeRing } from './data.js';
 import { pip } from './buildings.js';
 import { litMaterial, lin, PAL } from './gfx.js';
-import { buildMcKeldin } from './mckeldin.js';
+import { buildMcKeldin, plazaGeom } from './mckeldin.js';
 import { buildSundial } from './sundial.js';
 
 // SECU Stadium stands mapped as one solid block (980371045): replaced by the bowl. Three small unnamed outbuildings (980371039,
@@ -215,7 +215,9 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
   // ---- Testudos
   const tMesh = testudoKit(new Kit()).mesh('testudo');
   for (const t of world.testudos) {
-    const x = t.x / 10, z = t.z / 10, y = height(x, z);
+    const x = t.x / 10, z = t.z / 10;
+    const plaza = /McKeldin/.test(t.n) ? plazaGeom(height) : null; // the McKeldin Testudo stands on the brick plaza
+    const y = plaza && x > plaza.x0 && x < plaza.x1 && Math.abs(z - plaza.zC) < plaza.hw ? plaza.Pz : height(x, z);
     const ry = Math.atan2(-x, -z); // face the Mall
     const m = new THREE.Mesh(tMesh.geometry, tMesh.material);
     m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; m.name = t.n;
