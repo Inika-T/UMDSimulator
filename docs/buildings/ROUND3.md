@@ -69,9 +69,9 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 
 ### P2 off-campus / apartment complexes
 - [~] T2a (dossiers done; spec/custom edits interrupted before render sign-off) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
-- [~] T2b (research interrupted; check scratch r3/T2b for downloaded evidence) South Knox/Route 1: Terrapin Row 511269249, Hub College Park 1184662013, College Park Towers 245394203 + 245394270, 429358269 (south-campus)
+- [~] T2b (research resumed from scratch evidence, no browser) South Knox/Route 1: Terrapin Row 511269249, Hub College Park 1184662013, College Park Towers 245394203 + 245394270, 429358269 (south-campus)
 - [~] T2c (dossiers done; partial spec edits awaiting reconciliation and renders) Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
-- [ ] T2d South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
+- [~] T2d (research running, no browser) South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
 - [ ] T2e Leonardtown (east-mall-clarice 23988742-23988745 + south-east 23988747/49/58), Smith Manor 613049571, Discovery House 1462831192
 - [x] T2f initial build. New operator photos recovered for Parkside, The Courtyards and Vie Towers despite the
   earlier listing-site blocks. See the three dossiers for identified views and remaining coverage. The other
