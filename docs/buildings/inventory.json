@@ -3627,6 +3627,19 @@
   "zone": "south-campus"
  },
  {
+  "id": 511269725,
+  "name": null,
+  "type": "apartments",
+  "area": 670,
+  "x": 41,
+  "z": 708,
+  "lat": 38.979632,
+  "lon": -76.94138,
+  "h": 14.8,
+  "levels": 4,
+  "zone": "south-campus"
+ },
+ {
   "id": 23987837,
   "name": "Charles Hall",
   "type": "dormitory",

@@ -246,23 +246,25 @@ export default {
   },
 
   // ───────────────────────── South Campus Commons (2000s, apartments) ─────────────────────────
-  // Five storeys of red brick with cream precast corner bays, bands and window surrounds; grey shingle hipped roofs.
+  // Five storeys of red brick (4 brick + cream/buff top) with cream precast bays, belts and window surrounds; dark slate mansards
+  // with dormers (round-3 dossiers). Mansard inset checked with insetRing on every outline here: it does not fall back to flat.
   r9681950_1729: {
     name: 'South Campus Commons 1',
     sources: [FAC('996'), UMDIO, 'https://www.openstreetmap.org/relation/9681950', AER],
-    wall: '#9e4b37', trim: '#ebe3cf', roofColor: '#5b5f64', base: '#c9bfa8',
-    height: 16.5,
+    wall: '#a65540', trim: '#ebe3cf', roofColor: '#4f5256', base: '#c9bfa8',
+    height: 16,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
-    roof: { shape: 'hip', pitch: 30, overhang: 0.4, color: '#5b5f64' },
-    parts: [ // the courtyard square as four hipped bars (a ring with a courtyard can only take a flat roof)
-      { name: 'north bar', height: 16.5, ring: [[38.9824105,-76.9433115],[38.9824123,-76.9432029],[38.9823797,-76.9432017],[38.9823888,-76.9426932],[38.9824232,-76.9426944],[38.982425,-76.9425892],[38.9822528,-76.9425842],[38.9822477,-76.9427672],[38.9822378,-76.9431255],[38.9822327,-76.9433065]], roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 } },
-      { name: 'south bar', height: 16.5, ring: [[38.9819455,-76.9432971],[38.9819502,-76.9431128],[38.9819592,-76.9427545],[38.9819637,-76.9425758],[38.9819059,-76.9425742],[38.9819068,-76.9425303],[38.9818236,-76.942528],[38.9818091,-76.9433381],[38.9818869,-76.9433404],[38.9818878,-76.9432954]], roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 } },
-      { name: 'west bar', height: 16.5, ring: [[38.9822327,-76.9433065],[38.9822378,-76.9431255],[38.9819502,-76.9431128],[38.9819455,-76.9432971]], roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 } },
-      { name: 'east bar', height: 16.5, ring: [[38.9822477,-76.9427672],[38.9822528,-76.9425842],[38.9819637,-76.9425758],[38.9819592,-76.9427545]], roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 } },
+    roof: { shape: 'mansard', rise: 3.0, color: '#4f5256' },
+    parts: [ // the courtyard square as four mansard bars (a ring with a courtyard can only take a flat roof)
+      { name: 'north bar', height: 16, ring: [[38.9824105,-76.9433115],[38.9824123,-76.9432029],[38.9823797,-76.9432017],[38.9823888,-76.9426932],[38.9824232,-76.9426944],[38.982425,-76.9425892],[38.9822528,-76.9425842],[38.9822477,-76.9427672],[38.9822378,-76.9431255],[38.9822327,-76.9433065]], roof: { shape: 'mansard', rise: 3.0, color: '#4f5256' } },
+      { name: 'south bar', height: 16, ring: [[38.9819455,-76.9432971],[38.9819502,-76.9431128],[38.9819592,-76.9427545],[38.9819637,-76.9425758],[38.9819059,-76.9425742],[38.9819068,-76.9425303],[38.9818236,-76.942528],[38.9818091,-76.9433381],[38.9818869,-76.9433404],[38.9818878,-76.9432954]], roof: { shape: 'mansard', rise: 3.0, color: '#4f5256' } },
+      { name: 'west bar', height: 16, ring: [[38.9822327,-76.9433065],[38.9822378,-76.9431255],[38.9819502,-76.9431128],[38.9819455,-76.9432971]], roof: { shape: 'mansard', rise: 3.0, color: '#4f5256' } },
+      { name: 'east bar', height: 16, ring: [[38.9822477,-76.9427672],[38.9822528,-76.9425842],[38.9819637,-76.9425758],[38.9819592,-76.9427545]], roof: { shape: 'mansard', rise: 3.0, color: '#4f5256' } },
     ],
     features: [{ type: 'custom', name: 'windowBays', edge: 'N', part: 0, bays: [0.25, 0.74], width: 3.1, bottom: 3.8, top: 13.1, floors: 3, paneHeight: 1.75, frame: '#ece7dc' },
-      { type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 9, width: 1.4 }],
-    notes: 'Hollow square around a courtyard (OSM multipolygon), split into four hipped bars.',
+      { type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'band', y: 12.5, height: 0.4, color: '#e6dcc6' }, { type: 'band', y: 15.2, height: 0.8, color: '#e6dcc6' },
+      { type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 9, width: 1.4 }],
+    notes: 'Hollow square around a courtyard (OSM multipolygon), split into four mansard bars (eave 16 m + 3 m mansard = 19 m). Not yet modelled: cream corner towers, entrance portals.',
   },
   // Duplicate M-NCPPC outline of South Campus Commons 1 (same footprint, 4250 Lehigh Rd)
   r20447092_1744: {
@@ -273,32 +275,35 @@ export default {
   23972962: {
     name: 'South Campus Commons 2',
     sources: [FAC('997'), UMDIO, OSM(23972962), AER],
-    wall: '#9e4b37', trim: '#ebe3cf', roofColor: '#5b5f64', base: '#c9bfa8',
-    height: 16.5,
+    wall: '#a65540', trim: '#ebe3cf', roofColor: '#4f5256', base: '#c9bfa8',
+    height: 16,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
-    roof: { shape: 'hip', pitch: 30, overhang: 0.4, color: '#5b5f64' },
+    roof: { shape: 'mansard', rise: 3.0, color: '#4f5256' },
     features: [{ type: 'custom', name: 'windowBays', edge: 'W', bays: [0.25, 0.74], width: 3.1, bottom: 3.8, top: 13.1, floors: 3, paneHeight: 1.75, frame: '#ece7dc' },
-      { type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', spacing: 9, width: 1.4 }],
+      { type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'band', y: 12.5, height: 0.4, color: '#e6dcc6' }, { type: 'band', y: 15.2, height: 0.8, color: '#e6dcc6' }, { type: 'dormers', spacing: 9, width: 1.4 }],
+    notes: 'T plan: south bar 63 x 20 m + north arm 16 x 40 m, mansard (eave 16 + 3). Not yet modelled: canted west corner tower, cream top storey; windowBays still on the W end wall (should be the bar long faces).',
   },
   23987843: {
     name: 'South Campus Commons 3',
     sources: [FAC('998'), UMDIO, OSM(23987843), AER],
-    wall: '#9e4b37', trim: '#ebe3cf', roofColor: '#5b5f64', base: '#c9bfa8',
-    height: 16.5,
+    wall: '#a65540', trim: '#ebe3cf', roofColor: '#4f5256', base: '#c9bfa8',
+    height: 16,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
-    roof: { shape: 'mansard', pitch: 32, rise: 3.2, color: '#5b5f64' }, // 94-point outline: a hip fell back to flat
+    roof: { shape: 'mansard', rise: 3.0, color: '#4f5256' }, // 94-point outline: default 70 deg mansard (d about 1.1 m) insets fine; the old pitch 32 needed a 5 m inset and shrank
     features: [{ type: 'custom', name: 'windowBays', edge: 'E', bays: [0.25, 0.74], width: 3.1, bottom: 3.8, top: 13.1, floors: 3, paneHeight: 1.75, frame: '#ece7dc' },
-      { type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', spacing: 9, width: 1.4 }],
+      { type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'band', y: 12.5, height: 0.4, color: '#e6dcc6' }, { type: 'band', y: 15.2, height: 0.8, color: '#e6dcc6' }, { type: 'dormers', spacing: 9, width: 1.4 }],
+    notes: 'One OSM ring round a west block and a courtyard C joined by a connector. Not yet modelled: open passage under the bridge connector (needs parts), buff top storey, portals.',
   },
   23987842: {
     name: 'South Campus Commons 4',
     sources: [FAC('999'), UMDIO, OSM(23987842), AER],
-    wall: '#9e4b37', trim: '#ebe3cf', roofColor: '#5b5f64', base: '#c9bfa8',
-    height: 16.5,
+    wall: '#a65540', trim: '#ebe3cf', roofColor: '#4f5256', base: '#c9bfa8',
+    height: 16,
     windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 3.2 },
-    roof: { shape: 'hip', pitch: 30, overhang: 0.4, color: '#5b5f64' },
+    roof: { shape: 'mansard', rise: 3.0, color: '#4f5256' },
     features: [{ type: 'custom', name: 'windowBays', edge: 'S', bays: [0.25, 0.74], width: 3.1, bottom: 3.8, top: 13.1, floors: 3, paneHeight: 1.75, frame: '#ece7dc' },
-      { type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'dormers', spacing: 9, width: 1.4 }],
+      { type: 'band', y: 3.3, height: 0.4, color: '#ebe3cf' }, { type: 'band', y: 12.5, height: 0.4, color: '#e6dcc6' }, { type: 'band', y: 15.2, height: 0.8, color: '#e6dcc6' }, { type: 'dormers', edges: ['S'], spacing: 4.5, width: 1.4 }],
+    notes: 'One 94 x 20 m bar along Knox Rd, 8 pavilions (13.3 m module). Not yet modelled: bay layout per pavilion, portals, rooftop penthouse.',
   },
 
   // South Gate: brick gate pier at Regents Drive and Route 1
@@ -352,12 +357,12 @@ export default {
     name: 'Hub College Park',
     sources: ['https://rebusinessonline.com/core-spaces-opens-new-475-bed-student-housing-community-near-university-of-maryland/',
       OSM(1184662013), AER],
-    wall: '#8e4636', trim: '#e6e3dc', roofColor: '#d2d2ce', base: '#3b3d40',
-    height: 26,
-    windows: { type: 'storefront', floors: 8, floorHeight: 3.2, width: 1.6, spacing: 3.2, frame: '#2f3134' },
-    roof: { shape: 'flat', parapet: 1, rooftopUnits: 4, color: '#d2d2ce' },
-    features: [{ type: 'band', y: 22.8, height: 3.2, color: '#3f4246' }],
-    notes: 'No exterior photo checked; colours assumed (brick body, dark top). OSM building:levels 11 conflicts with the 8 storeys reported.',
+    wall: '#7a4338', trim: '#4a4d52', roofColor: '#bdb4a2', base: '#3b3d40',
+    height: 25.76,
+    windows: { type: 'georgian', floors: 9, floorHeight: 2.86, width: 1.1, spacing: 2.7, frame: '#3b3f44', groundFloor: 'storefront' },
+    roof: { shape: 'flat', parapet: 1, rooftopUnits: 3, color: '#bdb4a2' },
+    features: [{ type: 'band', y: 22.9, height: 2.86, color: '#3b3f44' }],
+    notes: 'Round 3: dark red-brown brick with charcoal metal top storey (9 storeys of 2.86 m = OSM 25.76 m; OSM levels 11 is wrong; press says 8 or 9). Not yet modelled: corner balcony cages, Knox Rd canopy, Maryland mural, SW wing step-out, rooftop pool.',
   },
 
   // Two large courtyard apartment blocks south of Knox Road (4209 / 4213 Knox Rd), white membrane roofs in aerial
@@ -384,33 +389,43 @@ export default {
   245394270: {
     name: 'College Park Towers',
     sources: ['https://www.compass.com/building/college-park-tow-college-park-md/817344007046107565/', OSM(245394270), AER],
-    wall: '#b39275', trim: '#e9e4da', roofColor: '#8d8378',
+    wall: '#b58f6a', trim: '#f0ede6', roofColor: '#8d8378',
     height: 18.5,
-    windows: { type: 'ribbon', floors: 6, floorHeight: 3.0 },
+    windows: { type: 'georgian', floors: 6, floorHeight: 3.08, width: 1.1, spacing: 3.0 },
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2, color: '#8d8378' },
     features: [{ type: 'balconies', edges: ['N', 'S'], floors: [1, 2, 3, 4, 5], spacing: 6 }],
-    notes: 'Exterior not confirmed from photos; tan brick slab assumed. OSM height 23.6 m reduced to 6 storeys.',
+    notes: 'Round 3: Knox Rd slab (4313), tan-brown brick wings with buff centre, punched white-framed windows, white balcony slabs. Height 18.5 kept; OSM says 23.56 m for 6 levels (unresolved, 17.76 m for the sister slab). Not yet modelled: cream gabled portico (4 columns) at the north entrance, buff centre bays, grey top-floor bays.',
   },
   245394203: {
     name: 'College Park Towers',
     sources: ['https://www.compass.com/building/college-park-tow-college-park-md/817344007046107565/', OSM(245394203), AER],
-    wall: '#b39275', trim: '#e9e4da', roofColor: '#8d8378',
-    height: 18,
-    windows: { type: 'ribbon', floors: 6, floorHeight: 3.0 },
+    wall: '#b58f6a', trim: '#f0ede6', roofColor: '#8d8378',
+    height: 17.76,
+    windows: { type: 'georgian', floors: 6, floorHeight: 2.96, width: 1.1, spacing: 3.0 },
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2, color: '#8d8378' },
     features: [{ type: 'balconies', edges: ['N', 'S'], floors: [1, 2, 3, 4, 5], spacing: 6 }],
-    notes: 'Exterior not confirmed from photos; tan brick slab assumed.',
+    notes: 'Round 3: Hartwick Rd slab (4330), height from OSM (17.76 m, 6 levels). No ground photo; look copied from the sister slab 245394270.',
   },
 
   // Terrapin Row (2017), one of its blocks: five storeys, brick and light panels
   511269249: {
     name: 'Terrapin Row',
     sources: [OSM(511269249), AER],
-    wall: '#9b4b38', trim: '#e7e3da', roofColor: '#d4d4d0', base: '#5e5f61',
-    height: 18,
-    windows: { type: 'georgian', floors: 5, floorHeight: 3.4, width: 1.4, spacing: 3.2 },
-    roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 3, color: '#d4d4d0' },
-    notes: 'Colours from memory of the complex, not checked against a photo.',
+    wall: '#9b4a3c', trim: '#8a8d91', roofColor: '#d9d9d6', base: '#5e5f61',
+    height: 19.81,
+    windows: { type: 'georgian', floors: 5, floorHeight: 3.9, width: 1.2, spacing: 3.0, frame: '#4b4f56' },
+    roof: { shape: 'flat', parapet: 0.5, rooftopUnits: 3, color: '#d9d9d6' },
+    notes: 'Round 3: the 5-storey red-brick L (height 19.81 m from OSM). WDG photos show grey projecting bay stacks and a TERRAPIN ROW roof sign on an end wall (not modelled). Other blocks: 511269725 and the extras below.',
+  },
+  // 4-storey red-brick townhouse-style block SE of the L (4300 Guilford Dr)
+  511269725: {
+    name: 'Terrapin Row (4-storey block)',
+    sources: ['https://www.wdgarch.com/projects/terrapin-row', OSM(511269725), AER],
+    wall: '#9b4a3c', trim: '#8a8d91', roofColor: '#d9d9d6', base: '#5e5f61',
+    height: 14.83,
+    windows: { type: 'georgian', floors: 4, floorHeight: 3.7, width: 1.2, spacing: 3.0, frame: '#4b4f56' },
+    roof: { shape: 'flat', parapet: 0.5, color: '#d9d9d6' },
+    notes: 'Round 3: OSM 14.83 m, 4 levels; red brick with grey bays and stoops per WDG photo 3. Not in the world bake before round 3 inventory fix.',
   },
 
   // Route 1 retail strip
@@ -468,4 +483,24 @@ export default {
     features: [{ type: 'canopy', edge: 'W', at: 0.5, width: 10, depth: 5, height: 4.2, color: '#e9e5dc' }],
     notes: 'One-storey bank branch with drive-through; OSM height 13 m looks wrong (aerial shadow is short).',
   },
+
+  // Terrapin Row: OSM ways missing from the bake (round 3). Heights are estimates: 6 storeys (WDG), no plan or OSM height.
+  extra: [
+    { name: 'Terrapin Row west block (OSM 1184661584)', kind: 'building', ring: [[38.9791627,-76.9398359], [38.9791966,-76.9397922], [38.9797314,-76.9396862], [38.9799188,-76.9409519], [38.9794099,-76.9410683], [38.9793016,-76.9402723], [38.9792742,-76.9402723], [38.9792451,-76.9400873], [38.979195,-76.9400769]], spec: {
+      sources: ['https://www.wdgarch.com/projects/terrapin-row', 'https://www.openstreetmap.org/way/1184661584'],
+      wall: '#b8ab9a', trim: '#4b4f56', roofColor: '#d9d9d6', base: '#4a4543',
+      height: 22,
+      windows: { type: 'georgian', floors: 6, floorHeight: 3.6, width: 1.2, spacing: 3.0, frame: '#4b4f56', groundFloor: 'storefront' },
+      roof: { shape: 'flat', parapet: 0.5, rooftopUnits: 4, color: '#d9d9d6' },
+      notes: 'Six-storey block facing Hartwick Rd with three light-wells (OSM way 1184661584, tagged construction). Taupe/cream fibre-cement, charcoal bays, dark brick base, white membrane roof. Height 22 m is an estimate (tall base + 5 storeys); light-wells not modelled.',
+    } },
+    { name: 'Terrapin Row garage block (OSM 964801939)', kind: 'building', ring: [[38.9797106,-76.9395581], [38.9796055,-76.9387922], [38.9795066,-76.9388145], [38.9795104,-76.9388424], [38.9789486,-76.9389689], [38.9789504,-76.9389823], [38.9789266,-76.9389877], [38.9789214,-76.93895], [38.9789311,-76.9389478], [38.9788199,-76.9381372], [38.978721,-76.9381595], [38.9786221,-76.9381818], [38.9786446,-76.938357], [38.9786666,-76.938506], [38.9787138,-76.9387545], [38.9787271,-76.938814], [38.9787541,-76.9388273], [38.9787359,-76.938902], [38.9787314,-76.9389002], [38.9787645,-76.939044], [38.9788305,-76.9392841], [38.9789257,-76.9395706], [38.9789878,-76.9397364], [38.9790951,-76.9396795], [38.9790963,-76.9396888], [38.9796137,-76.9395722], [38.9796123,-76.9395617], [38.9796411,-76.9395552], [38.9796435,-76.9395732]], spec: {
+      sources: ['https://www.wdgarch.com/projects/terrapin-row', 'https://www.openstreetmap.org/way/964801939'],
+      wall: '#b8ab9a', trim: '#4b4f56', roofColor: '#d9d9d6', base: '#4a4543',
+      height: 22,
+      windows: { type: 'georgian', floors: 6, floorHeight: 3.6, width: 1.2, spacing: 3.0, frame: '#4b4f56', groundFloor: 'storefront' },
+      roof: { shape: 'flat', parapet: 0.5, rooftopUnits: 4, color: '#d9d9d6' },
+      notes: 'Six-storey wing block wrapped round the 7-level garage (OSM way 964801939, 30 vertices), same palette as the west block. Height 22 m estimate; garage deck and Village Green frontage not modelled.',
+    } },
+  ],
 };
