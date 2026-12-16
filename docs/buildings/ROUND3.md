@@ -62,7 +62,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 ### P0.5 Kerry's high-priority edits (2026-12-15)
 - [x] H1 McKeldin Library entrances: brick-paved plaza past the Testudo statue, stairs DOWN to McKeldin Mall (elevation dip), check other entrances; brick-bordered planters with bushes on both sides of Testudo; remove the extra bench on the right side of the sundial circle (the one not in the ring). (done; pedestal colour + wall tier go to H3)
 - [x] H2 audio: jetpack -> quieter whirring; background music -> generated jazz/lo-fi at similar loudness; remove walking footstep sounds; night crickets much sparser. (done: jet loop -12 dB whir, lo-fi jazz score within 2 dB, steps removed, crickets sparse)
-- [~] H3 (render worker on the west half + McKeldin leftovers; east half next; then critic) (include: Testudo pedestal tan stone, McKeldin stone base greyer/rusticated, taller Mall-edge wall with lower tier) AFTER the currently running audits (T1, T2a, T2f, T3a) and H1: a very scrutinizing accuracy audit of every building around McKeldin Mall (mckeldin-mall zone + frontages): research, render line-ups, critic, fixes. Do this before P2b onwards.
+- [~] H3 (west half + McKeldin leftovers rendered; NEXT: east-half renders, then critic) (include: Testudo pedestal tan stone, McKeldin stone base greyer/rusticated, taller Mall-edge wall with lower tier) AFTER the currently running audits (T1, T2a, T2f, T3a) and H1: a very scrutinizing accuracy audit of every building around McKeldin Mall (mckeldin-mall zone + frontages): research, render line-ups, critic, fixes. Do this before P2b onwards.
 
 ### P1 University View (Kerry: "looks wrong")
 - [~] T1 (critique fixes applied + rendered; NEXT: re-shoot ul5 from street level so garage + arch show, then critic) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
@@ -83,7 +83,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
   clubhouse front canopy and the maintenance bay grouping. Use the findings and photo limits in the three dossiers.
 - [~] T3b (7 large researched; spec after T2c reconcile of south-hill-west.js) south-hill-west (60): Rosenbloom Hillel 26367663, Hope Lutheran 26366694, LDS Institute 26367231, Campus Drive Substation 384614322, 613935073 (school), r20447091_1743, 613935425, then the rest
 - [ ] T3c north-campus-east (39): 1499355458, 1499355466, 1499355507, 302528826, 612767790, ... then the rest
-- [~] T3d (research running on the Knox Rd / Route 1 retail clusters) south-campus (16) + south-east (11): Knox Rd / Route 1 retail 93686054, 93685970, 93686055, 93685963, 78456669, 78456671, 78456668, 697162281, then the rest
+- [~] T3d (retail dossiers partial: missing photos listed; spec from what exists, Route 1 fronts open) south-campus (16) + south-east (11): Knox Rd / Route 1 retail 93686054, 93685970, 93686055, 93685963, 78456669, 78456671, 78456668, 697162281, then the rest
 - [ ] T3e stamp-hornbake (16; check 980371045 is not hand-built), east-mall-clarice (7), west-campus (11), north-campus-west (3)
 
 ### P4 re-verify the 420 existing specs (outline + dimensions vs plans/photos), zone by zone
@@ -109,3 +109,6 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - RAM recovered to 2.4 GB; dev server restarted. Next free slot: ONE render worker. Render backlog order:
   (1) north-campus-east: reconcile partial T2a/UV edits, render Route 1 apts + University View, apply UV critique;
   (2) McKeldin Mall line-ups + deferred fixes; (3) T2c Aspen/Domain reconcile + render; (4) south-campus renders.
+- 2026-12-15 evening: Claude Code restarted (hourly task, workers and dev server lost; task re-created). H3 west
+  render + McKeldin leftovers done. T3d partial (usage limit, reset 11 p.m.). Dev server killed again by the system
+  for low memory (1.6 GB free): no browser jobs until memory recovers.

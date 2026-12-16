@@ -49,7 +49,7 @@ export function plazaGeom(height) {
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
-const STONE = '#e3dccd', BRICK = '#9b4a34', WOOD = '#7b5a3c', WALL = '#e9e3d7', BLOCK = '#ddd5c6', DOOR = '#5a4330';
+const PAVSTONE = '#cdc7ba', STONE = '#e3dccd', BRICK = '#9b4a34', WOOD = '#7b5a3c', WALL = '#e9e3d7', BLOCK = '#ddd5c6', DOOR = '#5a4330';
 const BOOKS = ['#7d1b1b', '#2d4a6a', '#3f5e3a', '#c9a64a', '#5a3f6a', '#a5523a', '#1f2f3a', '#d8cfbf', '#8a3a2a', '#406a7a', '#b8862e'];
 
 
@@ -138,9 +138,13 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
       for (let i = 0; i <= n; i += 1) ext.box(0.04, 0.95, 0.04, '#23272b', x1 + i * td * (n - 0.2) / n, Pz - rs * i + 0.5, pz + sd * (sw - 0.05));
       // low brick wall along the plaza's Mall edge on each side of the flight, ending in a granite-capped pier
       const wz0 = sd > 0 ? pz + sw + 0.6 : pz - hw, wz1 = sd > 0 ? pz + hw : pz - sw - 0.6;
-      ext.box(0.6, 0.55 + 0.0, wz1 - wz0, WALL_C, x1 - 0.3, Pz + 0.275, (wz0 + wz1) / 2);
-      ext.box(0.78, 0.07, wz1 - wz0, CAP, x1 - 0.3, Pz + 0.585, (wz0 + wz1) / 2);
-      col.addSolid({ ring: [[x1 - 0.6, wz0], [x1, wz0], [x1, wz1], [x1 - 0.6, wz1]], holes: [], base: Pz - 1, top: Pz + 0.6, bottomY: gMin });
+      // upper tier (as tall as the cheek-wall piers' shoulders) and a lower tier stepping down toward the Mall
+      ext.box(0.6, 1.0, wz1 - wz0, WALL_C, x1 - 0.3, Pz + 0.5, (wz0 + wz1) / 2);
+      ext.box(0.78, 0.07, wz1 - wz0, CAP, x1 - 0.3, Pz + 1.035, (wz0 + wz1) / 2);
+      ext.box(0.6, Pz + 0.45 - gMin, wz1 - wz0, WALL_C, x1 + 0.3, (Pz + 0.45 + gMin) / 2, (wz0 + wz1) / 2);
+      ext.box(0.78, 0.07, wz1 - wz0, CAP, x1 + 0.3, Pz + 0.485, (wz0 + wz1) / 2);
+      col.addSolid({ ring: [[x1 - 0.6, wz0], [x1, wz0], [x1, wz1], [x1 - 0.6, wz1]], holes: [], base: Pz - 1, top: Pz + 1.05, bottomY: gMin });
+      col.addSolid({ ring: [[x1, wz0], [x1 + 0.6, wz0], [x1 + 0.6, wz1], [x1, wz1]], holes: [], base: gMin, top: Pz + 0.5, bottomY: gMin - 1 });
       col.addSolid({ ring: [[x1 - 0.1, z - 0.3], [xf, z - 0.3], [xf, z + 0.3], [x1 - 0.1, z + 0.3]], holes: [], base: gMin, top: Pz + 1.1, bottomY: gMin - 1 });
       const pzp = pz + sd * (sw + 0.3);
       ext.box(0.85, 1.25, 0.85, WALL_C, x1 - 0.3, Pz + 0.62, pzp); ext.box(1.0, 0.1, 1.0, CAP, x1 - 0.3, Pz + 1.3, pzp);
@@ -167,8 +171,8 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
     // ---- entrance pavilion: rusticated stone with three arched doorways
     const yLow = Math.min(height(xE + 1, zC), base) - 1.2;
     const t = 0.6;
-    ext.box(xE - xW, PAVTOP - yLow, t, STONE, (xW + xE) / 2, (yLow + PAVTOP) / 2, zPN + t / 2);
-    ext.box(xE - xW, PAVTOP - yLow, t, STONE, (xW + xE) / 2, (yLow + PAVTOP) / 2, zPS - t / 2);
+    ext.box(xE - xW, PAVTOP - yLow, t, PAVSTONE, (xW + xE) / 2, (yLow + PAVTOP) / 2, zPN + t / 2);
+    ext.box(xE - xW, PAVTOP - yLow, t, PAVSTONE, (xW + xE) / 2, (yLow + PAVTOP) / 2, zPS - t / 2);
     const shape = new THREE.Shape();
     shape.moveTo(-zPS, yLow); shape.lineTo(-zPN, yLow); shape.lineTo(-zPN, PAVTOP - 0.35); shape.lineTo(-zPS, PAVTOP - 0.35); shape.closePath();
     const doors = [-3.6, 0, 3.6], dHalf = 1.1, spring = F + 3.0;
@@ -178,14 +182,14 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
       shape.holes.push(h);
     }
     const front = new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false, curveSegments: 10 });
-    ext.add(front, STONE, mat(xE - t, 0, 0, Math.PI / 2));
+    ext.add(front, PAVSTONE, mat(xE - t, 0, 0, Math.PI / 2));
     // rustication grooves, keystones, fanlights, open door leaves
     for (let y = F + 0.9; y < PAVTOP - 0.6; y += 0.9) {
       for (const [z0, z1] of [[zPN, zC - 4.75], [zC - 2.45, zC - 1.15], [zC + 1.15, zC + 2.45], [zC + 4.75, zPS]]) {
         if (y < spring + dHalf + 0.2 && !(z1 - z0 > 2)) continue;
-        ext.box(0.04, 0.05, z1 - z0, '#c9c1b1', xE + 0.01, y, (z0 + z1) / 2);
+        ext.box(0.04, 0.06, z1 - z0, '#a9a396', xE + 0.01, y, (z0 + z1) / 2);
       }
-      if (y > spring + dHalf + 0.2) ext.box(0.04, 0.05, pW, '#c9c1b1', xE + 0.01, y, zC);
+      if (y > spring + dHalf + 0.2) ext.box(0.04, 0.06, pW, '#a9a396', xE + 0.01, y, zC);
     }
     for (const o of doors) {
       const z = zC + o;
