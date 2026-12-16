@@ -187,3 +187,7 @@ floor plans found or not, outline measurements, critique). Tick "Kerry OK" when 
 |  | 23580263 | Hornbake Library | engineering-iribe | P4 research | centre block hip slate roof (spec flat); wings maybe 2-3 m lower | medium | | |
 |  | r9681971_1730 | Biosciences Research Building | engineering-iribe | P4 research | W wing 18.5x62 m N-S metal gable (spec flat 19 m); E lab block ~12-14 m | low-medium | | |
 |  | 23546680 | Engineering Laboratory Building | engineering-iribe | P4 research | ~2 glazed storeys, roof ~10 m (spec 14 m) | low-medium | | |
+|  | 23546641 | Glenn L. Martin Hall | engineering-iribe | P4 research | add E limestone pavilion (x 368-382); W pavilion is a recessed loggia | medium-high | | |
+|  | 23546586, 23937504, 23887405 | Kirwan, JM Patterson, Geology | engineering-iribe | P4 research | missing porticoes (Kirwan hexastyle + wide stair, domed atrium; JMP 4-column flat entablature, ~13 m not 15; Geology E pedimented portico, hip + 2 chimneys) | low-medium | | |
+|  | 23546738 | Satellite Central Utilities | engineering-iribe | P4 research | barrel-vaulted metal roof + steel cooling frames to 18.6 m (spec flat 12 m) | low-medium | | |
+|  | r20447085_1738, 24305537, 24942368, 23958004, 964454799, 612768392 | Chem & Nuclear Eng, Plant Science, Microbiology, Patuxent, IDEA Factory, Physics Vortex | engineering-iribe | P4 research | mostly 1-2 photos; detail fixes (piers + beam entrance, greenhouse, separate wings + cupola, cross gables, IDEA volumes plausible) | low-medium | | |
