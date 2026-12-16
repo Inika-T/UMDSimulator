@@ -8,7 +8,7 @@ function facadeBox(ctx) {
 
 function martinPortal(ctx) {
   const box = facadeBox(ctx), limestone = '#d9d0bd';
-  box(0, 9.3, 0.3, 14, 18.6, 0.65, limestone);
+  box(0, 9.9, 0.3, 14, 19.8, 0.65, limestone);
   for (const s of [-4.2, 0, 4.2]) {
     for (const y of [2.3, 7.3, 12.2]) box(s, y, 0.7, 2.2, 2.8, 0.16, '#5e6562');
   }
@@ -65,7 +65,7 @@ function chemistryCrown({ block, base }) {
 // the host parapet) with its own roof. feature: ring [[x,z]...], minHeight, height, wall, roof {...}.
 function roofBlock({ block, base, feature: f }) {
   block(f.ring, { base, height: f.height, minHeight: f.minHeight, wall: f.wall,
-    windows: { type: 'none' }, roof: f.roof });
+    windows: f.windows || { type: 'none' }, roof: f.roof });
 }
 
 function biosciencePorch(ctx) {
