@@ -144,7 +144,7 @@ export function buildTrees(world, height, scene, col) {
     jitR[i] = rnd(); jitB[i] = rnd();
     // Drop trunks inside ESJ's paved entrance after consuming their seeded
     // draws so trees across the rest of campus keep their shape and colour.
-    if (x >= ESJ_WEST.west && x <= ESJ_WEST.facade && z >= ESJ_WEST.north && z <= ESJ_WEST.courtEnd) continue;
+    if (x >= ESJ_WEST.padWest - 2 && x <= ESJ_WEST.facade && z >= ESJ_WEST.north && z <= ESJ_WEST.courtEnd) continue;
     if (col) {
       const trunkHeight = kind === 0 ? 7 : kind === 1 ? 4 : 3;
       const trunkRadius = kind === 0 ? 0.38 : kind === 1 ? 0.3 : 0.2;

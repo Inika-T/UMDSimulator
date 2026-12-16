@@ -23,7 +23,10 @@ export const HERITAGE = {
 // separates it from the lower atrium court. The model and terrain share these levels.
 export const ESJ_WEST = {
   facade: -34.5, west: -56, north: -157, portalNorth: -143, southEdge: -130.4,
-  courtEnd: -117, upper: 7.8, lower: 3.85, stairWidth: 4.4, stairRun: 7.68,
+  courtEnd: -117, upper: 7.8, lower: 3.85, stairWidth: 4.4,
+  // The walk from the west is level at the plaza height. The stair leaves its south edge at the west end going south
+  // (stairDown1 treads), turns on a square landing, then runs west (stairDown2 treads) to a paved apron in a cut.
+  stairTread: 0.32, stairDown1: 11, stairDown2: 12, padWest: -66, apronWest: -64.5,
 };
 
 // SECU Stadium: the elevation data is coarse, so the ground ran above the seats on the hillside and a little above and
@@ -103,17 +106,18 @@ export function applyGrades(height, terrain, world = null) {
   secuGrade(height, world);
   const e = ESJ_WEST;
   height.grades.push({
-    bb: [e.west - 13, e.north - 8, e.facade + 6, e.courtEnd + 9],
+    bb: [e.west - 34, e.north - 8, e.facade + 6, e.courtEnd + 9],
     at(x, z, h) {
-      // Keep one mesh cell of low ground under the deck so even its last
-      // terrain triangle stays below the lower paving at the retaining wall.
-      const cut = Math.min(1, Math.max(0, (z - e.southEdge + 8) / 4));
-      const bank = Math.min(1, Math.max(0, (z - e.southEdge + 0.25) / e.stairRun));
-      const underDeck = Math.min(1, Math.max(0, (x - e.west) / 2.5));
-      const south = bank + (cut - bank) * underDeck;
-      const level = e.upper - 0.14 - south * (e.upper - e.lower + 0.22);
-      const weight = Math.max(0, Math.min(1, (x - e.west + 13) / 12,
-        (e.facade + 6 - x) / 3, (z - e.north + 8) / 7, (e.courtEnd + 9 - z) / 7));
+      const walk = e.upper - 0.05, dip = walk - (e.lower - 0.36); // the walk meets the plaza paving almost flush; low ground stays under the deck
+      let south;
+      if (x >= e.west) south = Math.min(1, Math.max(0, (z - e.southEdge + 8) / 4));
+      else {
+        // west of the plaza the walk stays level; the ground past the stair's railing falls to the lower court
+        const bank = Math.min(1, Math.max(0, (z - e.southEdge) / 4.5));
+        south = bank * Math.min(1, Math.max(0, (x - (e.padWest - 12)) / 12));
+      }
+      const level = walk - south * dip;
+      const weight = Math.max(0, Math.min(1, (x - (e.west - 34)) / 12, (e.facade + 6 - x) / 3, (z - e.north + 8) / 7, (e.courtEnd + 9 - z) / 7));
       return h + (level - h) * weight;
     },
   });

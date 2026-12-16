@@ -64,7 +64,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - [x] H2 audio: jetpack -> quieter whirring; background music -> generated jazz/lo-fi at similar loudness; remove walking footstep sounds; night crickets much sparser. (done: jet loop -12 dB whir, lo-fi jazz score within 2 dB, steps removed, crickets sparse)
 - [~] H3 (critique done; NEXT: fix pass + re-shoot 8 bad line-ups (browser) after the south-campus render worker; open: ESJ centre block (Kerry), marshallScreens trim, Chapel per-facade windows) (include: Testudo pedestal tan stone, McKeldin stone base greyer/rusticated, taller Mall-edge wall with lower tier) AFTER the currently running audits (T1, T2a, T2f, T3a) and H1: a very scrutinizing accuracy audit of every building around McKeldin Mall (mckeldin-mall zone + frontages): research, render line-ups, critic, fixes. Do this before P2b onwards.
 
-- [~] H4 (running: validate + build + walk test) (TOP PRIORITY, Kerry 2026-12-16) ESJ west entrance walkway. Kerry: "leave the main entrance to ESJ as is.
+- [x] H4 (done; walk test passed) (TOP PRIORITY, Kerry 2026-12-16) ESJ west entrance walkway. Kerry: "leave the main entrance to ESJ as is.
       The main sidewalk perpendicular to the entrance of ESJ should be straight, no changes in elevation. Instead, the
       stairs should be perpendicular at the top, but then turn to face the same direction (west), and the dip in the
       ground past the railing should be lower to accommodate. Validate through pictures and floor plans."

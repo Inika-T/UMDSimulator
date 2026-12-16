@@ -332,29 +332,53 @@ export default {
     box(front - 0.28, fx, sill, sill + 0.14, southEdge, atriumEnd, '#a2b4b0');
     doubleDoor(front - 0.09, southEdge + 0.1 + bay * 1.5, lower, 2.05, 'esj-ground');
 
-    // A flight at the west end of the guard links the two doors. Collision samples
-    // the very same tread heights that are drawn, including the first and last risers.
-    const count = Math.ceil((upper - lower) / 0.17), rise = (upper - lower) / count;
-    const run = ESJ_WEST.stairRun, tread = run / count, foot = southEdge + run;
-    for (let i = 0; i < count; i++) {
+    // The level walk reaches the plaza from the west. At the west end of the guard a flight leaves the walk's south
+    // edge going south, turns on a square landing, and then runs west down to a paved apron in the cut ground.
+    // Collision samples the very same tread heights that are drawn.
+    const total = (upper - lower), n1 = ESJ_WEST.stairDown1, n2 = ESJ_WEST.stairDown2, tread = ESJ_WEST.stairTread;
+    const rise = total / (n1 + 1 + n2), landZ = southEdge + n1 * tread, landZ1 = landZ + stairWidth;
+    const landY = upper - (n1 + 1) * rise, apronX = west - n2 * tread;
+    for (let i = 0; i < n1; i++) {
       const z = southEdge + i * tread, y = upper - (i + 1) * rise;
       box(west, stairInside, footing, y, z, z + tread, paving);
       box(west, stairInside, y - 0.04, y, z + tread - 0.045, z + tread + 0.008, stone);
     }
-    addSurface({ bb: [west, southEdge, stairInside, foot], at: (x, z) =>
-      Math.max(lower, upper - (Math.floor((z - southEdge) / tread) + 1) * rise) });
-    for (const x of [west + 0.09, stairInside - 0.09]) {
-      const drop = upper - lower;
-      for (const offset of [0.38, 0.76, 1.04]) {
-        kit.box(0.055, 0.055, Math.hypot(drop, run), steel, x, (upper + lower) / 2 + offset,
-          (southEdge + foot) / 2, 0, Math.atan2(drop, run));
-      }
-      const spans = 6;
-      for (let i = 0; i <= spans; i++) {
-        const z = southEdge + run * i / spans, y = upper - drop * i / spans;
-        box(x - 0.036, x + 0.036, y - rise, y + 1.06, z - 0.036, z + 0.036, steel);
-        if (i < spans) solid(x - 0.04, x + 0.04, z, z + run / spans, y - drop / spans - rise, y + 1.06);
-      }
+    box(west, stairInside, footing, landY, landZ, landZ1, paving);
+    solid(west, stairInside, landZ, landZ1, footing, landY);
+    for (let j = 0; j < n2; j++) {
+      const x1 = west - j * tread, y = landY - (j + 1) * rise;
+      box(x1 - tread, x1, footing, y, landZ, landZ1, paving);
+      box(x1 - tread - 0.008, x1 - tread + 0.045, y - 0.04, y, landZ, landZ1, stone);
     }
+    // apron at the court level, west of the foot and south of the landing
+    box(ESJ_WEST.apronWest, apronX, footing, lower, landZ, courtEnd, paving);
+    box(apronX, west, footing, lower, landZ1, courtEnd, paving);
+    addSurface({ bb: [ESJ_WEST.apronWest, landZ, apronX, courtEnd], at: () => lower });
+    addSurface({ bb: [apronX, landZ1, west, courtEnd], at: () => lower });
+    addSurface({ bb: [west, southEdge, stairInside, landZ], at: (x, z) =>
+      Math.max(lower, upper - (Math.floor((z - southEdge) / tread) + 1) * rise) });
+    addSurface({ bb: [west, landZ, stairInside, landZ1], at: () => landY });
+    addSurface({ bb: [apronX, landZ, west, landZ1], at: (x) =>
+      Math.max(lower, landY - (Math.floor((west - x) / tread) + 1) * rise) });
+    // open metal rails (three bars and posts) along a descending line from (x0,z0,y0) to (x1,z1,y1)
+    function rail(x0, z0, x1, z1, y0, y1) {
+      const len = Math.hypot(x1 - x0, z1 - z0), drop = y0 - y1, yaw = Math.atan2(x1 - x0, z1 - z0);
+      for (const offset of [0.38, 0.76, 1.04])
+        kit.box(0.055, 0.055, Math.hypot(len, drop), steel, (x0 + x1) / 2, (y0 + y1) / 2 + offset, (z0 + z1) / 2, yaw, Math.atan2(drop, len));
+      const spans = Math.max(1, Math.round(len / 1.3));
+      for (let i = 0; i <= spans; i++) {
+        const t = i / spans, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = y0 - drop * t;
+        box(x - 0.036, x + 0.036, y - rise, y + 1.06, z - 0.036, z + 0.036, steel);
+      }
+      const xa = Math.min(x0, x1) - 0.04, xb = Math.max(x0, x1) + 0.04, za = Math.min(z0, z1) - 0.04, zb = Math.max(z0, z1) + 0.04;
+      solid(xa, xb, za, zb, footing, Math.max(y0, y1) + 1.06);
+    }
+    const eastX = stairInside - 0.09, westX = west + 0.09, northZ = landZ + 0.09, southZ = landZ1 - 0.09;
+    rail(westX, southEdge, westX, landZ, upper, upper - n1 * rise);
+    rail(eastX, southEdge, eastX, landZ, upper, upper - n1 * rise);
+    rail(eastX, landZ, eastX, landZ1, landY, landY);
+    rail(westX, southZ, eastX, southZ, landY, landY);
+    rail(west, northZ, apronX, northZ, landY, lower);
+    rail(west, southZ, apronX, southZ, landY, lower);
   },
 };
