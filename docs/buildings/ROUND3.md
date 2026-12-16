@@ -83,7 +83,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - [x] T2b (render-checked; optional: Hub cages/canopy/mural, CP Towers bays)
 - [x] T2c (render-checked) Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
 - [x] T2d (SCC 1-7 render-checked; optional tower caps, SCC 7 stepped wings) South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
-- [~] T2e (spec pass done, unrendered; render later) Leonardtown (east-mall-clarice 23988742-23988745 + south-east 23988747/49/58), Smith Manor 613049571, Discovery House 1462831192
+- [~] T2e (render worker running) Leonardtown (east-mall-clarice 23988742-23988745 + south-east 23988747/49/58), Smith Manor 613049571, Discovery House 1462831192
 - [x] T2f initial build. New operator photos recovered for Parkside, The Courtyards and Vie Towers despite the
   earlier listing-site blocks. See the three dossiers for identified views and remaining coverage. The other
   complexes are Mosaic at Metro 246733766, The Six 746394054/1495231797/1495231798, Monument Village 495571846
@@ -92,10 +92,10 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 ### P3 unspecced campus buildings (167; 45 over 150 m2) by zone, large first
 - [x] T3a initial build and independent critique. One fix pass remains for the garage gateway and arcade, the
   clubhouse front canopy and the maintenance bay grouping. Use the findings and photo limits in the three dossiers.
-- [~] T3b (7 large specced, unrendered; Hope Lutheran roof to check; small sheds still todo) south-hill-west (60): Rosenbloom Hillel 26367663, Hope Lutheran 26366694, LDS Institute 26367231, Campus Drive Substation 384614322, 613935073 (school), r20447091_1743, 613935425, then the rest
-- [~] T3c (researched; spec simple ones after the NCE render worker frees the file; Campus Village Shoppes demolished 2024: ask Kerry) north-campus-east (39): 1499355458, 1499355466, 1499355507, 302528826, 612767790, ... then the rest
+- [~] T3b (7 large specced + render-checked; small sheds generic) south-hill-west (60): Rosenbloom Hillel 26367663, Hope Lutheran 26366694, LDS Institute 26367231, Campus Drive Substation 384614322, 613935073 (school), r20447091_1743, 613935425, then the rest
+- [~] T3c (simple specs done, unrendered; Campus Village Shoppes demolished 2024: ask Kerry) north-campus-east (39): 1499355458, 1499355466, 1499355507, 302528826, 612767790, ... then the rest
 - [~] T3d (retail strips specced, unrendered; Route 1 fronts still unphotographed; small sheds todo) south-campus (16) + south-east (11): Knox Rd / Route 1 retail 93686054, 93685970, 93686055, 93685963, 78456669, 78456671, 78456668, 697162281, then the rest
-- [~] T3e (researched: mostly simple/unphotographed; spec simple ones later) stamp-hornbake (16; check 980371045 is not hand-built), east-mall-clarice (7), west-campus (11), north-campus-west (3)
+- [~] T3e (simple specs done, unrendered) stamp-hornbake (16; check 980371045 is not hand-built), east-mall-clarice (7), west-campus (11), north-campus-west (3)
 
 ### P4 re-verify the 420 existing specs (outline + dimensions vs plans/photos), zone by zone
 - [ ] T4 per zone, named/large first: mckeldin-mall, engineering-iribe (skip Iribe), stamp-hornbake, west-campus,
