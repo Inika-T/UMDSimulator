@@ -71,7 +71,9 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
       Plan: research (photos, aerial, plans) to confirm the layout -> then edit esjWest in src/bldg/custom/mckeldin-mall.js
       (+ src/grades.js / terrain if the dip needs lowering) AFTER the H3 fix worker releases mckeldin-mall files ->
       render line-up + walk test both ways. Keep the portal/plinth/vestibule (main entrance) unchanged.
-- ESJ central block: Kerry says leave the main entrance as is (do not lower part 1 / move its signs).
+- [ ] H5 (Kerry 2026-12-16, after H4) Lower ESJ's central block (part 1, ~17 m) to the researched height and move the
+      approved west signs + glassBox with it so the entrance still looks the same. Must be revertible: do it in its
+      OWN commit (nothing else in it), record the old values in the commit message and the ESJ dossier.
 
 ### P1 University View (Kerry: "looks wrong")
 - [x] T1 (garage verified not mirrored; entrance moved SE; optional: real arch, cream strips) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
