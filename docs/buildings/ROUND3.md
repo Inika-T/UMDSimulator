@@ -62,7 +62,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 ### P0.5 Kerry's high-priority edits (2026-12-15)
 - [x] H1 McKeldin Library entrances: brick-paved plaza past the Testudo statue, stairs DOWN to McKeldin Mall (elevation dip), check other entrances; brick-bordered planters with bushes on both sides of Testudo; remove the extra bench on the right side of the sundial circle (the one not in the ring). (done; pedestal colour + wall tier go to H3)
 - [x] H2 audio: jetpack -> quieter whirring; background music -> generated jazz/lo-fi at similar loudness; remove walking footstep sounds; night crickets much sparser. (done: jet loop -12 dB whir, lo-fi jazz score within 2 dB, steps removed, crickets sparse)
-- [~] H3 (all 19 render-checked; critic next; open: ESJ centre block (Kerry), marshallScreens trim, Chapel per-facade windows) (include: Testudo pedestal tan stone, McKeldin stone base greyer/rusticated, taller Mall-edge wall with lower tier) AFTER the currently running audits (T1, T2a, T2f, T3a) and H1: a very scrutinizing accuracy audit of every building around McKeldin Mall (mckeldin-mall zone + frontages): research, render line-ups, critic, fixes. Do this before P2b onwards.
+- [~] H3 (critique done; NEXT: fix pass + re-shoot 8 bad line-ups (browser) after the south-campus render worker; open: ESJ centre block (Kerry), marshallScreens trim, Chapel per-facade windows) (include: Testudo pedestal tan stone, McKeldin stone base greyer/rusticated, taller Mall-edge wall with lower tier) AFTER the currently running audits (T1, T2a, T2f, T3a) and H1: a very scrutinizing accuracy audit of every building around McKeldin Mall (mckeldin-mall zone + frontages): research, render line-ups, critic, fixes. Do this before P2b onwards.
 
 ### P1 University View (Kerry: "looks wrong")
 - [x] T1 (garage verified not mirrored; entrance moved SE; optional: real arch, cream strips) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
@@ -125,3 +125,6 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - Note for render workers: shoot.mjs takes `--camrel "x,y,z,tx,ty,tz"` (relative y), not `--cam ... --camrel`.
 - Lesson: "unspecced" lists must check ALL zone files (checkspecs duplicates), not just the inventory zone's file
   (inventory zone mismatches: e.g. 1499355469 lives in athletics.js, 23545796 too).
+- Render-worker lesson (H3 critic): place --camrel at the PHOTO's viewpoint distance (most photos are 20-40 m from
+  the facade at ~1.7 m eye height); a camera 46-150 m back can't be judged. Also: shared brick palette reads
+  orange-red vs brown-red photos — candidate global tweak (ask Kerry; affects every building).
