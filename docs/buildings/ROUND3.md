@@ -98,7 +98,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - [x] T3e (simple specs render-checked) stamp-hornbake (16; check 980371045 is not hand-built), east-mall-clarice (7), west-campus (11), north-campus-west (3)
 
 ### P4 re-verify the 420 existing specs (outline + dimensions vs plans/photos), zone by zone
-- [~] T4 per zone (mckeldin-mall done via H3; engineering-iribe researched (A+B), spec+render next; stamp-hornbake 8 researched, spec+render next; Nyumburu + Bubble next candidates), named/large first: mckeldin-mall, engineering-iribe (skip Iribe), stamp-hornbake, west-campus,
+- [~] T4 per zone (mckeldin-mall done via H3; engineering-iribe fixed + rendered (1 round; critic next); stamp-hornbake 8 researched, spec+render next; Nyumburu + Bubble next candidates), named/large first: mckeldin-mall, engineering-iribe (skip Iribe), stamp-hornbake, west-campus,
       east-campus, north-campus-east, north-campus-west, south-campus, south-hill-west, east-mall-clarice, athletics,
       south-east
 
@@ -142,3 +142,5 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - 12-16: push fixed. The repo moved to https://github.com/Inika-T/UMDSimulator (old ayushj15234 remote is
   read-only for KerryLuo). origin now points there; buildings pushed (9ab1c5e..5e7cf6b, fast-forward). Push after
   each commit again. Inika main is 2 commits ahead (analytics), not merged into buildings.
+- Note: shoot.mjs does not create the browser lock itself (r3fetch does); render workers must create/delete
+  the lock file around each shoot.mjs run as the brief says.

@@ -61,6 +61,13 @@ function chemistryCrown({ block, base }) {
   });
 }
 
+// Pitched or glazed roof over one part of a flat-roofed building: a thin wall ring (minHeight..height, set just below
+// the host parapet) with its own roof. feature: ring [[x,z]...], minHeight, height, wall, roof {...}.
+function roofBlock({ block, base, feature: f }) {
+  block(f.ring, { base, height: f.height, minHeight: f.minHeight, wall: f.wall,
+    windows: { type: 'none' }, roof: f.roof });
+}
+
 function biosciencePorch(ctx) {
   const e = ctx.edge(ctx.feature.edge), [cx, cz] = e.at(0.5);
   const angle = Math.atan2(e.nx, e.nz), radius = 5.6;
@@ -87,4 +94,4 @@ function biosciencePorch(ctx) {
   ctx.addSolid({ ring, base: y + 8.77, bottomY: y + 8.77, top: y + 9.63, name: ctx.name, id: ctx.b.id });
 }
 
-export default { martinPortal, libraryBalustrade, ideaWindow, labGlazing, chemistryCrown, biosciencePorch };
+export default { martinPortal, libraryBalustrade, ideaWindow, labGlazing, chemistryCrown, biosciencePorch, roofBlock };

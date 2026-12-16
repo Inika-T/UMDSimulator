@@ -129,6 +129,7 @@ export default {
       // limestone entrance pavilion on the south (quad) side, rising a little above the brick wings
       { type: 'custom', name: 'martinPortal', edge: 'facing:299,-298' },
       { type: 'entrance', edge: 'facing:299,-298', width: 4.2, height: 3.2, steps: 4, color: LIME },
+      { type: 'custom', name: 'martinPortal', edge: 'facing:375,-298' }, // east pavilion (x 368-382), same limestone loggia
       { type: 'sign', edge: 'facing:299,-298', text: 'GLENN L. MARTIN HALL', y: 17.5, width: 11, offset: 0.8, color: '#524f48', panel: '#d9d0bd' },
       { type: 'band', y: 16.6, height: 0.4, color: LIME },
     ],
@@ -140,13 +141,13 @@ export default {
     name: 'Engineering Laboratory Building (C.D. Mote Jr. Engineering Laboratory)',
     sources: [osm(23546680), ESRI, 'https://facilities.umd.edu/sites/default/files/UMDBuildings/089.jpg'],
     wall: BRICK2, trim: TRIM, roofColor: FLAT, base: '#7d3a2a',
-    height: 14,
-    windows: { type: 'georgian', floors: 3, floorHeight: 4.4, width: 1.4, spacing: 3.6 },
+    height: 10,
+    windows: { type: 'georgian', floors: 2, floorHeight: 4.4, width: 1.4, spacing: 3.6 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 5 },
     features: [
-      { type: 'custom', name: 'labGlazing', edge: 'N', width: 99, sill: 1, height: 10.8, floors: 3, spacing: 2.1, depth: 0.22, color: '#83999f' },
+      { type: 'custom', name: 'labGlazing', edge: 'N', width: 99, sill: 1, height: 8.4, floors: 2, spacing: 2.1, depth: 0.22, color: '#83999f' },
       { type: 'entrance', edge: 'N', at: 0.18, width: 2.5, height: 2.8, ground: true, color: '#c9cfc9' },
-      { type: 'band', y: 13.4, height: 0.5, color: '#7e8384' },
+      { type: 'band', y: 9.5, height: 0.5, color: '#7e8384' },
     ],
     notes: 'Long high-bay laboratory elevation with silver curtain-wall mullions, a low brick sill and a service court; glazing width estimated from the Facilities photo.',
   },
@@ -154,11 +155,11 @@ export default {
     name: 'Satellite Central Utilities Building (DTP-4)',
     sources: [osm(23546738), ESRI],
     wall: '#a35a43', trim: '#cfc8bb', roofColor: '#6e7276',
-    height: 12,
-    windows: { type: 'slit', floors: 2, floorHeight: 6, width: 0.9, spacing: 6 },
-    roof: { shape: 'flat', parapet: 1.2, rooftopUnits: 6 },
-    notes: 'Utility plant (chillers/cooling towers on the roof in the aerial). OSM says roof:shape=gabled and ' +
-      'height 18.6 m but the aerial shows a flat roof full of cooling equipment; height lowered (uncertain).',
+    height: 14,
+    windows: { type: 'ribbon', floors: 2, floorHeight: 6.5, width: 2.4, spacing: 4 },
+    roof: { shape: 'barrel', rise: 3.2, color: '#8b9094', rooftopUnits: 4 },
+    notes: 'Utility plant. Photo: barrel-vaulted metal roof with open steel cooling frames up to the OSM 18.6 m; ' +
+      'eave 14 m plus a 3.2 m barrel rise plus roof equipment (P4 fix 2026-12-16). Glass stair tower and garage doors at the ends not modelled.',
   },
   // E.A. Fernandez IDEA Factory (opened 2022) and the M-NCPPC building shapes that make up the complex
   964454799: {
@@ -223,10 +224,12 @@ export default {
       osm(23580263), ESRI,
     ],
     wall: '#a85a3e', trim: '#e8e2d4', roofColor: FLAT, base: '#d2cab9',
-    height: 20,
-    windows: { type: 'georgian', floors: 5, floorHeight: 3.8, width: 1.2, spacing: 4.2 },
+    height: 18,
+    windows: { type: 'georgian', floors: 5, floorHeight: 3.5, width: 1.2, spacing: 4.2 },
     roof: { shape: 'flat', parapet: 1.0 },
     features: [
+      // low hipped slate roof over the central block (x 0-54, z -221..-254); wings stay flat
+      { type: 'custom', name: 'roofBlock', ring: [[0.3,-221.3],[53.2,-221.3],[53.2,-253.5],[0.3,-253.5]], minHeight: 17.6, height: 19.3, wall: '#a85a3e', roof: { shape: 'hip', pitch: 14, color: '#4f565e', overhang: 0.2 } },
       // giant Tuscan colonnade in antis, flat entablature with balustrade and "R. LEE HORNBAKE LIBRARY"
       { type: 'portico', edge: 'facing:-12,-238', columns: 6, width: 24, depth: 4, height: 14, order: 'doric', pediment: false, steps: 3 },
       { type: 'custom', name: 'libraryBalustrade', edge: 'facing:-12,-238', height: 15.85 },
@@ -249,8 +252,10 @@ export default {
       { type: 'band', y: 4.8, height: 0.55, color: LIME },
       { type: 'band', y: 12.2, height: 0.35, color: LIME },
       { type: 'band', y: 16.4, height: 0.7, color: '#d5cbb7' },
+      // rooftop greenhouse over the east wing (teal glass roof, about 14 x 42 m)
+      { type: 'custom', name: 'roofBlock', ring: [[70,-324],[84,-324],[84,-284],[70,-284]], minHeight: 16.6, height: 18.2, wall: '#86b4b0', roof: { shape: 'gable', pitch: 20, ridge: 'long', color: '#6fa9a6' } },
     ],
-    notes: 'Tall brick lab ranges have grouped sash, pale string courses and a stone door surround. The rooftop plant block remains approximate.',
+    notes: 'Tall brick lab ranges have grouped sash, pale string courses and a stone door surround. The rooftop plant block remains approximate. Greenhouse roof profile and the entry portico face are unresolved (photo 1 suggests the SE corner).',
   },
   23887405: {
     name: 'Geology Building',
@@ -258,7 +263,12 @@ export default {
     wall: BRICK, trim: TRIM, roofColor: '#4e5560', base: '#7d3a2a',
     height: 13,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.9, width: 1.2, spacing: 3.6 },
-    roof: { shape: 'gable', pitch: 32, ridge: 'long', overhang: 0.3 },
+    roof: { shape: 'hip', pitch: 30, overhang: 0.3 },
+    features: [
+      // central 4-column pedimented portico on the east (Regents Drive) facade, two tall chimneys at the ridge ends
+      { type: 'portico', edge: 'E', columns: 4, width: 8.5, depth: 2.6, height: 10.5, order: 'doric', pediment: true, steps: 4, color: '#eee9dd' },
+      { type: 'chimneys', count: 2, color: '#8e4a38' },
+    ],
     notes: 'Narrow N-S Georgian brick block with a dark pitched roof in the aerial; OSM levels=4 likely includes ' +
       'the basement.',
   },
@@ -272,13 +282,13 @@ export default {
     name: 'John S. Toll Physics Building',
     sources: [osm(23888747), 'https://sites.google.com/umd.edu/umd-campus-history-map/home/john-s-toll-physics-building', ESRI],
     wall: BRICK, trim: TRIM, roofColor: FLAT, base: '#7d3a2a',
-    height: 17,
-    windows: { type: 'georgian', floors: 4, floorHeight: 4.0, width: 1.3, spacing: 3.4 },
+    height: 15,
+    windows: { type: 'georgian', floors: 4, floorHeight: 3.6, width: 1.3, spacing: 3.4 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
     features: [
       { type: 'portico', edge: 'facing:147,-230', columns: 4, width: 13.5, depth: 3.1, height: 11.6, steps: 3, order: 'doric', pediment: false, color: '#eee9dd' },
       { type: 'sign', edge: 'facing:147,-230', text: 'JOHN S. TOLL PHYSICS BUILDING', width: 10.5, y: 12.6, offset: 3.6, panel: '#eee9dd', color: '#625c55' },
-      { type: 'band', y: 16.3, height: 0.5, color: LIME },
+      { type: 'band', y: 14.3, height: 0.5, color: LIME },
     ],
     notes: 'The Campus Drive entrance has a flat, lettered entablature on four white columns. The curved lecture room at the east end follows the original outline.',
   },
@@ -296,8 +306,12 @@ export default {
     height: 17,
     windows: { type: 'georgian', floors: 4, floorHeight: 4.0, width: 1.3, spacing: 3.4 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 2 },
-    notes: 'Brick, flat roof, judged from aerial; a small glazed rotunda at the south end (aerial) is not ' +
-      'modelled. No photo found.',
+    features: [
+      // hexastyle pedimented limestone portico with a wide stair, facing SE over the plaza
+      { type: 'portico', edge: 'facing:252,-250', columns: 6, width: 16, depth: 4, height: 13, order: 'doric', pediment: true, steps: 8, color: '#e9e5da' },
+    ],
+    notes: 'Brick wings, flat roof. P4 2026-12-16: the signature SE portico added (position from the Facilities photo + ring ' +
+      'vertices 2-6). The circular domed rotunda at the SW arm (ring vertices 13-17, not glazed) is not modelled yet.',
   },
   'r2063641_1723': {
     name: 'Chemistry Building',
@@ -308,28 +322,33 @@ export default {
     roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 8 },
     features: [
       { type: 'custom', name: 'chemistryCrown' },
-      { type: 'custom', name: 'labGlazing', edge: 'facing:281,-404', width: 47, sill: 0.5, height: 17.2, floors: 4, spacing: 2.6, depth: 0.85, color: '#708e99' },
-      { type: 'glassBox', edge: 'facing:256,-460', width: 12.5, depth: 1.4, height: 17, color: '#799ba7' },
+      { type: 'custom', name: 'labGlazing', edge: 'facing:281,-404', width: 66, sill: 4.4, height: 12.8, floors: 3, spacing: 2.6, depth: 0.85, color: '#708e99' },
+      { type: 'glassBox', edge: 'facing:262,-350', width: 12.5, depth: 1.4, height: 17, color: '#799ba7' },
     ],
-    notes: 'Older brick wings enclose the courtyard. Ballinger’s taller replacement wing follows Chemistry Lane with silver blades, a glazed end bay and a continuous brick crown.',
+    notes: 'Older brick wings enclose the courtyard. Ballinger’s taller replacement wing follows the east side of Regents Drive with silver blades, a glazed end bay and a continuous brick crown.',
   },
   23937504: {
     name: 'J.M. Patterson Building',
     sources: [osm(23937504), ESRI],
     wall: BRICK, trim: TRIM, roofColor: FLAT, base: '#7d3a2a',
-    height: 15,
+    height: 13,
     windows: { type: 'georgian', floors: 3, floorHeight: 4.2, width: 1.3, spacing: 3.6 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
+    features: [
+      // four white round columns carrying a flat entablature lettered with the name, on the south front
+      { type: 'portico', edge: 'facing:140,-465', columns: 4, width: 11, depth: 3, height: 10.4, order: 'doric', pediment: false, steps: 5, color: '#f2f0ea' },
+      { type: 'sign', edge: 'facing:140,-465', text: 'J. M. PATTERSON BUILDING', y: 11.3, width: 9.5, offset: 3.2, panel: '#f2f0ea', color: '#5b564f' },
+    ],
   },
   'r20447085_1738': {
     name: 'Chemical and Nuclear Engineering Building',
     sources: [osm('r20447085_1738'), 'https://api.umd.io/v1/map/buildings', ESRI],
     wall: BRICK2, trim: TRIM, roofColor: FLAT, base: '#7d3a2a',
     height: 12,
-    windows: { type: 'georgian', floors: 2, floorHeight: 5, width: 1.8, spacing: 4.1, frame: '#d6d6cc' },
+    windows: { type: 'georgian', floors: 2, floorHeight: 5, width: 1.6, spacing: 2.9, frame: '#d6d6cc' },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
     features: [
-      { type: 'colonnade', edge: 'S', width: 19, height: 9.4, columns: 4, order: 'square', color: '#9c5a44', depth: 2.3 },
+      { type: 'colonnade', edge: 'S', width: 19, height: 9.4, columns: 2, order: 'square', color: '#9c5a44', depth: 2.3 }, // two brick piers under a flat beam
       { type: 'sign', edge: 'S', text: 'CHEMICAL & NUCLEAR ENGINEERING BUILDING', y: 9.85, width: 17, offset: 2.55, panel: LIME, color: '#504b42' },
     ],
     notes: 'Unnamed in OSM; identified as CHE from the UMD building list (38.99061,-76.93954). U-shaped around a ' +
@@ -338,7 +357,7 @@ export default {
   23544624: {
     name: 'Regents Drive Parking Garage',
     sources: [osm(23544624), ESRI],
-    wall: '#bdb6aa', trim: '#d3cdc2', roofColor: '#3e4650',
+    wall: '#a9684f', trim: '#cfc8bc', roofColor: '#3e4650', // red-brick spandrels between the open decks
     height: 15,
     windows: { type: 'garage', floors: 5, floorHeight: 3.0, width: 6, spacing: 7 },
     roof: { shape: 'flat', parapet: 1.1 },
@@ -351,13 +370,14 @@ export default {
     name: 'Biosciences Research Building',
     sources: [osm('r9681971_1730'), ESRI],
     wall: '#a65a40', trim: TRIM, roofColor: '#5a6068', base: '#c9c0b0',
-    height: 19,
-    windows: { type: 'georgian', floors: 4, floorHeight: 4.4, width: 1.4, spacing: 3.4 },
+    height: 13,
+    windows: { type: 'georgian', floors: 3, floorHeight: 4.2, width: 1.4, spacing: 3.4 },
     roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 6 },
     features: [
+      // west wing (18.5 x 62 m): steep N-S gable of dark metal, brick gable end facing the Campus Drive court
+      { type: 'custom', name: 'roofBlock', ring: [[-121.3,-352.7],[-102.8,-352.7],[-102.8,-291.4],[-121.3,-291.4]], minHeight: 12.6, height: 13.2, wall: '#a65a40', roof: { shape: 'gable', pitch: 38, ridge: 'long', color: '#4b5560' } },
       { type: 'custom', name: 'biosciencePorch', edge: 'facing:-108,-275' },
       { type: 'entrance', edge: 'facing:-108,-275', width: 3.6, height: 3.6, color: LIME, ground: true },
-      { type: 'pediment', edge: 'facing:-108,-275', width: 19, height: 4.5, color: '#a65a40' },
     ],
     notes: 'A semicircular limestone balcony and tall freestanding columns project from the brick entrance gable. The courtyard stays within the mapped inner ring.',
   },
@@ -368,7 +388,11 @@ export default {
     height: 13,
     windows: { type: 'georgian', floors: 3, floorHeight: 4.0, width: 1.2, spacing: 3.6 },
     roof: { shape: 'hip', pitch: 30, overhang: 0.3 },
-    features: [{ type: 'dormers', edges: ['E', 'W'], spacing: 6, width: 1.4 }],
+    features: [
+      { type: 'dormers', edges: ['E', 'W'], spacing: 6, width: 1.4, head: 'round' },
+      { type: 'cupola', at: [-124, -236], size: 2.6, height: 4.5, color: '#f0eee8', spire: true },
+      { type: 'chimneys', count: 3, color: '#8e4a38' },
+    ],
     notes: 'Older Georgian brick block with slate roofs and dormer/skylight rows (aerial). The real roof is a ' +
       'set of wings; a single hip over the whole footprint is an approximation.',
   },
@@ -379,6 +403,11 @@ export default {
     height: 11,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.6, width: 1.2, spacing: 3.4, shutters: false },
     roof: { shape: 'gable', pitch: 32, ridge: 'long', overhang: 0.3 },
+    features: [
+      // white flat entrance canopy lettered with the name, south side
+      { type: 'canopy', edge: 'S', width: 8, depth: 2.6, height: 3.8, color: '#f1efe8' },
+      { type: 'sign', edge: 'S', text: 'PATUXENT BUILDING', y: 4.4, width: 7, offset: 2.7, panel: '#f1efe8', color: '#5b564f' },
+    ],
     notes: 'OSM height 16.5 m probably includes the gable; eave set to 11 m.',
   },
   612768247: {
