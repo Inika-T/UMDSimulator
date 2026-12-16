@@ -71,7 +71,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
       Plan: research (photos, aerial, plans) to confirm the layout -> then edit esjWest in src/bldg/custom/mckeldin-mall.js
       (+ src/grades.js / terrain if the dip needs lowering) AFTER the H3 fix worker releases mckeldin-mall files ->
       render line-up + walk test both ways. Keep the portal/plinth/vestibule (main entrance) unchanged.
-- [~] H5 (running) (Kerry 2026-12-16, after H4) Lower ESJ's central block (part 1, ~17 m) to the researched height and move the
+- [x] H5 (done in 5783653; revert with `git revert 5783653`) (Kerry 2026-12-16, after H4) Lower ESJ's central block (part 1, ~17 m) to the researched height and move the
       approved west signs + glassBox with it so the entrance still looks the same. Must be revertible: do it in its
       OWN commit (nothing else in it), record the old values in the commit message and the ESJ dossier.
 
