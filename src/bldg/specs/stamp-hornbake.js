@@ -129,8 +129,8 @@ const JONES_HILL_PARTS = [
     ring: [[38.9875781,-76.947316],[38.9874062,-76.9473148],[38.9874108,-76.9462262],[38.987636,-76.9462279],[38.987636,-76.9473264],[38.987578,-76.9473264]],
     height: 15, roof: {shape: 'flat', parapet: 1.0, color: '#6c6f72'}, windows: {type: 'georgian', floors: 3, floorHeight: 4.2, width: 1.4, spacing: 3.9} },
   { // arena ~9104 m2
-    ring: [[38.987636,-76.9464365],[38.9889654,-76.9464365],[38.9889624,-76.947153],[38.987636,-76.947153]],
-    height: 15, roof: {shape: 'barrel', ridge: 'long', rise: 11, color: '#e6e8e8'}, windows: {type: 'none'} },
+    ring: [[38.987636,-76.9463325],[38.9889654,-76.9463325],[38.9889624,-76.947153],[38.987636,-76.947153]],
+    height: 15, roof: {shape: 'barrel', ridge: 'long', rise: 11, color: '#e6e8e8'}, windows: {type: 'curtain', floors: 2, floorHeight: 7.5, frame: '#6c7378'} },
   { // glassN ~1193 m2
     ring: [[38.9889624,-76.947153],[38.9889591,-76.9479516],[38.9888044,-76.9479504],[38.9888071,-76.9474928],[38.9888026,-76.9474927],[38.9888026,-76.947153]],
     height: 10, roof: {shape: 'flat', parapet: 0.5}, windows: {type: 'curtain', floors: 2, floorHeight: 5} },
@@ -146,7 +146,7 @@ const JONES_HILL_PARTS = [
 const RIGGS_PARTS = [
   { // rotunda ~415 m2
     ring: [[38.9894103,-76.9490114],[38.9893787,-76.9490287],[38.9893217,-76.9490356],[38.9892738,-76.9490125],[38.9892466,-76.9489825],[38.9892277,-76.9489409],[38.9892195,-76.9488993],[38.9892204,-76.9488565],[38.9892448,-76.9487802],[38.9892096,-76.9487788],[38.9892096,-76.9487594],[38.9893144,-76.9487594],[38.9893145,-76.9487779],[38.9892873,-76.9487791],[38.9893036,-76.948816],[38.9893389,-76.9487999],[38.9893561,-76.9488022],[38.9893832,-76.9488207],[38.9893968,-76.9488426],[38.989404,-76.9488785],[38.9893922,-76.948927],[38.9894176,-76.9489478],[38.9894176,-76.9489224],[38.9894357,-76.9489224],[38.9894357,-76.9490599],[38.989411,-76.9490599]],
-    height: 9, wall: '#f1eee7', roof: {shape: 'flat', parapet: 0.6, color: '#e9e6df'}, windows: {type: 'none'} },
+    height: 5, wall: '#f1eee7', roof: {shape: 'flat', parapet: 0.3, color: '#e9e6df'}, windows: {type: 'none'} },
   { // hall ~1288 m2
     ring: [[38.9897784,-76.9489235],[38.9897811,-76.9489894],[38.9898236,-76.9489917],[38.98982,-76.949291],[38.9897549,-76.9492933],[38.9897567,-76.949261],[38.989414,-76.9492633],[38.989413,-76.9490599],[38.9894357,-76.9490599],[38.9894357,-76.9489224],[38.9894176,-76.9489224]],
     height: 11, wall: '#f1eee7', roof: {shape: 'gable', pitch: 35, ridge: 'long', color: '#4e5560'}, windows: {type: 'arched', floors: 1, floorHeight: 8, width: 2.4, spacing: 7} },
@@ -190,10 +190,11 @@ export default {
       // limestone base course and the cream band under the parapets (visible all round in photos)
       { type: 'band', y: 0.9, height: 0.45, color: LIME },
       { type: 'band', y: 10.4, height: 0.45, color: LIME },
+      { type: 'band', y: 4.6, height: 0.3, color: LIME }, // photos 1-4: a second cream belt about 4 m up
       // main entrance off the Alumni Drive drop-off: glass-roofed porte-cochère on brick piers, then the lobby doors
       { type: 'entrance', ...CLARICE_DOOR, width: 7, height: 4.2, steps: 3, color: '#3d4a52' },
       { type: 'custom', name: 'clariceEntrance', ...CLARICE_DOOR },
-      { type: 'sign', part: 3, edge: 'facing:-714,-555', text: 'CLARICE SMITH PERFORMING ARTS CENTER', y: 7.2, width: 13 },
+      { type: 'sign', part: 3, edge: 'facing:-714,-555', text: 'CLARICE SMITH PERFORMING ARTS CENTER', y: 7.2, width: 16 },
       // Square posts line the garden walk. The performance-center arcade runs inside the lobby.
       { type: 'colonnade', edge: 'facing:-745,-436', columns: 8, width: 29, height: 3.4, depth: 2.2, order: 'square', color: '#b8977c' },
     ],
@@ -217,9 +218,9 @@ export default {
     features: [
       // the famous south front on Campus Drive: 4 giant white Tuscan columns, flat entablature lettered
       // ADELE H. STAMP STUDENT UNION with a balustrade on top, broad steps down to the brick walk
-      { type: 'portico', edge: 'facing:-263,-120', at: 0.45, columns: 4, width: 11.5, depth: 4.5, height: 11, order: 'doric', pediment: false, steps: 7 },
-      { type: 'sign', edge: 'facing:-263,-120', at: 0.45, text: 'ADELE H. STAMP STUDENT UNION', y: 12.65, width: 10, offset: 4.8, color: '#353b3e' },
-      { type: 'dormers', edges: ['S', 'W', 'E'], spacing: 4.2, width: 1.4 },
+      { type: 'portico', edge: 'facing:-263,-120', at: 0.45, columns: 4, width: 11.5, depth: 4.5, height: 12.8, order: 'doric', pediment: false, steps: 7 },
+      { type: 'sign', edge: 'facing:-263,-120', at: 0.45, text: 'ADELE H. STAMP STUDENT UNION', y: 12.0, width: 10, offset: 4.8, color: '#353b3e' },
+      { type: 'dormers', edges: ['S', 'W', 'E'], spacing: 8.4, width: 1.4 },
       { type: 'quoins', color: TRIM },
       // north entrance from the Union Lane garage / bus loop side
       { type: 'custom', name: 'stampEntrances' },
@@ -287,7 +288,7 @@ export default {
     parts: JONES_HILL_PARTS,
     features: [
       // preserved 1955 Campus Drive front: limestone pier portico with the lettered frieze
-      { type: 'portico', edge: 'facing:-425,-110', at: 0.5, columns: 4, width: 22, depth: 1.5, height: 11, order: 'square', pediment: false, steps: 4 },
+      { type: 'portico', edge: 'facing:-425,-110', at: 0.5, columns: 5, width: 22, depth: 1.5, height: 11, order: 'square', pediment: false, steps: 4 },
       { type: 'custom', name: 'coleEndWall' },
       { type: 'sign', edge: 'facing:-425,-110', at: 0.5, text: 'WM. P. COLE JR. STUDENT ACTIVITIES BUILDING', y: 12.2, width: 20 },
     ],
@@ -296,8 +297,8 @@ export default {
 
   23502756: {
     name: 'Union Lane Parking Garage (ULG)',
-    sources: ['https://www.openstreetmap.org/way/23502756', 'Esri World Imagery z18'],
-    wall: '#a35a44', trim: '#d8d0c2', roofColor: '#8d8a84',
+    sources: ['https://facilities.umd.edu/sites/default/files/UMDBuildings/179.jpg', 'https://www.openstreetmap.org/way/23502756', 'Esri World Imagery z18'],
+    wall: '#8a4a3a', trim: '#d8d0c2', roofColor: '#8d8a84',
     height: 12,
     windows: { type: 'garage', floors: 4, floorHeight: 3.0 },
     roof: { shape: 'flat', parapet: 1.1 },
@@ -317,7 +318,7 @@ export default {
     name: 'Gossett Football Team House',
     sources: [
       'https://facilities.umd.edu/sites/default/files/UMDBuildings/379.jpg', 'https://umterps.com/facilities/gossett-hall/1123', 'https://www.openstreetmap.org/way/23579497', 'Esri World Imagery z19'],
-    wall: '#a0583f', trim: '#e2dccf', roofColor: '#5a5d60',
+    wall: '#a85a40', trim: '#e2dccf', roofColor: '#5a5d60',
     height: 13,
     windows: { type: 'ribbon', floors: 3, floorHeight: 4.0 },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
@@ -336,13 +337,13 @@ export default {
   25215513: {
     name: 'Tyser Tower (SECU Stadium press box)',
     sources: [
-      'https://facilities.umd.edu/sites/default/files/UMDBuildings/361.jpg', 'https://www.clarkconstruction.com/our-work/projects/umd-tyser-tower', 'https://www.openstreetmap.org/way/25215513', 'Esri World Imagery z18'],
-    wall: '#9a573f', trim: '#e8e3d6', roofColor: '#dddcd8',
+      'https://www.clarkconstruction.com/our-work/projects/umd-tyser-tower', 'https://www.openstreetmap.org/way/25215513', 'Esri World Imagery z18'],
+    wall: '#a05a42', trim: '#e8e3d6', roofColor: '#dddcd8',
     height: 24.7,
-    windows: { type: 'georgian', floors: 5, floorHeight: 4.5, width: 1.6, spacing: 3.2, frame: '#d3c9bb' },
+    windows: { type: 'georgian', floors: 4, floorHeight: 5.4, width: 1.6, spacing: 3.2, frame: '#d3c9bb' },
     roof: { shape: 'flat', parapet: 0.6 },
     features: [
-      { type: 'band', y: 23.9, height: 1.5, color: '#e5dfd3' },
+      { type: 'band', y: 21.4, height: 3.3, color: '#e5dfd3' },
       { type: 'custom', name: 'tyserSuites' },
       { type: 'sign', edge: 'SW', text: 'MARYLAND', y: 20.7, width: 14, font: 'sans', color: '#f1ede0' },
     ],
@@ -380,7 +381,7 @@ export default {
         { type: 'dormers', part, edges: ['N', 'S'], spacing: 3.4, width: 1.3 },
         { type: 'chimneys', part, count: 2, color: '#cdb6a4' },
       ]),
-      { type: 'colonnade', part: 1, edge: 'E', width: 32, columns: 11, height: 3.4, depth: 2.0, order: 'square', color: '#eeeae0' },
+      { type: 'colonnade', part: 1, edge: 'E', width: 40, columns: 13, height: 3.4, depth: 2.0, order: 'square', color: '#eeeae0' },
       { type: 'entrance', edge: 'facing:-560,-330', at: 0.5, width: 4, height: 3.6, canopy: false, steps: 3 },
     ],
     notes: 'Admin wing is four gabled pavilions in pale (whitewashed-looking) brick with rows of dormers; Orem Alumni Hall is a smooth white gabled hall with arched openings; the rotunda is white. Garden with fountain to the north (not modelled).',
@@ -502,13 +503,13 @@ export default {
         wall: '#b0603f', trim: '#e6e0d2', roofColor: '#7a6a58',
         height: 19,
         windows: { type: 'georgian', floors: 5, floorHeight: 3.6, width: 1.1, spacing: 3.4 },
-        roof: { shape: 'hip', pitch: 16, overhang: 0.4, color: '#7a6a58' },
+        roof: { shape: 'mansard', pitch: 25, rise: 2.6, overhang: 0.4, color: '#7a6a58', parapet: 0.8 },
         features: [
           { type: 'band', y: 14.4, height: 0.5, color: '#e6e0d2' },
-          { type: 'portico', edge: 'S', at: 0.5, columns: 4, width: 15, depth: 2.2, height: 13.5, order: 'square', pediment: false, steps: 5 },
-          { type: 'sign', edge: 'S', at: 0.5, text: 'BIOLOGY - PSYCHOLOGY', y: 12.4, width: 11 },
+          { type: 'portico', edge: 'S', at: 0.5, columns: 4, width: 13, depth: 3, height: 14.5, order: 'square', pediment: false, steps: 5 },
+          { type: 'sign', edge: 'S', at: 0.5, text: 'BIOLOGY - PSYCHOLOGY', y: 13.6, width: 11 },
         ],
-        notes: 'Portico side (south, toward the lawn above Hornbake Plaza) is from the Facilities photo and the address on Campus Drive; check against an aerial.',
+        notes: 'Portico on the south face (confirmed by aerial: steps at the south edge). Roof is a hipped rim around a flat centre.',
       } },
   ],
 };
