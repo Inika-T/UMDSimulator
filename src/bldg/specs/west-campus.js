@@ -311,18 +311,34 @@ export default {
     notes: 'Entrance side guessed (parking lot side). Two cell-tower monopoles behind the church are not modelled.',
   },
 
-  // ── The Domain (apartments, ~2014, 5 storeys around a pool courtyard) ──
+  // ── The Domain (apartments, 2014, 5 storeys around a pool courtyard) ──
+  // The OSM ring has no hole (the courtyard is the separate relation r20402515_1734, hidden below), so the building is
+  // split into 5 parts around the courtyard (N wing, W wing, E wing x2, S wing). The pieces are the OSM ring clipped
+  // against a clean courtyard quad; the cut seams are interior.
   r9621713_1726: {
     name: 'The Domain',
-    sources: ['https://www.openstreetmap.org/relation/9621713', 'https://www.udr.com/washington-dc-apartments/college-park/domain-college-park/', AERIAL],
-    wall: '#a3634a', trim: '#e3dccd', roofColor: '#c4c4bf',
+    sources: ['https://www.openstreetmap.org/relation/9621713', 'https://www.openstreetmap.org/relation/20402515', 'https://www.udr.com/washington-dc-apartments/college-park/domain-college-park/', AERIAL],
+    wall: '#b3664a', trim: '#d8cfb8', base: '#8a8d92', roofColor: '#c4c4bf',
     height: 18,
-    windows: { type: 'georgian', floors: 5, floorHeight: 3.4, width: 1.5, spacing: 3.8 },
-    roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 6 },
-    features: [{ type: 'band', y: 3.6, height: 0.4, color: '#e3dccd' }],
-    notes: 'No photo checked (screenshots pass later): brick colour/cladding mix is a guess. The OSM outline has no courtyard hole, so the pool courtyard is roofed over.',
+    windows: { type: 'georgian', floors: 5, floorHeight: 3.4, width: 1.5, spacing: 3.6, frame: '#f2efe8' },
+    roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 8 },
+    parts: [
+      { ring: [[38.9846322, -76.9490424], [38.9845925, -76.9489651], [38.9845802, -76.9489423], [38.9845831, -76.9489317], [38.9845422, -76.9489157], [38.9845400, -76.9489249], [38.9844644, -76.9488953], [38.9844711, -76.9488676], [38.9844345, -76.9488532], [38.9844345, -76.9498212], [38.9845555, -76.9498369], [38.9845648, -76.9497291], [38.9845724, -76.9497295], [38.9845768, -76.9496791], [38.9845702, -76.9496782], [38.9845855, -76.9495176], [38.9845937, -76.9495188], [38.9846206, -76.9492571], [38.9846129, -76.9492559], [38.9846139, -76.9492209], [38.9846284, -76.9491014], [38.9846362, -76.9491021], [38.9846422, -76.9490438]], height: 18, windows: { type: 'georgian', floors: 5, floorHeight: 3.4, width: 1.5, spacing: 3.6, frame: '#f2efe8' } },
+      { ring: [[38.9839642, -76.9494367], [38.9839642, -76.9494595], [38.9839891, -76.9494693], [38.9839876, -76.9494753], [38.9840230, -76.9494892], [38.9840245, -76.9494830], [38.9840568, -76.9494957], [38.9840617, -76.9494754], [38.9840762, -76.9494811], [38.9840916, -76.9494718], [38.9841050, -76.9495086], [38.9840921, -76.9495165], [38.9840860, -76.9495421], [38.9840709, -76.9495362], [38.9840622, -76.9495727], [38.9840563, -76.9495704], [38.9840445, -76.9496198], [38.9840515, -76.9496225], [38.9840430, -76.9496579], [38.9840278, -76.9496519], [38.9840172, -76.9496963], [38.9840205, -76.9496976], [38.9840135, -76.9497883], [38.9842255, -76.9498126], [38.9842318, -76.9497343], [38.9842280, -76.9497331], [38.9842382, -76.9496904], [38.9842292, -76.9496868], [38.9842455, -76.9496053], [38.9842302, -76.9495992], [38.9842363, -76.9495733], [38.9842301, -76.9495584], [38.9842555, -76.9495391], [38.9842620, -76.9495539], [38.9842834, -76.9495617], [38.9842780, -76.9495835], [38.9843084, -76.9495954], [38.9843074, -76.9495999], [38.9843755, -76.9496212], [38.9843808, -76.9495988], [38.9843979, -76.9496061], [38.9843935, -76.9496443], [38.9843867, -76.9496434], [38.9843839, -76.9496916], [38.9843627, -76.9496899], [38.9843518, -76.9498084], [38.9843731, -76.9498132], [38.9844345, -76.9498212], [38.9844345, -76.9494066], [38.9839642, -76.9492217]], height: 18, windows: { type: 'georgian', floors: 5, floorHeight: 3.4, width: 1.5, spacing: 3.6, frame: '#f2efe8' } },
+      { ring: [[38.9844345, -76.9488532], [38.9844030, -76.9488409], [38.9844003, -76.9488522], [38.9842795, -76.9488049], [38.9842821, -76.9487939], [38.9841336, -76.9487357], [38.9841312, -76.9487459], [38.9840123, -76.9486993], [38.9840149, -76.9486882], [38.9839642, -76.9486683], [38.9839642, -76.9488877], [38.9844345, -76.9491870]], height: 18, windows: { type: 'georgian', floors: 5, floorHeight: 3.4, width: 1.5, spacing: 3.6, frame: '#f2efe8', groundFloor: 'storefront' } },
+      { ring: [[38.9840610, -76.9489490], [38.9839642, -76.9488877], [38.9839642, -76.9492217]], height: 18, windows: { type: 'georgian', floors: 5, floorHeight: 3.4, width: 1.5, spacing: 3.6, frame: '#f2efe8', groundFloor: 'storefront' } },
+      { ring: [[38.9839642, -76.9486683], [38.9839418, -76.9486595], [38.9839283, -76.9487161], [38.9839124, -76.9487098], [38.9838819, -76.9488375], [38.9838865, -76.9488393], [38.9838679, -76.9489173], [38.9838636, -76.9489156], [38.9838435, -76.9490000], [38.9838478, -76.9490017], [38.9838396, -76.9490359], [38.9838334, -76.9490335], [38.9837833, -76.9492426], [38.9837900, -76.9492452], [38.9837813, -76.9492816], [38.9837743, -76.9492788], [38.9837536, -76.9493657], [38.9837618, -76.9493689], [38.9837434, -76.9494463], [38.9837366, -76.9494437], [38.9836972, -76.9496086], [38.9837210, -76.9496180], [38.9837130, -76.9496515], [38.9837070, -76.9497495], [38.9838915, -76.9497703], [38.9838982, -76.9496887], [38.9838941, -76.9496874], [38.9839034, -76.9496473], [38.9838864, -76.9496406], [38.9838951, -76.9496042], [38.9839015, -76.9496067], [38.9839226, -76.9495182], [38.9839155, -76.9495155], [38.9839245, -76.9494778], [38.9839098, -76.9494720], [38.9839161, -76.9494456], [38.9839100, -76.9494319], [38.9839353, -76.9494121], [38.9839429, -76.9494278], [38.9839642, -76.9494367], [38.9839586, -76.9494573], [38.9839642, -76.9494595]], height: 18, windows: { type: 'georgian', floors: 5, floorHeight: 3.4, width: 1.5, spacing: 3.6, frame: '#f2efe8', groundFloor: 'storefront' } },
+    ],
+    features: [
+      { type: 'band', y: 6.7, height: 0.4, color: '#3c3f45' },
+      { type: 'band', y: 13.5, height: 0.4, color: '#3c3f45' },
+      { type: 'band', y: 17.2, height: 0.6, color: '#3c3f45' },
+      { type: 'entrance', edge: 'facing:-612,150', at: 0.5, width: 5, height: 4.2, canopy: true, steps: 3, color: '#3c3f45' },
+      { type: 'sign', edge: 'facing:-612,150', at: 0.5, text: 'DOMAIN', y: 5.2, width: 5, font: 'sans', color: '#f2efe8', panel: '#3c3f45' },
+    ],
+    notes: 'UDR photos: red-orange brick with grey stucco ground floor and bays, charcoal bands. Arched barrel pediments (3 bays), stepped box bays, Juliet balconies and the 4-storey west end are not modelled. Courtyard (pool, terraces) is open ground now; no pool geometry added. Storey height 3.4 m not measured.',
   },
-  // courtyard of The Domain tagged as a building with height 69.5 m (absolute elevation): hide
+  // courtyard of The Domain tagged as a building with height 69.5 m (absolute elevation): hidden, the main building leaves it open
   r20402515_1734: { name: 'The Domain courtyard (duplicate)', sources: ['https://www.openstreetmap.org/relation/20402515', AERIAL], hide: true },
 
   // ── Off-campus garden apartments on Adelphi Road / Tulane Drive: 3-storey brick, dark gable roofs ──

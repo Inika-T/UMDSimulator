@@ -112,3 +112,5 @@ floor plans found or not, outline measurements, critique). Tick "Kerry OK" when 
 |  | 375608495 | Spellman House | north-campus-east | critic 2 | 3 must-fix: narrow paired windows (0.9 / 3.2), brick #a8603f | medium | | |
 |  | r20447084_1737 | University View | north-campus-east | critic 2 | 5 must-fix: entrance arch vs garage side probably mirrored (render needed: cams in dossier) | medium | | |
 |  | r20447086_1739 | University View II | north-campus-east | critic 2 | 5 must-fix: windows read as black blobs; cream corner strips + stepped crown; UV photos still in its sources | medium | | |
+|  | 1301797596 + 1184662014 | Aspen Heights College Park | south-hill-west | spec pass (NOT rendered) | 2-storey brick base + grey fibre-cement upper, charcoal top band, glass corner bay, canopy, sign; Bldg 2 own spec 24 m | medium | | render pending |
+|  | r9621713_1726 | The Domain | west-campus | spec pass (NOT rendered) | pool courtyard opened (5 parts around the quad), brick/stucco/charcoal bands, retail ground floor, NE entrance + sign | medium | | render pending |

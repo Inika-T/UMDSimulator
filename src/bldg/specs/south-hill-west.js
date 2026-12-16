@@ -274,13 +274,43 @@ export default {
     notes: 'Stair tower positions guessed (the photo shows one at a street corner and another far down the long side). Solar canopies on the roof deck not modelled.',
   },
 
-  // ---------------------------------------------------------------- Aspen Heights (OSM height 0.49 m is wrong)
+  // ---------------------------------------------------------------- Aspen Heights (two buildings over Knox Road)
+  // Bldg 1 (4206 Knox Rd, OSM height 0.49 m is wrong): 9 storeys, U open to the south. Brick base 2 storeys, light grey
+  // fibre cement above, charcoal top storey (BSB Design photos). Two stacked parts on the OSM outline give the brick base.
   1301797596: {
     name: 'Aspen Heights College Park',
-    sources: [OSM(1301797596), AER],
+    sources: [OSM(1301797596), 'https://bsbdesign.com/projects/aspen-college-park', AER],
+    wall: '#c8cacb', trim: '#eceeee', roofColor: '#d9d9d4',
     height: 30,
+    windows: { type: 'georgian', floors: 7, floorHeight: 3.3, width: 1.3, spacing: 3.6, frame: '#3a3d44', groundFloor: 'storefront' },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 8, color: '#d9d9d4' },
-    notes: 'OSM height=0.49 contradicts building:levels=9 and the long shadow on the aerial; set to 9 storeys. Walls not researched.',
+    parts: [
+      { ring: [[38.9816188, -76.9439486], [38.9816461, -76.9437632], [38.9816332, -76.9437601], [38.981641, -76.9437073], [38.9816004, -76.9436974], [38.9816178, -76.9435801], [38.9815542, -76.9435647], [38.9815564, -76.9435497], [38.9813945, -76.9435105], [38.9813967, -76.9434954], [38.981341, -76.9434819], [38.9813346, -76.9435255], [38.9812876, -76.9435141], [38.9812585, -76.9437118], [38.9813375, -76.943731], [38.9813479, -76.9437228], [38.9814173, -76.9437396], [38.9814192, -76.943727], [38.9814448, -76.9437332], [38.9814265, -76.9438573], [38.9812379, -76.9438116], [38.9812098, -76.9440023], [38.9812682, -76.9440165], [38.981267, -76.9440248], [38.9815503, -76.9440935], [38.9815494, -76.9440999], [38.981614, -76.9441155], [38.9816152, -76.9441077], [38.9816385, -76.9441133], [38.9816613, -76.9439589]], height: 6.6, wall: '#7b3d33', windows: { type: 'storefront', floors: 2, floorHeight: 3.3, width: 1.4, spacing: 3.6, frame: '#3a3d44' } },
+      { ring: [[38.9816188, -76.9439486], [38.9816461, -76.9437632], [38.9816332, -76.9437601], [38.981641, -76.9437073], [38.9816004, -76.9436974], [38.9816178, -76.9435801], [38.9815542, -76.9435647], [38.9815564, -76.9435497], [38.9813945, -76.9435105], [38.9813967, -76.9434954], [38.981341, -76.9434819], [38.9813346, -76.9435255], [38.9812876, -76.9435141], [38.9812585, -76.9437118], [38.9813375, -76.943731], [38.9813479, -76.9437228], [38.9814173, -76.9437396], [38.9814192, -76.943727], [38.9814448, -76.9437332], [38.9814265, -76.9438573], [38.9812379, -76.9438116], [38.9812098, -76.9440023], [38.9812682, -76.9440165], [38.981267, -76.9440248], [38.9815503, -76.9440935], [38.9815494, -76.9440999], [38.981614, -76.9441155], [38.9816152, -76.9441077], [38.9816385, -76.9441133], [38.9816613, -76.9439589]], minHeight: 6.6, height: 30, wall: '#c8cacb', windows: { type: 'georgian', floors: 7, floorHeight: 3.3, width: 1.3, spacing: 3.6, frame: '#3a3d44' } },
+    ],
+    features: [
+      { type: 'band', y: 26.7, height: 3.3, color: '#4b4e55', parts: [1] },
+      { type: 'glassBox', edge: 'facing:-186,545', at: 0.5, width: 9, depth: 1.2, height: 9.9, color: '#6f94a8' },
+      { type: 'canopy', edge: 'facing:-150,540', at: 0.5, width: 8, depth: 2.5, height: 3.6, color: '#e8a21c' },
+      { type: 'sign', edge: 'facing:-186,545', at: 0.5, text: 'ASPEN HEIGHTS', y: 12, width: 9, font: 'sans' },
+    ],
+    notes: 'BSB Design photos (dusk, no plan/dimensions public): 2-storey brick base, light grey fibre cement above, charcoal top storeys, blue/yellow window reveals not modelled, murals not modelled. Storey height 3.3 m is an assumption (9 x 3.3 = 30 m). OSM outline matches the aerial to 1-2 m. Glass corner bay and canopy positions read from the street photos, not surveyed.',
+  },
+  // Bldg 2 (4205 Knox Rd), 7 storeys. OSM outline checked against the aerial: the roof notch at the NE is real, the brick wall that
+  // continues SE along the road is the neighbouring Terrapin Row, so the polygon is kept as is.
+  1184662014: {
+    name: 'Aspen Heights College Park (Building 2)',
+    sources: [OSM(1184662014), 'https://bsbdesign.com/projects/aspen-college-park', AER],
+    wall: '#c8cacb', trim: '#eceeee', roofColor: '#d9d9d4',
+    height: 24,
+    windows: { type: 'georgian', floors: 5, floorHeight: 3.3, width: 1.3, spacing: 3.6, frame: '#3a3d44' },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 6, color: '#d9d9d4' },
+    parts: [
+      { ring: [[38.9809499, -76.9439226], [38.9810629, -76.9437903], [38.9810106, -76.9437164], [38.9810973, -76.9436149], [38.9810144, -76.9434977], [38.9809568, -76.9435651], [38.9809168, -76.9435085], [38.9807746, -76.943675]], height: 6.6, wall: '#7b3d33', windows: { type: 'storefront', floors: 2, floorHeight: 3.3, width: 1.4, spacing: 3.6, frame: '#3a3d44' } },
+      { ring: [[38.9809499, -76.9439226], [38.9810629, -76.9437903], [38.9810106, -76.9437164], [38.9810973, -76.9436149], [38.9810144, -76.9434977], [38.9809568, -76.9435651], [38.9809168, -76.9435085], [38.9807746, -76.943675]], minHeight: 6.6, height: 24, wall: '#c8cacb', windows: { type: 'georgian', floors: 5, floorHeight: 3.3, width: 1.3, spacing: 3.6, frame: '#3a3d44' } },
+    ],
+    features: [{ type: 'band', y: 20.7, height: 3.3, color: '#4b4e55', parts: [1] }],
+    notes: 'OSM levels 7 (BSB lists two buildings, 9 storeys max); 7 x 3.3 = 23 m, set 24 with parapet. Not confirmed against a photo of this block (pool deck photo shows a 6-7 storey wing).',
   },
 
   // ---------------------------------------------------------------- utilities
