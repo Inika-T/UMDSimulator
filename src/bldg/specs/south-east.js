@@ -85,7 +85,7 @@ const DH = {
     const A = [38.983224, -76.9326341], B = [38.9831776, -76.9324323], C = [38.9838733, -76.932171], D = [38.9839477, -76.9323623];
     const lerp = (P, Q, t) => [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t];
     const seg = (t0, t1) => [lerp(A, D, t0), lerp(B, C, t0), lerp(B, C, t1), lerp(A, D, t1)];
-    return { westS: seg(0, 0.3), westM: seg(0.3, 0.7), westN: seg(0.7, 1) };
+    return { westS: seg(0, 0.28), westM: seg(0.28, 0.88), westN: seg(0.88, 1) };
   })(),
   south: [[38.9831776, -76.9324323], [38.9829024, -76.9312358], [38.9830797, -76.9311704], [38.9831403, -76.931397], [38.9833625, -76.9323629]],
   mid: [[38.9833063, -76.9321189], [38.9832502, -76.931875], [38.9836926, -76.9317088], [38.9837829, -76.9319399]],
@@ -173,30 +173,31 @@ const spec = {
   23988758: {
     name: 'Leonardtown Community Center',
     sources: [FAC('250'), OSM(23988758), UMDIO, AER(38.9836, -76.9338)],
-    wall: '#b0654a', trim: '#d8d1c4', base: '#7d3a2a',
+    wall: '#b0654a', trim: '#7a4a3a', base: '#7d3a2a',
     height: 3.8,
     windows: { type: 'georgian', floors: 1, floorHeight: 3.8, width: 2.2, spacing: 4.5, frame: '#3e3a35' },
     roof: { shape: 'hip', pitch: 26, overhang: 0.6, color: '#8d8369' },
-    features: [{ type: 'chimneys', count: 1, color: '#8a5a4b' }],
+    features: [{ type: 'chimneys', count: 1, color: '#8a5a4b' }, { type: 'entrance', edge: 'facing:712,322', at: 0.5, width: 4.5, height: 3.0, canopy: true, color: '#4a3a32' }],
     notes: 'One-storey 1982 brick pavilion with a tan-bronze standing-seam hip/shed roof (dossier 23988742: photo 250) and a tall free brick chimney; 3.8 m is eave, hip pitch 26 puts the ridge near 7 m (check on render); OSM height 13.6 is wrong. The white flat-roofed wing in the aerial is not separated.',
   },
   23988747: {
     name: 'Leonardtown Housing 1',
     sources: [FAC('248'), OSM(23988747), UMDIO, AER(38.9836, -76.9338)],
-    wall: '#a85f48', trim: '#ebe7de', base: '#8a5536',
+    wall: '#a85f48', trim: '#6b5a4e', base: '#8a5536',
     height: 9.3,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' },
     roof: { shape: 'gable', pitch: 14, overhang: 0.5, color: '#6a5b47' },
-    features: [{ type: 'balconies', edges: ['facing:700,240'], floors: 3, spacing: 7 }],
+    features: [{ type: 'balconies', edges: ['facing:745,244', 'facing:752,227', 'facing:713,210', 'facing:706,226'], floors: 3, spacing: 4 }],
     notes: '1960s garden apartments: red-brown brick (1982), three storeys, recessed open stair/balcony bays with white railings, stepped blocks under brown gable roofs (stepped outline -> renderer uses a hipped inset roof).',
   },
   23988749: {
     name: 'Leonardtown Housing 3',
     sources: [FAC('249'), OSM(23988749), UMDIO, AER(38.9836, -76.9338)],
-    wall: '#a85f48', trim: '#ebe7de', base: '#8a5536',
+    wall: '#a85f48', trim: '#6b5a4e', base: '#8a5536',
     height: 7.0,
     windows: { type: 'georgian', floors: 2, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' },
     roof: { shape: 'gable', pitch: 16, overhang: 0.5, color: '#6a5b47' },
+    features: [{ type: 'balconies', edges: ['facing:726,242', 'facing:741,232', 'facing:766,265', 'facing:751,278'], floors: 3, spacing: 4 }],
     notes: 'Two storeys (three where the ground falls away), red-brown brick, brown gable roofs with a glazed ridge monitor (not modelled).',
   },
 

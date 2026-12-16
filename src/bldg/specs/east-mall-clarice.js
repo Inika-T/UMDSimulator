@@ -241,16 +241,19 @@ export default {
 
   // ── Leonardtown apartments (1982, Facilities): 3-storey red-brown brick walk-ups with recessed balconies (white rails)
   // in a saw-tooth plan, low dark-brown roofs behind white soffit (not mansards; r3 dossier 23988742).
-  23988742: { name: 'Leonardtown Housing12', sources: [FAC('244'), OSM(23988742), UMDIO], wall: '#a85f48', trim: '#ebe7de', roofColor: '#6a5b47', height: 9.3,
+  23988742: { name: 'Leonardtown Housing12', sources: [FAC('244'), OSM(23988742), UMDIO], wall: '#a85f48', trim: '#6b5a4e', roofColor: '#6a5b47', height: 9.3,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' }, roof: { shape: 'gable', pitch: 14, overhang: 0.5 },
-    features: [{ type: 'balconies', edges: ['W'], floors: 3, spacing: 4.5 }],
+    features: [{ type: 'balconies', edges: ['facing:718,143', 'facing:722,125', 'facing:679,118', 'facing:677,136'], floors: 3, spacing: 4 }],
     notes: 'Dossier 23988742: brick 1982, saw-tooth OSM ring kept; balconies on the W stair face (photo 244) only, other blocks not mapped. Roof ridge too irregular for a true gable so the renderer insets a hip.' },
-  23988743: { name: 'Leonardtown Housing6', sources: [FAC('245'), OSM(23988743), UMDIO], wall: '#a85f48', trim: '#ebe7de', roofColor: '#6a5b47', height: 9.3,
-    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' }, roof: { shape: 'gable', pitch: 14, overhang: 0.5 } },
-  23988744: { name: 'Leonardtown Housing5', sources: [FAC('246'), OSM(23988744), UMDIO], wall: '#a85f48', trim: '#ebe7de', roofColor: '#6a5b47', height: 9.3,
-    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' }, roof: { shape: 'gable', pitch: 14, overhang: 0.5 } },
-  23988745: { name: 'Leonardtown Housing4', sources: [FAC('247'), OSM(23988745), UMDIO], wall: '#a85f48', trim: '#ebe7de', roofColor: '#6a5b47', height: 9.3,
-    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' }, roof: { shape: 'gable', pitch: 14, overhang: 0.5 } },
+  23988743: { name: 'Leonardtown Housing6', sources: [FAC('245'), OSM(23988743), UMDIO], wall: '#a85f48', trim: '#6b5a4e', roofColor: '#6a5b47', height: 9.3,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' }, roof: { shape: 'gable', pitch: 14, overhang: 0.5 },
+    features: [{ type: 'balconies', edges: ['facing:738,132', 'facing:752,142', 'facing:726,177', 'facing:712,166'], floors: 3, spacing: 4 }], },
+  23988744: { name: 'Leonardtown Housing5', sources: [FAC('246'), OSM(23988744), UMDIO], wall: '#a85f48', trim: '#6b5a4e', roofColor: '#6a5b47', height: 9.3,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' }, roof: { shape: 'gable', pitch: 14, overhang: 0.5 },
+    features: [{ type: 'balconies', edges: ['facing:735,170', 'facing:741,187', 'facing:701,202', 'facing:695,185'], floors: 3, spacing: 4 }], },
+  23988745: { name: 'Leonardtown Housing4', sources: [FAC('247'), OSM(23988745), UMDIO], wall: '#a85f48', trim: '#6b5a4e', roofColor: '#6a5b47', height: 9.3,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' }, roof: { shape: 'gable', pitch: 14, overhang: 0.5 },
+    features: [{ type: 'balconies', edges: ['facing:780,199', 'facing:776,181', 'facing:734,189', 'facing:737,207'], floors: 3, spacing: 4 }] },
 
   // ── CHP plant vicinity shop buildings ──
   1499355428: {
