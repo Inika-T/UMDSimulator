@@ -64,6 +64,15 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - [x] H2 audio: jetpack -> quieter whirring; background music -> generated jazz/lo-fi at similar loudness; remove walking footstep sounds; night crickets much sparser. (done: jet loop -12 dB whir, lo-fi jazz score within 2 dB, steps removed, crickets sparse)
 - [~] H3 (critique done; NEXT: fix pass + re-shoot 8 bad line-ups (browser) after the south-campus render worker; open: ESJ centre block (Kerry), marshallScreens trim, Chapel per-facade windows) (include: Testudo pedestal tan stone, McKeldin stone base greyer/rusticated, taller Mall-edge wall with lower tier) AFTER the currently running audits (T1, T2a, T2f, T3a) and H1: a very scrutinizing accuracy audit of every building around McKeldin Mall (mckeldin-mall zone + frontages): research, render line-ups, critic, fixes. Do this before P2b onwards.
 
+- [ ] H4 (TOP PRIORITY, Kerry 2026-12-16) ESJ west entrance walkway. Kerry: "leave the main entrance to ESJ as is.
+      The main sidewalk perpendicular to the entrance of ESJ should be straight, no changes in elevation. Instead, the
+      stairs should be perpendicular at the top, but then turn to face the same direction (west), and the dip in the
+      ground past the railing should be lower to accommodate. Validate through pictures and floor plans."
+      Plan: research (photos, aerial, plans) to confirm the layout -> then edit esjWest in src/bldg/custom/mckeldin-mall.js
+      (+ src/grades.js / terrain if the dip needs lowering) AFTER the H3 fix worker releases mckeldin-mall files ->
+      render line-up + walk test both ways. Keep the portal/plinth/vestibule (main entrance) unchanged.
+- ESJ central block: Kerry says leave the main entrance as is (do not lower part 1 / move its signs).
+
 ### P1 University View (Kerry: "looks wrong")
 - [x] T1 (garage verified not mirrored; entrance moved SE; optional: real arch, cream strips) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
 
