@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // Checks for the online API (server/api.js) against a real SQLite database through a tiny D1 stand-in.
 // Usage: node tools/apitest.mjs
 import assert from 'node:assert/strict';
@@ -239,18 +240,19 @@ assert.equal((await anon.get('/api/players')).data.signedIn, 1);
 assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM players WHERE id = ?').get(pidA).n, 0, 'the raw id is never stored');
 
 // --- private visitor funnel and play intervals
-const report = async (days = 1) => (await alice.get('/api/analytics?days=' + days)).data;
+const admin = browser();
+admin.jar.sid = 'f'.repeat(64);
+const adminSession = createHash('sha256').update(admin.jar.sid).digest('hex');
+env.DB.raw.prepare("INSERT INTO users (id, email, created_at) VALUES ('g:owner', 'owner@example.com', 1)").run();
+env.DB.raw.prepare("INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, 'g:owner', 1, ?)").run(adminSession, Math.floor(Date.now() / 1000) + 365 * 86400);
+const report = async (days = 1) => (await admin.get('/api/analytics?days=' + days)).data;
 assert.equal((await anon.get('/api/analytics')).status, 401);
-assert.equal((await alice.get('/api/analytics')).status, 403, 'sign-in alone does not grant access');
-const keyHeader = { Authorization: 'Bearer ' + 'a'.repeat(64) };
-assert.equal((await anon.get('/api/analytics', keyHeader)).status, 401);
-env.ANALYTICS_KEY_HASH = 'ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb';
-assert.equal((await anon.get('/api/analytics', keyHeader)).status, 200);
-env.ANALYTICS_KEY_HASH = 'off';
-assert.equal((await anon.get('/api/analytics', keyHeader)).status, 401);
-env.ANALYTICS_USER_ID = 'dev:alice';
+assert.equal((await admin.get('/api/analytics')).status, 403);
+env.ANALYTICS_GOOGLE_EMAIL = 'owner@example.com';
+assert.equal((await anon.get('/api/analytics', { Authorization: 'Bearer ' + 'a'.repeat(64) })).status, 401);
+assert.equal((await alice.get('/api/analytics')).status, 403);
 assert.equal((await bob.get('/api/analytics')).status, 403);
-assert.equal((await alice.get('/api/analytics')).res.headers.get('Cache-Control'), 'no-store');
+assert.equal((await admin.get('/api/analytics')).res.headers.get('Cache-Control'), 'no-store');
 assert.equal((await report(365)).days, 7);
 const segment = (digit, kind) => ({ id: digit.repeat(32), kind });
 const menu = segment('1', 'menu'), solo = segment('2', 'solo'), multi = segment('3', 'multi');

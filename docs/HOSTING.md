@@ -110,13 +110,9 @@ and this computer's leaderboard.
 ## Private analytics
 
 Open `/analytics` on Pages (`/analytics.html` locally). The page is a shell. The server checks access on
-every `GET /api/analytics?days=1|7|30` and disables caching. Keep the 64-character viewing key private.
-It is sent in an Authorization header and held only in page memory. The server stores a SHA-256 verifier.
-To rotate it, generate 32 random bytes encoded as lowercase hex, keep that key locally, and set the Pages
-variable `ANALYTICS_KEY_HASH` to the lowercase SHA-256 hex digest of the 64-character string. Set it to
-`off` to disable key access. You can also set `ANALYTICS_USER_ID` to one exact Google account ID
-(`g:...` from that user's signed-in `/api/me`). Redeploy after changing variables. Local tests can set
-`ANALYTICS_USER_ID=dev:alice` alongside DEV_LOGIN in .dev.vars.
+every `GET /api/analytics?days=1|7|30` and disables caching. Set the GitHub Actions secret
+`ANALYTICS_GOOGLE_EMAIL` to the owner?s Google email and deploy main. The dashboard requires a
+Google session for that email. An unset email disables access.
 
 Migration 0005 adds the activity log. The browser posts to `/api/activity` when the page becomes visible,
 when active play starts or stops, every 30 seconds while visible, and on hide or exit. Each continuous

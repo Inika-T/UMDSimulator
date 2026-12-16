@@ -22,9 +22,6 @@ export const NAME_RE = /^[A-Za-z0-9_-]{3,20}$/;
 const RESERVED = new Set(['admin', 'administrator', 'moderator', 'guest', 'anonymous', 'anonymous-terp', 'system', 'umd', 'testudo']);
 const LOOK_KEYS = ['skin', 'hair', 'hairStyle', 'top', 'bottom'];
 const MAX_BODY = 4096;
-// SHA-256 verifier for a random 256-bit read-only key. Only the owner keeps the key.
-// Set ANALYTICS_KEY_HASH to rotate it, or "off" to allow only ANALYTICS_USER_ID.
-const DASHBOARD_HASH = '4ee48efa3379bd385a233d17adaec35701e654ad0e1202645e159d0714bfbdd9';
 // Lobbies: each account may create CREATE_BURST in CREATE_WINDOW s, and have OPEN_LOBBIES open at once (a lobby nobody
 // is in closes within 5 to 30 minutes, server/room.js lifeFor, so this frees up by itself)
 export const CREATE_BURST = 5, CREATE_WINDOW = 600, OPEN_LOBBIES = 2;
@@ -102,7 +99,7 @@ async function googleStart(url, env) {
     client_id: env.GOOGLE_CLIENT_ID, redirect_uri: url.origin + '/api/auth/callback', response_type: 'code',
     scope: 'openid email', state, prompt: 'select_account',
   });
-  return redirect('https://accounts.google.com/o/oauth2/v2/auth?' + q, [cookie(url, 'ost', state, 600, '/api/auth')]);
+  return redirect('https://accounts.google.com/o/oauth2/v2/auth?' + q, [cookie(url, 'ost', state, 600, '/api/auth'), cookie(url, 'analytics_return', url.searchParams.get('next') === 'analytics' ? '1' : '0', 600, '/api/auth')]);
 }
 function decodeJwt(jwt) {
   const part = String(jwt).split('.')[1] || '';
@@ -110,7 +107,9 @@ function decodeJwt(jwt) {
   return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))));
 }
 async function googleCallback(req, url, env) {
-  const back = (why) => redirect('/?auth=' + why, [cookie(url, 'ost', '', 0, '/api/auth')]);
+  const next = cookies(req).analytics_return === '1' ? '/analytics' : '/';
+  const clear = [cookie(url, 'ost', '', 0, '/api/auth'), cookie(url, 'analytics_return', '', 0, '/api/auth')];
+  const back = (why) => redirect(next + '?auth=' + why, clear);
   const state = url.searchParams.get('state'), code = url.searchParams.get('code');
   if (url.searchParams.get('error')) return back('cancelled');
   if (!code || !state || state !== cookies(req).ost) return back('failed');
@@ -126,10 +125,10 @@ async function googleCallback(req, url, env) {
     claims = decodeJwt((await res.json()).id_token);
   } catch { return back('failed'); }
   const issOk = claims.iss === 'https://accounts.google.com' || claims.iss === 'accounts.google.com';
-  if (!issOk || claims.aud !== env.GOOGLE_CLIENT_ID || !(claims.exp > now()) || !claims.sub || !claims.email || claims.email_verified === false) return back('failed');
+  if (!issOk || claims.aud !== env.GOOGLE_CLIENT_ID || !(claims.exp > now()) || !claims.sub || !claims.email || claims.email_verified !== true) return back('failed');
   const id = 'g:' + claims.sub;
   try { await upsertUser(env, id, String(claims.email).toLowerCase()); } catch { return back('failed'); }
-  return redirect('/', [await startSession(env, url, id), cookie(url, 'ost', '', 0, '/api/auth')]);
+  return redirect(next, [await startSession(env, url, id), ...clear]);
 }
 // local testing without Google: /api/auth/dev?as=alice (only when DEV_LOGIN=1, which is never set in production)
 async function devLogin(url, env) {
@@ -320,9 +319,8 @@ export async function handle(req, env) {
       return ok ? json({ ok }) : fail(400, 'bad_activity', 'Invalid activity.');
     }
     if (m === 'GET' && path === '/api/analytics') {
-      const key = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.get('Authorization') || '')?.[1];
-      const owner = u && u.id === env.ANALYTICS_USER_ID;
-      if (!owner && (!key || await sha(key) !== (env.ANALYTICS_KEY_HASH ?? DASHBOARD_HASH))) {
+      const ownerEmail = env.ANALYTICS_GOOGLE_EMAIL?.trim().toLowerCase();
+      if (!ownerEmail || !u?.id.startsWith('g:') || u.email !== ownerEmail) {
         return fail(u ? 403 : 401, 'private', 'Private dashboard.');
       }
       return json(await analytics(env.DB, url.searchParams.get('days')));

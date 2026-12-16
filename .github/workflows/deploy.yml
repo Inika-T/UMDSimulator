@@ -42,5 +42,16 @@ jobs:
       # main has multiplayer, keep preview branches protocol-compatible (MP_VERSION in src/mp/rules.js).
       - name: Deploy the multiplayer Worker
         run: npx --yes wrangler@4 deploy -c wrangler.rooms.toml
+      - name: Configure dashboard owner
+        env:
+          ANALYTICS_GOOGLE_EMAIL: ${{ secrets.ANALYTICS_GOOGLE_EMAIL }}
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const file = "wrangler.toml";
+            const config = fs.readFileSync(file, "utf8");
+            const email = process.env.ANALYTICS_GOOGLE_EMAIL.trim();
+            fs.writeFileSync(file, config.replace("[vars]", "[vars]\nANALYTICS_GOOGLE_EMAIL = " + JSON.stringify(email)));
+          '
       - name: Build and deploy the site
         run: npm run build && npx --yes wrangler@4 pages deploy --branch ${{ github.ref_name }} --commit-dirty=true

@@ -58,8 +58,6 @@ th{font-size:12px;font-weight:650;background:#faf9f6;color:var(--muted)}
 .now{color:var(--teal);font-weight:600}
 details{margin-top:18px;line-height:1.7}summary{cursor:pointer;font-weight:650}
 #gate{max-width:490px;margin:10vh auto 0}#gate p{margin:14px 0}
-#gate form{display:flex;gap:8px;flex-wrap:wrap}
-#gate input{min-width:150px;flex:1}
 a{color:var(--red)}
 [hidden]{display:none!important}
 @media(max-width:740px){
@@ -77,7 +75,7 @@ section,.box{padding:17px}.wrap{align-items:start;flex-direction:column}
 <section id="gate">
   <h2>Campus activity</h2>
   <p id="message" role="status">Checking access…</p>
-  <form hidden><input type="password" autocomplete="off" aria-label="Dashboard key" placeholder="Dashboard key" required><button class="primary">Unlock</button></form>
+  <a id="sign-in" href="/api/auth/google?next=analytics" hidden>Sign in with Google</a>
 </section>
 <div id="report" hidden>
 <div class="row wrap">
@@ -134,7 +132,7 @@ function time(ms) {
   const sec = Math.floor(ms / 1000);
   return sec >= 3600 ? Math.floor(sec/3600) + 'h ' + Math.floor(sec/60)%60 + 'm' : Math.floor(sec/60) + 'm ' + sec%60 + 's';
 }
-let data, days = '7', metric = 'traffic', view = 'recent', key = '', request;
+let data, days = '7', metric = 'traffic', view = 'recent', request;
 function tabs(id, selected, change) {
   for (const button of document.querySelectorAll('#'+id+' button')) {
     button.setAttribute('aria-pressed', button.value === selected);
@@ -204,11 +202,10 @@ async function load() {
   request?.abort();
   request = new AbortController();
   try {
-    const headers = key ? { Authorization: 'Bearer ' + key } : {};
-    const res = await fetch('/api/analytics?days=' + days, { headers, signal: request.signal, cache:'no-store' });
+    const res = await fetch('/api/analytics?days=' + days, { signal: request.signal, cache:'no-store' });
     if (res.status === 401 || res.status === 403) {
-      show('message', key ? 'That key did not unlock the dashboard.' : 'Enter your private dashboard key to view activity.');
-      key = ''; data = null; $('#report').hidden = true; $('#gate').hidden = false; $('form').hidden = false;
+      show('message', res.status === 401 ? 'Sign in with the Google account authorized for this dashboard.' : 'This account does not have dashboard access.');
+      data = null; $('#report').hidden = true; $('#gate').hidden = false; $('#sign-in').hidden = false;
       return;
     }
     if (!res.ok) throw Error();
@@ -219,7 +216,6 @@ async function load() {
     if (e.name !== 'AbortError') show(data ? 'status' : 'message', 'Could not update activity. Refresh to retry.');
   }
 }
-$('form').onsubmit = e => { e.preventDefault(); key = $('input').value.trim(); $('input').value = ''; load(); };
 setInterval(() => { if (!document.hidden && data) load(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && data) load(); });
 load();
