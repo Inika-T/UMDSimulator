@@ -39,12 +39,12 @@ export default {
         windows: { type: 'georgian', floors: 3, floorHeight: 3.9, width: 2.4, spacing: 5.2 } },
       // ESJ central teaching block: white precast/limestone frame with tall glass bays, flat roof + mechanical penthouse
       { ring: [[38.9872833, -76.9422587], [38.9872833, -76.9414960], [38.9870843, -76.9414960], [38.9870843, -76.9422587]],
-        height: 17, wall: '#e9e5dc',
+        height: 12.5, wall: '#e9e5dc',
         roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 4, color: '#b9b6ae' },
         windows: { type: 'curtain', floors: 3, floorHeight: 5, frame: '#f2efe8' } },
       // glass link between north wing and east wing
       { ring: [[38.9874189, -76.9416058], [38.9874189, -76.9414960], [38.9872833, -76.9414960], [38.9872833, -76.9416058]],
-        height: 16.5, wall: '#e9e5dc',
+        height: 12, wall: '#e9e5dc',
         roof: { shape: 'flat', parapet: 0.5, color: '#b9b6ae' },
         windows: { type: 'curtain', floors: 3, floorHeight: 5, frame: '#f2efe8' } },
       // ESJ east wing (along the walk to Symons): brick, slate hip roof, ridge N-S, mechanical penthouse in the roof
@@ -88,10 +88,10 @@ export default {
       // glass vestibule of the lower entrance, the 4-pier limestone portal on it, the upper terrace in front of the
       // brick gable with stairs down to the court and the plaza; all in custom/mckeldin-mall.js esjWest (game metres)
       { type: 'custom', name: 'esjWest' },
-      { type: 'sign', edge: 'W', part: 1, at: 0.29, text: 'EDWARD ST. JOHN', y: 16.15, width: 9, offset: 1.4, color: '#4a4540' },
-      { type: 'sign', edge: 'W', part: 1, at: 0.29, text: 'LEARNING AND TEACHING CENTER', y: 15.48, width: 9, offset: 1.4, color: '#4a4540' },
+      { type: 'sign', edge: 'W', part: 1, at: 0.29, text: 'EDWARD ST. JOHN', y: 11.65, width: 9, offset: 1.4, color: '#4a4540' },
+      { type: 'sign', edge: 'W', part: 1, at: 0.29, text: 'LEARNING AND TEACHING CENTER', y: 10.98, width: 9, offset: 1.4, color: '#4a4540' },
       // glass curtain-wall atrium between the portal and Holzapfel's west wing (clear glass, white frame)
-      { type: 'glassBox', edge: 'W', part: 1, at: 0.77, width: 9, depth: 1.0, height: 15, color: '#a9c0c9' },
+      { type: 'glassBox', edge: 'W', part: 1, at: 0.77, width: 9, depth: 1.0, height: 10.5, color: '#a9c0c9' },
       // north (Campus Drive) entrance near the east wing
       { type: 'entrance', edge: 'facing:25,-200', at: 0.5, width: 4, height: 3.6, canopy: true, steps: 3, interiorFloor: 'esj-ground' },
       // Holzapfel Hall's Mall front: six white columns with a pediment and lunette, broad steps
