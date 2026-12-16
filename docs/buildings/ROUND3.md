@@ -114,3 +114,6 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
   for low memory (1.6 GB free): no browser jobs until memory recovers.
 - 23:20: dispatched (no browser) the south-hill-west + west-campus spec pass (T2c reconcile, SCC 5-7, T3b) and an
   independent critic for the Route 1 apartments + University View from existing side-by-sides.
+- ~00:00 12-16: both workers (south-hill-west spec pass, north-campus-east fix pass) stalled 600 s with no edits
+  (specs still valid). Free RAM ~1 GB of 15.5 (Kerry's browser/apps use most). Down to ONE small worker (Aspen +
+  Domain reconcile, Read/Edit only). Re-dispatch north-campus-east fix pass and SCC 5-7/T3b specs after it.
