@@ -202,13 +202,24 @@ function varsityLobby(ctx) {
   const { kit, base } = ctx;
   const P = [[635.4, -533.9], [641.1, -531.9], [647.1, -528.9], [650.3, -531.85], [654.1, -533.3], [658.5, -534.1], [661.8, -534.0], [664.9, -533.2]];
   ctx.block(skinRing(P, 0.5), { height: 21.4, wall: '#3a3d42', windows: { type: 'curtain', floors: 8, floorHeight: 2.67, frame: '#3a3d42', glass: '#9ab3c4' } });
-  const pier = (cx, cz, ux, uz) => ctx.block(rectAt(cx, cz, ux, uz, 2.1, 1.5), { height: 22.4, wall: '#a8452c', trim: '#d3bf98', windows: { type: 'none' } });
-  pier(634.3, -533.9, 0.94, -0.34); pier(666.0, -533.0, 1, 0);
-  ctx.block(skinRing(P, 0.62), { height: 1.6, wall: '#2b2a2c', windows: { type: 'none' } }); // black masonry plinth under the glass
-  // louvred steel canopy over the entrance
-  kit.box(12, 0.35, 3.4, '#4a4d52', 657, base + 4.7, -536.2, 0);
-  for (let i = -5; i <= 5; i++) kit.box(0.08, 0.28, 3.4, '#6d7176', 657 + i * 1.1, base + 4.95, -536.2, 0);
-  for (const x of [651.5, 662.5]) kit.cyl(0.08, 0.08, 4.5, 6, '#4a4d52', x, base + 2.4, -537.6);
+  // red brick piers flush with the glass (no cap above it); black base course to 2.5 m; tan precast foot on the right pier only
+  const pier = (cx, cz, ux, uz, foot) => {
+    ctx.block(rectAt(cx, cz, ux, uz, 2.1, 1.5), { height: 21.4, wall: '#a8452c', trim: '#a8452c', windows: { type: 'none' } });
+    ctx.block(rectAt(cx, cz, ux, uz, 2.15, 1.55), { height: foot ? 3 : 2.5, wall: foot ? '#d3bf98' : '#2b2a2c', windows: { type: 'none' } });
+  };
+  pier(634.3, -533.9, 0.94, -0.34, false); pier(666.0, -533.0, 1, 0, true);
+  ctx.block(skinRing(P, 0.62), { height: 2.5, wall: '#2b2a2c', windows: { type: 'none' } }); // black masonry plinth under the glass
+  // vertical VARSITY banner on the left pier: dark green strip, white lettering stack
+  const bn = [0.34, 0.94], bry = Math.atan2(bn[0], bn[1]);
+  kit.box(1.2, 10, 0.2, '#2f6b4f', 634.3 + bn[0] * 1.6, base + 14, -533.9 + bn[1] * 1.6, bry);
+  for (let k = 0; k < 7; k++) kit.box(0.7, 0.9, 0.06, '#f2f2f0', 634.3 + bn[0] * 1.74, base + 18.2 - k * 1.2, -533.9 + bn[1] * 1.74, bry);
+  // louvred steel canopy (24 x 3.4 m slab at 4.5 m) over the stepped entrance
+  kit.box(24, 0.35, 3.4, '#4a4d50', 654, base + 4.7, -536.2, 0);
+  for (let i = -10; i <= 10; i++) kit.box(0.08, 0.28, 3.4, '#6d7176', 654 + i * 1.1, base + 4.95, -536.2, 0);
+  for (const x of [643, 665]) kit.cyl(0.08, 0.08, 4.5, 6, '#4a4d50', x, base + 2.4, -537.6);
+  // west run and SW arc (OSM vertices 3-14): exposed garage levels make it about 25 m from grade, Route 1 and the north stay 22
+  const W = [[614.21, -682.47], [594.17, -624.89], [603.62, -621.64], [585.6, -569.85], [595.44, -566.44], [602.05, -563.14], [607.43, -559.77], [612.32, -555.42], [616.55, -551.22], [620.66, -544.58], [629.73, -537.79], [635.41, -533.87]];
+  ctx.block(skinRing(W, 14, true), { height: 25, minHeight: 22, wall: '#d7bf92', trim: '#e8e0cf', windows: { type: 'georgian', floors: 1, floorHeight: 3, width: 1.2, spacing: 3.6, frame: '#7a6a5c' }, roof: { shape: 'flat', parapet: 0.6, color: '#d0d0cc' } });
   ctx.sign('VARSITY', 'facing:657,-520', { at: 0.5, y: 6.5, width: 7, offset: 0.9, font: 'sans', color: '#f2f2f0', panel: '#2b2a2c' });
   // bays rising above the roofline on the court faces
   const court = [[615.8, -627.1], [625.8, -654.4], [663.8, -640.5], [653.7, -613.3], [623.2, -624.4]];
@@ -229,11 +240,11 @@ function tempoCorner(ctx) {
   const { kit, base } = ctx;
   const e = [-0.292, 0.956], ds = [-0.956, -0.292], wd = [0.956, 0.292]; // e: south outward normal, wd: east outward normal
   const cx = 800.5, cz = -944.9;
-  ctx.block(rectAt(cx, cz, e[0], e[1], 4.9, 4.9), { height: 32.4, wall: '#7e4332', trim: '#6a6f6e', windows: { type: 'georgian', floors: 9, floorHeight: 3.5, width: 2.2, spacing: 3.2, frame: '#2a2a2c' }, roof: { shape: 'flat', parapet: 0.4, color: '#6a6f6e' } });
+  ctx.block(rectAt(cx, cz, e[0], e[1], 4.9, 4.9), { height: 33.2, wall: '#8a4a38', trim: '#6a6f6e', windows: { type: 'georgian', floors: 10, floorHeight: 3.32, width: 1.3, spacing: 2.4, frame: '#3b4558' }, roof: { shape: 'flat', parapet: 0.4, color: '#6a6f6e' } });
   const ry = Math.atan2(e[0], e[1]);
-  kit.box(11, 0.4, 11, '#6a6f6e', cx, base + 32.6, cz, ry);
-  ctx.block(rectAt(cx, cz, e[0], e[1], 3.4, 3.4), { height: 36.6, minHeight: 32.8, wall: '#6a4a38', trim: '#6a6f6e', windows: { type: 'curtain', floors: 1, floorHeight: 3.8, frame: '#6a4a38', glass: '#8fb0c0' }, roof: { shape: 'flat', parapet: 0.3, color: '#6a6f6e' } });
-  kit.box(9, 0.3, 9, '#9b7a5a', cx, base + 36.9, cz, ry);
+  kit.box(11, 0.4, 11, '#6a6f6e', cx, base + 33.4, cz, ry);
+  ctx.block(rectAt(cx, cz, e[0], e[1], 3.4, 3.4), { height: 36.8, minHeight: 33.6, wall: '#6a4a38', trim: '#6a6f6e', windows: { type: 'curtain', floors: 1, floorHeight: 3.8, frame: '#6a4a38', glass: '#8fb0c0' }, roof: { shape: 'flat', parapet: 0.3, color: '#6a6f6e' } });
+  kit.box(9, 0.3, 9, '#9b7a5a', cx, base + 37.0, cz, ry);
   ctx.sign('TEMPO', 'facing:900,-945', { at: 0.955, y: 13, width: 6, offset: 0.55, font: 'sans', color: '#f2f2f0', panel: '#2a2420' });
   // dark recessed strips along Route 1 (OSM v2 -> v4)
   const A = [836.2, -1047.1], B = [806.0, -948.5], L = Math.hypot(B[0] - A[0], B[1] - A[1]), d = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
@@ -244,11 +255,14 @@ function tempoCorner(ctx) {
     kit.box(0.9, 8.5, 0.18, '#aab8c6', x, base + 9, z, rE);
     kit.box(0.9, 8.5, 0.18, '#aab8c6', x, base + 20, z, rE);
   }
+  // storefront glass on Route 1 for the 25 m next to the tower, over a red-orange panel base
+  { const bx = B[0] - d[0] * 25, bz = B[1] - d[1] * 25;
+    ctx.block(skinRing([[bx, bz], [B[0], B[1]]], 0.3, true), { height: 4, wall: '#b5553a', windows: { type: 'curtain', floors: 1, floorHeight: 4, frame: '#3a3d42', glass: '#8fb0c0' } }); }
   // south end: plum-brown wall with tall slit windows above a glazed storefront base
   const S0 = [803.3, -939.7], S1 = [736.2, -960.5], SL = Math.hypot(S1[0] - S0[0], S1[1] - S0[1]);
   const along = (s) => [S0[0] + ds[0] * s, S0[1] + ds[1] * s];
   const line = [along(10.2), along(30), along(50), along(SL)];
-  ctx.block(skinRing(line, 0.3, true), { height: 27.2, minHeight: 4.2, wall: '#5b3a3a', trim: '#e8e0e0', windows: { type: 'slit', floors: 7, floorHeight: 3.3, frame: '#3a2a2a' } });
+  ctx.block(skinRing(line, 0.3, true), { height: 27.2, minHeight: 4.2, wall: '#5b3a3a', trim: '#e8e0e0', windows: { type: 'slit', floors: 7, floorHeight: 3.3, width: 0.8, spacing: 2.4, frame: '#3a2a2a' } });
   ctx.block(skinRing(line, 0.25, true), { height: 4.1, wall: '#2a2a2c', windows: { type: 'curtain', floors: 1, floorHeight: 4.1, frame: '#1e1e20', glass: '#5a6a78' } });
 }
 
@@ -257,7 +271,7 @@ function alloyTerrace(ctx) {
   const { kit } = ctx;
   const ring = [[861.3, -681.3], [866.9, -688.7], [874.2, -691.0], [880.4, -688.2], [884.8, -689.2], [893.2, -682.8], [900.1, -680.3], [887.1, -663.0]];
   let gmax = -Infinity; for (const [x, z] of ring) gmax = Math.max(gmax, ctx.height(x, z));
-  const y = gmax + 4;
+  const y = gmax + 8; // deck on a two-floor podium
   const n = [-0.588, 0.809], ry = Math.atan2(n[0], n[1]);
   kit.box(10.6, 0.1, 4.6, '#d6cfbf', 878.5, y + 0.05, -678.5, ry); // pool coping and water
   kit.box(10, 0.14, 4, '#5aa6c8', 878.5, y + 0.07, -678.5, ry);
