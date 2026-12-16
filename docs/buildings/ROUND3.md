@@ -112,3 +112,5 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - 2026-12-15 evening: Claude Code restarted (hourly task, workers and dev server lost; task re-created). H3 west
   render + McKeldin leftovers done. T3d partial (usage limit, reset 11 p.m.). Dev server killed again by the system
   for low memory (1.6 GB free): no browser jobs until memory recovers.
+- 23:20: dispatched (no browser) the south-hill-west + west-campus spec pass (T2c reconcile, SCC 5-7, T3b) and an
+  independent critic for the Route 1 apartments + University View from existing side-by-sides.
