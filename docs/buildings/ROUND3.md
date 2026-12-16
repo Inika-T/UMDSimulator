@@ -117,3 +117,6 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - ~00:00 12-16: both workers (south-hill-west spec pass, north-campus-east fix pass) stalled 600 s with no edits
   (specs still valid). Free RAM ~1 GB of 15.5 (Kerry's browser/apps use most). Down to ONE small worker (Aspen +
   Domain reconcile, Read/Edit only). Re-dispatch north-campus-east fix pass and SCC 5-7/T3b specs after it.
+- 12-16 ~01:00: retail spec worker (T3d, clusters 93686054 + 78456669) stalled with no edits; free RAM 0.5 GB.
+  RULE until Kerry frees memory: do not dispatch when free RAM < 1.0 GB (workers stall); re-dispatch T3d spec first
+  when it recovers, then render backlog once >= 2 GB (restart dev server then).
