@@ -59,19 +59,19 @@ export default {
     }
     // The octagonal lantern has glazed openings between the white corner piers.
     kit.cyl(2.15, 2.4, 0.75, 8, white, x, base + 28.72, z, Math.PI / 8);
-    kit.cyl(1.65, 1.65, 4.5, 8, '#677886', x, base + 31.15, z, Math.PI / 8);
+    kit.cyl(1.2, 1.2, 4.5, 8, '#677886', x, base + 31.15, z, Math.PI / 8);
     for (let i = 0; i < 8; i++) {
       const a = (i + 0.5) * Math.PI / 4;
-      kit.cyl(0.18, 0.21, 4.55, 8, white, x + 1.78 * Math.sin(a), base + 31.15, z + 1.78 * Math.cos(a));
+      kit.cyl(0.14, 0.16, 4.55, 8, white, x + 1.3 * Math.sin(a), base + 31.15, z + 1.3 * Math.cos(a));
     }
-    kit.cyl(2, 2.17, 0.52, 8, white, x, base + 33.64, z, Math.PI / 8);
-    kit.cyl(1.63, 1.94, 1.0, 8, shade, x, base + 34.4, z, Math.PI / 8);
-    kit.cyl(1.12, 1.93, 2.0, 8, '#646866', x, base + 35.9, z, Math.PI / 8);
-    kit.cyl(0.07, 1.12, 8.0, 8, '#575f60', x, base + 40.9, z, Math.PI / 8);
-    kit.sphere(0.24, '#776c51', x, base + 45.05, z);
-    kit.cyl(0.025, 0.055, 0.80, 6, dark, x, base + 45.55, z);
+    kit.cyl(1.5, 1.65, 0.52, 8, white, x, base + 33.64, z, Math.PI / 8);
+    kit.cyl(1.25, 1.5, 1.0, 8, shade, x, base + 34.4, z, Math.PI / 8);
+    kit.cyl(0.85, 1.4, 2.0, 8, '#646866', x, base + 35.9, z, Math.PI / 8);
+    kit.cyl(0.06, 0.85, 14.5, 8, '#575f60', x, base + 44.15, z, Math.PI / 8);
+    kit.sphere(0.24, '#776c51', x, base + 51.55, z);
+    kit.cyl(0.025, 0.055, 0.80, 6, dark, x, base + 52.05, z);
     ctx.addSolid({ ring: rect(x - 3.2, x + 3.2, z - 3.2, z + 3.2), base: base + 10.5, top: base + 19.25, bottomY: base + 10.5 });
-    ctx.addCircle(x, z, 2.4, base + 34.9, base + 19.25);
+    ctx.addCircle(x, z, 1.9, base + 34.9, base + 19.25);
   },
 
   // Lettering and windows sit on the actual portico front, including its rise above sloping ground.
@@ -144,6 +144,7 @@ export default {
     const threshold = floor - arcade.height - 1.25;
     for (const bay of [-1, 0, 1]) {
       const s = bay * w / 3;
+      if (bay !== 0) { face.box(s, threshold + 1.5, 0.12, 1.3, 1.5, 0.12, '#454c4e'); continue; }
       face.box(s, threshold + 1.42, 0.10, 1.88, 2.84, 0.20, '#cdc5b6');
       face.box(s, threshold + 1.35, 0.22, 1.62, 2.70, 0.08, '#454c4e');
       for (const side of [-1, 1]) {
@@ -158,12 +159,16 @@ export default {
       ctx.kit.box(1.14, 0.25, 1.14, ctx.trim, x, top - 0.12, z);
       ctx.addCircle(x, z, 0.48, top, floor);
     }
-    face.box(0, top + 0.40, d / 2, w + 0.5, 0.8, d + 0.32, ctx.trim);
+    // brick recess behind the columns with a balcony rail at the upper floor
+    face.box(0, (floor + top) / 2, 0.06, w - 1, 7.4, 0.12, ctx.wall);
+    face.box(0, floor + 1.0, d - 0.42, w - 1, 0.08, 0.1, ctx.trim);
+    face.box(0, floor + 0.55, d - 0.42, w - 1, 0.08, 0.1, ctx.trim);
+    face.box(0, top + 0.35, d / 2, w + 0.5, 0.7, d + 0.32, ctx.trim);
     const gable = new ctx.THREE.Shape();
-    gable.moveTo(-w / 2, 0); gable.lineTo(w / 2, 0); gable.lineTo(0, w * 0.23); gable.closePath();
+    gable.moveTo(-w / 2, 0); gable.lineTo(w / 2, 0); gable.lineTo(0, w * 0.21); gable.closePath();
     const [x, z] = face.point(0, 0);
     ctx.kit.add(new ctx.THREE.ExtrudeGeometry(gable, { depth: d + 0.13, bevelEnabled: false }), ctx.trim,
-      ctx.mat(x, top + 0.80, z, Math.atan2(e.nx, e.nz)));
+      ctx.mat(x, top + 0.70, z, Math.atan2(e.nx, e.nz)));
     const front = [face.point(-w / 2, 0), face.point(w / 2, 0), face.point(w / 2, d), face.point(-w / 2, d)];
     ctx.addSolid({ ring: front, base: top, top: top + 0.8, bottomY: top });
     ctx.sign(f.inscription, arcade.edge, { part: arcade.part, y: top - ctx.base + 0.42, offset: d + 0.12, width: w * 0.82, color: '#554e46' });
@@ -188,6 +193,18 @@ export default {
     kit.add(new ctx.THREE.SphereGeometry(2.02, 12, 5, 0, 2 * Math.PI, 0, Math.PI / 2), '#dddfd8', ctx.mat(x, floor + 5.26, z));
     kit.cyl(0.04, 0.12, 1.45, 6, '#626665', x, floor + 7.96, z);
     ctx.addCircle(x, z, 2.2, floor + 7.3, floor);
+  },
+
+  pattersonChimneys(ctx) {
+    const { kit, feature: f } = ctx, brick = '#8a4a37', cap = '#d8d2c4';
+    for (const edge of ['W', 'E']) {
+      const e = ctx.edge(edge, f.part), [ex, ez] = e.at(0.5), x = ex - e.nx * 2.2, z = ez - e.nz * 2.2;
+      const y0 = ctx.eave - 1, y1 = ctx.eave + 6.2;
+      for (const dz of [-1.3, 1.3]) {
+        kit.box(1.4, y1 - y0, 1.4, brick, x, (y0 + y1) / 2, z + dz);
+        kit.box(1.7, 0.2, 1.7, cap, x, y1 + 0.1, z + dz);
+      }
+    }
   },
 
   entranceOculus(ctx) {
@@ -233,12 +250,13 @@ export default {
 
   marshallScreens(ctx) {
     // Long lawn elevations meet at a shallow angle. Each run follows its own facade normal.
-    for (const dir of ['facing:250,145', 'facing:301,142', 'facing:295,59']) {
+    for (const dir of ['facing:250,145']) {
       const e = ctx.edge(dir), face = facade(ctx, e), bays = Math.max(2, Math.round(e.L / 3.8));
       for (let i = 0; i <= bays; i++) {
         const s = e.L * (i / bays - 0.5);
         face.box(s, ctx.base + 11.2, 0.23, 0.23, 11.1, 0.55, '#eeede5');
-        if (i % 2 === 0) face.box(s, ctx.base + 2.65, 0.14, 1.12, 5.3, 0.36, '#a95e47');
+        if (s < e.L * -0.15) { if (i % 2 === 0) face.box(s, ctx.base + 2.65, 0.14, 1.12, 5.3, 0.36, '#a95e47'); }
+        else face.box(s, ctx.base + 2.25, 0.2, 0.3, 4.5, 0.3, '#f4f3ec');
       }
       face.box(0, ctx.base + 5.55, 0.17, e.L, 0.4, 0.48, '#dedfd8');
     }
