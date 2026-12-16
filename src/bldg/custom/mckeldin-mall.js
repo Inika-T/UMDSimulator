@@ -261,8 +261,8 @@ export default {
       face.box(0, ctx.base + 5.55, 0.17, e.L, 0.4, 0.48, '#dedfd8');
     }
     const west = ctx.edge('facing:216,109'), face = facade(ctx, west);
-    const w = west.L, canopy = ctx.eave + 2.3;
-    for (let i = 0; i < 5; i++) face.box(w * (i / 4 - 0.5), ctx.eave + 1.1, 0.2, 0.18, 2.2, 0.24, '#f1f0e8');
+    const w = west.L, canopy = ctx.eave - 0.6; // pergola sits on the glass box top (about 13.4 m), not above the 16.3 m east block
+    for (let i = 0; i < 5; i++) face.box(w * (i / 4 - 0.5), ctx.eave - 1.8, 0.2, 0.18, 2.2, 0.24, '#f1f0e8');
     face.box(0, canopy, -1.25, w + 1.5, 0.23, 4.8, '#f1f0e8');
   },
   esjWest(ctx) {

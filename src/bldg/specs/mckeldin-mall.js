@@ -233,10 +233,10 @@ export default {
     features: [
       // north court portico (faces the Mall side), centred on x≈-190
       { type: 'portico', edge: 'N', part: 0, at: 0.5, columns: 4, width: 11, depth: 3, height: 10.5, order: 'ionic', pediment: false, steps: 10 },
-      { type: 'custom', name: 'porticoFront', edge: 'N', inscription: 'MILLARD E. TYDINGS', backing: '#e5dece' },
+      { type: 'custom', name: 'porticoFront', edge: 'N', inscription: 'MILLARD E. TYDINGS', backing: '#a14f3a' },
       // south front portico with pediment
       { type: 'portico', edge: 'facing:-189,300', at: 0.5, columns: 6, width: 13.5, depth: 3, height: 11, order: 'ionic', pediment: true, steps: 6 },
-      { type: 'band', y: 1.7, height: 3.4, color: '#c9c2b4', parts: [0] },
+      { type: 'band', y: 0, height: 4.6, color: '#c9c2b4', parts: [1, 2] },
       { type: 'custom', name: 'porticoFront', edge: 'facing:-189,300', light: 'round' },
       { type: 'band', y: 14.4, height: 0.7, color: TRIM },
     ],
@@ -270,14 +270,14 @@ export default {
     name: 'Worcester Hall',
     sources: [FAC('051'), INV, 'https://www.openstreetmap.org/way/23546215'],
     wall: '#a3503a', trim: TRIM, roofColor: '#868b90', base: '#a3503a',
-    height: 11,
-    windows: { type: 'georgian', floors: 3, floorHeight: 3.5, width: 1.2, spacing: 3.3 },
+    height: 8.6,
+    windows: { type: 'georgian', floors: 2, floorHeight: 4.3, width: 1.2, spacing: 3.3 },
     roof: { shape: 'hip', pitch: 35, ridge: 'long', overhang: 0.4 },
     features: [
       { type: 'custom', name: 'worcesterStair', edge: 'W', at: 0.615 },
       { type: 'entrance', edge: 'S', at: 0.20, width: 2.5, height: 3, canopy: false, steps: 3, color: TRIM },
       { type: 'dormers', edges: ['S', 'W', 'E'], spacing: 5.5, width: 1.3 },
-      { type: 'chimneys', count: 2 },
+      { type: 'chimneys', count: 1 },
     ],
     notes: 'The principal entry has a lower door and two opposing flights converging at a raised door under a circular sash. Tread dimensions are estimated.',
   },
@@ -388,7 +388,7 @@ export default {
     ],
     features: [
       { type: 'portico', edge: 'N', part: 0, at: 0.5, columns: 6, width: 13.9, depth: 3, height: 8.4, order: 'ionic', pediment: true, steps: 12, landing: 1.6 },
-      { type: 'custom', name: 'porticoFront', edge: 'N', inscription: 'WOODS HALL', backing: '#eeeade', light: 'fan', wingWall: 7 },
+      { type: 'custom', name: 'porticoFront', edge: 'N', inscription: 'WOODS HALL', backing: '#d8d1be', light: 'fan', wingWall: 7 },
       { type: 'band', y: 0, height: 1.0, color: LIME },
       { type: 'chimneys', part: 0, count: 2 },
     ],
@@ -605,9 +605,12 @@ export default {
     windows: { type: 'curtain', floors: 4, floorHeight: 4.1, glass: '#567889', groundFloor: 'storefront' },
     roof: { shape: 'flat', parapet: 0.4, rooftopUnits: 2 },
     parts: [
-      // west brick bay (about three storeys, roof terrace) | centre-east glazed block, double-height glass lobby
+      // west brick base (two storeys) under glass floors | centre-east glazed block, double-height glass lobby
       { ring: [[38.9849151, -76.9392383], [38.9850855, -76.9392968], [38.9851275, -76.9390944], [38.9849573, -76.9390348]],
-        height: 12.6, wall: '#a6553d', windows: { type: 'georgian', floors: 3, floorHeight: 4.2, width: 1.2, spacing: 3.4 }, roof: { shape: 'flat', parapet: 0.5 } },
+        height: 7.4, wall: '#a6553d', windows: { type: 'georgian', floors: 2, floorHeight: 3.7, width: 0.8, spacing: 3.8 }, roof: { shape: 'flat', parapet: 0.3 } },
+      // glass floors stacked over the brick base, as in the south-lawn photograph
+      { ring: [[38.9849151, -76.9392383], [38.9850855, -76.9392968], [38.9851275, -76.9390944], [38.9849573, -76.9390348]],
+        minHeight: 7.4, height: 13.4, wall: '#eef0ee', windows: { type: 'curtain', floors: 2, floorHeight: 3.0, glass: '#567889' }, roof: { shape: 'flat', parapet: 0.4 } },
       { ring: [[38.9849573, -76.9390348], [38.9851275, -76.9390944], [38.9852056, -76.9387185], [38.9850358, -76.9386569]],
         height: 16.3, wall: '#eef0ee', windows: { type: 'curtain', floors: 3, glass: '#567889', groundFloor: 'curtain' }, roof: { shape: 'flat', parapet: 0.4, rooftopUnits: 2 } },
       { ring: [[38.9849093, -76.9392663], [38.9850797, -76.9393247], [38.9850925, -76.9392633], [38.9849220, -76.9392048]],
