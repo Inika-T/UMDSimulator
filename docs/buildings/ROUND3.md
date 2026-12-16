@@ -120,3 +120,5 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - 12-16 ~01:00: retail spec worker (T3d, clusters 93686054 + 78456669) stalled with no edits; free RAM 0.5 GB.
   RULE until Kerry frees memory: do not dispatch when free RAM < 1.0 GB (workers stall); re-dispatch T3d spec first
   when it recovers, then render backlog once >= 2 GB (restart dev server then).
+- 12-16 late morning: RAM back to 2.7 GB. Dev server restarted. Dispatched T3d retail spec (retry, no browser) and
+  the north-campus-east render worker (University View mirroring check + verify Route 1 custom geometry).
