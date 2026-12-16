@@ -65,10 +65,10 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - [~] H3 (west half + McKeldin leftovers rendered; NEXT: east-half renders, then critic) (include: Testudo pedestal tan stone, McKeldin stone base greyer/rusticated, taller Mall-edge wall with lower tier) AFTER the currently running audits (T1, T2a, T2f, T3a) and H1: a very scrutinizing accuracy audit of every building around McKeldin Mall (mckeldin-mall zone + frontages): research, render line-ups, critic, fixes. Do this before P2b onwards.
 
 ### P1 University View (Kerry: "looks wrong")
-- [~] T1 (critique fixes applied + rendered; NEXT: re-shoot ul5 from street level so garage + arch show, then critic) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
+- [x] T1 (garage verified not mirrored; entrance moved SE; optional: real arch, cream strips) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
 
 ### P2 off-campus / apartment complexes
-- [~] T2a (critique-2 fixes applied, unrendered; render with cams in dossiers) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
+- [~] T2a (render-checked; open: Alloy deck eye-level shot, Spellman SW canopy shot, Tempo N bays) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
 - [~] T2b (spec pass done, unrendered: Terrapin Row + 2 extras + 511269725, Hub, CP Towers; render next)
 - [~] T2c (spec pass done, unrendered; render: feature facing + Domain part seams) Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
 - [~] T2d (SCC 1-7 spec pass done, unrendered) South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
@@ -122,3 +122,4 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
   when it recovers, then render backlog once >= 2 GB (restart dev server then).
 - 12-16 late morning: RAM back to 2.7 GB. Dev server restarted. Dispatched T3d retail spec (retry, no browser) and
   the north-campus-east render worker (University View mirroring check + verify Route 1 custom geometry).
+- Note for render workers: shoot.mjs takes `--camrel "x,y,z,tx,ty,tz"` (relative y), not `--cam ... --camrel`.

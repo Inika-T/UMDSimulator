@@ -665,8 +665,8 @@ export default {
     features: [
       { type: 'band', parts: [1, 2, 3], y: 13, height: 0.9, color: '#d8c9a9' },
       { type: 'band', parts: [1, 2, 3], y: 33, height: 0.8, color: '#cbb897' },
-      { type: 'entrance', part: 0, edge: 'facing:640,-650', at: 0.5, width: 4.5, height: 6, canopy: true, color: '#d8c9a9' },
-      { type: 'sign', part: 0, edge: 'facing:640,-650', at: 0.5, text: 'UVIEW', y: 9.5, width: 6, font: 'sans', color: '#d9a21b' },
+      { type: 'entrance', part: 0, edge: 'facing:700,-680', at: 0.5, width: 4.5, height: 6, canopy: true, color: '#d8c9a9' },
+      { type: 'sign', part: 0, edge: 'facing:700,-680', at: 0.5, text: 'UVIEW', y: 9.5, width: 6, font: 'sans', color: '#d9a21b' },
     ],
     notes: 'Red brick with cream precast corner piers, a 4-storey stone base with an arched entrance and cream cap. Two towers (17 rows east, 15 north, 13 west; cream crowns on the top 3 floors) wrap a courtyard whose pool deck sits on a 5-level garage podium; the garage faces the plaza with open stone-piered decks. Part heights other than the OSM 51.47 m are read from photos only; the aerial is off-nadir.',
   },
