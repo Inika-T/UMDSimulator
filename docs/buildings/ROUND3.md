@@ -98,7 +98,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - [x] T3e (simple specs render-checked) stamp-hornbake (16; check 980371045 is not hand-built), east-mall-clarice (7), west-campus (11), north-campus-west (3)
 
 ### P4 re-verify the 420 existing specs (outline + dimensions vs plans/photos), zone by zone
-- [~] T4 per zone (mckeldin-mall done via H3; engineering-iribe research running in 2 halves), named/large first: mckeldin-mall, engineering-iribe (skip Iribe), stamp-hornbake, west-campus,
+- [~] T4 per zone (mckeldin-mall done via H3; engineering-iribe A researched, B running; stamp-hornbake research running), named/large first: mckeldin-mall, engineering-iribe (skip Iribe), stamp-hornbake, west-campus,
       east-campus, north-campus-east, north-campus-west, south-campus, south-hill-west, east-mall-clarice, athletics,
       south-east
 
