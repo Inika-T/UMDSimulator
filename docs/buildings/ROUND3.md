@@ -3,7 +3,7 @@
 Started 2026-12-15 at Kerry's request: research photos and floor plans, make outlines accurate, line up in-game
 shots with real photos, run critic loops, and log every building touched for Kerry's manual audit
 (`AUDIT_LOG.md`). Agent brief: `ROUND3_BRIEF.md`. The coordinator commits verified tasks on `buildings` as Kerry,
-without a co-author trailer. The last push was denied. Keep commits local until write access is restored.
+without a co-author trailer, and pushes to origin (Inika-T/UMDSimulator) after each commit.
 
 ## December 15 resume at 6 p.m. Eastern
 
@@ -139,3 +139,6 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - Render-worker lesson (H3 critic): place --camrel at the PHOTO's viewpoint distance (most photos are 20-40 m from
   the facade at ~1.7 m eye height); a camera 46-150 m back can't be judged. Also: shared brick palette reads
   orange-red vs brown-red photos — candidate global tweak (ask Kerry; affects every building).
+- 12-16: push fixed. The repo moved to https://github.com/Inika-T/UMDSimulator (old ayushj15234 remote is
+  read-only for KerryLuo). origin now points there; buildings pushed (9ab1c5e..5e7cf6b, fast-forward). Push after
+  each commit again. Inika main is 2 commits ahead (analytics), not merged into buildings.
