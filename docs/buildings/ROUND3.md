@@ -79,7 +79,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - [x] T1 (garage verified not mirrored; entrance moved SE; optional: real arch, cream strips) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
 
 ### P2 off-campus / apartment complexes
-- [~] T2a (render-checked; open: Alloy deck eye-level shot, Spellman SW canopy shot, Tempo N bays) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
+- [x] T2a (done; Tempo N bays need Kerry: filled N court OK?) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
 - [x] T2b (render-checked; optional: Hub cages/canopy/mural, CP Towers bays)
 - [x] T2c (render-checked) Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
 - [x] T2d (SCC 1-7 render-checked; optional tower caps, SCC 7 stepped wings) South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
@@ -93,9 +93,9 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - [x] T3a initial build and independent critique. One fix pass remains for the garage gateway and arcade, the
   clubhouse front canopy and the maintenance bay grouping. Use the findings and photo limits in the three dossiers.
 - [~] T3b (7 large specced + render-checked; small sheds generic) south-hill-west (60): Rosenbloom Hillel 26367663, Hope Lutheran 26366694, LDS Institute 26367231, Campus Drive Substation 384614322, 613935073 (school), r20447091_1743, 613935425, then the rest
-- [~] T3c (simple specs done, unrendered; Campus Village Shoppes demolished 2024: ask Kerry) north-campus-east (39): 1499355458, 1499355466, 1499355507, 302528826, 612767790, ... then the rest
+- [x] T3c (simple specs render-checked; Campus Village Shoppes demolished 2024: ask Kerry) north-campus-east (39): 1499355458, 1499355466, 1499355507, 302528826, 612767790, ... then the rest
 - [~] T3d (retail strips specced, unrendered; Route 1 fronts still unphotographed; small sheds todo) south-campus (16) + south-east (11): Knox Rd / Route 1 retail 93686054, 93685970, 93686055, 93685963, 78456669, 78456671, 78456668, 697162281, then the rest
-- [~] T3e (simple specs done, unrendered) stamp-hornbake (16; check 980371045 is not hand-built), east-mall-clarice (7), west-campus (11), north-campus-west (3)
+- [x] T3e (simple specs render-checked) stamp-hornbake (16; check 980371045 is not hand-built), east-mall-clarice (7), west-campus (11), north-campus-west (3)
 
 ### P4 re-verify the 420 existing specs (outline + dimensions vs plans/photos), zone by zone
 - [ ] T4 per zone, named/large first: mckeldin-mall, engineering-iribe (skip Iribe), stamp-hornbake, west-campus,

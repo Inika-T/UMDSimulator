@@ -9,3 +9,6 @@ Inventory puts 11 buildings in this zone that are not in `north-campus-west.js`,
 | 612764560 | tiny shed (38.99481,-76.94833) | 42 / 3.8 | generic |
 
 612764382 (3801 Golf Course Road, 199 m2) is in its own dossier.
+
+## Render check (2026-12-16, Round 3 render worker)
+612764382 render-checked: see its dossier and .audit/612764382/. Status: render-checked

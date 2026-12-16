@@ -167,10 +167,10 @@ export default {
       'https://www.openstreetmap.org/way/612764382',
       AERIAL,
     ],
-    wall: '#d8d2c0', roofColor: '#4e5a52',
+    wall: '#d8d2c0', roofColor: '#65746b',
     height: 4.7,
     windows: { type: 'none' },
     roof: { shape: 'gable', pitch: 25, ridge: 'long', overhang: 0.3 },
-    notes: 'Round 3 simple spec from 612764382.md; render pending. Small gable building beside the practice tee line, purpose unknown.',
+    notes: 'Round 3 simple spec from 612764382.md; render-checked 2026-12-16 (.audit/r3scratch/w1). Small gable building beside the practice tee line, purpose unknown.',
   },
 };

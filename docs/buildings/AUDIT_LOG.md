@@ -176,3 +176,8 @@ floor plans found or not, outline measurements, critique). Tick "Kerry OK" when 
 |  | 1462831192 | Discovery House | south-east | render check + fix | W wing re-split 28/60/12 % (white S block, charcoal lobby, white N tower) per DS_1835; entrance on W face | medium-high | | .audit/1462831192/sbs-r2-west.jpg |
 |  | 78456669 (+10) | College Ave / Route 1 retail | south-east | render check | strip + 4513 clapboard house match the College Ave photo; Baltimore Ave fronts unconfirmed | medium | | .audit/78456669/sbs-r1.jpg |
 |  | 1499355428, 1499355431, 1499355432 | annexes N of the CHP plant | east-mall-clarice | render check (massing) | sit on footprints at 6.3 / 5.65 / 7.07 m; no photos | low | | .audit/<id>/ |
+|  | r9674475_1728 | Alloy | north-campus-east | render check | 8 m deck: pool, pergola, glazed clubroom wall read in place | medium | | .audit/r9674475_1728/sbs-deck-r4.jpg |
+|  | 375608495 | Spellman House | north-campus-east | render check + fix | canopy moved to the SE end of the SW face, as photographed | medium | | .audit/375608495/sbs-canopy-r6.jpg |
+|  | r19050997_1733 | Tempo | north-campus-east | open | N bays one storey lower not done: parts can't hold the N court hole (would fill the court): KERRY to say if a filled court is OK | medium | | |
+|  | 612767790, 1499355507, 1499355515, 1499355451, 23546111, 612764382 | small simple specs | NCE / stamp-hornbake / NCW | render check | match aerial; two roofs lightened | low-medium | | .audit/<id>/ |
+|  | 1499355513 + 607743129 | CVS block (8319 Baltimore Ave) | north-campus-east | render check + spec | 513 not a duplicate (shares edges only): specced as the 9.8 m NW volume; CVS roof white, 6.9 m | low-medium | | .audit/1499355513/ |

@@ -724,7 +724,7 @@ export default {
     windows: { type: 'georgian', floors: 7, floorHeight: 3.1, width: 0.9, spacing: 3.2, frame: '#2f3033' },
     roof: { shape: 'flat', parapet: 0.5, rooftopUnits: 5, color: '#8a8d90' },
     features: [
-      { type: 'canopy', edge: 'facing:872,-584', at: 0.75, width: 8, depth: 2.5, height: 3.2, color: '#2a2a2c' },
+      { type: 'canopy', edge: 'facing:872,-584', at: 0.92, width: 8, depth: 2.5, height: 3.2, color: '#2a2a2c' },
       { type: 'sign', edge: 'facing:925,-570', at: 0.5, text: 'SPELLMAN HOUSE', y: 6.5, width: 9, font: 'sans', color: '#6a3a28' },
     ],
     notes: 'Entrance canopy side (SW vs NE long face) judged from the photo direction; the NW end, SW face and roof seen only on the aerial. Sawtooth skylight run on the SE roof and the NW penthouse are not modelled.',
@@ -790,9 +790,18 @@ export default {
   607743129: {
     name: 'CVS Pharmacy',
     sources: ['https://www.openstreetmap.org/way/607743129'],
-    wall: '#a8604a', trim: '#e6e0d4', roofColor: '#7a7e83', height: 6.5,
+    wall: '#a8604a', trim: '#e6e0d4', roofColor: '#cfcfcb', height: 6.9,
     windows: { type: 'storefront', floors: 1, floorHeight: 5.5 },
-    roof: { shape: 'flat', parapet: 1.0 },
+    roof: { shape: 'flat', parapet: 1.0, color: '#cfcfcb' },
+  },
+  1499355513: {
+    name: 'CVS Pharmacy north wing (8319 Baltimore Ave)',
+    sources: ['https://www.openstreetmap.org/way/1499355513', 'Esri World Imagery z19 (aerial_clean in .audit/r3scratch/T3c/1499355513)'],
+    // Taller NW corner volume of the CVS block; abuts 607743129 along shared edges (0 m2 overlap checked), so it keeps CVS brick and white roof.
+    wall: '#a8604a', trim: '#e6e0d4', roofColor: '#cfcfcb', height: 9.8,
+    windows: { type: 'storefront', floors: 2, floorHeight: 4.5 },
+    roof: { shape: 'flat', parapet: 0.8, color: '#cfcfcb' },
+    notes: 'Not a duplicate: the OSM ring only touches the CVS ring. Render-checked 2026-12-16 (.audit/r3scratch/w1).',
   },
   207085455: {
     name: 'Vigilante Coffee',
@@ -1053,7 +1062,7 @@ export default {
     height: 5.1,
     windows: { type: 'none' },
     roof: { shape: 'gable', pitch: 15, ridge: 'long', overhang: 0.2 },
-    notes: 'Round 3 simple spec from 612767790.md; render pending. Long yard shed with light grey walls and very dark roof.',
+    notes: 'Round 3 simple spec from 612767790.md; render-checked 2026-12-16 (.audit/r3scratch/w1). Long yard shed with light grey walls and very dark roof.',
   },
 
   1499355507: {
@@ -1070,7 +1079,7 @@ export default {
     features: [
       { type: 'band', y: 2.8, height: 0.5, color: '#b3352b' },
     ],
-    notes: 'Round 3 simple spec from 1499355507.md; render pending. One-storey tan commercial building with red awning band, now demolished or pending redevelopment.',
+    notes: 'Round 3 simple spec from 1499355507.md; render-checked 2026-12-16 (.audit/r3scratch/w1). One-storey tan commercial building with red awning band, now demolished or pending redevelopment.',
   },
 
   1499355515: {
@@ -1083,7 +1092,7 @@ export default {
     height: 5.0,
     windows: { type: 'none' },
     roof: { shape: 'flat', parapet: 0.3, color: '#7a7d80' },
-    notes: 'Round 3 simple spec from nce-small.md; render pending. L-shaped pad, former gas station.',
+    notes: 'Round 3 simple spec from nce-small.md; render-checked 2026-12-16 (.audit/r3scratch/w1). L-shaped pad, former gas station.',
   },
 
   1499355451: {
@@ -1096,7 +1105,7 @@ export default {
     height: 14.4,
     windows: { type: 'none' },
     roof: { shape: 'cone', rise: 2, color: '#b8bbbd' },
-    notes: 'Round 3 simple spec from nce-small.md; render pending. Cylindrical silo with conical roof.',
+    notes: 'Round 3 simple spec from nce-small.md; render-checked 2026-12-16 (.audit/r3scratch/w1). Cylindrical silo with conical roof.',
   },
 
   extra: [

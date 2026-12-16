@@ -18,3 +18,6 @@ Status: researched (OSM/inventory only)      Confidence: low-medium
 | 612768541 | tiny kiosk | 21 / 1.8 | generic |
 | 612768336 | shed (OSM building=shed) | 17 / 3.3 | generic |
 | 612764321, 612764320 | tiny sheds (38.98917,-76.95261) | 14-15 / 3.3-3.5 | generic |
+
+## Render check (2026-12-16, Round 3 render worker)
+23546111 and 612764382: see their dossiers and .audit/<id>/. Roofs lightened. Status: render-checked

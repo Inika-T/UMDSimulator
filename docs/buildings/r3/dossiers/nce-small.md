@@ -22,3 +22,6 @@ Sizes are from OSM (`docs/buildings/inventory.json`). No photos found for any ro
 | 612768399 | small shuttle-lot booth | 41 / 4.4 | generic |
 | 612768875, 612767789, 1183440428, 1183440452, 612767996, 612767883, 612768324, 612768530, 612767791, 612768724, 612767808, 612767809, 1183440430, 1183440433, 1183440468 | tiny sheds and kiosks, 12-32 m2, 2.4-5.3 m | 12-32 / 2.4-5.3 | generic |
 | 1499355451 | silo (OSM building=silo), 38.9925,-76.9404 | 16 / 14.4 | simple cylinder about 4.5 m across, light grey #b8bbbd, if available; else generic |
+
+## Render check (2026-12-16, Round 3 render worker)
+1499355515 (BP pad, L-shaped flat tan block) and 1499355451 (silo, grey cone roof, sits at the corner of the red barn) rendered: .audit/1499355515/ and .audit/1499355451/ (-v1, -v2, -air). Both match outline and heights; no change. Status: render-checked
