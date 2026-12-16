@@ -17,3 +17,5 @@ Status: researched (OSM/inventory only)      Confidence: low-medium
 | 613935257 | tiny outbuilding (38.98428,-76.95473) | 15 / 3.8 | generic |
 
 House roles are from the zone research notes; unverified by photo. Aerials not viewed for this table, so the house proposals are low confidence.
+
+Render check 2026-12-16 (R3 render worker): 613935066, 613935244, 613935240 (Oakdale Ave houses): buff clapboard 2-storey gabled houses with dark roofs, read as houses of the right size and orientation; renders in .audit/613935066/, .audit/613935244/, .audit/613935240/ (v1-v3, air). No photos exist, so no line-up; no spec change.

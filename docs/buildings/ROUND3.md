@@ -81,8 +81,8 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 ### P2 off-campus / apartment complexes
 - [~] T2a (render-checked; open: Alloy deck eye-level shot, Spellman SW canopy shot, Tempo N bays) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
 - [x] T2b (render-checked; optional: Hub cages/canopy/mural, CP Towers bays)
-- [~] T2c (spec pass done, unrendered; render: feature facing + Domain part seams) Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
-- [~] T2d (SCC 1-7 spec pass done, unrendered) South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
+- [x] T2c (render-checked) Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
+- [x] T2d (SCC 1-7 render-checked; optional tower caps, SCC 7 stepped wings) South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)
 - [~] T2e (spec pass done, unrendered; render later) Leonardtown (east-mall-clarice 23988742-23988745 + south-east 23988747/49/58), Smith Manor 613049571, Discovery House 1462831192
 - [x] T2f initial build. New operator photos recovered for Parkside, The Courtyards and Vie Towers despite the
   earlier listing-site blocks. See the three dossiers for identified views and remaining coverage. The other

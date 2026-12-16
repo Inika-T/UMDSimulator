@@ -333,9 +333,18 @@ export default {
     name: 'Hope Lutheran Church and Student Center',
     sources: [OSM(26366694), AER],
     wall: '#9a4a3c', trim: '#b9b7b0', base: '#7d3a2a', height: 7.25,
-    windows: { type: 'ribbon', floors: 1, width: 2.2, spacing: 4, frame: '#8a2a2a' },
+    windows: { type: 'none' },
     roof: { shape: 'flat', parapet: 0.3, color: '#4a4a4a' },
-    notes: 'Blank brick front with glass blocks, central column porch (4 round columns, 4 steps), low ribbon-window SW wing, no steeple (dossier photos). OSM height 7.25 m. Porch and wing heights deferred: which face is the front is not recorded in the dossier. Render pending.',
+    // R3 render pass: sanctuary (rect 22 x 15.5 m) = mono-pitch roof falling from the SE front wall; low SW wing and NW annex flat.
+    parts: [
+      { ring: [[38.9801427, -76.9439365], [38.9802458, -76.9438156], [38.9802781, -76.9438614], [38.9802911, -76.9438789], [38.9802676, -76.9439065], [38.9802924, -76.9439412], [38.9803036, -76.9439281], [38.9803684, -76.9440188], [38.9803571, -76.944032], [38.9802979, -76.9441022], [38.9802117, -76.9440331]], height: 7.25, roof: { shape: 'shed', pitch: 6, high: 'SE', overhang: 0.6, color: '#4a4a4a' }, windows: { type: 'none' } },
+      { ring: [[38.9802117, -76.9440331], [38.9801552, -76.9440993], [38.9801306, -76.9440648], [38.9800685, -76.9441376], [38.9800965, -76.9441767], [38.9800881, -76.9441866], [38.9801445, -76.9442658], [38.9801537, -76.9442551], [38.9801815, -76.944294], [38.9802435, -76.9442214], [38.9802219, -76.9441912], [38.9802979, -76.9441022]], height: 4.2, roof: { shape: 'flat', parapet: 0.3, overhang: 0.4, color: '#4a4a4a' }, windows: { type: 'ribbon', floors: 1, floorHeight: 3.2, width: 2.2, spacing: 3.2, frame: '#8a2a2a' } },
+      { ring: [[38.9802979, -76.9441022], [38.9803276, -76.9441438], [38.9803871, -76.944074], [38.9803571, -76.944032]], height: 4.2, roof: { shape: 'flat', parapet: 0.3, color: '#4a4a4a' }, windows: { type: 'none' } },
+    ],
+    features: [
+      { type: 'portico', edge: 'facing:-150,670', at: 0.5, columns: 4, width: 9, depth: 2.8, height: 3.5, order: 'doric', pediment: false, steps: 4 },
+    ],
+    notes: 'Commons photo: tall blank brick front (SE, 15.5 m wide) with scattered glass blocks, shallow mono-pitch roof falling away to the NW with a deep white overhang, concrete slab porch on 4 round columns with 4 steps, 2-storey brick wing right (NE), low glass-ribbon wing left (SW). Front face SE deduced from the footprint (SE edge 15.5 m = photo width; low wing at left). No steeple.',
   },
   26367231: {
     name: 'College Park LDS Institute of Religion',
@@ -376,8 +385,9 @@ export default {
     wall: '#a24a3a', trim: '#d8c9a8', base: '#7d3a2a', height: 10,
     windows: { type: 'arched', floors: 1, floorHeight: 6, width: 1.4, spacing: 6 },
     roof: { shape: 'hip', pitch: 50, ridge: 'long', color: '#5d7d78' },
-    features: [{ type: 'entrance', edge: 'S', at: 0.5, width: 4, height: 4.5, steps: 3, color: '#d8c9a8' }],
-    notes: 'Cruciform nave and transept with steep green-grey metal roofs; OSM height 18 m taken as the ridge (walls 10 m + hip). South porch under a glazed gable. Deferred: SE brick bell tower (height and position unmeasured), flat NE annex, stacked gables, which a hip roof only approximates. Render pending.',
+    features: [{ type: 'entrance', edge: 'S', at: 0.4, width: 7, height: 5.5, steps: 3, color: '#d8c9a8' },
+      { type: 'tower', edge: 'S', at: 0.78, width: 5, height: 17, roof: 'pyramid', wall: '#a24a3a' }],
+    notes: 'R3: SE brick bell tower added from the Commons photo (about 17 m, pyramidal metal cap; position/height by eye). Cruciform nave and transept with steep green-grey metal roofs; OSM height 18 m taken as the ridge (walls 10 m + hip). South porch under a glazed gable. Deferred: SE brick bell tower (height and position unmeasured), flat NE annex, stacked gables, which a hip roof only approximates. Render pending.',
   },
 
   // ---------------------------------------------------------------- utilities

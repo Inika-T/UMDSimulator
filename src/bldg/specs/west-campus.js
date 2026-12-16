@@ -331,7 +331,8 @@ export default {
     ],
     features: [
       { type: 'band', y: 6.7, height: 0.4, color: '#3c3f45' },
-      { type: 'band', y: 13.5, height: 0.4, color: '#3c3f45' },
+      { type: 'band', y: 13.4, height: 3.8, color: '#8a8d92' },
+      { type: 'band', y: 13.2, height: 0.3, color: '#3c3f45' },
       { type: 'band', y: 17.2, height: 0.6, color: '#3c3f45' },
       { type: 'entrance', edge: 'facing:-612,150', at: 0.5, width: 5, height: 4.2, canopy: true, steps: 3, color: '#3c3f45' },
       { type: 'sign', edge: 'facing:-612,150', at: 0.5, text: 'DOMAIN', y: 5.2, width: 5, font: 'sans', color: '#f2efe8', panel: '#3c3f45' },
