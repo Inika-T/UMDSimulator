@@ -68,7 +68,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - [~] T1 (critique fixes applied + rendered; NEXT: re-shoot ul5 from street level so garage + arch show, then critic) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
 
 ### P2 off-campus / apartment complexes
-- [~] T2a (built + render-checked; NEXT: independent critic) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
+- [~] T2a (critique 2 done; fix pass: spec-only items now, render items when memory allows) Route 1 north: The Varsity r8676516_1725, Tempo r19050997_1733, Alloy r9674475_1728, Spellman House 375608495 (north-campus-east)
 - [~] T2b (spec pass done, unrendered: Terrapin Row + 2 extras + 511269725, Hub, CP Towers; render next)
 - [~] T2c (dossiers done; partial spec edits awaiting reconciliation and renders) Aspen Heights 1301797596 + 1184662014 (south-hill-west); The Domain r9621713_1726 (west-campus)
 - [~] T2d (SCC 1-4 spec pass done, unrendered; SCC 5-7 after T2c reconcile of south-hill-west.js) South Campus Commons 1-4 (south-campus: r9681950_1729, 23972962, 23987843, 23987842) and 5-7 (south-hill-west: 23891608, 23891618, 24942304)

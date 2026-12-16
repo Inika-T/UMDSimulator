@@ -106,3 +106,9 @@ floor plans found or not, outline measurements, critique). Tick "Kerry OK" when 
 |  | 23408799 | McKeldin Library leftovers | mckeldin-mall | H3 | Testudo pedestal stepped tan stone; pavilion stone greyer with grooves; Mall-edge wall 1.0 m + 0.45 m lower tier; stair strip kept clear (renders only, no walk test) | medium | | .audit/r3scratch/s7/ |
 |  | 93686054 (+8) | Route 1 west-side retail (7406-7422 Baltimore Ave) | south-campus | T3d research (partial) | 3-storey bank bldg then 1-storey red/dark shop run; 7 street photos; 7416-7422 unphotographed | medium | | |
 |  | 78456669 (+12) | Route 1 / College Ave retail strip | south-east | T3d research (partial) | 1-storey tan brick + black awnings, 2-storey white gable house at 4513 College Ave; OSM 10.5 m heights contradict photos; Baltimore Ave fronts unphotographed | low-medium | | |
+|  | r8676516_1725 | The Varsity | north-campus-east | critic 2 | 5 must-fix: vertical VARSITY banner, piers, steps/canopy, 25 m W part; Route 1/N/W faces unverified | medium | | |
+|  | r19050997_1733 | Tempo | north-campus-east | critic 2 | 6 must-fix: tower ~4 rows too tall (-> ~36 m), 7 x 3.3 floors, dark frames, S slit windows, lower N bays | medium | | |
+|  | r9674475_1728 | Alloy | north-campus-east | critic 2 | 4 must-fix: podium deck ~8 m (not 4), cream/grey upper part, window sizes | medium | | |
+|  | 375608495 | Spellman House | north-campus-east | critic 2 | 3 must-fix: narrow paired windows (0.9 / 3.2), brick #a8603f | medium | | |
+|  | r20447084_1737 | University View | north-campus-east | critic 2 | 5 must-fix: entrance arch vs garage side probably mirrored (render needed: cams in dossier) | medium | | |
+|  | r20447086_1739 | University View II | north-campus-east | critic 2 | 5 must-fix: windows read as black blobs; cream corner strips + stepped crown; UV photos still in its sources | medium | | |
