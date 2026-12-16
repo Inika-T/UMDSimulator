@@ -107,6 +107,31 @@ Without it, the game plays solo as before. Two browser windows (one private) are
 `npm run serve` (the plain static server) still works. With no API there, the game falls back to guest names
 and this computer's leaderboard.
 
+## Private analytics
+
+Open `/analytics` on Pages (`/analytics.html` locally). The page is a shell. The server checks access on
+every `GET /api/analytics?days=1|7|30` and disables caching. Keep the 64-character viewing key private.
+It is sent in an Authorization header and held only in page memory. The server stores a SHA-256 verifier.
+To rotate it, generate 32 random bytes encoded as lowercase hex, keep that key locally, and set the Pages
+variable `ANALYTICS_KEY_HASH` to the lowercase SHA-256 hex digest of the 64-character string. Set it to
+`off` to disable key access. You can also set `ANALYTICS_USER_ID` to one exact Google account ID
+(`g:...` from that user's signed-in `/api/me`). Redeploy after changing variables. Local tests can set
+`ANALYTICS_USER_ID=dev:alice` alongside DEV_LOGIN in .dev.vars.
+
+Migration 0005 adds the activity log. The browser posts to `/api/activity` when the page becomes visible,
+when active play starts or stops, every 30 seconds while visible, and on hide or exit. Each continuous
+foreground interval is a visit. A returning player played during multiple visits. Menu-only visitors never
+entered gameplay in the selected window. Time counts foreground gameplay, including time standing still.
+The server uses arrival times and estimates missing departures at the last heartbeat after 90 seconds.
+If a browser reports a single account in the window, guest activity on that browser is grouped with it.
+Visitor counts are estimates. Multiple browsers, shared devices and automated traffic can skew them.
+
+The dashboard shows rolling periods and the latest 100 visits or play intervals. Expired rows are cleared
+in batches on new visits. No historical visits or durations are synthesized from the lifetime /api/players
+counter. The old counter included lobby joins. New clients count the first gameplay per page load.
+Watch Pages request and D1 usage as traffic grows. Each continuously visible tab sends about 120
+heartbeats an hour, and the dashboard reads the selected period every 30 seconds while visible.
+
 ## Admin: remove a score or a player
 ```sh
 npx wrangler d1 execute umdsim --remote --command "SELECT u.username, s.slot, s.best FROM scores s JOIN users u ON u.id = s.user_id ORDER BY s.slot, s.best LIMIT 50"

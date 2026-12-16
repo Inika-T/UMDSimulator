@@ -18,7 +18,7 @@ function d1() {
     first: async () => db.prepare(sql).get(...args) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...args) }),
     run: async () => ({ meta: { changes: db.prepare(sql).run(...args).changes } }),
-    exec: () => sql.trim().toUpperCase().startsWith('SELECT') ? db.prepare(sql).all(...args) : db.prepare(sql).run(...args),
+    exec: () => sql.trim().toUpperCase().startsWith('SELECT') ? db.prepare(sql).all(...args) : { meta: db.prepare(sql).run(...args) },
   });
   return { raw: db, prepare: (sql) => stmt(sql), batch: async (list) => { db.exec('BEGIN'); try { const r = list.map((s) => s.exec()); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 }
@@ -237,6 +237,74 @@ assert.deepEqual((await anon.get('/api/players')).data, { players: 2, plays: 3, 
 assert.equal((await anon.post('/api/play', { pid: pidB })).status, 200); // later as a guest: keeps the account link
 assert.equal((await anon.get('/api/players')).data.signedIn, 1);
 assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM players WHERE id = ?').get(pidA).n, 0, 'the raw id is never stored');
+
+// --- private visitor funnel and play intervals
+const report = async (days = 1) => (await alice.get('/api/analytics?days=' + days)).data;
+assert.equal((await anon.get('/api/analytics')).status, 401);
+assert.equal((await alice.get('/api/analytics')).status, 403, 'sign-in alone does not grant access');
+const keyHeader = { Authorization: 'Bearer ' + 'a'.repeat(64) };
+assert.equal((await anon.get('/api/analytics', keyHeader)).status, 401);
+env.ANALYTICS_KEY_HASH = 'ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb';
+assert.equal((await anon.get('/api/analytics', keyHeader)).status, 200);
+env.ANALYTICS_KEY_HASH = 'off';
+assert.equal((await anon.get('/api/analytics', keyHeader)).status, 401);
+env.ANALYTICS_USER_ID = 'dev:alice';
+assert.equal((await bob.get('/api/analytics')).status, 403);
+assert.equal((await alice.get('/api/analytics')).res.headers.get('Cache-Control'), 'no-store');
+assert.equal((await report(365)).days, 7);
+const segment = (digit, kind) => ({ id: digit.repeat(32), kind });
+const menu = segment('1', 'menu'), solo = segment('2', 'solo'), multi = segment('3', 'multi');
+const visit = 'c'.repeat(32);
+const post = async (b, pid, current, closing = null, v = visit) => {
+  const res = await b.post('/api/activity', { pid, visit: v, current, closing });
+  assert.equal(res.status, 200, JSON.stringify(res.data));
+};
+assert.equal((await anon.post('/api/activity', {})).status, 400);
+assert.equal((await anon.post('/api/activity', { pid: pidA, visit, current: segment('4', 'fake') })).status, 400);
+assert.equal((await anon.post('/api/activity', {}, { Origin: 'https://example.org' })).status, 403);
+await post(anon, pidA, menu);
+let stats = await report();
+assert.deepEqual([stats.visitors, stats.players, stats.live, stats.online], [1, 0, 0, 1]);
+wait(5);
+await post(anon, pidA, null, menu);
+await post(alice, pidA, solo, null, 'd'.repeat(32));
+wait(10);
+await post(alice, pidB, multi);
+wait(10);
+stats = await report();
+assert.deepEqual([stats.visitors, stats.players, stats.signed, stats.returning, stats.visits], [1, 1, 1, 1, 3]);
+assert.deepEqual([stats.duration, stats.live, stats.peak], [20000, 1, 1], 'merge overlapping devices');
+assert.equal(stats.returningPlayers, 1);
+assert.equal(stats.recent[2].played, false);
+assert.equal(stats.recent[2].end - stats.recent[2].joined, 5000);
+assert.ok(!JSON.stringify(stats).includes('dev:alice'), 'no account identifiers in results');
+assert.ok(!JSON.stringify(stats).includes(pidA));
+const guest = segment('4', 'solo'), pause = segment('5', 'menu');
+await post(anon, 'f'.repeat(32), guest);
+wait(5);
+await post(alice, pidA, pause, solo, 'd'.repeat(32));
+await post(alice, pidB, null, multi);
+wait(15);
+assert.equal((await alice.post('/api/activity', { pid: pidB, visit, current: multi })).status, 409, 'late heartbeat');
+stats = await report();
+assert.deepEqual([stats.live, stats.peak, stats.online, stats.duration], [1, 2, 2, 45000]);
+assert.equal(stats.trend.at(-1).peak, 2);
+assert.equal(stats.plays[1].state, 'left');
+assert.equal(stats.plays[1].duration, 15000);
+await post(anon, 'f'.repeat(32), guest);
+wait(91);
+stats = await report();
+assert.deepEqual([stats.visitors, stats.players, stats.live, stats.online, stats.duration], [2, 2, 0, 0, 45000]);
+assert.equal(stats.plays[0].state, 'estimated');
+assert.equal(stats.plays[0].end, clock - 91000);
+assert.equal((await anon.post('/api/activity', { pid: 'f'.repeat(32), visit, current: guest })).status, 409);
+assert.equal(env.DB.raw.prepare('SELECT count(*) AS n FROM activity WHERE browser = ? OR visit = ? OR id = ?').get(pidA, visit, solo.id).n, 0);
+wait(86400);
+assert.equal((await report()).visitors, 0);
+assert.equal((await report(7)).visitors, 2);
+wait(30 * 86400);
+await post(anon, pidA, segment('6', 'menu'));
+assert.equal(env.DB.raw.prepare('SELECT count(*) AS n FROM activity').get().n, 1, 'expired records removed');
 
 // --- sign out
 assert.equal((await alice.post('/api/auth/logout')).status, 200);

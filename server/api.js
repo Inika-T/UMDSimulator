@@ -7,6 +7,7 @@
 // in .dev.vars for local testing.
 import { CODE_RE, makeCode, normCode } from '../src/mp/rules.js';
 import { mpBoard } from './mpdb.js';
+import { analytics, recordActivity } from './analytics.js';
 
 export const SLOTS = 8;                  // Freshman Fall ... Senior Spring
 export const TOP = 10;                   // rows on a board
@@ -21,6 +22,9 @@ export const NAME_RE = /^[A-Za-z0-9_-]{3,20}$/;
 const RESERVED = new Set(['admin', 'administrator', 'moderator', 'guest', 'anonymous', 'anonymous-terp', 'system', 'umd', 'testudo']);
 const LOOK_KEYS = ['skin', 'hair', 'hairStyle', 'top', 'bottom'];
 const MAX_BODY = 4096;
+// SHA-256 verifier for a random 256-bit read-only key. Only the owner keeps the key.
+// Set ANALYTICS_KEY_HASH to rotate it, or "off" to allow only ANALYTICS_USER_ID.
+const DASHBOARD_HASH = '4ee48efa3379bd385a233d17adaec35701e654ad0e1202645e159d0714bfbdd9';
 // Lobbies: each account may create CREATE_BURST in CREATE_WINDOW s, and have OPEN_LOBBIES open at once (a lobby nobody
 // is in closes within 5 to 30 minutes, server/room.js lifeFor, so this frees up by itself)
 export const CREATE_BURST = 5, CREATE_WINDOW = 600, OPEN_LOBBIES = 2;
@@ -203,7 +207,7 @@ async function finishTicket(req, env, u) {
 }
 
 // ------------------------------------------------------------------ player count
-// Every browser that presses Play checks in once per page load with a random id it made for itself (src/online.js).
+// Every browser that enters gameplay checks in once per page load with a random id (src/activity.js).
 // Only the id's hash is stored, so one browser counts once and the count says nothing about who played.
 const PID_RE = /^[0-9a-f]{32}$/;
 async function trackPlay(req, env, u) {
@@ -213,7 +217,6 @@ async function trackPlay(req, env, u) {
   const row = await env.DB.prepare(`INSERT INTO players (id, first_seen, last_seen, user_id) VALUES (?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET plays = plays + 1, last_seen = excluded.last_seen, user_id = COALESCE(excluded.user_id, user_id)
     RETURNING plays`).bind(id, at, at, u?.id ?? null).first();
-  if (row.plays === 1) console.log('new player', u?.username || (u ? u.id : 'guest'));
   return json({ ok: true, new: row.plays === 1 });
 }
 async function playerCount(env) {
@@ -311,6 +314,19 @@ export async function handle(req, env) {
     const u = await currentUser(req, env);
     if (m === 'GET' && path === '/api/me') return json({ user: u ? meView(u) : null, google: !!env.GOOGLE_CLIENT_ID, dev: env.DEV_LOGIN === '1', rooms: !!env.ROOMS });
     if (m === 'GET' && path === '/api/players') return playerCount(env);
+    if (m === 'POST' && path === '/api/activity') {
+      const ok = await recordActivity(env.DB, u, await body(req), sha);
+      if (ok === 'expired') return fail(409, 'expired', 'Start a new interval.');
+      return ok ? json({ ok }) : fail(400, 'bad_activity', 'Invalid activity.');
+    }
+    if (m === 'GET' && path === '/api/analytics') {
+      const key = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.get('Authorization') || '')?.[1];
+      const owner = u && u.id === env.ANALYTICS_USER_ID;
+      if (!owner && (!key || await sha(key) !== (env.ANALYTICS_KEY_HASH ?? DASHBOARD_HASH))) {
+        return fail(u ? 403 : 401, 'private', 'Private dashboard.');
+      }
+      return json(await analytics(env.DB, url.searchParams.get('days')));
+    }
     if (m === 'POST' && path === '/api/play') return trackPlay(req, env, u);
     if (m === 'GET' && path === '/api/board') return board(url, env, u);
     if (m === 'GET' && path.startsWith('/api/users/')) return profile(decodeURIComponent(path.slice('/api/users/'.length)), env, u);

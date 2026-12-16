@@ -469,7 +469,6 @@ async function boot() {
       if (room) player.st.pos.y = room.y0;
     } else spawnAt(session.st.you);
     if (game.riding || player.st.mode !== 'walk') { player.setMode('walk'); }
-    online.trackPlay();
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
     if (session.st.phase === 'play') canvas.requestPointerLock?.()?.catch?.(() => {}); // the waiting room keeps the mouse free for its settings
     ui.startHud(game, player, game.hour);
@@ -486,7 +485,6 @@ async function boot() {
     }
     tell('');
     nameIn.blur(); // typing focus would swallow the game's keys
-    online.trackPlay();
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
     canvas.requestPointerLock?.()?.catch?.(() => {});
     ui.startHud(game, player, game.hour);
@@ -537,10 +535,18 @@ async function boot() {
   const bumps = makeBumps({ player, npcs, traffic, game, col, height, say, others: { near: (x, z, r, out) => (session.active ? session.near(x, z, r, out) : (out.length = 0, out)), hit: (n, vx, vy, vz) => session.hit(n, vx, vy, vz) } });
   let camOverride = null;
 
+  let activityMode = 'menu';
   function step(dt) {
     simTime += dt;
     U.uTime.value = simTime;
     const run = running();
+    const playing = run && !game.S.finished && (!session.active ||
+      (session.st.phase === 'play' && session.st.status === 'online' && game.S.started));
+    const nextMode = playing ? (session.active ? 'multi' : 'solo') : 'menu';
+    if (activityMode !== nextMode) {
+      activityMode = nextMode;
+      document.dispatchEvent(new CustomEvent('umd:mode', { detail: nextMode }));
+    }
     game.clockHeld = settings.timeMode === 'hold' && !session.active; // a lobby shares one clock
     hour = game.clockHeld ? 9.0 : game.hour;
     applyTimeOfDay(hour);

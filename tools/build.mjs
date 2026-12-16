@@ -39,13 +39,17 @@ fs.writeFileSync(path.join(DIST, 'data', 'manifest.json'), JSON.stringify(outMan
 
 // 4. index.html: drop the import map, point at the hashed files
 let html = fs.readFileSync('index.html', 'utf8');
+const activity = fs.readFileSync('src/activity.js');
+const activityName = `assets/activity-${hash(activity)}.js`;
+fs.writeFileSync(path.join(DIST, activityName), activity);
+html = html.replace('src/activity.js', activityName);
 html = html.replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '');
 html = html.replace('<link rel="stylesheet" href="src/style.css">', `<link rel="stylesheet" href="${cssName}">`);
 html = html.replace('<script type="module" src="src/main.js"></script>', `<script type="module" src="${jsName}"></script>`);
 fs.writeFileSync(path.join(DIST, 'index.html'), html);
 
 // 5. licences and headers (Netlify / Cloudflare Pages format; ignored elsewhere)
-for (const f of ['LICENSE', 'NOTICE.md', 'privacy.html']) if (fs.existsSync(f)) fs.copyFileSync(f, path.join(DIST, f));
+for (const f of ['LICENSE', 'NOTICE.md', 'privacy.html', 'analytics.html']) if (fs.existsSync(f)) fs.copyFileSync(f, path.join(DIST, f));
 fs.writeFileSync(path.join(DIST, '_headers'), [
   '/assets/*', '  Cache-Control: public, max-age=31536000, immutable', '',
   '/data/*', '  Cache-Control: public, max-age=3600', '',
