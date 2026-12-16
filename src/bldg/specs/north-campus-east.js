@@ -1043,6 +1043,62 @@ export default {
     notes: 'Aerial only; wall colour guessed.',
   },
 
+  612767790: {
+    name: 'Grounds yard shed west of Wye Oak Building',
+    sources: [
+      'https://www.openstreetmap.org/way/612767790',
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer (z19-20)',
+    ],
+    wall: '#c9cacb', roofColor: '#3a3d40',
+    height: 5.1,
+    windows: { type: 'none' },
+    roof: { shape: 'gable', pitch: 15, ridge: 'long', overhang: 0.2 },
+    notes: 'Round 3 simple spec from 612767790.md; render pending. Long yard shed with light grey walls and very dark roof.',
+  },
+
+  1499355507: {
+    name: 'Town Hall Liquor (8133 Baltimore Ave)',
+    sources: [
+      'https://www.openstreetmap.org/way/1499355507',
+      'https://dirtamericana.com/wp-content/uploads/IMG_4464.jpeg',
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer (z19)',
+    ],
+    wall: '#d8c9a8', trim: '#b3352b', roofColor: '#7a7d80',
+    height: 4.4,
+    windows: { type: 'storefront', floors: 1, floorHeight: 4 },
+    roof: { shape: 'flat', parapet: 0.3, color: '#7a7d80' },
+    features: [
+      { type: 'band', y: 2.8, height: 0.5, color: '#b3352b' },
+    ],
+    notes: 'Round 3 simple spec from 1499355507.md; render pending. One-storey tan commercial building with red awning band, now demolished or pending redevelopment.',
+  },
+
+  1499355515: {
+    name: 'Former BP gas station (8153 Baltimore Ave)',
+    sources: [
+      'https://www.openstreetmap.org/way/1499355515',
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer (z19)',
+    ],
+    wall: '#d8c9a8', roofColor: '#7a7d80',
+    height: 5.0,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.3, color: '#7a7d80' },
+    notes: 'Round 3 simple spec from nce-small.md; render pending. L-shaped pad, former gas station.',
+  },
+
+  1499355451: {
+    name: 'Grain silo',
+    sources: [
+      'https://www.openstreetmap.org/way/1499355451',
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer (z20)',
+    ],
+    wall: '#b8bbbd', roofColor: '#b8bbbd',
+    height: 14.4,
+    windows: { type: 'none' },
+    roof: { shape: 'cone', rise: 2, color: '#b8bbbd' },
+    notes: 'Round 3 simple spec from nce-small.md; render pending. Cylindrical silo with conical roof.',
+  },
+
   extra: [
     // OSM pitch way 23579569 (x -262..-231, z -744..-720): one sand pit with two courts side by side, nets E-W,
     // court long axis N-S.

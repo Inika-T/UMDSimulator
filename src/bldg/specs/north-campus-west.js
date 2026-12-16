@@ -160,4 +160,17 @@ export default {
     roof: { shape: 'gable', pitch: 20, ridge: 'long', overhang: 0.4, color: '#eeeeea' },
     notes: 'Small white-roofed building at the corner of the north campus tennis courts (aerial only).',
   },
+
+  612764382: {
+    name: '3801 Golf Course Road building',
+    sources: [
+      'https://www.openstreetmap.org/way/612764382',
+      AERIAL,
+    ],
+    wall: '#d8d2c0', roofColor: '#4e5a52',
+    height: 4.7,
+    windows: { type: 'none' },
+    roof: { shape: 'gable', pitch: 25, ridge: 'long', overhang: 0.3 },
+    notes: 'Round 3 simple spec from 612764382.md; render pending. Small gable building beside the practice tee line, purpose unknown.',
+  },
 };

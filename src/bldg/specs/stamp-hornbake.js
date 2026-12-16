@@ -474,6 +474,20 @@ export default {
     notes: 'Long narrow building on the west side of the Kehoe Track (stands/press); unnamed in OSM.',
   },
 
+  23546111: {
+    name: '7898 Championship Lane field building',
+    sources: [
+      'https://www.openstreetmap.org/way/23546111',
+      'Esri World Imagery z19',
+    ],
+    wall: '#d9d3c3', roofColor: '#5d6a60',
+    height: 6,
+    windows: { type: 'none' },
+    roof: { shape: 'gable', pitch: 25, ridge: 'long', overhang: 0.3 },
+    notes: 'Round 3 simple spec from 23546111.md; render pending. Use unknown; possibly athletics storage for the adjacent track.',
+  },
+
+
   extra: [
     // Biology-Psychology Building (UMD bldg 144). OSM way 23958000 has the outline, but it is tagged as an inner ring of
     // the campus multipolygon, so the bake drops it: it is added here as an extra building instead.

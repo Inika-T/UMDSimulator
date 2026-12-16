@@ -123,3 +123,5 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - 12-16 late morning: RAM back to 2.7 GB. Dev server restarted. Dispatched T3d retail spec (retry, no browser) and
   the north-campus-east render worker (University View mirroring check + verify Route 1 custom geometry).
 - Note for render workers: shoot.mjs takes `--camrel "x,y,z,tx,ty,tz"` (relative y), not `--cam ... --camrel`.
+- Lesson: "unspecced" lists must check ALL zone files (checkspecs duplicates), not just the inventory zone's file
+  (inventory zone mismatches: e.g. 1499355469 lives in athletics.js, 23545796 too).

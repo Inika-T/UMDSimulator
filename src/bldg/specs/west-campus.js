@@ -444,4 +444,57 @@ export default {
     ],
     notes: 'Photo shows six floors with a flat-looking parapet; aerial shows brown hipped roof edges, so a low mansard. Porte-cochere side inferred.',
   },
+
+  1495484499: {
+    name: 'UMGC Inn & Conference Center covered link',
+    sources: [
+      OSM(1495484499),
+      'https://commons.wikimedia.org/wiki/File:UMUC3.jpg',
+      AERIAL,
+    ],
+    wall: '#c9ccce', trim: '#eeeeee', roofColor: '#c9ccce',
+    height: 5.5,
+    windows: { type: 'curtain', floors: 2, floorHeight: 2.7, spacing: 1.5, frame: '#eeeeee', glass: '#a8d4e8' },
+    roof: { shape: 'flat', parapet: 0.3, color: '#c9ccce' },
+    notes: 'Round 3 simple spec from 1495484499.md; render pending. Glazed pavilion and walkway link with pale roof and white frames.',
+  },
+
+  613935066: {
+    name: 'West Campus house (Oakdale Ave)',
+    sources: [
+      OSM(613935066),
+      AERIAL,
+    ],
+    wall: '#d8d4c6', roofColor: '#6a6d70',
+    height: 6.4,
+    windows: { type: 'house', floors: 1, floorHeight: 5 },
+    roof: { shape: 'gable', pitch: 32, ridge: 'long', overhang: 0.4 },
+    notes: 'Round 3 simple spec from west-campus-small.md; render pending. Small house, cream siding, grey roof.',
+  },
+
+  613935244: {
+    name: 'West Campus house (Oakdale Ave)',
+    sources: [
+      OSM(613935244),
+      AERIAL,
+    ],
+    wall: '#d8d4c6', roofColor: '#6a6d70',
+    height: 8.2,
+    windows: { type: 'house', floors: 2, floorHeight: 4.1 },
+    roof: { shape: 'gable', pitch: 32, ridge: 'long', overhang: 0.4 },
+    notes: 'Round 3 simple spec from west-campus-small.md; render pending. Two-storey house, cream siding, grey roof.',
+  },
+
+  613935240: {
+    name: 'West Campus house (Oakdale Ave)',
+    sources: [
+      OSM(613935240),
+      AERIAL,
+    ],
+    wall: '#d8d4c6', roofColor: '#6a6d70',
+    height: 8.4,
+    windows: { type: 'house', floors: 2, floorHeight: 4.2 },
+    roof: { shape: 'gable', pitch: 32, ridge: 'long', overhang: 0.4 },
+    notes: 'Round 3 simple spec from west-campus-small.md; render pending. Two-storey house, cream siding, grey roof.',
+  },
 };

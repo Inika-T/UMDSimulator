@@ -252,6 +252,46 @@ export default {
   23988745: { name: 'Leonardtown Housing4', sources: [FAC('247'), OSM(23988745), UMDIO], wall: '#a85f48', trim: '#ebe7de', roofColor: '#6a5b47', height: 9.3,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' }, roof: { shape: 'gable', pitch: 14, overhang: 0.5 } },
 
+  // ── CHP plant vicinity shop buildings ──
+  1499355428: {
+    name: 'Shop block north of CHP plant',
+    sources: [
+      'https://www.openstreetmap.org/way/1499355428',
+      'Esri World Imagery z19',
+    ],
+    wall: '#c8bfae', roofColor: '#85878a',
+    height: 6.3,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.4, color: '#85878a' },
+    notes: 'Round 3 simple spec from 1499355428.md; render pending. Long flat-roof shop building with buff precast walls, roll-up doors on the NE side.',
+  },
+
+  1499355431: {
+    name: 'Low annex NW of shop block',
+    sources: [
+      'https://www.openstreetmap.org/way/1499355431',
+      'Esri World Imagery z19',
+    ],
+    wall: '#c8bfae', roofColor: '#85878a',
+    height: 5.7,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.4, color: '#85878a' },
+    notes: 'Round 3 simple spec from 1499355431.md; render pending. Lower annex adjoining 1499355428, same buff and grey roof finish.',
+  },
+
+  1499355432: {
+    name: 'Small block between Service Building and shops',
+    sources: [
+      'https://www.openstreetmap.org/way/1499355432',
+      'Esri World Imagery z19',
+    ],
+    wall: '#b9a58a', roofColor: '#6f7275',
+    height: 7.1,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.3, color: '#6f7275' },
+    notes: 'Round 3 simple spec from 1499355432.md; render pending. Small intermediate block between the shop complex and Service Building.',
+  },
+
   // ── small service structures ──
   25726010: {
     name: 'Motorcycle Storage Building',
