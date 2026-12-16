@@ -181,3 +181,9 @@ floor plans found or not, outline measurements, critique). Tick "Kerry OK" when 
 |  | r19050997_1733 | Tempo | north-campus-east | open | N bays one storey lower not done: parts can't hold the N court hole (would fill the court): KERRY to say if a filled court is OK | medium | | |
 |  | 612767790, 1499355507, 1499355515, 1499355451, 23546111, 612764382 | small simple specs | NCE / stamp-hornbake / NCW | render check | match aerial; two roofs lightened | low-medium | | .audit/<id>/ |
 |  | 1499355513 + 607743129 | CVS block (8319 Baltimore Ave) | north-campus-east | render check + spec | 513 not a duplicate (shares edges only): specced as the 9.8 m NW volume; CVS roof white, 6.9 m | low-medium | | .audit/1499355513/ |
+|  | r2063641_1723 | Chemistry Building | engineering-iribe | P4 research | see dossier | medium | | |
+|  | 23544624 | Regents Drive Garage | engineering-iribe | P4 research | outline right; stepped NE deck, brick spandrels, SW drum/stair towers missing | medium | | |
+|  | 23888747 | Toll Physics | engineering-iribe | P4 research | S range ~11-12 m + setback 4th row (spec 17 m / 4x4.0); arched stone surrounds | low-medium | | |
+|  | 23580263 | Hornbake Library | engineering-iribe | P4 research | centre block hip slate roof (spec flat); wings maybe 2-3 m lower | medium | | |
+|  | r9681971_1730 | Biosciences Research Building | engineering-iribe | P4 research | W wing 18.5x62 m N-S metal gable (spec flat 19 m); E lab block ~12-14 m | low-medium | | |
+|  | 23546680 | Engineering Laboratory Building | engineering-iribe | P4 research | ~2 glazed storeys, roof ~10 m (spec 14 m) | low-medium | | |
