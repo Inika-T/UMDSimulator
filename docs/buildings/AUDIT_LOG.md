@@ -123,3 +123,9 @@ floor plans found or not, outline measurements, critique). Tick "Kerry OK" when 
 |  | 613935425 | St. Mark the Evangelist Church | south-hill-west | new spec (NOT rendered) | brick 10 m walls, steep hip to 18 m, arched windows, S entrance; bell tower deferred | medium | | render pending |
 |  | 93686054 (+8) | Route 1 west-side retail (7406-7422 Baltimore Ave) | south-campus | T3d spec (NOT rendered) | 9 ids: 3-storey bank 10.8 m, mural tower 11 m, 93686053 6.5 m (OSM 11), Milkboy 7 m, shops; generic navy/black awnings | medium | | render pending |
 |  | 78456669 (+10) | Route 1 / College Ave retail strip | south-east | T3d spec (NOT rendered) | 7 tan brick bays 5 m, 78456669 5.2 m, 4513 College Ave white gabled house 7.5 m; 78456671/668 OSM heights kept (doubt) | low-medium | | render pending |
+|  | 1499355458 + 1499355466 | Campus Village Shoppes (8145-8147 Baltimore Ave) | north-campus-east | T3c research | 1-storey tan storefront strip ~4.1 m. DEMOLISHED in 2024 but still in OSM/Esri: KERRY TO DECIDE keep or remove | medium | | |
+|  | 1499355507 | Town Hall Liquor (8133 Baltimore Ave) | north-campus-east | T3c research | tan 4.4 m box, red awning | low-medium | | |
+|  | 302528826 | 8507 Baltimore Ave retail | north-campus-east | T3c research | 2-storey flat retail; no photo, keep generic | low | | |
+|  | 612767790 | Grounds yard shed | north-campus-east | T3c research | 46 x 8.2 m gable shed, dark roof, 5.1 m | low-medium | | |
+|  | 1499355513 | fragment on the CVS block roof (8319 Baltimore Ave) | north-campus-east | T3c research | possible overlap with CVS 607743129: check in game | low | | |
+|  | nce-small (32 + 1499355515, silo 1499355451) | small north-campus-east buildings | north-campus-east | T3c research | keep generic except former BP station 515 and the silo | low-medium | | |
