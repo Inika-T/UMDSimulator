@@ -83,7 +83,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
   clubhouse front canopy and the maintenance bay grouping. Use the findings and photo limits in the three dossiers.
 - [~] T3b (7 large specced, unrendered; Hope Lutheran roof to check; small sheds still todo) south-hill-west (60): Rosenbloom Hillel 26367663, Hope Lutheran 26366694, LDS Institute 26367231, Campus Drive Substation 384614322, 613935073 (school), r20447091_1743, 613935425, then the rest
 - [ ] T3c north-campus-east (39): 1499355458, 1499355466, 1499355507, 302528826, 612767790, ... then the rest
-- [~] T3d (retail dossiers partial: missing photos listed; spec from what exists, Route 1 fronts open) south-campus (16) + south-east (11): Knox Rd / Route 1 retail 93686054, 93685970, 93686055, 93685963, 78456669, 78456671, 78456668, 697162281, then the rest
+- [~] T3d (retail strips specced, unrendered; Route 1 fronts still unphotographed; small sheds todo) south-campus (16) + south-east (11): Knox Rd / Route 1 retail 93686054, 93685970, 93686055, 93685963, 78456669, 78456671, 78456668, 697162281, then the rest
 - [ ] T3e stamp-hornbake (16; check 980371045 is not hand-built), east-mall-clarice (7), west-campus (11), north-campus-west (3)
 
 ### P4 re-verify the 420 existing specs (outline + dimensions vs plans/photos), zone by zone

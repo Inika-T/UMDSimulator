@@ -438,6 +438,38 @@ const spec = {
   },
 };
 
+// Baltimore Ave / College Ave east-side retail strip (round 3, dossier r3/dossiers/78456669.md). One-storey tan-brick
+// bays with black fabric awnings (awning features deferred until a render shows which edge fronts College Ave).
+const BAY = (id, name, o = {}) => ({
+  name,
+  sources: [OSM(id), 'https://commons.wikimedia.org/wiki/File:College_Ave_College_Park_MD.jpg'],
+  wall: '#b79b74', trim: '#222222', roofColor: '#8a8580',
+  height: 5,
+  windows: { type: 'storefront', floors: 1 },
+  roof: { shape: 'flat', parapet: 0.5, color: '#8a8580' },
+  notes: 'One-storey tan-brick bay with black awning (2023 photo); OSM height ~10.5 m contradicts the photo, 5 m used (by eye).',
+  ...o,
+});
+spec[78456663] = BAY(78456663, 'College Ave shop bay');
+spec[78456664] = BAY(78456664, 'College Ave shop bay');
+spec[78456665] = BAY(78456665, 'College Ave shop bay');
+spec[78456666] = BAY(78456666, '4509 College Ave');
+spec[78456667] = BAY(78456667, 'College Ave shop bay');
+spec[78456672] = BAY(78456672, 'College Ave shop bay');
+spec[697162282] = BAY(697162282, '4511 College Ave (Aroy Thai)');
+spec[78456669] = BAY(78456669, '7415-7417 Baltimore Ave', { wall: '#a89578', height: 5.2, notes: 'One storey (OSM levels=1), 5.2 m kept; Baltimore Ave facade unphotographed, tan brick assumed.' });
+spec[78456671] = BAY(78456671, 'Strip NW end', { height: 11.8, notes: 'OSM 11.8 m kept, unconfirmed (no photo); flat roof on the aerial.' });
+spec[78456668] = BAY(78456668, 'Strip rear block', { height: 11.4, notes: 'OSM 11.4 m kept, unconfirmed (no photo).' });
+spec[697162281] = {
+  name: '4513 College Ave (white clapboard house)',
+  sources: [OSM(697162281), 'https://commons.wikimedia.org/wiki/File:College_Ave_College_Park_MD.jpg'],
+  wall: '#e4e1da', trim: '#f2efe8', roofColor: '#4f5258',
+  height: 7.5,
+  windows: { type: 'house', floors: 2, floorHeight: 3.2, shutters: true, frame: '#2f3438' },
+  roof: { shape: 'gable', pitch: 38, ridge: 'short', overhang: 0.3, color: '#4f5258' },
+  notes: '2-storey white clapboard gable-front house with dark shutters (photo); ridge direction assumed (gable faces the street); OSM 11.2 m too high, 7.5 m eave-to-ridge used.',
+};
+
 // ───────────────────────────── Unnamed Old Town houses and outbuildings ─────────────────────────────
 // Residential-size buildings (OSM gabled roofs, 8-12 m to the ridge) get the house look instead of the generic
 // Georgian brick; tiny ones (< 60 m2) become plain garages/sheds. Route 1 retail (generic shop style) is left alone.
