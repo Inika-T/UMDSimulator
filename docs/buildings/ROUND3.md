@@ -24,6 +24,10 @@ The normal title switches and music slider passed in Chromium. The sound checker
 40-second mute/resume regression. Start with the detailed dossier status for the lower-priority jobs below.
 
 ## Rules for the orchestrator (read on every loop tick)
+- Every worker keeps docs/buildings/r3/progress/<task-id>.md (see ROUND3_BRIEF.md "Progress log"). On each tick and
+  after any usage reset: list progress/*.md whose top line isn't `Status: done`, and re-dispatch each from its
+  `Next step` with the same task id. Commit + push the progress logs together with the work at every checkpoint.
+- After a usage reset, dispatch on the FIRST tick (don't let stacked ticks idle).
 - Use Sonnet for coordination, interpreting photos and plans, implementation, and independent visual critique.
   Use the project `building-source-finder` (Haiku) only for a specific missing URL or labeled measurement.
   For well-specified small structures, Haiku can translate verified dimensions into the existing spec format.
@@ -150,3 +154,4 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - 12-16 21:30: PAUSED by Kerry. Stopped the west-campus fix worker and east-campus research (neither had saved
   edits), deleted the hourly task, stopped the dev server. To resume: re-create the hourly task and dispatch
   west-campus fix + render (dossiers ready) and east-campus research.
+- 12-16 22:55: RESUMED by Kerry, with mandatory per-task progress logs (docs/buildings/r3/progress/). RAM 8.4 GB.

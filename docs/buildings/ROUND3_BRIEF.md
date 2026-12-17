@@ -27,6 +27,16 @@ node tools/r3fetch.mjs <id>        # id = OSM way id or relation id exactly as i
 ```
 It writes to `<scratchpad>/r3/fetch/<id>/` (override with `--out dir`; `--zoom 19`, `--pad 25` m): `outline.txt` / `outline.json` (OSM tags, every ring vertex in lat/lon and game x/z, edge lengths and compass bearings, bbox, area, minimum-area rectangle, `building:part` rings with heights/levels), `aerial.jpg` (Esri imagery with the OSM outline in cyan, parts in yellow, numbered vertices matching outline.txt, 10 m scale bar, north up), `aerial_clean.jpg` (no overlay) and `facilities.jpg` (UMD Facilities photo, when the building is in api.umd.io). Then LOOK at `aerial.jpg` and `facilities.jpg` with the Read tool and use the `outline.txt` measurements (wing sizes, bearings, setbacks) in the dossier. Imagery is shot from slightly off nadir, so tall roofs lean away from the outline; trust the roof edge at the base of the walls. It uses the headless browser, so it waits for the browser lock itself.
 
+## Progress log (every worker, mandatory)
+Usage limits can stop you at any moment. Keep a progress log so another agent can continue exactly where you stopped:
+`docs/buildings/r3/progress/<task-id>.md` (task id is given in your prompt; create the file at the start).
+- At the start: if the file already exists, READ IT FIRST and continue from its "Next step"; don't redo finished steps.
+- After EVERY completed step (each building researched, each spec edit that passes checkspecs, each shot/side-by-side,
+  each fix round), append one line: `<HH:MM> | <id> | <step done> | <files touched> | <evidence path>` and rewrite
+  the `Next step:` line at the top with the exact next action (building id, what to do, camera/values if known).
+- Keep spec files valid at every save (checkspecs 0 errors) so a half-finished task never breaks the build.
+- When the task is finished, set the top line to `Status: done` (the orchestrator then commits).
+
 ## Kerry's guidance
 Take your time and aim for the best accuracy on every building. Keep the low-poly style: no incredible detail, few
 parts, no tiny ornaments, so the game stays fast.
