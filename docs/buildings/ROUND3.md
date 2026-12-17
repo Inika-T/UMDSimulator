@@ -177,3 +177,6 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
   east-mall-clarice, athletics, south-east.
 - 12-17: NCE critique done (e6404b9). NEXT when RAM >= 1 GB and a slot frees: p4-nce-critfix (apply the 10 NCE
   critiques + line-ups at the critic's --camrel). RAM was 0.4 GB at the time.
+- 12-17: p4-ncw-research done: 7 North Campus dorms (specced in north-campus-east.js) + Diner, 251 North, CYC.
+  Floor-count fixes from drf.umd.edu. NEXT fix pass covers both the NCE critique and these dorms (all in
+  north-campus-east.js) + north-campus-west.js — one worker.
