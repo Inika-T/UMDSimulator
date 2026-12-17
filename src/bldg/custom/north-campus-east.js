@@ -48,10 +48,10 @@ function clarkSunshade({ kit, edge, base, feature, addDoor, height }) {
       const box = (w, h, d, y, out, color) =>
         kit.box(w, h, d, color, x + out * face.nx, base + y, z + out * face.nz, rotation);
       box(0.12, 16.5, 0.55, 14.75, 0.31, '#5d504b');
-      for (let row = 0; row < 15; row++) {
-        const phase = (bay + 2 * Math.floor(row / 3)) % 7;
+      for (let row = 0; row < 8; row++) {   // 5 tall floors behind large louvre panels: fewer, wider-spaced blades
+        const phase = (bay + 2 * Math.floor(row / 2)) % 7;
         const blade = phase === 0 || phase === 1 ? width * 0.62 : width - 0.06;
-        box(blade, 0.15, 0.48, 6.9 + row * 1.12, 0.58, '#765347');
+        box(blade, 0.3, 0.48, 6.9 + row * 2.05, 0.58, '#765347');
       }
     }
   }
@@ -105,13 +105,13 @@ function cambridgeEntry({ kit, edge, base, height }) {
     for (const side of [-1, 1]) {
       const dx = x + side * 0.44 * e.rx, dz = z + side * 0.44 * e.rz;
       kit.box(0.84, 2.45, 0.07, white, dx + 0.22 * e.nx, y + 1.225, dz + 0.22 * e.nz, angle);
-      kit.box(0.63, 1.25, 0.05, '#52636a', dx + 0.28 * e.nx, y + 1.56, dz + 0.28 * e.nz, angle);
+      kit.box(0.63, 1.25, 0.05, '#9fb5bd', dx + 0.28 * e.nx, y + 1.56, dz + 0.28 * e.nz, angle);
     }
   }
   for (const z of [-695.4, -693, -690.6]) {
     kit.box(0.12, 2.5, 2.4, white, -141.03, base + 2.01, z);
     for (const side of [-1, 1]) {
-      kit.box(0.08, 2.24, 0.98, '#536269', -141.13, base + 2.01, z + side * 0.54);
+      kit.box(0.08, 2.24, 0.98, '#9fb5bd', -141.13, base + 2.01, z + side * 0.54);
     }
     kit.box(0.08, 0.09, 2.3, white, -141.2, base + 2.24, z);
   }
@@ -153,6 +153,9 @@ function animalScienceEntry({ kit, base, block }) {
   kit.box(0.24, 6.65, 5.65, '#88a3a4', 247.7, base + 8.35, -585.9);
   for (const h of [5, 8.3, 11.7]) kit.box(0.42, 0.44, 5.8, stone, 247.85, base + h, -585.9);
   for (const z of [-587.3, -585.9, -584.5]) kit.box(0.14, 6.45, 0.1, '#525f60', 247.88, base + 8.3, z);
+  // copper-green lean-to on the left (south) shoulder of the tower
+  kit.box(2.2, 5.2, 4.2, '#8fb3a2', 246.5, base + 2.6, -580.6);
+  kit.box(2.6, 0.2, 4.4, '#7c9d8c', 246.4, base + 5.3, -580.6, 0, 0, 0.35);
 }
 
 function publicHealthEntry({ kit, edge, base, height, feature, addCircle }) {
@@ -166,12 +169,13 @@ function publicHealthEntry({ kit, edge, base, height, feature, addCircle }) {
   for (const s of [-3.1, -1.05, 1.05, 3.1]) box(s, 2.08, 0.39, 1.78, 2.68, 0.12, '#465d67');
   // Flank the central path so the canopy supports don't block the stairs.
   for (const s of [-4, -1.95, 1.95, 4]) {
-    box(s, 2.4, 3.9, 0.55, 4.8, 0.55, '#beb7a6');
-    box(s, 6.35, 3.9, 0.18, 3.1, 0.18, '#474e50');
+    if (Math.abs(s) > 3) box(s, 2.6, 3.9, 0.9, 5.2, 0.9, '#beb7a6');   // two stone piers at the front corners
+    else box(s, 3.0, 3.9, 0.14, 6.0, 0.14, '#474e50');                 // thin steel columns between them
+    if (Math.abs(s) > 3) box(s, 6.6, 3.9, 0.18, 3.1, 0.18, '#474e50');
     addCircle(x + s * e.rx + 3.9 * e.nx, z + s * e.rz + 3.9 * e.nz, 0.39, y + 7.9, y - 0.3);
   }
-  box(0, 7.83, 2.4, 9.4, 0.22, 5.4, '#a4683c', -0.08);
-  box(0, 7.99, 2.4, 9.52, 0.13, 5.5, '#52585a', -0.08);
+  box(0, 8.1, 2.4, 9.4, 0.22, 5.4, '#a4683c', -0.22);
+  box(0, 8.26, 2.4, 9.52, 0.13, 5.5, '#52585a', -0.22);
 }
 
 // Use the baked courtyard ring so the glazing follows the actual void from

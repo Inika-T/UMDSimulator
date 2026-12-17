@@ -180,3 +180,6 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - 12-17: p4-ncw-research done: 7 North Campus dorms (specced in north-campus-east.js) + Diner, 251 North, CYC.
   Floor-count fixes from drf.umd.edu. NEXT fix pass covers both the NCE critique and these dorms (all in
   north-campus-east.js) + north-campus-west.js — one worker.
+- 12-17: p4-north-fix done (dorm floor counts, limestone pavilions, Oakland tower, partial NCE critique fixes).
+  Many NCE critique items still open (Yahentamitsi glass pavilion + grade mound waits on src/grades.js, which
+  someone else is editing). Remaining P4 zones: south-campus, south-hill-west, east-mall-clarice, athletics, south-east.

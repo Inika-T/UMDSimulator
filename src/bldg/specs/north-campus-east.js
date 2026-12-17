@@ -45,7 +45,7 @@ export default {
     // (north) side the terrain covers it and only the upper storey shows. Eave stays at 16.0 m (old base 6.8 + 9.2).
     baseLevel: 'lowest',
     height: 12.2,
-    windows: { type: 'curtain', floors: 2, floorHeight: 4.6, width: 0.96, spacing: 1.05, glass: '#61898a' },
+    windows: { type: 'curtain', floors: 2, floorHeight: 4.6, width: 0.96, spacing: 1.05, glass: '#6f8d95', frame: '#9aa3a8' },
     roof: { shape: 'flat', parapet: 0 },
     parts: [
       // The west entrance notch is kept at the surveyed wall line. The glass on the
@@ -339,7 +339,7 @@ export default {
         [-95.65,-656.57],[-110.84,-656.61],[-110.82,-660.62],[-116.43,-660.64]]), height: 4.5 },
       { ring: campusRing([[-140.96,-696.86],[-139.8,-696.86],[-139.8,-689.13],[-140.98,-689.13]]),
         height: 3.7, wall: '#f2efe8',
-        windows: { type: 'curtain', floors: 1, floorHeight: 3.35, width: 1.12, spacing: 1.24, glass: '#52626a' } },
+        windows: { type: 'curtain', floors: 1, floorHeight: 3.35, width: 1.12, spacing: 1.24, glass: '#9fb5bd' } },
     ],
     features: [
       { type: 'custom', name: 'cambridgeEntry' },
@@ -376,17 +376,17 @@ export default {
     sources: ['https://www.openstreetmap.org/way/23579495', 'https://facilities.umd.edu/sites/default/files/UMDBuildings/224.jpg',
       'https://mariajmolina.github.io/IMG_fun2025.jpg'],
     // former Computer and Space Sciences Building: 1960s-80s brick, mostly four storeys, flat roofs
-    wall: '#9a563b', trim: '#d4ccba', roofColor: '#6e7277', base: '#b8aea0',
+    wall: '#9a4a35', trim: '#d4ccba', roofColor: '#6e7277', base: '#b8aea0',
     height: 16.5,
-    windows: { type: 'georgian', floors: 4, floorHeight: 3.8, width: 2.6, spacing: 4.5, frame: '#cfc7b4', glass: '#79a6a2' },
+    windows: { type: 'georgian', floors: 4, floorHeight: 3.8, width: 2.6, spacing: 4.5, frame: '#f0eee6', glass: '#8fb5ae' },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
     parts: [
       { height: 16.5, ring: campusRing([[-24,-583],[1,-583],[1,-521],[-24,-521],[-24,-523],[-49,-523],[-49,-521],[-74,-521],[-74,-555],[-84,-555],[-84,-560],[-74,-560],[-74,-579],[-49,-579],[-48,-544],[-40,-544],[-40,-551],[-32,-551],[-32,-544],[-24,-544],[-24,-568]]) },
       // The west plaza is 3.3 m above the baked base, with a further 0.9 m to the landing.
       { height: 19.3, minHeight: 8.1, ring: campusRing([[-122,-582],[-84,-582],[-84,-555],[-122,-555]]),
         windows: { type: 'georgian', floors: 4, floorHeight: 3.75, width: 2.6, spacing: 4.9,
-          frame: '#cfc7b4', glass: '#79a6a2', groundFloor: 'none' },
-        roof: { shape: 'hip', pitch: 24, deck: 6.8, color: '#5d6164' } },
+          frame: '#f0eee6', glass: '#8fb5ae', groundFloor: 'none' },
+        roof: { shape: 'flat', parapet: 1.5, color: '#d4ccba', rooftopUnits: 2 } },   // stepped limestone parapet + flat mechanical box (was a hip)
       { height: 8.1, ring: campusRing([[-122,-582],[-84,-582],[-84,-558],[-122,-558]]),
         windows: { type: 'none' }, roof: { shape: 'flat', parapet: 0 } },
     ],
@@ -442,7 +442,7 @@ export default {
     sources: ['https://www.openstreetmap.org/way/23545670', 'https://facilities.umd.edu/sites/default/files/UMDBuildings/255.jpg',
       'https://sph.umd.edu/sites/default/files/2020-11/%20Box-IMG_8134-SPH-Building-600x600.JPG'],
     // 1970s brick complex (former Health and Human Performance building) with flat roofs
-    wall: '#ac5a40', trim: '#c4b9a7', roofColor: '#62656a', base: '#7d3a2a',
+    wall: '#b3593c', trim: '#c4b9a7', roofColor: '#62656a', base: '#7d3a2a',
     height: 14,
     windows: { type: 'none' },
     roof: { shape: 'flat', parapet: 0.45 },
@@ -516,7 +516,7 @@ export default {
       // Low white-framed curtain wall facing the plaza, below the taller brick end block.
       { ring: campusRing([[312,-549],[331.2,-546],[331.28,-511.5],[304,-511.5],[304,-514.6],[312,-514.55]]),
         height: 13.8, wall: '#ece7dc',
-        windows: { type: 'curtain', floors: 3, floorHeight: 4.4, width: 1.38, spacing: 1.5, glass: '#82a5ac' } },
+        windows: { type: 'curtain', floors: 3, floorHeight: 4.4, width: 1.38, spacing: 1.5, glass: '#7f9fb0' } },
       { ring: campusRing([[304,-511.5],[331.28,-511.5],[331.3,-503.9],[328,-503.9],[328,-501.6],
         [304.4,-501.8],[304.4,-505.1],[307.1,-505.1],[307.1,-506.9],[304,-506.9]]),
         height: 17.5 },
@@ -525,7 +525,7 @@ export default {
         height: 13.6, windows: { type: 'none' } },
       { ring: campusRing([[351,-552.7],[371.9,-552.7],[371.48,-544.1],[352,-544.05],[352.1,-545.7],[349.1,-546]]),
         minHeight: 13.55, height: 18.4, wall: '#eeeae0',
-        windows: { type: 'curtain', floorHeight: 4.5, width: 1.4, spacing: 1.55, glass: '#89a7af' },
+        windows: { type: 'curtain', floorHeight: 4.5, width: 1.4, spacing: 1.55, glass: '#7f9fb0' },
         roof: { shape: 'flat', color: '#7b9b8c', parapet: 0.45, overhang: 1.45 } },
       // Raised enclosure measured on the north bar's flat roof.
       { ring: campusRing([[311,-583],[353,-583],[353,-565],[311,-565]]), minHeight: 18.05, height: 20.7,
@@ -546,7 +546,7 @@ export default {
     footprint: [[38.991489, -76.938023], [38.991498, -76.937827], [38.991525, -76.937572], [38.991724, -76.937526], [38.992194, -76.937526], [38.992303, -76.937515], [38.992284, -76.937757], [38.992275, -76.937908], [38.991823, -76.937919]],
     wall: '#b0603f', trim: '#cfd2d4', roofColor: '#d6d7d6', base: '#8f4a33',
     height: 24.2,
-    windows: { type: 'curtain', floors: 5, floorHeight: 4.8, width: 1.5, spacing: 1.6, glass: '#72929d' },
+    windows: { type: 'curtain', floors: 5, floorHeight: 4.8, width: 1.5, spacing: 1.6, glass: '#7fa6bd' },
     roof: { shape: 'flat', parapet: 0.7 },
     parts: [
       // East and south street faces carry the screened curtain wall.
@@ -593,7 +593,7 @@ export default {
     features: [
       { type: 'custom', name: 'animalScienceEntry' },
       { type: 'pediment', edge: 'facing:255,-586', width: 5.2, height: 2.25, depth: 1.25, color: '#8fb3a2' },
-      { type: 'entrance', edge: 'facing:255,-586', width: 3.8, height: 3.15, steps: 7, color: '#c9bfb6' },
+      { type: 'entrance', edge: 'facing:255,-586', width: 9, height: 3.15, steps: 7, color: '#c9bfb6' },   // stair across tower + porch
       { type: 'entrance', edge: 'facing:185,-548', width: 3.0, height: 2.85, color: '#5e756a', ground: true },
     ],
     notes: 'The original courtyard cutout stays open. The stepped southeast entry in the aerial is aligned with the photographed glass-block tower and green gable. The other courtyard galleries need measured heights.',
@@ -602,7 +602,7 @@ export default {
     name: 'Energy Research Facility',
     sources: ['https://www.openstreetmap.org/way/24303490',
       'https://facilities.umd.edu/sites/default/files/UMDBuildings/223.jpg'],
-    wall: '#9b4b35', trim: '#c1b9ac', roofColor: '#575b60', base: '#7d3a2a',
+    wall: '#a95539', trim: '#c1b9ac', roofColor: '#575b60', base: '#7d3a2a',
     height: 8.7,
     windows: { type: 'slit', floors: 2, floorHeight: 3.95, width: 0.55, spacing: 5.6,
       groundFloor: 'none', frame: '#3f4345' },
@@ -865,16 +865,16 @@ export default {
     sources: ['https://www.openstreetmap.org/way/696060578',
       'https://www.cambriacollegepark.com/resourcefiles/hotelimage/front-view-of-cambria-hotel-college-park-college-park.jpg',
       'https://www.pgatlas.com/Documents/DAMS/SR_DSP-12034-04_1.pdf'],
-    wall: '#884938', trim: '#c8b899', roofColor: '#b8b2a9', base: '#784534',
+    wall: '#9a4a3c', trim: '#d5c9a8', roofColor: '#b8b2a9', base: '#784534',
     height: 22.1,
     windows: { type: 'storefront', floors: 6, floorHeight: 3.55, width: 1.8, spacing: 4.2, frame: '#303c48' },
     roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 3 },
     features: [
-      { type: 'band', y: 6.7, height: 0.42 },
-      { type: 'band', y: 17.6, height: 0.28 },
+      { type: 'band', y: 6.7, height: 0.55 },
+      { type: 'band', y: 17.6, height: 0.45 },
       { type: 'band', y: 21.25, height: 0.75 },
-      { type: 'tower', at: [806.5,-791], width: 17, height: 23.7, wall: '#884938', windows: { type: 'none' } },
-      { type: 'glassBox', edge: 'facing:798,-819', at: 0.78, width: 5.3, depth: 1.1, height: 23.7, color: '#344a5d' },
+      { type: 'tower', at: [806.5,-791], width: 17, height: 23.7, wall: '#9a4a3c', windows: { type: 'none' } },
+      { type: 'glassBox', edge: 'facing:798,-819', at: 0.78, width: 5.3, depth: 1.1, height: 23.7, color: '#2b3a46' },
       { type: 'custom', name: 'cambriaFront' },
       { type: 'sign', edge: 'facing:798,-819', at: 0.78, text: 'CAMBRIA', y: 4.1, width: 4.1,
         offset: 1.2, color: '#ece5d5', panel: '#34404b' },

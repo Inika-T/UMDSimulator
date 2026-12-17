@@ -38,6 +38,8 @@ export default {
         windows: { type: 'none' },
         roof: { shape: 'flat', overhang: 0.9, parapet: 0.2, color: '#ece8df' },
       },
+      // raised inner roof block seen in the aerial (darker roof inside the lower perimeter ring); height unmeasured
+      { ring: [[38.9923296,-76.9469103],[38.9923296,-76.9463094],[38.9926462,-76.9463094],[38.9926462,-76.9469103]], height: 8.0, windows: { type: 'none' }, roof: { shape: 'flat', parapet: 0.3, rooftopUnits: 6, color: '#8c8982' } },
     ],
     features: [
       { type: 'entrance', part: 1, edge: 'S', at: 0.5, width: 7.2, height: 3.6, canopy: false, steps: 1, color: LIME },
@@ -60,8 +62,9 @@ export default {
     windows: { type: 'georgian', floors: 1, floorHeight: 4.6, width: 2.4, spacing: 6.5 },
     roof: { shape: 'flat', parapet: 0.4, rooftopUnits: 10, color: '#9a968e' },
     parts: [
-      { ring: N251_RING, height: 5.2 },
-      { ring: [[38.9928215, -76.9492887], [38.993013, -76.9497388], [38.9927739, -76.9499028], [38.9925825, -76.9494527]], height: 8.6, windows: { type: 'none' } },
+      // high roof (OSM 9.19 m) over the NE part; lower roofs only on the SW front strip (~11 m deep, aerial)
+      { ring: [[38.9928361,-76.9492262],[38.9924915,-76.9494627],[38.9927206,-76.9500014],[38.9930621,-76.9497575]], height: 9.19, windows: { type: 'none' } },
+      { ring: [[38.9924915,-76.9494627],[38.9924895,-76.9494641],[38.9925064,-76.949504],[38.9924219,-76.9495631],[38.9924372,-76.9495984],[38.9924863,-76.9497145],[38.9924786,-76.9497199],[38.9925447,-76.9498752],[38.9925524,-76.9498698],[38.9926034,-76.9499908],[38.9926165,-76.9500205],[38.9927004,-76.9499618],[38.992718,-76.9500032],[38.9927206,-76.9500014]], height: 5.2 },
     ],
     features: [
       { type: 'entrance', edge: 'facing:-702,-716', at: 0.3, width: 3.2, height: 3.3, canopy: false, steps: 1, color: LIME },
