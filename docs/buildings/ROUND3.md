@@ -175,3 +175,5 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
   review tool (tools/building-review.js, review-ids.json, serve.mjs --review) is left uncommitted on purpose.
   Dispatched: p4-nce-critic, p4-ncw-research. Remaining P4 zones after these: south-campus, south-hill-west,
   east-mall-clarice, athletics, south-east.
+- 12-17: NCE critique done (e6404b9). NEXT when RAM >= 1 GB and a slot frees: p4-nce-critfix (apply the 10 NCE
+  critiques + line-ups at the critic's --camrel). RAM was 0.4 GB at the time.
