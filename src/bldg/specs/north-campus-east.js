@@ -150,9 +150,9 @@ export default {
     windows: { type: 'georgian', floors: 10, floorHeight: 3.05, width: 1.1, spacing: 3.0 },
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2 },
     features: [
-      { type: 'band', y: 0, height: 3.8, color: LIME },
-      { type: 'entrance', edge: 'E', at: 0.5, width: 4, height: 3.2, steps: 6, color: LIME },
-      { type: 'entrance', edge: 'W', at: 0.5, width: 4, height: 3.2, steps: 4, color: LIME },
+      // limestone only on the two entrance pavilions; the rest of the base is brick
+      { type: 'custom', name: 'limePavilion', edge: 'E', at: 0.5, width: 12, depth: 2.5, height: 4.0, doors: [0], steps: 8 },
+      { type: 'custom', name: 'limePavilion', edge: 'W', at: 0.5, width: 12, depth: 2.5, height: 4.0, doors: [0], steps: 4 },
       { type: 'sign', edge: 'E', at: 0.7, text: 'LAPLATA HALL', y: 3.0, width: 6 },
     ],
     notes: 'Named "LaPlata Hall" in OSM (zone north-campus-west in inventory, specced here per task). East face looks onto La Plata Beach; OSM steps ways 695521146/7 lead down from the east entrances.',
@@ -164,12 +164,12 @@ export default {
     name: 'Ellicott Hall',
     sources: ['https://www.openstreetmap.org/way/23502767', 'https://reslife.umd.edu/explore-halls/residence-halls/ellicott-community'],
     wall: BRICK, trim: TRIM, roofColor: '#55595e', base: '#7d3a2a',
-    height: 32.5,
-    windows: { type: 'georgian', floors: 10, floorHeight: 3.05, width: 1.1, spacing: 3.0 },
+    height: 29,
+    windows: { type: 'georgian', floors: 9, floorHeight: 3.1, width: 1.1, spacing: 3.0 },
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2 },
     features: [
-      { type: 'band', y: 0, height: 3.8, color: LIME },                 // limestone-clad ground floor
-      { type: 'entrance', edge: 'S', at: 0.5, width: 4, height: 3.2, steps: 3, color: LIME },
+      // limestone only on the south entrance pavilion (two pedimented doors); the base elsewhere is brick
+      { type: 'custom', name: 'limePavilion', edge: 'S', at: 0.5, width: 14, depth: 2.5, height: 4.2, doors: [-3.5, 3.5], steps: 3 },
       { type: 'entrance', edge: 'N', at: 0.5, width: 4, height: 3.2, steps: 2, color: LIME },
       { type: 'sign', edge: 'S', at: 0.5, text: 'ELLICOTT HALL', y: 3.0, width: 6 },
     ],
@@ -179,13 +179,12 @@ export default {
     name: 'Hagerstown Hall',
     sources: ['https://www.openstreetmap.org/way/23502732', 'https://reslife.umd.edu/explore-halls/residence-halls/ellicott-community'],
     wall: BRICK, trim: TRIM, roofColor: '#55595e', base: '#7d3a2a',
-    height: 32.5,
-    windows: { type: 'georgian', floors: 10, floorHeight: 3.05, width: 1.1, spacing: 3.0 },
+    height: 25.5,
+    windows: { type: 'georgian', floors: 8, floorHeight: 3.1, width: 1.1, spacing: 3.0 },
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2 },
     features: [
-      { type: 'band', y: 0, height: 3.8, color: LIME },
-      { type: 'entrance', edge: 'E', at: 0.4, width: 4, height: 3.2, steps: 3, color: LIME },
-      { type: 'entrance', edge: 'E', at: 0.65, width: 4, height: 3.2, steps: 3, color: LIME },
+      // east-face limestone pavilion with two pedimented doors, each up a long brick-walled stair
+      { type: 'custom', name: 'limePavilion', edge: 'E', at: 0.52, width: 16, depth: 2.5, height: 4.0, doors: [-5, 5], steps: 12 },
       { type: 'sign', edge: 'E', at: 0.52, text: 'HAGERSTOWN HALL', y: 3.0, width: 7 },
     ],
     notes: 'OSM levels=6 is wrong: the photo shows a limestone ground floor and 9+ brick floors, same design as La Plata.',
@@ -194,14 +193,12 @@ export default {
     name: 'Denton Hall',
     sources: ['https://www.openstreetmap.org/way/23545038', 'https://reslife.umd.edu/explore-halls/residence-halls/denton-community'],
     wall: BRICK, trim: TRIM, roofColor: '#55595e', base: '#7d3a2a',
-    height: 26.5,
-    windows: { type: 'georgian', floors: 8, floorHeight: 3.1, width: 1.1, spacing: 3.0, groundFloor: 'arched' },
+    height: 29.5,
+    windows: { type: 'georgian', floors: 9, floorHeight: 3.1, width: 1.1, spacing: 3.0, groundFloor: 'arched' },
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 1 },
     features: [
-      // one-storey limestone entrance pavilion with arched windows and pedimented doors, reached by brick-walled steps
-      { type: 'glassBox', edge: 'S', at: 0.5, width: 16, depth: 4, height: 4.2 },
-      { type: 'entrance', edge: 'S', at: 0.4, width: 2.4, height: 3.2, steps: 5, color: LIME },
-      { type: 'entrance', edge: 'S', at: 0.6, width: 2.4, height: 3.2, steps: 5, color: LIME },
+      // one-storey solid limestone entrance pavilion (16 m, arched windows), pedimented doors at its two ends
+      { type: 'custom', name: 'limePavilion', edge: 'S', at: 0.5, width: 16, depth: 3, height: 4.2, doors: [-6.2, 6.2], steps: 5 },
       { type: 'quoins', color: '#b5654a' },
     ],
     notes: 'glassBox stands in for the limestone entrance pavilion (ideally solid limestone #d6cfc0 with arched windows).',
@@ -214,8 +211,9 @@ export default {
     windows: { type: 'georgian', floors: 8, floorHeight: 3.1, width: 1.1, spacing: 3.0, groundFloor: 'arched' },
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 1 },
     features: [
-      { type: 'entrance', edge: 'E', at: 0.5, width: 3, height: 3.6, steps: 3, color: LIME },
-      { type: 'sign', edge: 'E', at: 0.5, text: 'ELKTON HALL', y: 4.4, width: 5 },
+      // limestone pavilion at the centre of the east face (brick base elsewhere)
+      { type: 'custom', name: 'limePavilion', edge: 'E', at: 0.5, width: 11, depth: 2.2, height: 4.2, doors: [0], steps: 3 },
+      { type: 'sign', edge: 'E', at: 0.5, text: 'ELKTON HALL', y: 4.6, width: 5 },
     ],
     notes: 'Tall round-arched ground-floor windows with limestone surrounds; entrance side assumed east (toward Denton/Easton walk).',
   },
@@ -227,9 +225,9 @@ export default {
     windows: { type: 'georgian', floors: 9, floorHeight: 3.1, width: 1.1, spacing: 3.0 },
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 1 },
     features: [
-      { type: 'band', y: 0, height: 4.0, color: LIME },
-      { type: 'entrance', edge: 'E', at: 0.5, width: 3, height: 3.4, steps: 4, color: LIME },
-      { type: 'sign', edge: 'E', at: 0.65, text: 'EASTON HALL', y: 3.2, width: 5 },
+      // limestone entrance pavilion (about 15 m, three white doors) on the SE face; brick ground floor elsewhere
+      { type: 'custom', name: 'limePavilion', edge: 'E', at: 0.6, width: 15, depth: 2.5, height: 4.0, doors: [-5, 0, 5], steps: 4 },
+      { type: 'sign', edge: 'E', at: 0.6, text: 'EASTON HALL', y: 4.5, width: 5 },
     ],
     notes: 'Limestone ground-floor band with a small pedimented door; reached by brick-walled ramps/steps.',
   },
@@ -244,11 +242,10 @@ export default {
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 2 },
     features: [
       { type: 'band', y: 0, height: 7.0, color: '#ddd5c3' },
-      { type: 'tower', at: 'center', width: 12, height: 35, roof: 'flat', wall: '#ddd5c3' },
-      { type: 'glassBox', edge: 'S', at: 0.5, width: 8, depth: 1, height: 26 },
-      { type: 'entrance', edge: 'S', at: 0.5, width: 6, height: 4.2, canopy: true, steps: 2, color: '#ddd5c3' },
+      // entrance tower in the inner corner of the two wings (reflex vertex 4 of the ring), only ~1.5 m above the parapet
+      { type: 'custom', name: 'oaklandTower', at: [-674.45, -873.67], bearing: 164, height: 32.6 },
     ],
-    notes: 'Newest of the North Campus dorms (2011). Entrance side and tower position approximate.',
+    notes: 'Newest of the North Campus dorms (2011). Tower moved to the inner corner of the wings (P4 fix); outer elevations unphotographed.',
   },
 
   // ---------------------------------------------------------------- Cambridge Community

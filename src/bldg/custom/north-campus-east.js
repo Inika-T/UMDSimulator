@@ -395,4 +395,61 @@ function alloyTerrace(ctx) {
   ctx.block(skinRing([[880.4, -688.2], [884.8, -689.2]], 0.3, true), { height: y - ctx.base + 7.6, minHeight: y - ctx.base, wall: '#4a5a58', windows: { type: 'curtain', floors: 2, floorHeight: 3.8, frame: '#2b2b2d', glass: '#8fb0c0' } });
 }
 
-export default { kimRotunda, clarkSunshade, physicsEllipse, atlanticBay, cambridgeEntry, cambriaFront, animalScienceEntry, publicHealthEntry, heritageStair, yahentamitsiPorch, varsityLobby, tempoCorner, alloyTerrace };
+// Limestone entrance pavilion of the North Campus dorms: a one-storey solid limestone block with tall arched
+// windows, pedimented dark-green doors at its ends and a thin cornice. Feature: edge, at, width, depth, height,
+// doors (offsets along the face from its centre, metres).
+function limePavilion(ctx) {
+  const f = ctx.feature, e = ctx.edge(f.edge, f.part), P = e.at(f.at ?? 0.5);
+  const w = f.width ?? 16, dep = f.depth ?? 3, h = f.height ?? 4.2, lime = f.color || '#d6cfc0';
+  const W = (s, o) => [P[0] + e.rx * s + e.nx * o, P[1] + e.rz * s + e.nz * o];
+  const ring = [W(-w / 2, -0.3), W(w / 2, -0.3), W(w / 2, dep), W(-w / 2, dep)];
+  let a = 0; for (let i = 0; i < 4; i++) { const p = ring[i], q = ring[(i + 1) % 4]; a += p[0] * q[1] - q[0] * p[1]; }
+  if (a < 0) ring.reverse();
+  ctx.block(ring, { height: h, wall: lime, windows: { type: 'arched', floors: 1, floorHeight: h, width: 1.3, spacing: 3.2 }, roof: { shape: 'flat', parapet: 0.35, color: '#c9c2b2' } });
+  const ry = Math.atan2(e.nx, e.nz), k = ctx.kit;
+  for (const s of f.doors ?? [-w / 2 + 1.8, w / 2 - 1.8]) {
+    const [x, z] = W(s, dep + 0.06), g = ctx.height(x, z);
+    k.box(1.9, 2.6, 0.1, '#2f4a3c', x, g + 1.3, z, ry);
+    k.box(2.5, 0.35, 0.3, '#ece6d6', x, g + 3.0, z - 0.05 * 0, ry);
+    ctx.addDoor(x + e.nx * 0.4, z + e.nz * 0.4, e.nx, e.nz, g, 2.0);
+    // brick-walled stair down to the lower ground in front of the door (only where the ground falls away)
+    const run = 0.34, g0 = ctx.height(...W(s, dep + 5)), drop = ctx.base - g0;
+    const n = Math.min(f.steps ?? 12, Math.ceil(drop / 0.17));
+    if (n >= 2) {
+      const rise = drop / n, hw = 1.3, pts = [W(s - hw, dep), W(s + hw, dep), W(s + hw, dep + n * run), W(s - hw, dep + n * run)];
+      for (let i = 0; i < n; i++) {
+        const t = ctx.base - rise * (i + 1), [bx, bz] = W(s, dep + run * (i + 0.5));
+        k.box(hw * 2, t - g0 + 0.5, run, i % 2 ? '#c9c2b2' : '#d6cfc0', bx, (t + g0 - 0.5) / 2, bz, ry);
+      }
+      for (const sd of [-1, 1]) { const [bx, bz] = W(s + sd * (hw + 0.2), dep + n * run / 2); k.box(0.4, drop + 0.6, n * run, '#8a4a38', bx, ctx.base - drop / 2 + 0.3 - 0.3, bz, ry); }
+      const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
+      ctx.addSurface({ bb: [Math.min(...xs) - 0.2, Math.min(...zs) - 0.2, Math.max(...xs) + 0.2, Math.max(...zs) + 0.2], at: (px, pz) => {
+        const dx = px - P[0], dz = pz - P[1], u = dx * e.rx + dz * e.rz - s, o = dx * e.nx + dz * e.nz - dep;
+        if (Math.abs(u) > hw || o < 0 || o > n * run) return null;
+        return ctx.base - rise * (Math.floor(o / run) + 1);
+      } });
+    }
+  }
+}
+
+// Oakland Hall entrance tower: cream precast, set square to the courtyard (turned 45 deg to the two wings) in the
+// inner corner where they meet, a glazed stair bay up its left side, a glass entrance canopy and the grey
+// metal-clad penthouse behind. feature: at [x, z] (the corner vertex), bearing (deg, outward), height, penthouse.
+function oaklandTower(ctx) {
+  const f = ctx.feature, [vx, vz] = f.at, a = (f.bearing ?? 164) * Math.PI / 180;
+  const n = [Math.sin(a), -Math.cos(a)], t = [Math.cos(a), Math.sin(a)];
+  const F = [vx + n[0] * 4.6, vz + n[1] * 4.6];
+  const P = (s, o) => [F[0] + t[0] * s + n[0] * o, F[1] + t[1] * s + n[1] * o];
+  const g = ctx.base, H = f.height ?? 32.6, k = ctx.kit, ry = Math.atan2(n[0], n[1]);
+  ctx.block([P(-4.5, -9), P(4.5, -9), P(4.5, 0), P(-4.5, 0)], { height: H, wall: '#e2dac8', windows: { type: 'slit', floorHeight: 3.2, width: 0.5 }, roof: { shape: 'flat', parapet: 0.5, color: '#b9b2a2' } });
+  ctx.block([P(-7, -16), P(7, -16), P(7, -8), P(-7, -8)], { height: H + 3.4, wall: '#6d747a', windows: { type: 'none' }, roof: { shape: 'flat', parapet: 0.2, color: '#5f666b' } });
+  const box = (w, h, d, c, s, y, o) => { const [x, z] = P(s, o); k.box(w, h, d, c, x, y, z, ry); };
+  box(2.7, H - 5.6, 0.14, '#2f3d45', -2.2, g + 4.2 + (H - 5.6) / 2, 0.06);          // stacked stair glazing
+  for (let y = g + 7.4; y < g + H - 1.5; y += 3.2) box(2.8, 0.14, 0.2, '#cfc8b8', -2.2, y, 0.1);
+  box(2.2, 0.5, 0.14, '#4a555b', 1.8, g + H - 2, 0.06); box(1.6, 5.6, 0.14, '#2f3d45', 3.2, g + H - 7, 0.06);
+  box(5.5, 0.2, 2.6, '#4e5a50', 0, g + 3.7, 1.3);                                      // glass entrance canopy
+  box(3.4, 2.6, 0.12, '#243238', 0, g + 1.3, 0.08);
+  ctx.addDoor(...P(0, 0.6), n[0], n[1], g, 3.0);
+}
+
+export default { oaklandTower, limePavilion, kimRotunda, clarkSunshade, physicsEllipse, atlanticBay, cambridgeEntry, cambriaFront, animalScienceEntry, publicHealthEntry, heritageStair, yahentamitsiPorch, varsityLobby, tempoCorner, alloyTerrace };

@@ -395,6 +395,7 @@ export default {
     name: 'Biosciences Research Building',
     sources: [osm('r9681971_1730'), ESRI],
     wall: '#a65a40', trim: TRIM, roofColor: '#5a6068', base: '#c9c0b0',
+    footprint: [[38.9891833, -76.9432661], [38.9891808, -76.9433836], [38.9893088, -76.9433882], [38.9893306, -76.9423643], [38.9891995, -76.9423597], [38.9891989, -76.9423848], [38.9888982, -76.9423877], [38.9888858, -76.9429579], [38.9889744, -76.9429579], [38.9889744, -76.9428654], [38.9891734, -76.9428654], [38.9891734, -76.943048], [38.9886217, -76.943048], [38.9886202, -76.9432463]],
     height: 13,
     windows: { type: 'georgian', floors: 3, floorHeight: 4.2, width: 1.8, spacing: 3.4 },
     roof: { shape: 'flat', parapet: 1.0, rooftopUnits: 6 },
@@ -402,11 +403,12 @@ export default {
       // west wing (18.5 x 62 m): steep N-S gable of dark metal, brick gable end facing the Campus Drive court
       { type: 'custom', name: 'roofBlock', ring: [[-121.3,-352.7],[-102.8,-352.7],[-102.8,-291.4],[-121.3,-291.4]], minHeight: 12.6, height: 13.2, wall: '#a65a40', roof: { shape: 'gable', pitch: 50, ridge: 'long', color: '#4b5560' } },
       { type: 'custom', name: 'biosciencePorch', edge: 'facing:-108,-275' },
-      // stone-and-glass bay beside the porch
-      { type: 'custom', name: 'roofBlock', ring: [[-100,-292],[-92,-292],[-92,-284],[-100,-284]], minHeight: 0, height: 12.6, wall: '#e3d6b8', windows: { type: 'curtain', floors: 3, floorHeight: 4.2, width: 1.8, spacing: 2.2, frame: '#a8bcc4' }, roof: { shape: 'flat', parapet: 0.3 } },
+      // entrance court: the U open to Campus Drive between the west wing and Biology-Psychology, beds, racks, doors at the back
+      { type: 'custom', name: 'bioCourt' },
       { type: 'entrance', edge: 'facing:-108,-275', width: 3.6, height: 3.6, color: LIME, ground: true },
+      { type: 'entrance', edge: 'facing:-95,-340', width: 3.4, height: 3.2, color: LIME, ground: true },
     ],
-    notes: 'A semicircular limestone balcony and tall freestanding columns project from the brick entrance gable. The courtyard stays within the mapped inner ring.',
+    notes: 'A semicircular limestone balcony and tall freestanding columns project from the brick entrance gable. The OSM ring is re-cut into a U (footprint): the mapped inner court is joined to Campus Drive by a 7.8 m walk between the wing and Biology-Psychology (aerial z20: paved strip, not a roof), with bush beds, bike racks and the doors at the back.',
   },
   24942368: {
     name: 'Microbiology Building',
