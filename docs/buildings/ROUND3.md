@@ -90,6 +90,10 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
       approved west signs + glassBox with it so the entrance still looks the same. Must be revertible: do it in its
       OWN commit (nothing else in it), record the old values in the commit message and the ESJ dossier.
 
+- [~] H6 (TOP PRIORITY, Kerry 2026-12-17, task h6-brb-entrance) Biosciences Research Building r9681971_1730
+      entrance: "the hollow section is correct but blocked by a solid wall that shouldn't be there. U shape you can
+      walk into, bushes on either side, bike racks. Find a picture online and redesign." (running)
+
 ### P1 University View (Kerry: "looks wrong")
 - [x] T1 (garage verified not mirrored; entrance moved SE; optional: real arch, cream strips) University View r20447084_1737 + University View II r20447086_1739 (north-campus-east)
 
