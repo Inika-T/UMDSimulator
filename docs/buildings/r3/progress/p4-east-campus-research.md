@@ -1,5 +1,5 @@
-Status: running
-Next step: Gate House 24942379 + North Gate 24942439 dossiers (facilities.jpg in scratch dirs), then 612767851 annex, 612768599 shed (needs r3fetch)
+Status: done
+Next step: none (all 10 dossiers written; orchestrator to commit)
 Task: p4-east-campus-research (Role 1 research only, zone east-campus). Scratch: .audit/r3scratch/P4ec/ (r3fetch outputs already there: <id>/outline.txt, aerial.jpg, facilities.jpg; ph/ = earlier downloaded photos, URLs not recorded)
 
 ## The 10 largest named specced east-campus buildings (src/bldg/specs/east-campus.js, validateZone; Iribe is in engineering-iribe.js; the 21 Lakeland/48th Ave townhouses are address-named only, skipped)
@@ -22,3 +22,4 @@ Task: p4-east-campus-research (Role 1 research only, zone east-campus). Scratch:
 00:40 | 24924692 | dossier written (partial) | docs/buildings/r3/dossiers/24924692.md | .audit/r3scratch/P4ec/fs, ph/fire1.jpg
 01:10 | 23591142 | dossier written (incl. skybridge) | docs/buildings/r3/dossiers/23591142.md | .audit/r3scratch/P4ec/cs, im/csic.jpg
 01:25 | 375608482 | dossier written (outline only, no photos; blocked: no public source) | docs/buildings/r3/dossiers/375608482.md | 375608482/aerial.jpg
+02:00 | 24942379, 24942439, 612767851, 612768599 | dossiers written (gates: 1 photo each; annex/shed: aerial only) | docs/buildings/r3/dossiers/ | .audit/r3scratch/P4ec/
