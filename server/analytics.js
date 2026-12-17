@@ -127,6 +127,7 @@ export async function analytics(db, requested) {
     FROM activity a LEFT JOIN users u ON a.user_id = u.id
     WHERE a.seen >= ? AND a.joined <= ? ORDER BY a.joined, a.rowid`).bind(at - days * DAY, at).all();
   const totals = await db.prepare(`SELECT (SELECT COUNT(*) FROM users WHERE id LIKE 'g:%') AS accounts,
-    (SELECT COUNT(*) FROM players) AS lifetimeBrowsers`).first();
+    (SELECT COUNT(*) FROM players) AS lifetimeBrowsers,
+    historical + loads AS lifetimeOpens, historical AS estimatedOpens, started AS opensSince FROM page_opens WHERE id = 1`).first();
   return { ...totals, ...summarize(results, at, days) };
 }

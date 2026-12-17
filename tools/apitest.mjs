@@ -24,6 +24,19 @@ function d1() {
   return { raw: db, prepare: (sql) => stmt(sql), batch: async (list) => { db.exec('BEGIN'); try { const r = list.map((s) => s.exec()); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 }
 
+// The historical snapshot must count overlap once and retain menu-only browsers.
+{
+  const db = d1().raw;
+  db.exec(`DROP TABLE page_opens;
+    INSERT INTO players (id, first_seen, last_seen, plays) VALUES ('a',1,1,3), ('b',1,1,1);
+    INSERT INTO activity (id,visit,browser,kind,joined,seen,closed) VALUES
+      ('1','v','a','menu',1,2,1), ('2','v','a','solo',2,3,1),
+      ('3','w','c','menu',1,2,1), ('4','x','c','menu',3,4,1);`);
+  db.exec(fs.readFileSync('migrations/0006_page_opens.sql', 'utf8'));
+  assert.equal(db.prepare('SELECT historical FROM page_opens').get().historical, 6);
+  db.close();
+}
+
 // --- Durable Object stand-in for the lobbies: the real room rules, and a note of every WebSocket hand-off
 const rooms = new Map(), sockets = [];
 const ROOMS = {
@@ -264,6 +277,10 @@ const post = async (b, pid, current, closing = null, v = visit) => {
 assert.equal((await anon.post('/api/activity', {})).status, 400);
 assert.equal((await anon.post('/api/activity', { pid: pidA, visit, current: segment('4', 'fake') })).status, 400);
 assert.equal((await anon.post('/api/activity', {}, { Origin: 'https://example.org' })).status, 403);
+assert.equal((await report()).lifetimeOpens, 0);
+await anon.post('/api/open', {});
+await anon.post('/api/open', {});
+assert.equal((await report(30)).lifetimeOpens, 2);
 await post(anon, pidA, menu);
 let stats = await report();
 assert.deepEqual([stats.visitors, stats.players, stats.live, stats.online], [1, 0, 0, 1]);
@@ -307,6 +324,7 @@ assert.equal((await report(7)).visitors, 2);
 wait(30 * 86400);
 await post(anon, pidA, segment('6', 'menu'));
 assert.equal(env.DB.raw.prepare('SELECT count(*) AS n FROM activity').get().n, 1, 'expired records removed');
+assert.equal((await report()).lifetimeOpens, 2, 'opens survive cleanup and ignore tab switches');
 
 // --- sign out
 assert.equal((await alice.post('/api/auth/logout')).status, 200);

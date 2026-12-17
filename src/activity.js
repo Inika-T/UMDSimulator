@@ -48,6 +48,9 @@ function update(visible, heartbeat = false) {
   }
 }
 
+// One per document, even in a background tab. Visibility changes reuse the document.
+send('open', {});
+
 document.addEventListener('umd:mode', e => {
   mode = e.detail;
   update(!document.hidden);

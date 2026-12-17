@@ -310,6 +310,10 @@ export async function handle(req, env) {
     if (m === 'GET' && path === '/api/auth/callback') return googleCallback(req, url, env);
     if (m === 'GET' && path === '/api/auth/dev') return devLogin(url, env);
 
+    if (m === 'POST' && path === '/api/open') {
+      await env.DB.prepare('UPDATE page_opens SET loads = loads + 1 WHERE id = 1').run();
+      return json({ ok: true });
+    }
     const u = await currentUser(req, env);
     if (m === 'GET' && path === '/api/me') return json({ user: u ? meView(u) : null, google: !!env.GOOGLE_CLIENT_ID, dev: env.DEV_LOGIN === '1', rooms: !!env.ROOMS });
     if (m === 'GET' && path === '/api/players') return playerCount(env);

@@ -114,6 +114,11 @@ every `GET /api/analytics?days=1|7|30` and disables caching. Set the GitHub Acti
 `ANALYTICS_GOOGLE_EMAIL` to the owner?s Google email and deploy main. The dashboard requires a
 Google session for that email. An unset email disables access.
 
+Migration 0006 starts a persistent page load counter. Each game document posts once to
+/api/open, including reloads and background tabs. The historical estimate takes the larger
+of recorded plays and retained visible visits per browser. Tab returns can inflate it and
+older menu-only opens are unknown. The dashboard shows the two portions separately.
+
 Migration 0005 adds the activity log. The browser posts to `/api/activity` when the page becomes visible,
 when active play starts or stops, every 30 seconds while visible, and on hide or exit. Each continuous
 foreground interval is a visit. A returning player played during multiple visits. Menu-only visitors never

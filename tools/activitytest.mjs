@@ -15,6 +15,7 @@ globalThis.fetch = async (path, opts) => {
 const mode = detail => document.dispatchEvent(new CustomEvent('umd:mode', { detail }));
 const hide = value => { document.hidden = value; document.dispatchEvent(new Event('visibilitychange')); };
 await import('../src/activity.js');
+assert.equal(sent.shift().path, '/api/open');
 const first = sent[0];
 assert.equal(storage.get('umdsim.roomPid'), 'g:roomplayer');
 assert.equal(first.pid, storage.get('umdsim.pid'));
@@ -43,4 +44,10 @@ beat();
 assert.notEqual(sent[8].visit, sent[7].visit, 'sleep starts a new visible interval');
 assert.equal(sent.filter(x => x.path === '/api/play').length, 1);
 assert.ok(sent.every(x => x.pid === first.pid));
+assert.equal(sent.filter(x => x.path === '/api/open').length, 0);
+hide(true);
+await import('../src/activity.js?reload');
+assert.equal(sent.at(-1).path, '/api/open', 'background load counts immediately');
+hide(false);
+assert.equal(sent.filter(x => x.path === '/api/open').length, 1);
 console.log('activity client tests passed');
