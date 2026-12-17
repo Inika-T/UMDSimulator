@@ -10,7 +10,7 @@ without a co-author trailer, and pushes to origin (Inika-T/UMDSimulator) after e
 Both jobs interrupted on December 16 reached their checkpoints on buildings. Check the first line of the progress files before dispatch. The old cutoff lists below are historical.
 
 - p4-east-campus-critfix completed its fix pass and independent review. Seven comparisons in .audit/<id>/crit-east.jpg. For 24942439 use the newer verified/ render in its dossier. AVW broadly matches. Zupnik and Gate House need clearer views. CSIC glazing, Wind Tunnel signage and the fire station arch remain open. Do not count these as seven complete visual matches.
-- p4-nce-research delivered ten dossiers, including eight with partial coverage. Next up is the north-campus-east spec and render pass. Start with Kim (23937556) and Yahentamitsi (981881553), one zone writer. Reuse .audit/r3scratch/P4nce/ and the ordered IDs in r3/progress/p4-nce-research.md. Have an independent critic review saved pairs. No second full research pass needed.
+- p4-nce-research, p4-nce-spec and p4-nce-render completed the first ten named buildings. All ten received independent review and render checks. Eight have partial source coverage. No repeat research sweep. See r3/progress/p4-nce-render.md for reference files, cameras and comparisons. Remaining gaps include the Animal Science tower location, Clark roof height and west entrance, and unphotographed elevations. The Atlantic arcade, Public Health steps and Physical Sciences through route have walking clearance regression tests.
 - Keep the two-worker limit and one browser at a time. Use scripts for measurements and source checks. Reserve visual judgment for photos, geometry and critique. Check for an existing schedule before resuming any hourly loop.
 
 ## Historical December 15 resume at 6 p.m. Eastern
@@ -110,7 +110,7 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - [x] T3e (simple specs render-checked) stamp-hornbake (16; check 980371045 is not hand-built), east-mall-clarice (7), west-campus (11), north-campus-west (3)
 
 ### P4 re-verify the 420 existing specs (outline + dimensions vs plans/photos), zone by zone
-- [~] T4 per zone (mckeldin-mall done via H3; engineering-iribe DONE (fixed, critiqued, critique fixes + line-ups; small open items in dossiers); stamp-hornbake DONE (small open items in dossiers); west-campus DONE (TODO: real-vs-game side-by-sides from crit-fix1 shots); east-campus critique fix pass complete (gaps above), north-campus-east research checkpoint complete (specs next); Nyumburu + Bubble next candidates), named/large first: mckeldin-mall, engineering-iribe (skip Iribe), stamp-hornbake, west-campus,
+- [~] T4 per zone (mckeldin-mall done via H3; engineering-iribe DONE (fixed, critiqued, critique fixes + line-ups; small open items in dossiers); stamp-hornbake DONE (small open items in dossiers); west-campus DONE (TODO: real-vs-game side-by-sides from crit-fix1 shots); east-campus critique fix pass complete (gaps above), north-campus-east first ten reviewed (see Dec 17 handoff); Nyumburu + Bubble next candidates), named/large first: mckeldin-mall, engineering-iribe (skip Iribe), stamp-hornbake, west-campus,
       east-campus, north-campus-east, north-campus-west, south-campus, south-hill-west, east-mall-clarice, athletics,
       south-east
 

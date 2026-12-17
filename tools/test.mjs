@@ -13,10 +13,13 @@ import { makeSquirrels, SQ } from '../src/squirrels.js';
 import { TRACKS, STATIONS, ZONES, GAUGE, PLATFORM, unpack, sample, nearest, buildPurpleLine } from '../src/purpleline.js';
 import { makeSteam, VENTS } from '../src/steam.js';
 import { makePlayer, MODES } from '../src/player.js';
-import { makeCollision } from '../src/collision.js';
+import { makeCollision, loadBuildingSolids } from '../src/collision.js';
 import { makeBumps } from '../src/bumps.js';
-import { llRing, pickEdge } from '../src/bldg/render.js';
-import { buildBuildings, pip } from '../src/buildings.js';
+import { llRing, pickEdge, specBuilding } from '../src/bldg/render.js';
+import { Batch, buildBuildings, pip } from '../src/buildings.js';
+import { makeHeight, parseTerrain } from '../src/data.js';
+import northEast from '../src/bldg/specs/north-campus-east.js';
+import northEastCustom from '../src/bldg/custom/north-campus-east.js';
 import stampZone from '../src/bldg/specs/stamp-hornbake.js';
 import mallZone from '../src/bldg/specs/mckeldin-mall.js';
 import { makeGame, hourAt, semTimeAt, rollChance, rubResult, questView, LUCK, SEMESTER_SECONDS } from '../src/game.js';
@@ -389,6 +392,41 @@ for (const fps of [30, 60, 120]) {
     });
     assert.equal(hits.length, 1, 'a single wall must face the ESJ lower court');
   }
+}
+
+// Check clearance with the real sloping ground, including custom columns and stair landings.
+{
+  const world = JSON.parse(gunzipSync(readFileSync(new URL('../data/world.json.gz', import.meta.url))));
+  const bytes = gunzipSync(readFileSync(new URL('../data/terrain.bin.gz', import.meta.url)));
+  const height = makeHeight(parseTerrain(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)));
+  const col = makeCollision(height), zone = 'north-campus-east';
+  const state = { world, height, col, scene: new THREE.Scene(), specs: { customs: { [zone]: northEastCustom } },
+    batches: new Map([[0, new Batch()]]), chunkOf: () => 0, collide: [], kits: new Map() };
+  for (const id of [23579495, 23545670, 'r2909990_1724', 1499355421]) {
+    specBuilding(state, world.buildings.find(b => b.id === id), { zone, spec: northEast[id] });
+  }
+  loadBuildingSolids(col, state.collide);
+  function walk(name, x, z, end) {
+    let y = height(x, z);
+    for (; z >= end; z -= 0.1) {
+      const next = col.groundAt(x, z, y);
+      assert.ok(Math.abs(next - y) < 0.3, name + ' has no abrupt step');
+      y = next;
+      const p = { x, y, z };
+      col.resolve(p, 0.35);
+      assert.ok(Math.hypot(p.x - x, p.z - z) < 0.01, name + ' is clear of columns and walls');
+      const s = col.solidAt(x, z, y);
+      assert.ok(!s || s.bottomY >= y + 1.75 || s.top <= y, name + ' has walking headroom');
+    }
+    return y;
+  }
+  const landing = walk('Atlantic arcade', -103, -551, -557.5);
+  const entrance = state.doors.find(d => d.id === 23579495 && d.nz > 0.9);
+  assert.ok(Math.abs(landing - entrance.y) < 0.1, 'Atlantic landing meets the recessed entrance');
+  walk('Public Health steps', -139.9, -818, -824);
+  walk('Physical Sciences courtyard', 23, -524, -567);
+  assert.ok(state.doors.some(d => d.id === 1499355421 && d.nx < -0.9 && d.z > -618),
+    'Clark west entrance stays near the southwest corner regardless of ring winding');
 }
 
 // Each Clarice roof must triangulate over its own footprint, with the music courtyard open to the sky.

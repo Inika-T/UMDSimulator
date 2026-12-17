@@ -34,7 +34,7 @@ export async function loadData(base, onProgress) {
   return { world, terrain };
 }
 
-function parseTerrain(buf) {
+export function parseTerrain(buf) {
   const dv = new DataView(buf);
   const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
   if (magic !== 'UMDT') throw new Error('Bad terrain file');

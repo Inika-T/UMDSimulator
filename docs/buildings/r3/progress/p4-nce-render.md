@@ -1,0 +1,50 @@
+Status: done
+Next step: Remaining photo gaps are recorded in the ten dossiers. All shots use --hour 10 and references under .audit/r3scratch/P4nce/<id>/.
+00:26 | 23937556 | --camrel 358,1.7,-499,341,10,-542 | p2.jpg | .audit/23937556/nce-initial-p2.jpg
+00:26 | 23937556 | --camrel 346,1.7,-517,341,9,-540 | p1.jpg | .audit/23937556/nce-initial-p1.jpg
+00:26 | 981881553 | --camrel -189,1.7,-499,-222,6,-521 | p7.webp | .audit/981881553/nce-initial-p7.jpg
+00:26 | 981881553 | --camrel -280,1.7,-580,-263,4,-575 | p8.jpg | .audit/981881553/nce-initial-p8.jpg
+00:26 | r20447083_1736 | --camrel 185,1.7,-542,185,7,-559 | facilities.jpg | .audit/r20447083_1736/nce-initial-facilities.jpg
+00:26 | 23545670 | --camrel -137,1.7,-789,-137,6,-807 | facilities.jpg | .audit/23545670/nce-initial-facilities.jpg
+00:26 | 23579495 | --camrel -112,1.7,-525,-100,9,-555 | facilities.jpg | .audit/23579495/nce-initial-facilities.jpg
+00:26 | 24303490 | --camrel 382,1.7,-660,408,6,-660 | facilities.jpg | .audit/24303490/nce-initial-facilities.jpg
+01:08 | 23547135 | --camrel -130,1.7,-630,-118,4,-651 | facilities.jpg | .audit/23547135/nce-initial-facilities.jpg
+01:09 | r2909990_1724 | --camrel 27,1.7,-538,21,14,-550 | p3.jpg | .audit/r2909990_1724/nce-initial-p3.jpg
+01:09 | 1499355421 | --camrel 321,1.7,-592,347,12,-615 | p1.jpg | .audit/1499355421/nce-initial-p1.jpg
+01:09 | 1499355421 | --camrel 390,1.7,-710,360,12,-685 | p4.jpg | .audit/1499355421/nce-initial-p4.jpg
+01:09 | 696060578 | --camrel 760,1.7,-785,797,12,-790 | photo5.jpg | .audit/696060578/nce-initial-photo5.jpg
+01:10 | 23937556 | --camrel 349,1.7,-495,341,8,-543 | p2.jpg | .audit/23937556/nce-first-p2.jpg
+01:10 | 23937556 | --camrel 349,1.7,-510,341,9,-540 | p1.jpg | .audit/23937556/nce-first-p1.jpg
+01:10 | 981881553 | --camrel -280,1.7,-499,-261,5.8,-522 | p7.webp | .audit/981881553/nce-first-p7.jpg
+01:11 | 981881553 | --camrel -279,1.7,-577,-263,3.5,-577 | p8.jpg | .audit/981881553/nce-first-p8.jpg
+01:11 | 23547135 | --camrel -156,1.7,-693,-141,2.4,-693 | facilities.jpg | .audit/23547135/nce-first-facilities.jpg
+01:11 | 696060578 | --camrel 754,1.7,-805,796,10.5,-791 | photo5.jpg | .audit/696060578/nce-first-photo5.jpg
+01:11 | 696060578 | --camrel 794,1.7,-821,802,4.4,-809 | photo7.jpg | .audit/696060578/nce-first-photo7.jpg
+01:16 | 23937556 | --camrel 355,1.7,-505,341,9,-543 | p2.jpg | .audit/23937556/nce-aligned-p2.jpg
+01:16 | 23937556 | --camrel 338,1.7,-514,341,9,-540 | p1.jpg | .audit/23937556/nce-aligned-p1.jpg
+01:16 | 981881553 | --camrel -278,1.7,-502,-261,5.4,-522 | p7.webp | .audit/981881553/nce-aligned-p7.jpg
+01:16 | 981881553 | --camrel -277,1.7,-575,-263,3.7,-573 | p8.jpg | .audit/981881553/nce-aligned-p8.jpg
+01:16 | 23547135 | --camrel -157,1.7,-693,-141,2.4,-693 | facilities.jpg | .audit/23547135/nce-aligned-facilities.jpg
+01:16 | 696060578 | --camrel 754,1.7,-805,796,10.5,-791 | photo5.jpg | .audit/696060578/nce-aligned-photo5.jpg
+01:16 | 696060578 | --camrel 794,1.7,-821,802,4.4,-809 | photo7.jpg | .audit/696060578/nce-aligned-photo7.jpg
+01:16 | r20447083_1736 | --camrel 260,1.7,-581,244,5.5,-586 | facilities.jpg | .audit/r20447083_1736/nce-aligned-facilities.jpg
+01:16 | 23545670 | --camrel -143,1.7,-811,-140,3.8,-824 | facilities.jpg | .audit/23545670/nce-aligned-facilities.jpg
+01:16 | 23579495 | --camrel -96,1.7,-525,-103,7.5,-555 | facilities.jpg | .audit/23579495/nce-aligned-facilities.jpg
+01:16 | 24303490 | --camrel 383,1.7,-678,405,5,-673 | facilities.jpg | .audit/24303490/nce-aligned-facilities.jpg
+01:16 | r2909990_1724 | --camrel 27,1.7,-538,21,6,-550 | p3.jpg | .audit/r2909990_1724/nce-aligned-p3.jpg
+01:16 | 1499355421 | --camrel 398,1.7,-592,371,11,-625 | check3.jpg | .audit/1499355421/nce-aligned-check3.jpg
+01:16 | 1499355421 | --camrel 317,1.7,-599,335,8,-619 | p4.jpg | .audit/1499355421/nce-aligned-p4.jpg
+01:16 | r2909990_1724 | --camrel 24,1.7,-539,23,23,-549 | p1.jpg | .audit/r2909990_1724/nce-aligned-p1.jpg
+01:20 | r20447083_1736 | --camrel 266,1.7,-580,245,6,-586 | facilities.jpg | .audit/r20447083_1736/nce-fix-facilities.jpg
+01:20 | 23545670 | --camrel -146,1.7,-806,-138,5,-824 | facilities.jpg | .audit/23545670/nce-fix-facilities.jpg
+01:20 | 23579495 | --camrel -111,1.7,-531,-103,9,-555 | facilities.jpg | .audit/23579495/nce-fix-facilities.jpg
+01:20 | 24303490 | --camrel 383,1.7,-678,405,5,-673 | facilities.jpg | .audit/24303490/nce-fix-facilities.jpg
+01:20 | r2909990_1724 | --camrel 28,1.7,-541,17,5,-548 | p3.jpg | .audit/r2909990_1724/nce-fix-p3.jpg
+01:20 | 1499355421 | --camrel 399,1.7,-600,372,11,-625 | check3.jpg | .audit/1499355421/nce-fix-check3.jpg
+01:20 | 1499355421 | --camrel 313,1.7,-594,334,9,-616 | p4.jpg | .audit/1499355421/nce-fix-p4.jpg
+01:20 | r2909990_1724 | --camrel 24,1.7,-539,23,23,-549 | p1.jpg | .audit/r2909990_1724/nce-fix-p1.jpg
+01:23 | 23545670 | --camrel -146,1.7,-806,-138,5,-824 | facilities.jpg | .audit/23545670/nce-final-facilities.jpg
+01:23 | 1499355421 | --camrel 317,1.7,-592,333,9,-614 | p4.jpg | .audit/1499355421/nce-final-p4.jpg
+01:23 | 23579495 | --camrel -106,1.7,-530,-103,10,-555 | facilities.jpg | .audit/23579495/nce-final-facilities.jpg
+
+01:25 | all ten | independent review and corrections logged in dossiers, tests and build passed | src/bldg/{custom,specs}/north-campus-east.js | .audit/<id>/nce-*.jpg
