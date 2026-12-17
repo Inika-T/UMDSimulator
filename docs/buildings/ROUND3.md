@@ -25,7 +25,7 @@ The normal title switches and music slider passed in Chromium. The sound checker
 
 ## Rules for the orchestrator (read on every loop tick)
 - Every worker keeps docs/buildings/r3/progress/<task-id>.md (see ROUND3_BRIEF.md "Progress log"). On each tick and
-  after any usage reset: list progress/*.md whose top line isn't `Status: done`, and re-dispatch each from its
+  after any usage reset: list progress/*.md whose FIRST line is not `Status: done` (check `head -1`, not grep over the whole file), and re-dispatch each from its
   `Next step` with the same task id. Commit + push the progress logs together with the work at every checkpoint.
 - After a usage reset, dispatch on the FIRST tick (don't let stacked ticks idle).
 - Use Sonnet for coordination, interpreting photos and plans, implementation, and independent visual critique.
