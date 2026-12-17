@@ -147,3 +147,6 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
 - 12-16 ~14:30: usage limit (reset 18:10) cut the west-campus fix worker (no edits) and east-campus research (no
   dossier). Stacked hourly ticks after the reset did not dispatch until 21:23: relaunched both. Lesson: on the first
   tick after a reset, re-dispatch immediately.
+- 12-16 21:30: PAUSED by Kerry. Stopped the west-campus fix worker and east-campus research (neither had saved
+  edits), deleted the hourly task, stopped the dev server. To resume: re-create the hourly task and dispatch
+  west-campus fix + render (dossiers ready) and east-campus research.
