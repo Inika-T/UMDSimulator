@@ -27,17 +27,23 @@ export default {
   23502735: {
     name: 'A.V. Williams Building',
     sources: [FAC(115), osm(23502735), UMDIO, ESRI],
-    wall: BRICK, trim: PRECAST, roofColor: '#7e8082', base: '#8f897e',
+    wall: '#a8553b', trim: '#cfcbc0', roofColor: '#7e8082', base: '#8f897e',
     height: 17.5,
+    // OSM ring without the 4x9 m jog on the east wall (verts 15-22): that jog is a low red service enclosure, see `parts`.
+    footprint: [[38.9902599, -76.9371059], [38.9904848, -76.9371082], [38.9904864, -76.9370294], [38.9904888, -76.9364742], [38.9904992, -76.9364757], [38.9908006, -76.9364794], [38.9910885, -76.9364804], [38.9910877, -76.936506], [38.9910845, -76.9370632], [38.9910845, -76.9371161], [38.9913096, -76.9371184], [38.9913102, -76.9370646], [38.9913147, -76.9364746], [38.9913156, -76.9361567], [38.9908628, -76.9361522], [38.9904185, -76.9361475], [38.9904036, -76.9361474], [38.9902666, -76.936146], [38.9902661, -76.9362077], [38.9902661, -76.9362249], [38.9902661, -76.9362411], [38.9902655, -76.9362694], [38.9902655, -76.9363187], [38.9902645, -76.936422], [38.9902622, -76.9367597], [38.9902612, -76.9368978]],
+    parts: [
+      { ring: [[38.9902599, -76.9371059], [38.9904848, -76.9371082], [38.9904864, -76.9370294], [38.9904888, -76.9364742], [38.9904992, -76.9364757], [38.9908006, -76.9364794], [38.9910885, -76.9364804], [38.9910877, -76.936506], [38.9910845, -76.9370632], [38.9910845, -76.9371161], [38.9913096, -76.9371184], [38.9913102, -76.9370646], [38.9913147, -76.9364746], [38.9913156, -76.9361567], [38.9908628, -76.9361522], [38.9904185, -76.9361475], [38.9904036, -76.9361474], [38.9902666, -76.936146], [38.9902661, -76.9362077], [38.9902661, -76.9362249], [38.9902661, -76.9362411], [38.9902655, -76.9362694], [38.9902655, -76.9363187], [38.9902645, -76.936422], [38.9902622, -76.9367597], [38.9902612, -76.9368978]], height: 17.5 },
+      { ring: [[38.9904185, -76.9361475], [38.9904186, -76.9361228], [38.9904499, -76.9361232], [38.9904502, -76.936076], [38.9903668, -76.9360751], [38.9903665, -76.936122], [38.9904037, -76.9361224], [38.9904036, -76.9361474]], height: 4.5, wall: '#8b3a30', windows: { type: 'none' }, roof: { shape: 'flat', parapet: 0.3 }, noBands: true },
+    ],
     // Real look: plain orange-red brick walls punctuated by full-height precast concrete strips, each carrying a
     // stack of paired windows (no windows in the brick between): drawn by the custom `piers` builder.
     windows: { type: 'none' },
     roof: { shape: 'flat', parapet: 0.6 },
     features: [
-      { type: 'custom', name: 'piers', spacing: 6.2, width: 2.5, depth: 0.25, color: PRECAST, minLen: 10, top: 1.1,
-        win: { floors: 4, floorHeight: 4.0, y0: 1.2, h: 1.7, w: 1.9, color: '#3b434a', pair: true } },
+      { type: 'custom', name: 'piers', spacing: 6.2, width: 2.5, depth: 0.25, color: '#cfcbc0', minLen: 10, top: 1.1,
+        win: { floors: 4, floorHeight: 4.0, y0: 1.2, h: 1.5, w: 1.4, color: '#4a5560', pair: true } },
       // precast cornice/coping band
-      { type: 'band', y: 16.4, height: 1.1, color: PRECAST },
+      { type: 'band', y: 16.4, height: 1.1, color: '#cfcbc0', parts: [0] },
       // cream precast mechanical penthouses on the tall east bar (positions from aerial, shifted onto OSM)
       { type: 'custom', name: 'roofBoxes', louveredNorth: true, boxes: [
         [485, -561, 12, 32, 5.5, '#ddd5c6'],
@@ -50,7 +56,7 @@ export default {
       { type: 'entrance', edge: 'facing:530,-545', at: 0.06, width: 4, height: 3.6, canopy: true, steps: 3, color: '#cfc7b7' },
       // north-west entrance with steps (OSM entrance node at the west end of the north wall)
       { type: 'entrance', edge: 'facing:440,-610', at: 0.94, width: 4, height: 3.6, canopy: true, steps: 3, color: '#cfc7b7' },
-      { type: 'sign', edge: 'facing:530,-545', at: 0.3, text: 'A.V. WILLIAMS BUILDING', y: 4.6, width: 12, font: 'sans' },
+      { type: 'sign', edge: 'facing:440,-531', at: 0.5, text: 'A.V. WILLIAMS BUILDING', y: 4.4, width: 8, font: 'sans' },
     ],
     notes: 'C-shaped (north bar, tall east bar, south bar) wrapped around the Engineering Annex courtyard. 4 storeys ' +
       '(~4 m) + parapet = 17.5 m; OSM height 21.56 includes the penthouses. Photo shows the east facade only; the ' +
@@ -76,7 +82,7 @@ export default {
       osm(23591142), UMDIO, ESRI],
     wall: '#93503a', trim: '#d9d1c1', roofColor: '#76797c', base: '#8a8378',
     height: 18,
-    windows: { type: 'georgian', floors: 4, floorHeight: 4.2, width: 1.3, spacing: 5.5, frame: '#e9e9e4' },
+    windows: { type: 'georgian', floors: 4, floorHeight: 4.2, width: 1.1, spacing: 7, frame: '#e9e9e4' },
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2 },
     // OSM building:part measurements: 4-storey main block, 1-storey east annex, 1-storey south vestibule, and the
     // central pavilion that the south photo shows about one storey above the outer wings (+4 m, unmeasured).
@@ -102,17 +108,17 @@ export default {
         height: 4, windows: { type: 'storefront', floors: 1, width: 1.6, spacing: 2.2 }, roof: { shape: 'flat', parapet: 0.2 } },
       { // central pavilion, one storey above the wings
         ring: [[38.9901284, -76.9362603], [38.9901284, -76.9361736], [38.9898451, -76.9361736], [38.9898451, -76.9362603]],
-        height: 22, windows: { type: 'georgian', floors: 4, floorHeight: 4.2, width: 1.3, spacing: 5.5, frame: '#e9e9e4' } },
+        height: 24, windows: { type: 'georgian', floors: 4, floorHeight: 4.2, width: 1.1, spacing: 7, frame: '#e9e9e4' } },
     ],
     features: [
       // tall glass bay over the curved limestone entrance on the west (brick plaza) side
       { type: 'custom', name: 'csicEntry', edge: 'facing:440,-447' },
-      { type: 'entrance', edge: 'facing:440,-447', width: 4, height: 3.4, color: '#d6cebe', ground: true },
-      { type: 'entrance', edge: 'facing:489,-415', width: 3, height: 3.4, color: '#ccc7bd', ground: true },
+      { type: 'entrance', edge: 'facing:440,-447', width: 7.5, height: 4.2, color: '#bfd0d6', ground: true },
+      { type: 'entrance', edge: 'facing:489,-415', width: 5.4, height: 3.2, color: '#bfd0d6', ground: true },
       // limestone string course at the 3rd floor and a thin cornice line
       { type: 'band', y: 13.2, height: 0.35, color: '#d9d1c1' },
       // brick chimney fin rising at the north-west corner
-      { type: 'tower', at: [476.5, -456.5], width: 2.2, height: 21.5, roof: 'flat', wall: '#93503a', windows: { type: 'none' } },
+      { type: 'tower', at: [476.5, -456.5], width: 1.6, height: 21.5, roof: 'flat', wall: '#93503a', windows: { type: 'none' } },
     ],
     notes: '1990s 4-storey brown-red brick block with limestone trim; skybridge at level 3 to AVW (extra below). The ' +
       'curved entrance bay is the bump in the OSM west wall; "facing" point chosen to hit it. Round-3 fix: parts ' +
@@ -124,7 +130,7 @@ export default {
   23972957: {
     name: 'Wind Tunnel Building (Glenn L. Martin Wind Tunnel)',
     sources: [FAC('081'), osm(23972957), UMDIO, ESRI],
-    wall: '#8a4636', trim: TRIM, roofColor: '#6f7a78', base: '#6e3a2d',
+    wall: '#7b4034', trim: TRIM, roofColor: '#6f7a78', base: '#6e3a2d',
     height: 9.5,
     // OSM ring without the collinear vertex on the west wall, so the whole Paint Branch Drive facade is one edge
     footprint: [[38.9900443, -76.9371688], [38.9900991, -76.936962], [38.9901143, -76.9369686], [38.990123, -76.9369361],
@@ -142,7 +148,7 @@ export default {
         height: 5.5, windows: { type: 'none' }, roof: { shape: 'hip', pitch: 35, overhang: 0.2, color: '#5f9a85' } },
       { // west block: 2 storeys with the loggia
         ring: [[38.9899502, -76.9371276], [38.9900050, -76.9369207], [38.9896781, -76.9367777], [38.9896233, -76.9369846]],
-        height: 9.5 },
+        height: 9.5, trim: '#8a7a68' },
       { // east wing, lower perimeter
         ring: [[38.9900050, -76.9369207], [38.9900563, -76.9367270], [38.9897740, -76.9366034], [38.9897429, -76.9367206],
           [38.9896984, -76.9367011], [38.9896781, -76.9367777]],
@@ -158,8 +164,9 @@ export default {
       // the flat concrete loggia on square posts along the street, lettered fascia
       { type: 'colonnade', edge: 'W', at: 0.4, width: 22, columns: 6, order: 'square', height: 4.6, depth: 3.6, color: '#d8d0bb' },
       { type: 'canopy', edge: 'W', at: 0.4, width: 22, depth: 3.8, height: 4.6, color: '#d8d0bb' },
-      { type: 'sign', edge: 'W', at: 0.4, text: 'WIND TUNNEL BUILDING', y: 4.9, width: 9, font: 'serif', color: '#3a3430' },
-      { type: 'entrance', edge: 'W', at: 0.4, width: 3.2, height: 3, canopy: false, color: '#5b6166' },
+      { type: 'sign', edge: 'W', at: 0.4, text: 'WIND TUNNEL BUILDING', y: 4.25, offset: 3.85, width: 9, font: 'serif', color: '#3a3430' },
+      { type: 'entrance', edge: 'W', at: 0.4, width: 4.0, height: 3, canopy: false, color: '#9fb4bd' },
+      { type: 'entrance', part: 0, edge: 'W', at: 0.5, width: 3.2, height: 3, canopy: false, color: '#6b7075' },
     ],
     notes: '1949 brick wind-tunnel lab, 2 storeys on Paint Branch Drive with a ~22 m, 6-post concrete loggia. Parts ' +
       '(round 3 fix): blank 1-storey north wing (~5 m), two verdigris copper hipped roofs at the north and south-east ' +
@@ -196,14 +203,14 @@ export default {
     ],
     features: [
       // white vertical fins on the glass storeys (above the recessed glass ground floor)
-      { type: 'custom', name: 'piers', spacing: 2.4, width: 0.3, depth: 0.8, color: '#eceae4', minLen: 9, y0: 4.6, top: 6.1, margin: 0.8 },
+      { type: 'custom', name: 'piers', spacing: 3.6, width: 0.22, depth: 0.35, color: '#d9dcd9', minLen: 9, y0: 4.6, top: 6.1, margin: 0.8 },
       { type: 'custom', name: 'zupnikCrown' },
       // main entrance at the rounded south-west corner (OSM entrance node), plaza steps
-      { type: 'entrance', edge: 'facing:337,-395', at: 0.8, width: 7, height: 4.4, canopy: true, steps: 3, color: '#6d757a' },
+      { type: 'entrance', edge: 'facing:337,-395', at: 0.8, width: 7, height: 4.4, canopy: true, steps: 3, color: '#2f4a52' },
       // second main entrance near the south-east end of the south facade (OSM entrance node)
-      { type: 'entrance', edge: 'S', at: 0.88, width: 5, height: 4.2, canopy: true, color: '#6d757a' },
-      { type: 'band', parts: [0], y: 4.5, height: 0.5, color: '#e6e6e1' },
-      { type: 'sign', edge: 'S', at: 0.5, text: 'ZUPNIK HALL', y: 3.4, width: 9, font: 'sans' },
+      { type: 'entrance', edge: 'S', at: 0.88, width: 5, height: 4.2, canopy: true, color: '#2f4a52' },
+      { type: 'band', parts: [0], y: 4.5, height: 0.9, color: '#26302f' },
+      { type: 'sign', edge: 'S', at: 0.5, text: 'ZUPNIK HALL', y: 4.9, width: 9, font: 'sans' },
     ],
     notes: 'Opened 2026; Esri imagery still shows construction, so massing is from the official rendering + OSM ' +
       'outline: 5 storeys of glass with white vertical fins, a 6-level atrium at the corner entrance, and a set-back ' +
@@ -215,13 +222,13 @@ export default {
   24942379: {
     name: 'Gate House',
     sources: [FAC(299), osm(24942379), UMDIO],
-    wall: '#9a4a36', trim: TRIM, roofColor: '#2f3236',
+    wall: '#9a4a36', trim: TRIM, roofColor: '#4a4d52',
     height: 2.8,
-    windows: { type: 'georgian', floors: 1, width: 1.0, spacing: 3.2 },
+    windows: { type: 'georgian', floors: 1, width: 1.0, spacing: 7 },
     roof: { shape: 'gable', pitch: 40, ridge: 'long', overhang: 0.25 },
     features: [
       // photo: one big chimney on the east gable end, a small one on the ridge left of centre
-      { type: 'chimneys', count: 2, color: '#9a4a36' },
+      { type: 'chimneys', count: 1, color: '#9a4a36' },
       { type: 'entrance', edge: 'S', at: 0.4, width: 1.0, height: 2.1, canopy: false, color: '#f2f0ea' },
     ],
     notes: 'Colonial-revival brick gatehouse with a dark shingle roof, two end chimneys and a bronze university seal ' +
@@ -231,12 +238,14 @@ export default {
   24942439: {
     name: 'North Gate (guard booth)',
     sources: [FAC(295), osm(24942439), UMDIO],
-    wall: '#5e3a2e', trim: '#f2f0ea', roofColor: '#8c9196',
-    height: 2.6,
-    windows: { type: 'arched', floors: 1, width: 1.2, spacing: 4.0, frame: '#f2f0ea' },
-    roof: { shape: 'gable', pitch: 40, ridge: 'long', overhang: 0.3 },
+    wall: '#6b4033', trim: '#f2f0ea', roofColor: '#8c9196', base: '#a1655a',
+    // Omit the collinear OSM vertex midway along the west gable so the sash spans one wall.
+    footprint: [[38.9885742, -76.9364707], [38.988559, -76.9365236], [38.9885921, -76.9365392], [38.9886073, -76.9364863]],
+    height: 2.95,
+    windows: { type: 'arched', floorHeight: 1.0, width: 0.8, spacing: 3.9, frame: '#f2f0ea' },
+    roof: { shape: 'gable', pitch: 34, ridge: 'long', overhang: 0.45 },
     notes: 'Small dark-brick booth on a paved island, grey slate gable roof with white bargeboards, round-headed sash ' +
-      'window in the gable end. Eave 2.6 m + 40 degrees gives the OSM ridge of 4.26 m; window spacing opened up so ' +
+      'window in the gable end. Eave 2.95 m + 34 degrees gives the OSM ridge of 4.26 m. Keep below the 3 m cornice threshold so ' +
       'only one large arched window shows per wall (photo: arched in the gable end, small rectangular on the side).',
   },
 
@@ -245,35 +254,42 @@ export default {
     name: 'College Park Fire Station Company 12',
     sources: ['https://commons.wikimedia.org/wiki/File:College_Park_Volunteer_Fire_Department.jpg', FAC(802),
       osm(24924692), ESRI],
-    wall: '#a4543b', trim: '#d8cfbd', roofColor: '#5f6870', base: '#8a8378',
+    wall: '#a4543b', trim: '#d8cfbd', roofColor: '#7e8a94', base: '#8a8378',
     height: 8,
     windows: { type: 'ribbon', floors: 1, floorHeight: 2, width: 1.4, spacing: 1.6, frame: '#3d4348' },
     roof: { shape: 'gable', pitch: 40, ridge: 'long', overhang: 0.3 },
     parts: [
       { // 52 m apparatus hall along Baltimore Avenue: brick, standing-seam gable roof, clerestory, parapeted gable ends
-        ring: [[38.9906489, -76.9338029], [38.9902091, -76.9340065], [38.9901905, -76.93394], [38.9901713, -76.9338715],
+        ring: [[38.9906489, -76.9338029], [38.9902937, -76.9339673], [38.9902559, -76.9338323],
           [38.9903206, -76.9338024], [38.9905179, -76.933712], [38.9906114, -76.9336687], [38.9906306, -76.9337373]],
         height: 8,
         windows: { type: 'georgian', floors: 2, floorHeight: 3.6, width: 1.3, spacing: 3.3, frame: '#e9e4d8' },
-        roof: { shape: 'gable', pitch: 40, ridge: 'long', overhang: 0.3, color: '#5f6870' },
+        roof: { shape: 'gable', pitch: 36, ridge: 'long', overhang: 0.3, color: '#7e8a94' },
+      },
+      { // south pavilion: blank brick gable end (stone-trimmed half-round recess, recessed double door), no punched windows
+        ring: [[38.9902937, -76.9339673], [38.9902091, -76.9340065], [38.9901905, -76.93394], [38.9901713, -76.9338715],
+          [38.9902559, -76.9338323]],
+        height: 8, windows: { type: 'none' },
+        roof: { shape: 'gable', pitch: 36, ridge: 'short', overhang: 0.3, color: '#7e8a94' },
       },
       { // east wing with three more bays facing the south apron
         ring: [[38.9903206, -76.9338024], [38.9902475, -76.9335408], [38.9904446, -76.9334496], [38.9905179, -76.933712]],
         height: 4.8,
         windows: { type: 'ribbon', floors: 1, floorHeight: 1.5, width: 1.3, spacing: 1.5, frame: '#3d4348' },
-        roof: { shape: 'gable', pitch: 25, ridge: 'long', overhang: 0.3, color: '#5f6870' },
+        roof: { shape: 'gable', pitch: 25, ridge: 'long', overhang: 0.3, color: '#7e8a94' },
       },
     ],
     features: [
       // hose tower on the arched south gable, smaller chimney-tower on the north gable
-      { type: 'tower', at: [686, -467], width: 4.5, height: 15.6, roof: 'flat', wall: '#a4543b', windows: { type: 'none' } },
+      { type: 'tower', at: [686, -467], width: 4.5, height: 14, roof: 'flat', wall: '#a4543b', windows: { type: 'none' } },
       { type: 'tower', at: [703.2, -512], width: 2.6, height: 12.5, roof: 'flat', wall: '#a4543b', windows: { type: 'none' } },
       // three apparatus bay doors on the east wing's south face (south apron), none on the Baltimore Ave facade
-      { type: 'entrance', part: 1, edge: 'S', at: 0.2, width: 4.0, height: 3.8, canopy: false, color: '#3b4046' },
-      { type: 'entrance', part: 1, edge: 'S', at: 0.5, width: 4.0, height: 3.8, canopy: false, color: '#3b4046' },
-      { type: 'entrance', part: 1, edge: 'S', at: 0.8, width: 4.0, height: 3.8, canopy: false, color: '#3b4046' },
-      { type: 'entrance', edge: 'facing:686,-440', width: 3, height: 5, canopy: false, color: '#2f3438' },
+      { type: 'entrance', part: 2, edge: 'S', at: 0.2, width: 4.0, height: 3.8, canopy: false, color: '#566068' },
+      { type: 'entrance', part: 2, edge: 'S', at: 0.5, width: 4.0, height: 3.8, canopy: false, color: '#566068' },
+      { type: 'entrance', part: 2, edge: 'S', at: 0.8, width: 4.0, height: 3.8, canopy: false, color: '#566068' },
+      { type: 'entrance', edge: 'facing:686,-440', width: 4, height: 4.5, canopy: false, color: '#2f3438' },
       { type: 'band', y: 5.0, height: 0.3, color: '#d8cfbd' },
+      { type: 'band', parts: [1], y: 7.4, height: 0.35, color: '#d8cfbd' },
     ],
     notes: '1990s postmodern station: big parapeted brick gable with a half-round recessed window and a hose tower on ' +
       'top (south end, ~15.6 m, height unmeasured), clerestory band under a grey standing-seam roof. Half-round windows ' +
