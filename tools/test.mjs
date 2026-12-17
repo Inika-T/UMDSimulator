@@ -20,6 +20,8 @@ import { Batch, buildBuildings, pip } from '../src/buildings.js';
 import { makeHeight, parseTerrain } from '../src/data.js';
 import northEast from '../src/bldg/specs/north-campus-east.js';
 import northEastCustom from '../src/bldg/custom/north-campus-east.js';
+import westCampus from '../src/bldg/specs/west-campus.js';
+import westCustom from '../src/bldg/custom/west-campus.js';
 import stampZone from '../src/bldg/specs/stamp-hornbake.js';
 import mallZone from '../src/bldg/specs/mckeldin-mall.js';
 import { makeGame, hourAt, semTimeAt, rollChance, rubResult, questView, LUCK, SEMESTER_SECONDS } from '../src/game.js';
@@ -405,6 +407,10 @@ for (const fps of [30, 60, 120]) {
   for (const id of [23579495, 23545670, 'r2909990_1724', 1499355421]) {
     specBuilding(state, world.buildings.find(b => b.id === id), { zone, spec: northEast[id] });
   }
+  state.specs.customs['west-campus'] = westCustom;
+  for (const id of [1495484499, 24305857, 26764779]) {
+    specBuilding(state, world.buildings.find(b => b.id === id), { zone: 'west-campus', spec: westCampus[id] });
+  }
   loadBuildingSolids(col, state.collide);
   function walk(name, x, z, end) {
     let y = height(x, z);
@@ -425,6 +431,17 @@ for (const fps of [30, 60, 120]) {
   assert.ok(Math.abs(landing - entrance.y) < 0.1, 'Atlantic landing meets the recessed entrance');
   walk('Public Health steps', -139.9, -818, -824);
   walk('Physical Sciences courtyard', 23, -524, -567);
+  walk('Inn courtyard beneath the covered link', -1123, -6, -18);
+  for (const id of [24305857, 26764779]) {
+    const door = state.doors.find(d => d.id === id);
+    assert.ok(door && Math.abs(door.y - height(door.x, door.z)) < 0.15, 'entry meets the courtyard grade');
+    for (let distance = 0.8; distance < 7; distance += 0.2) {
+      const x = door.x + distance * door.nx, z = door.z + distance * door.nz;
+      const p = { x, z, y: height(x, z) };
+      col.resolve(p, 0.35);
+      assert.ok(Math.hypot(p.x - x, p.z - z) < 0.01, 'clear courtyard approach to ' + id);
+    }
+  }
   assert.ok(state.doors.some(d => d.id === 1499355421 && d.nx < -0.9 && d.z > -618),
     'Clark west entrance stays near the southwest corner regardless of ring winding');
 }

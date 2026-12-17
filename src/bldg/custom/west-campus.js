@@ -1,6 +1,30 @@
 // Hand-written builders for the west-campus zone, used by specs with features: [{ type: 'custom', name }].
 // Each export: (ctx) => void. See src/bldg/index.js for ctx.
 export default {
+  servicesGlazing({ kit, edge, feature, height, base }) {
+    const e = edge(feature.edge, feature.part), [x, z] = e.at(0.5);
+    const floor = height(x + e.nx * 0.5, z + e.nz * 0.5), spring = base + 3.65;
+    const pane = (s, y, out, w, h, color) => kit.box(w, h, 0.08, color,
+      x + e.rx * s + out * e.nx, y, z + e.rz * s + out * e.nz, Math.atan2(e.nx, e.nz));
+    const trim = '#e9e3d5';
+    pane(0, (floor + spring) / 2, 0.23, 5.6, spring - floor, trim);
+    for (let i = -2; i <= 2; i++) {
+      pane(i * 1.06, (floor + spring) / 2, 0.32, 0.98, spring - floor - 0.1, '#829da9');
+    }
+    for (const y of [floor + 2.3, floor + 3.2, spring]) pane(0, y, 0.4, 5.5, 0.14, trim);
+  },
+  // Pairs of posts inside the edges of the surveyed walkway, clear of the center aisle.
+  innWalkway({ kit, height, base, spec, addCircle }) {
+    const top = base + spec.minHeight;
+    for (const [x, north, south] of [[-1134.5, -19.6, -8.1], [-1127, -14.4, -11.2],
+      [-1119, -13.1, -10], [-1111, -11.9, -8.9], [-1102, -11.3, -8.1]]) {
+      for (const z of [north, south]) {
+        const foot = height(x, z) - 0.08;
+        kit.cyl(0.12, 0.12, top - foot, 8, '#eeeeee', x, (foot + top) / 2, z);
+        addCircle(x, z, 0.12, top, foot);
+      }
+    }
+  },
   // Round and semicircular attic windows sit in the vertical face of a gable.
   gableWindow({ THREE, kit, mat, base, edge, height, feature: f }) {
     const e = edge(f.edge, f.part), [cx,cz] = e.at(f.at ?? 0.5), yaw = Math.atan2(e.nx,e.nz);

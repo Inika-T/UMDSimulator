@@ -461,14 +461,16 @@ export default {
       { name: 'NW wing', ring: RECT([-1022, -120], [-0.4746, -0.8802], 37, 26, 24), height: 14, roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 } },
       { name: 'NW end pavilion', ring: RECT([-1022, -120], [-0.4746, -0.8802], 61, 22, 22), height: 14, roof: { shape: 'hip', pitch: 30, overhang: 0.4 } },
       // Lower 2-storey brick gable pavilion on the SW (plaza) face of the SE wing, in front of the 4-storey hips.
-      { name: 'entrance pavilion', ring: RECT([-1036.1, -112.4], [-0.4746, -0.8802], -37, 16, 8), height: 8.5, roof: { shape: 'gable', pitch: 38, ridge: 'short', overhang: 0.3 }, windows: GEORGIAN(2, 4.0) },
+      { name: 'entrance pavilion', ring: RECT([-1036.1, -112.4], [-0.4746, -0.8802], -37, 16, 8), height: 8.5, roof: { shape: 'gable', pitch: 38, ridge: 'short', overhang: 0.3 }, windows: { type: 'none' } },
     ],
     features: [
       { type: 'cupola', at: [-1022, -120], size: 4, height: 8, color: TRIM },
       // Arched-window gable over a glass entrance, facing the circular plaza on the SW side (photos s0, hq1).
-      { type: 'glassBox', edge: 'SW', part: 5, at: 0.5, width: 6, depth: 0.5, height: 7 },
+      // The plaza is 2.6 m below the building datum. Keep the doorway at plaza level.
+      { type: 'custom', name: 'servicesGlazing', edge: 'SW', part: 5 },
+      { type: 'custom', name: 'gableWindow', edge: 'SW', part: 5, half: true, radius: 2.65, y: 3.65, offset: 0.36 },
       { type: 'pediment', edge: 'SW', part: 5, at: 0.5, width: 15, depth: 0.5, height: 4.2, color: '#c07a52' },
-      { type: 'entrance', edge: 'SW', part: 5, at: 0.5, width: 4, height: 3.2, canopy: true, steps: 5 },
+      { type: 'entrance', edge: 'SW', part: 5, width: 4.9, height: 3.1, ground: true, color: '#e9e3d5' },
       { type: 'dormers', edges: ['NE', 'SW'], spacing: 6, width: 1.5 },
     ],
     notes: 'Chain of five hip pavilions with a cupola on the middle block. Part sizes are read from the aerial; which wing carries the arched gable is not photographed from the side (SE wing on the plaza side assumed).',
@@ -489,6 +491,8 @@ export default {
     ],
     features: [
       { type: 'canopy', edge: 'E', part: 1, at: 0.5, width: 14, depth: 8, height: 4.2, color: '#eef0f0' },
+      { type: 'entrance', edge: 'E', part: 1, at: 0.68, width: 5.2, height: 3.5, ground: true, color: '#b8c1c1' },
+      { type: 'sign', edge: 'E', part: 1, at: 0.68, y: 16.55, width: 6, text: 'MARRIOTT', color: '#883b37', panel: '#f0eee7' },
       { type: 'band', y: 3, height: 0.3, color: '#e6e0d4' },
       { type: 'band', y: 6, height: 0.3, color: '#e6e0d4' },
       { type: 'band', y: 9, height: 0.3, color: '#e6e0d4' },
@@ -506,9 +510,10 @@ export default {
       AERIAL,
     ],
     wall: '#eef0f0', trim: '#eeeeee', roofColor: '#eef0f0',
-    height: 3.6,
+    height: 3.6, minHeight: 3.28,
     windows: { type: 'none' },
     roof: { shape: 'flat', parapet: 0.1, color: '#eef0f0' },
+    features: [{ type: 'custom', name: 'innWalkway' }],
     notes: 'Critique fix 2026-12-17: the real link is a low white open canopy walkway (Marriott patio photo), not a glass tube; the earlier pale-blue curtain-glass box showed as blue planes in the Marriott court.',
   },
 
