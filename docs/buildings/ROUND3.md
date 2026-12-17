@@ -166,3 +166,8 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
   edits), deleted the hourly task, stopped the dev server. To resume: re-create the hourly task and dispatch
   west-campus fix + render (dossiers ready) and east-campus research.
 - 12-16 22:55: RESUMED by Kerry, with mandatory per-task progress logs (docs/buildings/r3/progress/). RAM 8.4 GB.
+- 12-17 02:15: after the 02:10 reset. Codex (during the limit) finished: east-campus critique fixes, NCE research +
+  spec + render (10 buildings), west-campus real-vs-game pairs + reshoots (54d318b, ca59919, 6515f85). Its local
+  review tool (tools/building-review.js, review-ids.json, serve.mjs --review) is left uncommitted on purpose.
+  Dispatched: p4-nce-critic, p4-ncw-research. Remaining P4 zones after these: south-campus, south-hill-west,
+  east-mall-clarice, athletics, south-east.
