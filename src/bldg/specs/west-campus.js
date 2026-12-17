@@ -5,6 +5,11 @@
 const LAT0 = 38.98599, LON0 = -76.94186, KX = 111320 * Math.cos((LAT0 * Math.PI) / 180), KZ = 110574;
 const LL = (pts) => pts.map(([x, z]) => [+(LAT0 - z / KZ).toFixed(7), +(LON0 + x / KX).toFixed(7)]);
 
+// Rotated rectangle: centre c, unit axis u (game metres), offset t along the axis, length len, width w.
+const RECT = (c, u, t, len, w) => {
+  const n = [-u[1], u[0]], m = [c[0] + u[0] * t, c[1] + u[1] * t], a = len / 2, b = w / 2;
+  return LL([[-a, -b], [a, -b], [a, b], [-a, b]].map(([p, q]) => [m[0] + u[0] * p + n[0] * q, m[1] + u[1] * p + n[1] * q]));
+};
 const FAC = (n) => `https://facilities.umd.edu/sites/default/files/UMDBuildings/${n}.jpg`;
 const OSM = (id) => `https://www.openstreetmap.org/way/${id}`;
 const AERIAL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer (z19)';
@@ -22,7 +27,7 @@ export default {
     name: 'Tawes Hall',
     sources: [FAC('141'), OSM(23543131), AERIAL, 'https://today.umd.edu/whatever-happened-to-tawes-theatre',
       'https://www.gwwoinc.com/projects/university-of-maryland-college-park-tawes-hall'],
-    wall: '#b0603f', trim: TRIM, roofColor: '#5d646c', base: '#8e4632',
+    wall: '#b0603f', trim: TRIM, roofColor: '#707880', base: '#8e4632',
     height: 13.5,
     windows: GEORGIAN(3, 4.2),
     roof: { shape: 'hip', pitch: 32, overhang: 0.4 },
@@ -31,13 +36,14 @@ export default {
         height: 13.5, roof: { shape: 'hip', pitch: 32, ridge: 'long', overhang: 0.4 }, windows: GEORGIAN(3, 4.2) },
       // The teaching wings frame an open paved court immediately behind the east range.
       { name: 'north gallery', ring: LL([[-561.8,-18.1],[-526.8,-18.1],[-526.8,-10.5],[-561.8,-10.5]]), height: 13.5 },
-      { name: 'south gallery', ring: LL([[-561.8,12],[-526.8,12],[-526.8,28.6],[-561.8,28.6]]), height: 13.5 },
-      { name: 'west gallery', ring: LL([[-561.8,-10.5],[-542,-10.5],[-542,12],[-561.8,12]]), height: 13.5 },
+      { name: 'south gallery', ring: LL([[-561.8,8.2],[-526.8,8.2],[-526.8,28.6],[-561.8,28.6]]), height: 13.5 },
+      { name: 'west gallery', ring: LL([[-561.8,-10.5],[-542,-10.5],[-542,8.2],[-561.8,8.2]]), height: 13.5 },
       { name: 'west hall (old theatre)', ring: LL([[-600.6, -4], [-596.5, -4], [-596.5, -8], [-592, -8], [-592, -13.3], [-561.8, -13.3], [-561.8, 21.6], [-591.8, 21.6], [-591.8, 18.2], [-596.4, 18.2], [-596.4, 14.1], [-600.6, 14.1]]),
         height: 12.5, roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 }, windows: GEORGIAN(3, 4.0) },
     ],
     features: [
-      { type: 'portico', edge: 'W', part: 4, width: 14, height: 10.5, depth: 3.6, columns: 4, order: 'ionic', steps: 3, pediment: true },
+      { type: 'portico', edge: 'W', part: 4, width: 14, height: 10.5, depth: 3.6, columns: 6, order: 'ionic', steps: 3, pediment: true },
+      { type: 'arcade', edge: 'S', part: 4, at: 0.5, width: 29, arches: 7, height: 4, depth: 0.6 },
       // East side faces the fountain. Three doorcases stand below the columnless gable.
       { type: 'pediment', edge: 'E', part: 0, at: 0.5, width: 16, depth: 0.8 },
       { type: 'entrance', edge: 'E', part: 0, at: 0.415, width: 2.35, height: 3.55, steps: 3, color: TRIM },
@@ -61,7 +67,7 @@ export default {
     roof: { shape: 'flat', parapet: 0.6 },
     parts: [
       { name: 'north block (copper roof)', ring: LL([[-494.8, 54.8], [-457.6, 54.7], [-457.7, 72.6], [-460.5, 72.6], [-460.5, 73.1], [-494.9, 73.2]]),
-        height: 12.5, roof: { shape: 'mansard', rise: 3.2, color: '#6fa496' },
+        height: 12.5, roof: { shape: 'mansard', rise: 1.8, color: '#6fa496' },
         windows: { type: 'georgian', floors: 3, floorHeight: 4.0, width: 1.7, spacing: 4.6, frame: '#3a3a3a', groundFloor: 'storefront' } },
       { name: 'studio body', ring: LL([[-553.9, 75.9], [-499.7, 76.2], [-499.6, 93.3], [-481.8, 93.2], [-481.9, 73.1], [-460.5, 73.1], [-460.5, 76.8], [-459.1, 78.8], [-459.4, 92.3], [-459.3, 107.5], [-501.1, 108.1], [-501.1, 106.5], [-502.9, 106.5], [-505.9, 109.2], [-554.4, 108.6], [-554.2, 97.5], [-552.3, 95.8], [-552.3, 91.4], [-554.1, 89.1]]),
         height: 11, roof: { shape: 'flat', parapet: 0.6, color: '#dcdcd6' },
@@ -95,7 +101,7 @@ export default {
     features: [
       { type: 'custom', name: 'architectureStudios' },
       { type: 'custom', name: 'architectureBridge' },
-      { type: 'entrance', edge: 'N', part: 0, at: 0.35, width: 6, height: 3.2, canopy: false, steps: 0, color: '#403c38' },
+      { type: 'entrance', edge: 'facing:-525,200', part: 0, at: 0.85, width: 6, height: 3.2, canopy: false, steps: 0, color: '#403c38' },
     ],
     notes: 'A pair of long opaque end sheds flanks six studio roof lights, arranged in three pairs. The low brick approach walls follow the north-facing entrance. Roof pitches and approach length are estimated.',
   },
@@ -104,7 +110,7 @@ export default {
   25202315: {
     name: 'Knight Hall',
     sources: [FAC('417'), OSM(25202315), AERIAL],
-    wall: '#a24a35', trim: '#d9d4c6', roofColor: '#8b8f93', base: '#d9d4c6',
+    wall: '#a8502f', trim: '#d9d4c6', roofColor: '#8b8f93', base: '#d9d4c6',
     height: 15,
     windows: { type: 'georgian', floors: 3, floorHeight: 4.4, width: 1.8, spacing: 4.2, frame: '#cfd3d4' },
     roof: { shape: 'flat', parapet: 1.2, rooftopUnits: 3 },
@@ -112,6 +118,8 @@ export default {
       { type: 'glassBox', edge: 'W', at: 0.45, width: 7, depth: 1.5, height: 13 },
       { type: 'pediment', edge: 'W', at: 0.45, width: 8.8, depth: 1.4, height: 2.7, color: '#a65d44' },
       { type: 'custom', name: 'knightPortal' },
+      { type: 'custom', name: 'knightCourtyard' },
+      { type: 'tower', at: [-600.5, -113], width: 5, height: 3.2, roof: 'flat', wall: '#7d8185' },
       { type: 'sign', edge: 'W', at: 0.45, text: 'KNIGHT HALL', y: 10.5, offset: 1.6, width: 6, font: 'serif' },
       { type: 'entrance', edge: 'W', at: 0.45, width: 5, height: 3.4, canopy: false, steps: 2 },
       { type: 'band', y: 4.6, height: 0.35, color: '#d9d4c6' },
@@ -126,14 +134,25 @@ export default {
     wall: '#b8684a', trim: TRIM, roofColor: SLATE,
     height: 12,
     windows: { type: 'georgian', floors: 3, floorHeight: 3.9, width: 1.4, spacing: 3.6 },
-    roof: { shape: 'mansard', rise: 3.5 },
-    features: [
-      { type: 'portico', edge: 'E', at: 0.5, columns: 4, order: 'doric', pediment: false, width: 6, depth: 2.2, height: 3.6, steps: 4 },
-      { type: 'sign', edge: 'E', at: 0.5, text: 'BENJAMIN BUILDING', y: 4.4, width: 5.5, font: 'serif' },
-      { type: 'pediment', edge: 'E', at: 0.5, width: 11, depth: 0.6 },
-      { type: 'custom', name: 'gableWindow', edge: 'E', y: 13.0, radius: 0.48, offset: 0.68 },
+    roof: { shape: 'hip', pitch: 22, deck: 6 },
+    // Parts follow the OSM ring: a long N-S spine, two end blocks projecting east (each with its own E-W hip) and the west annex.
+    parts: [
+      { name: 'spine', ring: LL([[-461.7, -56.9], [-461.7, -100.35], [-485.95, -100.35], [-485.95, -94.44], [-487.4, -94.44], [-487.4, -56.9]]),
+        height: 11.7, roof: { shape: 'hip', pitch: 22, ridge: 'long', deck: 6 } },
+      { name: 'north end block', ring: LL([[-454.69, -119.4], [-491.17, -119.4], [-491.17, -100.35], [-454.69, -100.35]]),
+        height: 11.7, roof: { shape: 'hip', pitch: 22, ridge: 'long', deck: 2 } },
+      { name: 'south end block', ring: LL([[-454.05, -56.9], [-494.8, -56.9], [-494.8, -39.72], [-454.05, -39.72]]),
+        height: 11.7, roof: { shape: 'hip', pitch: 22, ridge: 'long', deck: 2 } },
+      { name: 'west annex', ring: LL([[-487.4, -94.44], [-505.84, -94.44], [-505.84, -66.41], [-487.4, -66.41]]),
+        height: 8, roof: { shape: 'flat', parapet: 0.5, color: '#5f8f86' }, windows: { type: 'georgian', floors: 2, floorHeight: 3.9, width: 1.4, spacing: 3.6 } },
     ],
-    notes: 'The pediment carries a small framed oculus above the four-column entrance porch. The courtyard roof is approximated by a low mansard.',
+    features: [
+      { type: 'portico', edge: 'E', part: 0, at: 0.5, columns: 4, order: 'doric', pediment: false, width: 6, depth: 2.2, height: 3.6, steps: 4 },
+      { type: 'sign', edge: 'E', part: 0, at: 0.5, text: 'BENJAMIN BUILDING', y: 4.4, width: 5.5, font: 'serif' },
+      { type: 'pediment', edge: 'E', part: 0, at: 0.5, width: 11, depth: 0.6 },
+      { type: 'custom', name: 'gableWindow', edge: 'E', part: 0, y: 13.0, radius: 0.48, offset: 0.68 },
+    ],
+    notes: 'Built 1966. The east pediment carries a small oculus above the four-column porch. Low-pitch hips sit behind a parapet cornice; the two end blocks run east-west. West annex has no photo (heights guessed).',
   },
 
   // ── Queen Anne's Hall (1950s Georgian) ──
@@ -287,11 +306,12 @@ export default {
         height: 7, roof: { shape: 'hip', pitch: 28, overhang: 0.4 }, windows: { type: 'georgian', floors: 2, floorHeight: 3.3, width: 1.2, spacing: 3.6 } },
     ],
     features: [
-      { type: 'glassBox', edge: 'E', part: 0, at: 0.5, width: 12, depth: 0.5, height: 8.5 },
-      { type: 'entrance', edge: 'E', part: 0, at: 0.5, width: 3, height: 2.8, canopy: false, steps: 0 },
+      { type: 'glassBox', edge: 'W', part: 0, at: 0.5, width: 14, depth: 0.5, height: 3.6 },
+      { type: 'pediment', edge: 'W', part: 0, at: 0.5, width: 15, depth: 0.35, height: 5.5, color: '#ece8df' },
+      { type: 'entrance', edge: 'W', part: 0, at: 0.5, width: 3, height: 2.8, canopy: false, steps: 0 },
       { type: 'tower', at: [-826, 178.5], width: 2.6, height: 19, roof: 'spire', wall: '#ece8df', windows: { type: 'none' } },
     ],
-    notes: 'East gable front is a pale marble panel flanked by tall glass strips (glassBox approximates). Courtyard (OSM r20402516) is roofed over here. Spire position along the ridge approximate.',
+    notes: 'West gable front (spire is 12 m from the west end, as in photo c1) is a pale marble panel flanked by tall glass strips (glassBox approximates). Courtyard (OSM r20402516) is roofed over here. Spire position along the ridge approximate.',
   },
   // courtyard of the Methodist church tagged as a separate building with height 58.8 m (absolute elevation): hide
   r20402516_1735: { name: 'University United Methodist Church courtyard (duplicate)', sources: ['https://www.openstreetmap.org/relation/20402516', AERIAL], hide: true },
@@ -381,8 +401,10 @@ export default {
     roof: { shape: 'flat', parapet: 1.1 },
     features: [
       { type: 'tower', edge: 'SE', at: 0.5, width: 5, height: 16, roof: 'flat', wall: '#c07a58', windows: { type: 'slit', floorHeight: 3 } },
+      { type: 'tower', edge: 'E', at: 0.5, width: 5, height: 16, roof: 'flat', wall: '#c07a58', windows: { type: 'slit', floorHeight: 3 } },
+      { type: 'tower', edge: 'W', at: 0.5, width: 5, height: 16, roof: 'flat', wall: '#c07a58', windows: { type: 'slit', floorHeight: 3 } },
     ],
-    notes: 'Brick spandrels with precast bands; brick stair towers with tall glazing at the corners (one modelled).',
+    notes: 'Brick spandrels with precast bands; brick stair towers with tall glazing at the corners (SE, E and W modelled; the aerial shows at least four).',
   },
   24305843: {
     name: 'UMGC Inn & Conference Center',
@@ -407,18 +429,16 @@ export default {
     ],
   },
   1495484497: {
-    name: 'UMGC Student & Faculty Services Center (Administration)',
+    name: 'UMGC Inn & Conference Center (east wing)',
     sources: [FAC('346'), OSM(1495484497), AERIAL],
     wall: '#b56d4f', trim: TRIM, roofColor: '#6e6357',
     height: 13,
     windows: GEORGIAN(3, 4.0),
     roof: { shape: 'gable', pitch: 40, ridge: 'long', overhang: 0.4 },
     features: [
-      { type: 'glassBox', edge: 'S', at: 0.5, width: 7, depth: 0.6, height: 11 },
-      { type: 'entrance', edge: 'S', at: 0.5, width: 4, height: 3.2, canopy: true, steps: 5 },
-      { type: 'dormers', edges: ['E', 'W'], spacing: 4.5, width: 1.5 },
+      { type: 'dormers', edges: ['E', 'W'], spacing: 6.5, width: 1.5, head: 'round' },
     ],
-    notes: 'Big brick gable end with a limestone-framed arched window over a glass entrance (photo 346); which gable end it is is inferred.',
+    notes: 'East dormered wing of the Inn courtyard (not the Student & Faculty Services Center; the arched gable entrance belongs to way 24305857).',
   },
   24305857: {
     name: 'UMGC Student & Faculty Services Center',
@@ -426,22 +446,40 @@ export default {
     wall: '#b56d4f', trim: TRIM, roofColor: '#6e6357',
     height: 14,
     windows: GEORGIAN(4, 3.5),
-    roof: { shape: 'hip', pitch: 35, overhang: 0.4 },
-    features: [
-      { type: 'cupola', at: 'center', size: 4, height: 8, color: TRIM },
-      { type: 'dormers', edges: ['NE', 'SW', 'NW', 'SE'], spacing: 5, width: 1.5 },
+    roof: { shape: 'hip', pitch: 30, overhang: 0.4 },
+    // Chain of five hip pavilions stepping NW (bearing 150, ~142 m long, 36 m wide at the middle), rotated rectangles along the OSM ring's axis.
+    parts: [
+      { name: 'SE end pavilion', ring: RECT([-1022, -120], [-0.4746, -0.8802], -61, 22, 22), height: 14, roof: { shape: 'hip', pitch: 30, overhang: 0.4 } },
+      { name: 'SE wing', ring: RECT([-1022, -120], [-0.4746, -0.8802], -37, 26, 24), height: 14, roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 }, windows: GEORGIAN(4, 3.5) },
+      { name: 'middle block', ring: RECT([-1022, -120], [-0.4746, -0.8802], 0, 40, 34), height: 14, roof: { shape: 'hip', pitch: 26, deck: 8, overhang: 0.4 } },
+      { name: 'NW wing', ring: RECT([-1022, -120], [-0.4746, -0.8802], 37, 26, 24), height: 14, roof: { shape: 'hip', pitch: 30, ridge: 'long', overhang: 0.4 } },
+      { name: 'NW end pavilion', ring: RECT([-1022, -120], [-0.4746, -0.8802], 61, 22, 22), height: 14, roof: { shape: 'hip', pitch: 30, overhang: 0.4 } },
     ],
-    notes: 'Chain of gabled pavilions stepping diagonally; drawn as one hipped mass.',
+    features: [
+      { type: 'cupola', at: [-1022, -120], size: 4, height: 8, color: TRIM },
+      // Arched-window gable over a glass entrance, facing the circular plaza on the SW side (photos s0, hq1).
+      { type: 'glassBox', edge: 'SW', part: 1, at: 0.5, width: 7, depth: 0.6, height: 9 },
+      { type: 'pediment', edge: 'SW', part: 1, at: 0.5, width: 16, depth: 0.5, height: 5, color: '#b56d4f' },
+      { type: 'entrance', edge: 'SW', part: 1, at: 0.5, width: 4, height: 3.2, canopy: true, steps: 5 },
+      { type: 'dormers', edges: ['NE', 'SW'], spacing: 6, width: 1.5 },
+    ],
+    notes: 'Chain of five hip pavilions with a cupola on the middle block. Part sizes are read from the aerial; which wing carries the arched gable is not photographed from the side (SE wing on the plaza side assumed).',
   },
+
   26764779: {
     name: 'College Park Marriott Hotel & Conference Center',
     sources: [FAC('348'), OSM(26764779), 'https://www.marriott.com/hotels/travel/wasum-college-park-marriott-hotel-and-conference-center/', AERIAL],
     wall: '#b8704f', trim: TRIM, roofColor: '#7a6a5a',
     height: 18,
     windows: { type: 'georgian', floors: 6, floorHeight: 3.0, width: 1.8, spacing: 3.4 },
-    roof: { shape: 'mansard', rise: 2.5 },
+    roof: { shape: 'hip', pitch: 14 },
+    parts: [
+      { name: 'north wing', ring: LL([[-1153, -55], [-1114.8, -49.1], [-1117.3, -34.5], [-1156.5, -35.5]]), height: 18, roof: { shape: 'hip', pitch: 14, ridge: 'long' } },
+      { name: 'spine', ring: LL([[-1156.5, -35.5], [-1135.1, -35.9], [-1141.6, 6.4], [-1162.6, 6]]), height: 18, roof: { shape: 'hip', pitch: 14, ridge: 'long' } },
+      { name: 'south arm', ring: LL([[-1162.6, 6], [-1124.2, 9.1], [-1127.2, 28.1], [-1165, 22.3]]), height: 18, roof: { shape: 'hip', pitch: 14, ridge: 'long' } },
+    ],
     features: [
-      { type: 'canopy', edge: 'E', at: 0.5, width: 14, depth: 8, height: 4.2, color: '#eef0f0' },
+      { type: 'canopy', edge: 'E', part: 1, at: 0.5, width: 14, depth: 8, height: 4.2, color: '#eef0f0' },
     ],
     notes: 'Photo shows six floors with a flat-looking parapet; aerial shows brown hipped roof edges, so a low mansard. Porte-cochere side inferred.',
   },

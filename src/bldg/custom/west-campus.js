@@ -21,7 +21,7 @@ export default {
     for (const [x,z] of [[-548,82],[-538,82],[-528,82],[-518,82],[-548,101],[-538,101],[-528,101],[-518,101]]) {
       block([[x-3.2,z-2.8],[x+3.2,z-2.8],[x+3.2,z+2.8],[x-3.2,z+2.8]], {
         minHeight: 11, height: 11.65, wall: '#7e949a', windows: { type: 'none' },
-        roof: { shape: 'shed', high: 'N', pitch: 24, color: '#deddd5' },
+        roof: { shape: 'shed', high: 'N', pitch: 24, color: '#a9bcc0' },
       });
     }
   },
@@ -29,8 +29,8 @@ export default {
   architectureStudios({ block }) {
     // Broad end sheds enclose three paired roof lanterns over the studio floor.
     for (const [x0,x1] of [[-544,-533.6],[-494,-477.8]]) {
-      block([[x0,159],[x1,159],[x1,187.8],[x0,187.8]],{minHeight:7.45,height:7.85,
-        wall:'#6e3a2c',windows:{type:'none'},roof:{shape:'shed',high:'N',pitch:8,color:'#52555b'}});
+      block([[x0,159],[x1,159],[x1,187.8],[x0,187.8]],{minHeight:7.45,height:8.4,
+        wall:'#6e3a2c',windows:{type:'none'},roof:{shape:'shed',high:x0<-520?'W':'E',pitch:20,color:'#52555b'}});
     }
     for (const x of [-527.8,-515.5,-503.2]) {
       for (const [z0,z1,high] of [[159.4,172.2,'S'],[174,186.8,'N']]) {
@@ -41,7 +41,7 @@ export default {
   },
 
   architectureBridge({ kit, edge, addSolid, height, base }) {
-    const e = edge('N',0), [x,z]=e.at(0.35), yaw=Math.atan2(e.nx,e.nz);
+    const e = edge('facing:-525,200',0), [x,z]=e.at(0.85), yaw=Math.atan2(e.nx,e.nz);
     for (const side of [-1,1]) {
       const point=(width,out) => [x+e.rx*(side*3.15+width)+e.nx*out,z+e.rz*(side*3.15+width)+e.nz*out];
       const [px,pz]=point(0,3);
@@ -50,6 +50,16 @@ export default {
       kit.box(0.44,0.1,6.1,'#aaa395',px,top,pz,yaw);
       addSolid({ring:[point(-0.17,0),point(0.17,0),point(0.17,6),point(-0.17,6)],base:low,top:top+0.05});
     }
+  },
+
+  // Courtyard-side faces of Knight Hall are grey metal panel with tall glazed strips (photo k3), not brick.
+  knightCourtyard({ kit, base }) {
+    const face = (cx, cz, len, yaw, nx, nz) => {
+      kit.box(len, 13.4, 0.3, '#8d9296', cx + nx * 0.15, base + 6.7, cz + nz * 0.15, yaw);
+      for (const y of [4.6, 9.4]) kit.box(len * 0.92, 2.6, 0.12, '#4f6672', cx + nx * 0.34, base + y, cz + nz * 0.34, yaw);
+    };
+    face(-569.1, -96.0, 25.8, 0, 0, 1);
+    face(-582.1, -78.3, 35.0, Math.PI / 2, 1, 0);
   },
 
   // Pulled-forward brick portal, with the glass and sunshade blades between its jambs.

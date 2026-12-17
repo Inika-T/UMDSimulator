@@ -34,6 +34,7 @@ Usage limits can stop you at any moment. Keep a progress log so another agent ca
 - After EVERY completed step (each building researched, each spec edit that passes checkspecs, each shot/side-by-side,
   each fix round), append one line: `<HH:MM> | <id> | <step done> | <files touched> | <evidence path>` and rewrite
   the `Next step:` line at the top with the exact next action (building id, what to do, camera/values if known).
+- Never run `git stash`, `git checkout -- <file>`, `git reset` or other commands that touch other workers' files.
 - Keep spec files valid at every save (checkspecs 0 errors) so a half-finished task never breaks the build.
 - When the task is finished, set the top line to `Status: done` (the orchestrator then commits).
 
