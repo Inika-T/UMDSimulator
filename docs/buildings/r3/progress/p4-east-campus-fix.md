@@ -1,5 +1,5 @@
-Status: running
-Next step: wait for background side-by-side job (writes .audit/<id>/r3fix-*.jpg; it waits for browser.lock), LOOK at the side-by-sides, fix once more if needed, then Status: done and final reply.
+Status: done
+Next step: none (all seven buildings edited, rendered, dossiers appended; orchestrator commits).
 
 Log:
 10:00 | all 7 | spec edits applied (checkspecs east-campus 0 errors); round 1 shots in .audit/r3scratch/s1,s2; round 2 (WTU loggia at 0.4, North Gate window spacing, Zupnik teal glass) s2,s4 | src/bldg/specs/east-campus.js | .audit/r3scratch/s1..s4
