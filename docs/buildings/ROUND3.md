@@ -144,3 +144,6 @@ the game is not laggy (few parts, merged geometry, no tiny ornaments).
   each commit again. Inika main is 2 commits ahead (analytics), not merged into buildings.
 - Note: shoot.mjs does not create the browser lock itself (r3fetch does); render workers must create/delete
   the lock file around each shoot.mjs run as the brief says.
+- 12-16 ~14:30: usage limit (reset 18:10) cut the west-campus fix worker (no edits) and east-campus research (no
+  dossier). Stacked hourly ticks after the reset did not dispatch until 21:23: relaunched both. Lesson: on the first
+  tick after a reset, re-dispatch immediately.
