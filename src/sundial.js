@@ -5,7 +5,7 @@ import { Kit } from './kit.js';
 import { litMaterial } from './gfx.js';
 
 export const SUNDIAL = { x: -59.1, z: 0.6, brickR: 8.1, lat: 38.986 };
-const CONCRETE = '#e9e6df', PLAQUE = '#3a3328', BRASS = '#b8933f', PATINA = '#6f9a80';
+const CONCRETE = '#e9e6df', PLAQUE = '#3a3328', BRASS = '#b8933f', PATINA = '#517970';
 
 // angle of the solar-hour line from the noon line (north), afternoon positive toward east, for a horizontal dial
 export function hourAngle(h, lat = SUNDIAL.lat) {
@@ -31,6 +31,73 @@ function brickTexture(R) {
   g.fillStyle = '#a05844'; g.beginPath(); g.arc(c, c, 0.15 * px, 0, 7); g.fill();
   const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 8; tex.colorSpace = THREE.NoColorSpace;
   return tex;
+}
+
+// North American Sundial Society, dial 260. Coordinates in the meridian
+// plane are metres north from the foot of the style and metres above the dial.
+export function buildGnomon(k, col, dx, top, fz) {
+  const base = 0.026, height = 6.5 * 0.3048 - base, lat = SUNDIAL.lat * Math.PI / 180;
+  const slope = Math.tan(lat), length = height / slope;
+  const bronze = '#385950', edge = '#98a589';
+  const point = (u, y, side = 0) => new THREE.Vector3(dx + side, top + y, fz - u);
+  function rod(a, b, radius, color = PATINA) {
+    const line = new THREE.LineCurve3(a, b);
+    k.add(new THREE.TubeGeometry(line, 1, radius, 8, false), color);
+  }
+  function curve(a, b, c, d, radius) {
+    const path = new THREE.CubicBezierCurve3(a, b, c, d);
+    k.add(new THREE.TubeGeometry(path, 24, radius, 8, false), PATINA);
+    return path;
+  }
+  // The circular frame touches the base, the inclined blade and the upright.
+  const r = 0.31, u = r / Math.tan(lat / 2), y = base + r, post = u + r;
+  const blade = u => point(u, base + u * slope);
+  k.box(0.075, 0.035, 1.95, bronze, dx, top + 0.018, fz - 0.975);
+  k.box(0.057, 0.034, Math.hypot(length, height), PATINA, dx, top + base + height / 2, fz - length / 2, 0, lat);
+  k.cyl(0.11, 0.12, 0.045, 24, bronze, dx, top + 0.023, fz);
+  rod(point(post, base), blade(post), 0.021);
+  const arch = curve(point(post, y), point(post + 0.13, 1.04), blade(length * 0.68), blade(length * 0.82), 0.017);
+  curve(point(post, y), point(post, 0.045), point(1.55, -0.06), point(1.78, 0.14), 0.017);
+  rod(blade(post), arch.getPoint(0.3), 0.012);
+  for (const side of [-1, 1]) {
+    const foot = side * 0.48;
+    curve(point(post, y), point(post, 0.13, side * 0.06), point(post, base, foot * 0.65), point(post, base, foot), 0.023);
+    k.cyl(0.051, 0.057, 0.036, 12, bronze, dx + foot, top + 0.018, fz - post);
+  }
+  // Three narrow ties leave daylight around the oxidized seal on both faces.
+  const ring = (radius, tube, offset, color) => {
+    const geo = new THREE.TorusGeometry(radius, tube, 6, 48);
+    geo.rotateY(Math.PI / 2).translate(dx + offset, top + y, fz - u);
+    k.add(geo, color);
+  };
+  ring(r, 0.014, 0, PATINA);
+  const seal = 0.25;
+  for (const a of [0, -Math.PI / 2, Math.PI - lat]) {
+    const radial = d => point(u + Math.cos(a) * d, y + Math.sin(a) * d);
+    rod(radial(seal - 0.005), radial(r), 0.012);
+  }
+  k.cyl(seal, seal, 0.043, 48, PATINA, dx, top + y, fz - u, 0, 0, Math.PI / 2);
+  for (const side of [-1, 1]) {
+    ring(0.24, 0.008, side * 0.022, edge);
+    ring(0.183, 0.006, side * 0.022, bronze);
+    // Raised shield, quartered fields and crosses in shallow relief.
+    const x = dx + side * 0.026;
+    for (const i of [-1, 1]) for (const j of [-1, 1]) {
+      const cy = top + y + i * 0.052, cz = fz - u + j * 0.048;
+      k.box(0.014, 0.1, 0.092, bronze, x, cy, cz);
+      if (i === j) {
+        for (const d of [-0.026, 0.026]) k.box(0.012, 0.097, 0.018, edge, x + side * 0.01, cy, cz + d);
+      } else {
+        k.box(0.012, 0.08, 0.02, edge, x + side * 0.01, cy, cz);
+        k.box(0.012, 0.02, 0.08, edge, x + side * 0.01, cy, cz);
+      }
+    }
+  }
+  // The projecting tip only blocks a player whose head reaches the blade.
+  for (let i = 1; i <= 8; i++) {
+    const d = length * i / 8;
+    col.addCircle(dx, fz - d, 0.045, top + base + d * slope + 0.025, d > post ? top + d * slope - 0.15 : top);
+  }
 }
 
 export function buildSundial({ height, col, scene }) {
@@ -70,27 +137,17 @@ export function buildSundial({ height, col, scene }) {
   for (let h = 6; h <= 18; h++) {
     const a = hourAngle(h), rr = 1.8, px = dx + Math.sin(a) * rr, pz = dz - Math.cos(a) * rr;
     k.box(0.22, 0.02, 0.3, PLAQUE, px, y0 + H + 0.01, pz, -a);
+    k.box(0.03, 0.012, 0.42, PLAQUE, dx + Math.sin(a) * 1.36, y0 + H + 0.006, dz - Math.cos(a) * 1.36, -a);
   }
   // brass month plaques along the arm (spacing approximate)
   for (let i = 0; i < 12; i++) k.box(0.55, 0.015, 0.22, BRASS, dx, y0 + H + 0.008, dz - DR - 0.35 - i * ((armLen - DR - 0.9) / 11));
 
-  // gnomon: a solid bronze triangle in the meridian plane, the style rising toward true north at the latitude angle
-  const GH = 2.4, lat = (SUNDIAL.lat * Math.PI) / 180, GL = GH / Math.tan(lat), fz = dz + 1.0, top = y0 + H;
-  const T = 0.09; // a solid bronze plate in the meridian plane: base along the dial, post at the north end, style on top
-  const tri = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(GL, 0), new THREE.Vector2(GL, GH)]);
-  const plate = new THREE.ExtrudeGeometry(tri, { depth: T, bevelEnabled: false });
-  plate.rotateY(Math.PI / 2); plate.translate(dx - T / 2, top, fz); // shape x runs north (to fz - GL), y up
-  k.add(plate, PATINA, null);
-  const hyp = Math.hypot(GH, GL);
-  k.box(T + 0.05, 0.08, hyp, PATINA, dx, top + GH / 2, fz - GL / 2, 0, lat); // the style's raised edge
-  k.cyl(0.45, 0.45, T + 0.12, 32, PATINA, dx, top + GH * 0.42, fz - GL * 0.62, 0, 0, Math.PI / 2); // disc, proud of both faces
-  k.cyl(0.34, 0.34, T + 0.14, 32, '#5d8a70', dx, top + GH * 0.42, fz - GL * 0.62, 0, 0, Math.PI / 2);
+  buildGnomon(k, col, dx, y0 + H, dz + 1.0);
   const m = k.mesh('sundial'); if (m) scene.add(m);
 
   // the pedestal can be stood on; the gnomon blocks
   col.addCircle(dx, dz, DR, y0 + H);
   for (let t = 0; t <= armLen; t += ARM_W * 0.6) col.addCircle(dx, dz - t, ARM_W / 2, y0 + H);
   col.addCircle(dx, armEnd, ARM_W / 2, y0 + H);
-  for (const f of [0.15, 0.5, 0.85]) col.addCircle(dx, fz - GL * f, 0.12, top + GH * f + 0.1);
   return { x: cx, z: cz, dial: { x: dx, z: dz, y: y0 + H } };
 }

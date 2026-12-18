@@ -1,9 +1,10 @@
 // Unit checks for pure game logic (no browser). Usage: node tools/test.mjs
 import assert from 'node:assert/strict';
 import { paintedRect } from '../src/terrain.js';
-import { hourAngle } from '../src/sundial.js';
+import { buildGnomon, hourAngle } from '../src/sundial.js';
 import { rubPose } from '../src/noserub.js';
 import * as THREE from 'three';
+import { Kit, mat } from '../src/kit.js';
 import { makeNPCs, footGraph, busyness } from '../src/npcs.js';
 import { makeTraffic, oneWay } from '../src/traffic.js';
 import { SEASONS, seasonFor, cherrySpots, makeSeasons } from '../src/seasons.js';
@@ -491,6 +492,17 @@ assert.equal(hourAngle(12), 0, 'noon line is the meridian');
 assert.ok(Math.abs(deg(hourAngle(18)) - 90) < 1e-6 && Math.abs(deg(hourAngle(6)) + 90) < 1e-6, 'six o clock lines are east-west');
 assert.ok(Math.abs(deg(hourAngle(15)) - 32.18) < 0.05, '3 pm line at 38.99 N is about 32.2 degrees');
 for (let h = 7; h < 12; h++) assert.ok(Math.abs(hourAngle(h) + hourAngle(24 - h)) < 1e-9, 'morning mirrors afternoon');
+{
+  const k = new Kit();
+  buildGnomon(k, makeCollision(() => 0), 0, 0, 0);
+  const frame = k.mesh('sundial');
+  frame.geometry.computeBoundingBox();
+  assert.ok(Math.abs(frame.geometry.boundingBox.max.y - 6.5 * 0.3048) < 0.025);
+  const hits = (north, y) => new THREE.Raycaster(new THREE.Vector3(1, y, -north),
+    new THREE.Vector3(-1, 0, 0)).intersectObject(frame).length > 0;
+  assert.ok(hits(0.88, 0.33), 'seal suspended in the frame');
+  assert.ok(!hits(0.37, 0.13) && !hits(1.29, 0.87), 'openings below the inclined blade');
+}
 
 // nose rub: starts and ends at rest, reaches out in the middle, and finishes
 {
