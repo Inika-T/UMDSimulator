@@ -17,7 +17,7 @@
   .flag i:nth-child(2){background:#e21833}
   .flag i:nth-child(3){background:#f4f1ea}
   .flag i:nth-child(4){background:repeating-linear-gradient(90deg,#ffd200 0 10px,#111 10px 20px)}
-  #title h1{margin:0;font-weight:900;font-size:clamp(40px,min(7.5vw,12vh),112px);letter-spacing:-.02em;line-height:.92;text-transform:uppercase}
+  #title h1{margin:0;font-weight:900;font-size:clamp(20px,min(7.5vw,12vh),112px);letter-spacing:-.02em;line-height:.92;text-transform:uppercase;white-space:nowrap}
   #title h1 span{display:block;font-size:.42em;letter-spacing:.32em;font-weight:700;opacity:.7;margin-top:.5em}
   #load{margin-top:min(34px,4vh);width:min(420px,80vw)}
   #loadbar{height:6px;background:rgba(251,247,239,.14);border-radius:3px;overflow:hidden}
@@ -27,13 +27,14 @@
 </style>
 <link rel="stylesheet" href="src/style.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "react": "./vendor/react/react.js", "react-dom/client": "./vendor/react/react-dom-client.js", "react/jsx-runtime": "./vendor/react/jsx-runtime.js" } }</script>
+<script type="module" src="src/activity.js"></script>
 </head>
 <body>
 <canvas id="view"></canvas>
 
 <div id="title" class="loading">
   <div class="flag"><i></i><i></i><i></i><i></i></div>
-  <h1>UMD<br>Simulator<span>College Park, Maryland</span></h1>
+  <h1>UMD Simulator<span>College Park, Maryland</span></h1>
   <div id="load">
     <div id="loadbar"><b></b></div>
     <div id="loadmsg">Loading the campus…</div>
@@ -92,9 +93,27 @@
   <button id="lost" hidden>You wandered off the map<b><span class="key">B</span>Return to campus</b></button>
   <div id="catch-message" role="status" hidden></div>
   <p id="credit">© OpenStreetMap contributors</p>
-  <button id="photobtn" type="button" title="Hide the display for a screenshot (H)">📷 Hide HUD <span class="key">H</span></button>
+  <div id="hud-tools">
+    <button id="pausebtn" type="button" aria-keyshortcuts="Escape">Menu <span class="key">Esc</span></button>
+    <button id="photobtn" type="button" title="Hide the display for a screenshot (H)">📷 Hide HUD <span class="key">H</span></button>
+  </div>
 </div>
 
+<section id="run-intro" aria-label="Run controls" hidden>
+  <div>
+    <h2>Controls</h2>
+    <dl>
+      <div><dt class="movement-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
+      <div><dt><kbd>R</kbd></dt><dd>Sprint / boost</dd></div>
+      <div><dt><kbd>J</kbd></dt><dd>Equip and fire the jetpack</dd></div>
+      <div><dt><kbd class="wide-key">Space</kbd></dt><dd>Jump / thrust</dd></div>
+      <div><dt><kbd>E</kbd></dt><dd>Interact</dd></div>
+      <div><dt><kbd>M</kbd></dt><dd>Campus map</dd></div>
+      <div><dt><kbd class="wide-key">Esc</kbd></dt><dd>Pause menu</dd></div>
+    </dl>
+    <button type="button">Press Space to continue</button>
+  </div>
+</section>
 <div id="notices">
   <div id="banner" hidden><small></small><b></b></div>
   <div id="toasts" hidden></div>

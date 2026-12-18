@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Campus activity · UMD Simulator</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#211f1c;--muted:#67635e;--line:#e5e1da;--red:#bf1731;--gold:#f8c83e;--paper:#f6f5f1;--teal:#086550}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#201e1d;color:white;border-top:4px solid #e21833}
+nav,main{max-width:1160px;margin:auto;padding:0 28px}
+nav,.row,.tabs{display:flex;align-items:center;justify-content:space-between;gap:14px}
+nav{height:66px}nav a{color:inherit;font-weight:850;text-transform:uppercase;letter-spacing:.055em;text-decoration:none}
+nav a:before{content:'';display:inline-block;width:36px;height:17px;vertical-align:-3px;margin-right:12px;background:linear-gradient(90deg,transparent 33%,#db1631 33% 66%,white 66%),repeating-linear-gradient(45deg,#ffcf34 0 4px,#1e1a18 4px 8px)}
+nav span{color:#d4d1cb;font-size:13px}
+main{padding-top:36px;padding-bottom:54px}
+h1,h2,p{margin:0}h1{font-size:clamp(29px,4vw,42px);line-height:1.15;letter-spacing:-.045em}
+h2{font-size:19px;letter-spacing:-.025em}
+small,.muted,details{font-size:13px;color:var(--muted)}
+#status{margin:7px 0 0}
+.tabs{gap:3px;border:1px solid var(--line);background:white;border-radius:9px;padding:4px;flex:none}
+button,input{font:inherit;border-radius:6px;border:1px solid var(--line);padding:9px 14px;background:white;color:inherit}
+button{cursor:pointer;font-size:13px;font-weight:650}
+.tabs button{border:none;padding:8px 13px}
+button:hover{background:#f2efe9}
+button[aria-pressed=true],button.primary{background:var(--ink);color:white}
+section,.box{background:white;border:1px solid var(--line);border-radius:14px;padding:24px;min-width:0}
+section,.grid{margin-top:20px}
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}
+.big{font-size:40px;font-weight:740;letter-spacing:-.04em;line-height:1.2}
+#rate{color:var(--red);font-size:16px;font-weight:700}
+#bar{height:15px;background:#eeeae3;border-radius:4px;overflow:hidden;display:flex;margin:16px 0}
+#bar i{background:var(--red)}#bar b{background:var(--gold)}
+.key{display:inline-flex;gap:7px;align-items:center}
+.key:before{content:'';width:10px;height:10px;background:var(--red);border-radius:2px}
+.gold:before{background:var(--gold)}.dark:before{background:#3f3b38}
+#live:before,.now:before{content:'';display:inline-block;width:8px;height:8px;background:#159672;border-radius:50%;margin-right:8px;vertical-align:middle}
+.livebox{background:#242221;color:white;border:0}
+.livebox small{color:#d1cec9}.livebox .row{margin-top:18px}
+.livebox strong{display:block;font-size:34px;line-height:1.35}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.stats strong{display:block;font-size:26px;letter-spacing:-.04em}
+.caption{margin-top:14px}
+#chart{height:170px;display:flex;gap:clamp(2px,1vw,14px);align-items:end;background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 25%;border-bottom:1px solid var(--line);margin:20px 0 6px}
+#chart button{position:relative;height:100%;flex:1;padding:0;background:none;border:0;display:flex;align-items:end;justify-content:center}
+#chart button:hover,#chart button:focus{background:#211f1c08;outline:1px solid var(--line)}
+#chart i{display:block;width:100%;max-width:76px;border-radius:3px 3px 0 0;background:var(--gold);position:relative}
+#chart b{display:block;background:var(--red);position:absolute;bottom:0;width:100%}
+#chart button.peak i{background:#3f3b38}
+#log{padding:0;overflow:hidden}
+#log>.row{padding:19px 24px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font-size:14px}
+th,td{padding:12px 24px;border-top:1px solid var(--line)}
+th{font-size:12px;font-weight:650;background:#faf9f6;color:var(--muted)}
+.now{color:var(--teal);font-weight:600}
+details{margin-top:18px;line-height:1.7}summary{cursor:pointer;font-weight:650}
+#gate{max-width:490px;margin:10vh auto 0}#gate p{margin:14px 0}
+a{color:var(--red)}
+[hidden]{display:none!important}
+@media(max-width:740px){
+nav,main{padding-left:16px;padding-right:16px}nav span{font-size:11px}nav a{font-size:13px}
+.grid{grid-template-columns:1fr;gap:12px}.stats{grid-template-columns:repeat(2,1fr)}
+section,.box{padding:17px}.wrap{align-items:start;flex-direction:column}
+#log>.row{padding:16px}.row{flex-wrap:wrap;gap:10px}th,td{padding:10px 14px}
+#chart{height:122px}.livebox strong{font-size:28px}.stats strong{font-size:23px}
+}
+</style>
+</head>
+<body>
+<header><nav><a href="/">UMD Simulator</a><span>Private analytics</span></nav></header>
+<main>
+<section id="gate">
+  <h2>Campus activity</h2>
+  <p id="message" role="status">Checking access…</p>
+  <a id="sign-in" href="/api/auth/google?next=analytics" hidden>Sign in with Google</a>
+</section>
+<div id="report" hidden>
+<div class="row wrap">
+  <div><h1>Campus activity</h1><p class="muted" id="status" role="status"></p></div>
+  <div class="tabs" id="period" aria-label="Reporting period"><button value="1">24 hours</button><button value="7">7 days</button><button value="30">30 days</button></div>
+</div>
+<p class="caption"><strong id="opens"></strong> <span class="muted" id="opens-note"></span></p>
+<div class="grid">
+  <div class="box">
+    <div class="row"><h2>Unique visitors <small>estimate</small></h2><span id="rate"></span></div>
+    <div class="big" id="visitors"></div>
+    <div id="bar"><i></i><b></b></div>
+    <div class="row"><span class="key"><strong id="players"></strong> played</span><span class="key gold"><strong id="opened"></strong> opened only</span></div>
+  </div>
+  <div class="box livebox">
+    <h2 id="live">On campus now</h2>
+    <div class="row"><div><small>Playing now</small><strong id="playing"></strong></div><div><small>Site open</small><strong id="online"></strong></div><div><small>Peak playing</small><strong id="peak"></strong></div></div>
+    <small>Peak covers the selected period.</small>
+  </div>
+</div>
+<section class="stats">
+  <div><small>Total play time</small><strong id="duration"></strong></div>
+  <div><small>Average per player</small><strong id="average"></strong></div>
+  <div><small>Signed-in players</small><strong id="signed"></strong></div>
+  <div><small>Returning players</small><strong id="returningPlayers"></strong></div>
+</section>
+<section>
+  <div class="row"><h2 id="scale"></h2><div class="tabs" id="metric"><button value="traffic">Visitors</button><button value="peak">Peak concurrent</button></div></div>
+  <div id="chart"></div>
+  <div class="row muted"><span id="first"></span><span>Now</span></div>
+  <p class="caption" id="point"></p>
+</section>
+<section id="log">
+  <div class="row"><h2>Recent activity</h2><div class="tabs" id="view"><button value="recent">Visits</button><button value="plays">Gameplay</button></div></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Visitor</th><th id="type">Activity</th><th>Joined</th><th>Left</th><th>Play time</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+</section>
+<p class="caption muted" id="note"></p>
+<p class="caption" id="lifetime"></p>
+<section id="feedback">
+  <div class="row"><h2>Player feedback</h2><div class="tabs"><button id="feedback-refresh" type="button">Refresh</button></div></div>
+  <p id="feedback-status" role="status"></p>
+  <div id="feedback-items"></div>
+  <button id="feedback-next" type="button" hidden>Load older feedback</button>
+</section>
+<details><summary>How these counts work</summary>
+<p>Each visitor counts once per period. We combine signed-in devices and match guest visits when a browser has one known account in the period. Shared browsers, cleared storage, multiple accounts and automated visits can affect the estimate.</p>
+<p>Opened only means the visitor never entered active gameplay during the period. Each visible stretch of the game page counts as a visit. Play time excludes menus, pauses, hidden tabs and lobby waits. Overlapping play by one visitor counts once in totals. A player can appear in several time buckets.</p>
+<p>Live counts use 30-second check-ins. After 90 seconds of silence, we estimate departure at the last check-in. Durations cover only the selected period. Activity history begins when tracking was enabled.</p>
+</details>
+</div>
+</main>
+<script type="module">
+const $ = s => document.querySelector(s);
+const show = (id, text) => { $('#' + id).textContent = text; };
+const number = n => n.toLocaleString();
+const stamp = t => new Date(t).toLocaleString(undefined, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit', second:'2-digit' });
+function time(ms) {
+  const sec = Math.floor(ms / 1000);
+  return sec >= 3600 ? Math.floor(sec/3600) + 'h ' + Math.floor(sec/60)%60 + 'm' : Math.floor(sec/60) + 'm ' + sec%60 + 's';
+}
+let data, days = '7', metric = 'traffic', view = 'recent', request;
+let feedbackNext = null, feedbackLoaded = false, feedbackBusy = false;
+const categories = new Map([
+  ['bug', 'Bug'], ['building-redesign', 'Building redesign request'], ['building-interior', 'Building interior request'],
+]);
+async function loadFeedback(before = null) {
+  if (feedbackBusy) return;
+  feedbackBusy = true;
+  const nextButton = $('#feedback-next');
+  nextButton.disabled = $('#feedback-refresh').disabled = true;
+  show('feedback-status', 'Loading feedback…');
+  try {
+    const res = await fetch('/api/analytics/feedback' + (before ? '?before=' + before : ''), { cache: 'no-store' });
+    if (!res.ok) throw Error();
+    const { items, next } = await res.json();
+    const list = $('#feedback-items');
+    if (!before) list.replaceChildren();
+    for (const item of items) {
+      const report = document.createElement('article');
+      const title = document.createElement('strong');
+      title.textContent = categories.get(item.category) || item.category;
+      const date = document.createElement('p');
+      date.className = 'caption muted';
+      date.textContent = stamp(item.created_at);
+      const message = document.createElement('p');
+      message.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere';
+      message.textContent = item.message;
+      report.append(title, date, message);
+      if (item.has_image) {
+        const link = document.createElement('a');
+        link.href = '/api/analytics/feedback/' + item.id + '/screenshot';
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'View screenshot';
+        report.append(link);
+      }
+      report.append(document.createElement('hr'));
+      list.append(report);
+    }
+    feedbackNext = next;
+    nextButton.hidden = !next;
+    feedbackLoaded = true;
+    show('feedback-status', list.children.length ? '' : 'No feedback yet.');
+  } catch {
+    show('feedback-status', 'Could not load feedback. Select Refresh to retry.');
+  } finally {
+    feedbackBusy = false;
+    nextButton.disabled = $('#feedback-refresh').disabled = false;
+  }
+}
+$('#feedback-refresh').onclick = () => loadFeedback();
+$('#feedback-next').onclick = () => loadFeedback(feedbackNext);
+function tabs(id, selected, change) {
+  for (const button of document.querySelectorAll('#'+id+' button')) {
+    button.setAttribute('aria-pressed', button.value === selected);
+    button.onclick = () => { change(button.value); };
+  }
+}
+function graph() {
+  tabs('metric', metric, value => { metric = value; graph(); });
+  show('scale', days === '1' ? 'Hourly activity' : 'Daily activity');
+  const peak = metric === 'peak', chart = $('#chart');
+  chart.replaceChildren();
+  const max = Math.max(1, ...data.trend.map(t => peak ? t.peak : t.visitors));
+  show('first', stamp(data.trend[0].start));
+  for (const t of data.trend) {
+    const col = document.createElement('button'), bar = document.createElement('i');
+    bar.style.height = 100 * (peak ? t.peak : t.visitors) / max + '%';
+    if (peak) col.className = 'peak';
+    else {
+      const part = document.createElement('b');
+      part.style.height = 100 * t.players / (t.visitors || 1) + '%';
+      bar.append(part);
+    }
+    const info = stamp(t.start) + ' · ' + (peak ? t.peak + ' playing at peak' : t.players + ' played · ' + (t.visitors - t.players) + ' opened only');
+    col.setAttribute('aria-label', info);
+    col.onclick = col.onfocus = col.onmouseenter = () => show('point', info);
+    col.append(bar); chart.append(col);
+  }
+  chart.lastChild.onmouseenter();
+}
+function log() {
+  tabs('view', view, value => { view = value; log(); });
+  const body = $('tbody');
+  body.replaceChildren();
+  for (const item of data[view]) {
+    const tr = body.insertRow();
+    tr.insertCell().textContent = item.label;
+    tr.insertCell().textContent = item.kind ? (item.kind === 'solo' ? 'Solo' : 'Multiplayer') : item.played ? 'Played' : 'Opened only';
+    tr.insertCell().textContent = stamp(item.joined);
+    const left = tr.insertCell();
+    left.textContent = item.state === 'live' ? 'Live' : (item.state === 'estimated' ? '≈ ' : '') + stamp(item.end);
+    if (item.state === 'live') left.className = 'now';
+    tr.insertCell().textContent = time(item.duration);
+  }
+  if (!data[view].length) {
+    const cell = body.insertRow().insertCell();
+    cell.colSpan = 5; cell.textContent = 'No activity recorded for this period.';
+  }
+  show('note', 'Latest ' + data[view].length + (view === 'recent' ? ' of ' + number(data.visits) + ' visits · ' + number(data.returning) + ' repeat visitors' : ' play intervals') + ' · ' + Intl.DateTimeFormat().resolvedOptions().timeZone + ' · ≈ Estimated departure');
+}
+function render() {
+  const d = data;
+  tabs('period', days, value => { days = value; load(); });
+  for (const id of ['visitors','players','online','peak','signed','returningPlayers']) show(id, number(d[id]));
+  show('status', 'Updated ' + stamp(d.at) + ' · Refreshes every 30 seconds');
+  show('playing', number(d.live));
+  show('duration', time(d.duration));
+  show('average', d.players ? time(d.duration / d.players) : '—');
+  show('opened', number(d.visitors - d.players));
+  const pct = 100 * d.players / (d.visitors || 1);
+  show('rate', d.visitors ? pct.toFixed(1) + '% played' : '—');
+  $('#bar i').style.width = pct + '%';
+  $('#bar b').style.width = d.visitors ? 100 - pct + '%' : '0%';
+  show('opens', number(d.lifetimeOpens) + ' all-time page opens (estimated)');
+  show('opens-note', 'Includes ' + number(d.estimatedOpens) + ' estimated earlier opens and ' +
+    number(d.lifetimeOpens - d.estimatedOpens) + ' recorded loads since ' + new Date(d.opensSince).toLocaleDateString() +
+    '. Refreshes and menu-only loads count. Switching tabs does not.');
+  show('lifetime', 'All time · ' + number(d.accounts) + ' Google accounts · ' + number(d.lifetimeBrowsers) + ' player browsers');
+  graph(); log();
+}
+async function load() {
+  request?.abort();
+  request = new AbortController();
+  try {
+    const res = await fetch('/api/analytics?days=' + days, { signal: request.signal, cache:'no-store' });
+    if (res.status === 401 || res.status === 403) {
+      show('message', res.status === 401 ? 'Sign in with the Google account authorized for this dashboard.' : 'This account does not have dashboard access.');
+      data = null; $('#report').hidden = true; $('#gate').hidden = false; $('#sign-in').hidden = false;
+      return;
+    }
+    if (!res.ok) throw Error();
+    data = await res.json();
+    render();
+    $('#gate').hidden = true; $('#report').hidden = false;
+    if (!feedbackLoaded) loadFeedback();
+  } catch (e) {
+    if (e.name !== 'AbortError') show(data ? 'status' : 'message', 'Could not update activity. Refresh to retry.');
+  }
+}
+setInterval(() => { if (!document.hidden && data) load(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && data) load(); });
+load();
+</script>
+</body>
+</html>

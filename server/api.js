@@ -7,6 +7,8 @@
 // in .dev.vars for local testing.
 import { CODE_RE, makeCode, normCode } from '../src/mp/rules.js';
 import { mpBoard } from './mpdb.js';
+import { analytics, recordActivity } from './analytics.js';
+import { storeFeedback, listFeedback, feedbackScreenshot } from './feedback.js';
 
 export const SLOTS = 8;                  // Freshman Fall ... Senior Spring
 export const TOP = 10;                   // rows on a board
@@ -98,7 +100,7 @@ async function googleStart(url, env) {
     client_id: env.GOOGLE_CLIENT_ID, redirect_uri: url.origin + '/api/auth/callback', response_type: 'code',
     scope: 'openid email', state, prompt: 'select_account',
   });
-  return redirect('https://accounts.google.com/o/oauth2/v2/auth?' + q, [cookie(url, 'ost', state, 600, '/api/auth')]);
+  return redirect('https://accounts.google.com/o/oauth2/v2/auth?' + q, [cookie(url, 'ost', state, 600, '/api/auth'), cookie(url, 'analytics_return', url.searchParams.get('next') === 'analytics' ? '1' : '0', 600, '/api/auth')]);
 }
 function decodeJwt(jwt) {
   const part = String(jwt).split('.')[1] || '';
@@ -106,7 +108,9 @@ function decodeJwt(jwt) {
   return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))));
 }
 async function googleCallback(req, url, env) {
-  const back = (why) => redirect('/?auth=' + why, [cookie(url, 'ost', '', 0, '/api/auth')]);
+  const next = cookies(req).analytics_return === '1' ? '/analytics' : '/';
+  const clear = [cookie(url, 'ost', '', 0, '/api/auth'), cookie(url, 'analytics_return', '', 0, '/api/auth')];
+  const back = (why) => redirect(next + '?auth=' + why, clear);
   const state = url.searchParams.get('state'), code = url.searchParams.get('code');
   if (url.searchParams.get('error')) return back('cancelled');
   if (!code || !state || state !== cookies(req).ost) return back('failed');
@@ -122,10 +126,10 @@ async function googleCallback(req, url, env) {
     claims = decodeJwt((await res.json()).id_token);
   } catch { return back('failed'); }
   const issOk = claims.iss === 'https://accounts.google.com' || claims.iss === 'accounts.google.com';
-  if (!issOk || claims.aud !== env.GOOGLE_CLIENT_ID || !(claims.exp > now()) || !claims.sub || !claims.email || claims.email_verified === false) return back('failed');
+  if (!issOk || claims.aud !== env.GOOGLE_CLIENT_ID || !(claims.exp > now()) || !claims.sub || !claims.email || claims.email_verified !== true) return back('failed');
   const id = 'g:' + claims.sub;
   try { await upsertUser(env, id, String(claims.email).toLowerCase()); } catch { return back('failed'); }
-  return redirect('/', [await startSession(env, url, id), cookie(url, 'ost', '', 0, '/api/auth')]);
+  return redirect(next, [await startSession(env, url, id), ...clear]);
 }
 // local testing without Google: /api/auth/dev?as=alice (only when DEV_LOGIN=1, which is never set in production)
 async function devLogin(url, env) {
@@ -203,7 +207,7 @@ async function finishTicket(req, env, u) {
 }
 
 // ------------------------------------------------------------------ player count
-// Every browser that presses Play checks in once per page load with a random id it made for itself (src/online.js).
+// Every browser that enters gameplay checks in once per page load with a random id (src/activity.js).
 // Only the id's hash is stored, so one browser counts once and the count says nothing about who played.
 const PID_RE = /^[0-9a-f]{32}$/;
 async function trackPlay(req, env, u) {
@@ -213,7 +217,6 @@ async function trackPlay(req, env, u) {
   const row = await env.DB.prepare(`INSERT INTO players (id, first_seen, last_seen, user_id) VALUES (?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET plays = plays + 1, last_seen = excluded.last_seen, user_id = COALESCE(excluded.user_id, user_id)
     RETURNING plays`).bind(id, at, at, u?.id ?? null).first();
-  if (row.plays === 1) console.log('new player', u?.username || (u ? u.id : 'guest'));
   return json({ ok: true, new: row.plays === 1 });
 }
 async function playerCount(env) {
@@ -308,9 +311,41 @@ export async function handle(req, env) {
     if (m === 'GET' && path === '/api/auth/callback') return googleCallback(req, url, env);
     if (m === 'GET' && path === '/api/auth/dev') return devLogin(url, env);
 
+    if (m === 'POST' && path === '/api/open') {
+      await env.DB.prepare('UPDATE page_opens SET loads = loads + 1 WHERE id = 1').run();
+      return json({ ok: true });
+    }
     const u = await currentUser(req, env);
     if (m === 'GET' && path === '/api/me') return json({ user: u ? meView(u) : null, google: !!env.GOOGLE_CLIENT_ID, dev: env.DEV_LOGIN === '1', rooms: !!env.ROOMS });
     if (m === 'GET' && path === '/api/players') return playerCount(env);
+    if (m === 'POST' && path === '/api/activity') {
+      const ok = await recordActivity(env.DB, u, await body(req), sha);
+      if (ok === 'expired') return fail(409, 'expired', 'Start a new interval.');
+      return ok ? json({ ok }) : fail(400, 'bad_activity', 'Invalid activity.');
+    }
+    if (m === 'POST' && path === '/api/feedback') {
+      const status = await storeFeedback(req, env.DB, u, sha);
+      if (status === 201) return json({ ok: true }, 201);
+      if (status === 429) return fail(429, 'feedback_limit', 'Too many reports this hour. Please try again later.');
+      return fail(400, 'bad_feedback', 'Choose a category and enter up to 4,000 characters. Screenshots must be small JPEGs.');
+    }
+    const feedbackImage = /^\/api\/analytics\/feedback\/([1-9]\d*)\/screenshot$/.exec(path);
+    if (m === 'GET' && (path === '/api/analytics' || path === '/api/analytics/feedback' || feedbackImage)) {
+      const ownerEmail = env.ANALYTICS_GOOGLE_EMAIL?.trim().toLowerCase();
+      if (!ownerEmail || !u?.id.startsWith('g:') || u.email !== ownerEmail) {
+        return fail(u ? 403 : 401, 'private', 'Private dashboard.');
+      }
+      if (feedbackImage) {
+        return await feedbackScreenshot(env.DB, Number(feedbackImage[1])) ||
+          fail(404, 'not_found', 'Screenshot not found.');
+      }
+      if (path === '/api/analytics/feedback') {
+        const before = Number(url.searchParams.get('before') ?? Number.MAX_SAFE_INTEGER);
+        if (!Number.isSafeInteger(before) || before < 1) return fail(400, 'bad_cursor', 'Invalid feedback page.');
+        return json(await listFeedback(env.DB, before));
+      }
+      return json(await analytics(env.DB, url.searchParams.get('days')));
+    }
     if (m === 'POST' && path === '/api/play') return trackPlay(req, env, u);
     if (m === 'GET' && path === '/api/board') return board(url, env, u);
     if (m === 'GET' && path.startsWith('/api/users/')) return profile(decodeURIComponent(path.slice('/api/users/'.length)), env, u);

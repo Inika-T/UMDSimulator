@@ -32,16 +32,19 @@
   <p>We ask Google only for your email address and account ID, not your name, photo, contacts or anything else.</p>
 
   <h2>Cookies and storage</h2>
-  <p>One cookie keeps you signed in. Your settings, your current run and this computer's leaderboard are saved in your browser's local storage. There are no ads or trackers.</p>
+  <p>One cookie keeps you signed in. Your settings, current run, leaderboard and random browser and multiplayer IDs are saved in local storage. We use our own activity counter and have no ads.</p>
 
   <h2>Where it's stored</h2>
   <p>On Cloudflare, which hosts the game. We don't sell or share your data with anyone.</p>
 
-  <h2>Counting players</h2>
-  <p>When you press Play, your browser sends a random ID it made for itself, once per visit. We keep only a hash of it, the first and last time it played, how many times, and your account if you're signed in. This is how we count how many people have played. It isn't tied to your name, and guests are counted too.</p>
+  <h2>Visits and play time</h2>
+  <p>When you open the game, your browser sends random IDs. We store hashes of them, when the game is visible, and when solo or multiplayer play starts and stops. Visible tabs check in every 30 seconds. We estimate departures if the last check-in is missing.</p>
+  <p>Our private dashboard uses these records to estimate visitor counts, play time and simultaneous players. Signed-in activity is linked to your account, so we can count one account across devices. The dashboard can show your game username. It can also group guest visits from the same browser with your signed-in visits.</p>
+  <p>The dashboard covers up to 30 days of activity. We remove older activity records in batches as visits arrive. Separately, we keep a lifetime player count with each browser ID hash, first and last play dates, play count and account link if signed in. Only aggregate player counts are public.</p>
+  <p>When you submit feedback, we save your category, message and any picture you choose to attach. The site owner can read reports and view attached pictures in the private dashboard. A hashed identifier limits repeated submissions.</p>
 
   <h2>Playing without an account</h2>
-  <p>You can play as a guest without signing in. Then nothing about you leaves your browser except that anonymous count.</p>
+  <p>You can play as a guest. We still count your visits and gameplay using the browser ID. Multiplayer also sends your guest name, appearance and game actions to the lobby.</p>
 
   <h2>Deleting your account</h2>
   <p>Ask on the project's <a href="https://github.com/ayushj15234/UMDSimulator/issues">GitHub issues page</a> and we'll delete your account and all its times.</p>

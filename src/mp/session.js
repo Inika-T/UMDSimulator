@@ -10,7 +10,7 @@ import { SEMESTER_SECONDS, fmt } from '../game.js';
 import { ITEMS } from '../items.js';
 import { online } from '../online.js';
 
-const PID_KEY = 'umdsim.pid', SAVE_KEY = 'umdsim.mp';
+const PID_KEY = 'umdsim.roomPid', SAVE_KEY = 'umdsim.mp';
 const GIVE_R = 3.5, GIFT_WAIT = 10000;
 const START_WAIT = 4000; // ms after pressing Start with no semester from the room: say so and reopen the waiting room
 const HEAL_EVERY = 1000, SYNC_GAP = 5000; // ms between checks that your quest list is the lobby's board; between asks for the picture

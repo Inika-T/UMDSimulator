@@ -228,16 +228,42 @@ async function boot() {
   let session = null;
   // every session starts on McKeldin Mall, the middle of campus (quest progress is kept)
 
-  const running = () => mode === 'play' && !ui.modalOpen(); // the big map doesn't pause: you can move and look with it open
+  const runIntro = $('#run-intro');
+  const running = () => mode === 'play' && runIntro.hidden && !ui.modalOpen();
+  function openRunIntro() {
+    for (const code in keys) keys[code] = false;
+    runIntro.hidden = false;
+    document.exitPointerLock?.();
+    runIntro.querySelector('button').focus();
+  }
+  function dismissRunIntro() {
+    runIntro.hidden = true;
+    canvas.requestPointerLock?.()?.catch?.(() => {});
+    ui.startHud(game, player, game.hour);
+    if (!game.S.started && interiors.has('centreville')) ui.toast('You live in Centreville Hall', 'Your dorm is on North Campus. Walk in the front door (E) for your room and the laundry room.');
+  }
+  runIntro.querySelector('button').addEventListener('click', dismissRunIntro);
   // screenshot mode: hides every overlay (CSS in style.css), leaving the 3D view
   const togglePhoto = () => { const on = document.body.classList.toggle('photo'); document.getElementById('photobtn').textContent = on ? '📷 Show HUD' : '📷 Hide HUD'; };
   document.getElementById('photobtn').addEventListener('click', (e) => { togglePhoto(); e.currentTarget.blur(); });
+  document.getElementById('pausebtn').addEventListener('click', openPause);
   addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT') return;
+    if (!runIntro.hidden) {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!e.repeat) dismissRunIntro();
+      }
+      return;
+    }
+    if (e.code === 'Space' && e.repeat && !keys.Space) return;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
     keys[e.code] = true;
     if (mode !== 'play') return;
     if (e.code === 'KeyH' && !e.repeat && !ui.modalOpen()) { togglePhoto(); return; }
-    if (e.code === 'Escape') { if (mapOpen) toggleMap(); return; }
+    if (e.code === 'Escape') {
+      if (!e.repeat && !ui.modalOpen() && document.pointerLockElement !== canvas) openPause();
+      return;
+    }
     if (e.code === 'Tab' && session?.active) { e.preventDefault(); session.ui.showScore(true); return; }
     if (ui.modalOpen()) return;
     if (session?.active && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) { e.preventDefault(); for (const k in keys) keys[k] = false; session.ui.openChat(); return; }
@@ -326,11 +352,16 @@ async function boot() {
     player.cam.pitch = Math.max(-0.45, Math.min(1.25, player.cam.pitch + e.movementY * s * (settings.invert ? -1 : 1)));
   });
   addEventListener('wheel', (e) => { if (mode === 'play') player.cam.fov = Math.max(40, Math.min(80, player.cam.fov + Math.sign(e.deltaY) * 2)); }, { passive: true });
+  function openPause() {
+    if (mode !== 'play' || !runIntro.hidden || ui.modalOpen() || game.S.finished) return;
+    if (mapOpen) { mapOpen = false; $('#bigmap').hidden = true; }
+    if (document.body.classList.contains('photo')) togglePhoto();
+    for (const key in keys) keys[key] = false;
+    pauseMenu();
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+  }
   document.addEventListener('pointerlockchange', () => {
-    if (document.pointerLockElement !== canvas && mode === 'play' && !ui.modalOpen() && !game.S.finished) {
-      if (mapOpen) { mapOpen = false; $('#bigmap').hidden = true; } // Esc releases the mouse: close the map and pause
-      pauseMenu();
-    }
+    if (document.pointerLockElement !== canvas) openPause();
   });
 
   function pauseMenu() {
@@ -338,15 +369,16 @@ async function boot() {
     const b = ui.openModal(`<h2>Paused</h2><p>${game.semName(game.S.sem)} · run time is paused.</p>
       <div class="actions" style="flex-direction:column;align-items:stretch">
         <button class="primary" data-a="resume">Resume</button><button data-a="map">Campus map</button><button data-a="settings">Settings</button>
-        <button data-a="controls">Controls</button><button data-a="leaderboard">Leaderboard</button><button data-a="restart">Restart run</button><button data-a="title">Quit to title</button></div>`, () => {});
+        <button data-a="controls">Controls</button><button data-a="feedback">Submit feedback</button><button data-a="leaderboard">Leaderboard</button><button data-a="restart">Restart run</button><button data-a="title">Quit to title</button></div>`, () => {});
     b.addEventListener('click', (e) => {
       const a = e.target.dataset.a; if (!a) return;
       if (a === 'resume') { ui.closeModal(); canvas.requestPointerLock?.(); }
       if (a === 'map') { ui.closeModal(); toggleMap(); }
       if (a === 'settings') ui.settings(settings, onSettings, pauseMenu);
       if (a === 'controls') ui.controls(pauseMenu);
+      if (a === 'feedback') feedbackMenu(pauseMenu);
       if (a === 'leaderboard') ui.leaderboard(null, pauseMenu);
-      if (a === 'restart') { ui.closeModal(); game.reset(); spawn(); setMode('walk'); ui.startHud(game, player, game.hour); canvas.requestPointerLock?.(); }
+      if (a === 'restart') { ui.closeModal(); game.reset(); spawn(); setMode('walk'); openRunIntro(); }
       if (a === 'title') { ui.closeModal(); toTitle(); }
     });
   }
@@ -364,7 +396,7 @@ async function boot() {
         <button class="primary" data-a="resume">Resume</button>
         ${st.phase === 'lobby' ? `<button data-a="lobby">${host ? 'Lobby & settings · start the game' : 'Waiting room'}</button>` : ''}${st.phase === 'results' ? '<button data-a="results">Final standings</button>' : ''}
         <button data-a="invite">Copy invite link</button><button data-a="map">Campus map</button><button data-a="settings">Settings</button>
-        <button data-a="controls">Controls</button><button data-a="leaderboard">Leaderboard</button><button data-a="leave">Leave lobby</button></div>`, () => {});
+        <button data-a="controls">Controls</button><button data-a="feedback">Submit feedback</button><button data-a="leaderboard">Leaderboard</button><button data-a="leave">Leave lobby</button></div>`, () => {});
     b.addEventListener('click', (e) => {
       const a = e.target.dataset.a; if (!a) return;
       if (a === 'resume') { ui.closeModal(); canvas.requestPointerLock?.(); }
@@ -374,9 +406,83 @@ async function boot() {
       if (a === 'map') { ui.closeModal(); toggleMap(); }
       if (a === 'settings') ui.settings(settings, onSettings, lobbyMenu);
       if (a === 'controls') ui.controls(lobbyMenu);
+      if (a === 'feedback') feedbackMenu(lobbyMenu);
       if (a === 'leaderboard') ui.leaderboard(null, lobbyMenu, 0, 'mp');
       if (a === 'leave') { ui.closeModal(); session.leave(); }
     });
+  }
+  function feedbackMenu(back) {
+    const panel = ui.openModal(`<h2>Submit feedback</h2>
+      <form class="feedback-form">
+        <label>Category<select name="category" required>
+          <option value="">Choose a category</option><option value="bug">Bug</option>
+          <option value="building-redesign">Building redesign request</option>
+          <option value="building-interior">Building interior request</option>
+        </select></label>
+        <label>Details<textarea name="message" rows="4" maxlength="4000" required
+          placeholder="Include the building name or location if it helps."></textarea></label>
+        <div class="actions"><button type="button" data-capture>Capture game view</button>
+          <button type="button" data-remove hidden>Remove picture</button></div>
+        <img alt="Screenshot attached to this report" hidden>
+        <div class="actions"><button type="submit" class="primary">Send feedback</button>
+          <button type="button" data-back>Back</button></div>
+        <div role="status"></div>
+      </form>`, back);
+    const form = panel.querySelector('form');
+    const preview = form.querySelector('img');
+    const remove = form.querySelector('[data-remove]');
+    const status = form.querySelector('[role="status"]');
+    let screenshot = null;
+    form.querySelector('[data-back]').onclick = back;
+    form.querySelector('[data-capture]').onclick = () => {
+      try {
+        renderer.render(scene, camera);
+        const picture = document.createElement('canvas');
+        const scale = Math.min(1, 1100 / Math.max(canvas.width, canvas.height));
+        picture.width = Math.max(1, Math.round(canvas.width * scale));
+        picture.height = Math.max(1, Math.round(canvas.height * scale));
+        picture.getContext('2d').drawImage(canvas, 0, 0, picture.width, picture.height);
+        const url = picture.toDataURL('image/jpeg', 0.68);
+        if (!url.startsWith('data:image/jpeg;base64,') || url.length > 300000) throw Error();
+        screenshot = url.split(',')[1];
+        preview.src = url;
+        preview.hidden = remove.hidden = false;
+        status.textContent = 'Picture attached.';
+      } catch {
+        status.textContent = 'Could not capture the picture. You can still send feedback.';
+      }
+    };
+    remove.onclick = () => {
+      screenshot = null;
+      preview.removeAttribute('src');
+      preview.hidden = remove.hidden = true;
+      status.textContent = 'Picture removed.';
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const { category, message } = Object.fromEntries(new FormData(form));
+      if (!message.trim()) { status.textContent = 'Enter some details first.'; return; }
+      const controls = [...form.elements];
+      controls.forEach(control => { control.disabled = true; });
+      status.textContent = 'Sending…';
+      try {
+        const response = await fetch('/api/feedback', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ category, message, screenshot }),
+        });
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          throw Error(error.message || 'Could not send feedback. Please try again.');
+        }
+        if (panel.isConnected) {
+          const sent = ui.openModal('<h2>Feedback sent</h2><div class="actions"><button class="primary">Back to menu</button></div>', back);
+          sent.querySelector('button').onclick = back;
+        }
+      } catch (error) {
+        status.textContent = error.message;
+        controls.forEach(control => { control.disabled = false; });
+      }
+    };
   }
   function onSettings() { sound.setVolume(settings.sfxVol ?? 1, settings.musicVol ?? 1); saveSettings(); applyCrowd(); quality = settings.quality === 'auto' ? quality : settings.quality; renderScale = 1; applyQuality(); }
   ui.onNewRun = () => { game.reset(); spawn(); setMode('walk'); toTitle(); };
@@ -469,7 +575,6 @@ async function boot() {
       if (room) player.st.pos.y = room.y0;
     } else spawnAt(session.st.you);
     if (game.riding || player.st.mode !== 'walk') { player.setMode('walk'); }
-    online.trackPlay();
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
     if (session.st.phase === 'play') canvas.requestPointerLock?.()?.catch?.(() => {}); // the waiting room keeps the mouse free for its settings
     ui.startHud(game, player, game.hour);
@@ -486,11 +591,12 @@ async function boot() {
     }
     tell('');
     nameIn.blur(); // typing focus would swallow the game's keys
-    online.trackPlay();
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
-    canvas.requestPointerLock?.()?.catch?.(() => {});
-    ui.startHud(game, player, game.hour);
-    if (!game.S.started && interiors.has('centreville')) ui.toast('You live in Centreville Hall', 'Your dorm is on North Campus. Walk in the front door (E) for your room and the laundry room.');
+    if (!game.S.started) openRunIntro();
+    else {
+      canvas.requestPointerLock?.()?.catch?.(() => {});
+      ui.startHud(game, player, game.hour);
+    }
   }
   menu.addEventListener('click', (e) => {
     const a = e.target.dataset.act; if (!a) return;
@@ -537,10 +643,18 @@ async function boot() {
   const bumps = makeBumps({ player, npcs, traffic, game, col, height, say, others: { near: (x, z, r, out) => (session.active ? session.near(x, z, r, out) : (out.length = 0, out)), hit: (n, vx, vy, vz) => session.hit(n, vx, vy, vz) } });
   let camOverride = null;
 
+  let activityMode = 'menu';
   function step(dt) {
     simTime += dt;
     U.uTime.value = simTime;
     const run = running();
+    const playing = run && !game.S.finished && (!session.active ||
+      (session.st.phase === 'play' && session.st.status === 'online' && game.S.started));
+    const nextMode = playing ? (session.active ? 'multi' : 'solo') : 'menu';
+    if (activityMode !== nextMode) {
+      activityMode = nextMode;
+      document.dispatchEvent(new CustomEvent('umd:mode', { detail: nextMode }));
+    }
     game.clockHeld = settings.timeMode === 'hold' && !session.active; // a lobby shares one clock
     hour = game.clockHeld ? 9.0 : game.hour;
     applyTimeOfDay(hour);
