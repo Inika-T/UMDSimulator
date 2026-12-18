@@ -544,7 +544,8 @@ export function makePlayer(scene, col, height) {
     const shoulder = Math.min(1, cam.cur / 1.2);
     const T = st.time;
     let amp = 0;
-    if (st.mode === 'skate' || st.rag?.crashMode === 'skate') {
+    const steady = st.mode === 'skate' || st.mode === 'bike' || st.rag?.crashMode === 'skate' || st.rag?.crashMode === 'bike';
+    if (steady) {
       st.shake = 0;
     } else {
       st.shake = Math.min(1.1, st.shake * Math.exp(-dt * 6));

@@ -329,8 +329,8 @@ for (const fps of [30, 60, 120]) {
   }
 }
 
-// With the rider and orbit fixed, changing the shake phase must leave a skateboard camera still.
-{
+// With the rider and orbit fixed, changing the shake phase must leave a skateboard or bike camera still.
+for (const [mode, speed] of [['bike', 17], ['skate', 15]]) {
   const height = () => 0, player = makePlayer(new THREE.Scene(), makeCollision(height), height);
   const camera = new THREE.PerspectiveCamera(55, 1.6, 0.3, 9000);
   function cameraMoves() {
@@ -343,13 +343,11 @@ for (const fps of [30, 60, 120]) {
     camera.updateMatrix();
     return !camera.matrix.equals(pose);
   }
-  player.cam.speed = 9.5;
-  player.setMode('bike');
-  assert.ok(cameraMoves(), 'the bike keeps its camera shake');
-  player.setMode('skate');
-  assert.ok(!cameraMoves(), 'skateboard speed and impacts do not shake the camera');
+  player.cam.speed = speed;
+  player.setMode(mode);
+  assert.ok(!cameraMoves(), mode + ' speed and impacts do not shake the camera');
   player.crash(4, 5, 0);
-  assert.ok(!cameraMoves(), 'a skateboard fall keeps the camera steady after dismount');
+  assert.ok(!cameraMoves(), 'a ' + mode + ' fall keeps the camera steady after dismount');
 }
 
 // The camera must stay in the courtyard even when the player swings it straight into a wall.
