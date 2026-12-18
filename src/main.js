@@ -279,7 +279,7 @@ async function boot() {
   const windEl = $('#wind');
   let wind = 0;
   function windFx(dt) {
-    const want = player.st.mode === 'bike' && !player.st.rag ? Math.max(0, Math.min(1, (player.cam.speed - 13.5) / 3)) : 0;
+    const want = settings.hussEffects && player.st.mode === 'bike' && !player.st.rag ? Math.max(0, Math.min(1, (player.cam.speed - 13.5) / 3)) : 0;
     wind += (want - wind) * Math.min(1, dt * 4);
     windEl.style.opacity = wind < 0.01 ? '0' : (wind * 0.85).toFixed(2);
   }
@@ -580,7 +580,7 @@ async function boot() {
         camera.position.copy(busEye);
         camera.lookAt(busEye.x + Math.sin(player.cam.yaw) * cp, busEye.y - Math.sin(player.cam.pitch), busEye.z + Math.cos(player.cam.yaw) * cp);
       } else busYaw = null;
-      if (player.st.pushN !== lastPush) { lastPush = player.st.pushN; say('Huss'); } // (its sound, and the other movement sounds, are in src/soundscape.js)
+      if (player.st.pushN !== lastPush) { lastPush = player.st.pushN; if (settings.hussEffects) say('Huss'); } // movement sounds are separate
       if (saying) { hussAt.set(player.st.pos.x, player.st.pos.y + 1.2, player.st.pos.z).project(camera); ui.huss((hussAt.x + 1) / 2 * innerWidth, (1 - hussAt.y) / 2 * innerHeight, saying); saying = null; }
     } else if (mode === 'title') {
       // flyover: circle each landmark in turn

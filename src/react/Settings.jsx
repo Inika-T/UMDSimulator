@@ -19,6 +19,7 @@ export function Settings({ settings, apply }) {
   const [fov, setFov] = useField(settings, 'fov', apply);
   const [sfxVol, setSfxVol] = useField(settings, 'sfxVol', apply);
   const [musicVol, setMusicVol] = useField(settings, 'musicVol', apply);
+  const [hussEffects, setHussEffects] = useField(settings, 'hussEffects', apply);
   return (
     <>
       <h2>Settings</h2>
@@ -27,6 +28,7 @@ export function Settings({ settings, apply }) {
         <Row label="Crowds"><Segmented label="Crowds" options={CROWD} value={crowd || 'normal'} onChange={setCrowd} /></Row>
         <Row label="Season"><Segmented label="Season" options={SEASON} value={season || 'auto'} onChange={setSeason} /></Row>
         <Row label="Time of day"><Segmented label="Time of day" options={TIME} value={timeMode} onChange={setTimeMode} /></Row>
+        <Row label="Huss text and bike wings"><Segmented label="Huss text and bike wings" options={ON_OFF} value={!!hussEffects} onChange={setHussEffects} /></Row>
         <Row label="Mouse speed"><Slider label="Mouse speed" min={0.3} max={2.5} step={0.1} value={sens} onChange={setSens} /></Row>
         <Row label="Invert look"><Segmented label="Invert look" options={ON_OFF} value={!!invert} onChange={setInvert} /></Row>
         <Row label="Field of view"><Slider label="Field of view" min={45} max={80} step={1} value={fov} onChange={setFov} /></Row>

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { litMaterial, lin, PAL } from './gfx.js';
 import { CRASH_SPEED, FOOT_CRASH_SPEED } from './collision.js';
+import { riddenVehicle } from './rides.js';
 
 export const LOOKS = {
   skin: ['#f1c9a5', '#e0ac85', '#c68863', '#9a6345', '#6e452e', '#4a2e1f'],
@@ -84,35 +85,45 @@ function wheelFire(x, y, z) {
   return g;
 }
 
+export function poseScooter(ch) {
+  ch.body.position.set(0, 0.105, -0.105);
+  ch.legL.rotation.set(-0.16, 0, 0.05);
+  ch.legR.rotation.set(0.13, 0, -0.05);
+  ch.armL.rotation.set(-1.04, 0, 0.055);
+  ch.armR.rotation.set(-1.04, 0, -0.055);
+}
+
+// Pivot about the saddle and follow the pedal centers with the single-piece legs.
+export function poseBike(ch, bike, phase, push, heat, moved) {
+  const tilt = 0.22 + 0.10 * heat + 0.07 * push;
+  const hipY = 1.015 + 0.055 * push, hipZ = -0.18;
+  ch.body.rotation.x = tilt;
+  ch.body.position.set(0, hipY - 0.9 * Math.cos(tilt), hipZ - 0.9 * Math.sin(tilt));
+  const reach = Math.atan2(0.37 - hipZ - 0.52 * Math.sin(tilt), hipY + 0.52 * Math.cos(tilt) - 1.09);
+  ch.armL.rotation.set(-reach - tilt, 0, 0.055);
+  ch.armR.rotation.set(-reach - tilt, 0, -0.055);
+  bike.cranks.rotation.x = phase;
+  for (const side of [-1, 1]) {
+    const leg = side < 0 ? ch.legL : ch.legR;
+    const down = hipY - 0.375 + side * 0.135 * Math.sin(phase);
+    const forward = -0.045 - hipZ + side * 0.135 * Math.cos(phase);
+    leg.rotation.set(-Math.atan2(forward, down) - tilt, 0, side * 0.05);
+    leg.scale.y = Math.hypot(down, forward) / 0.8;
+  }
+  for (const wheel of bike.wheels) wheel.rotation.x += moved / 0.34;
+}
+
 export function vehicleMeshes() {
-  const red = partMat(PAL.red), black = partMat('#1c1c1c'), metal = partMat('#9aa1a6'), gold = partMat(PAL.gold), wood = partMat('#c49a63'), white = partMat('#f2f2f2');
+  const red = partMat(PAL.red), black = partMat('#1c1c1c'), metal = partMat('#9aa1a6'), wood = partMat('#c49a63'), white = partMat('#f2f2f2');
   const mk = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; return m; };
   const wheel = (r, w) => new THREE.CylinderGeometry(r, r, w, 14).rotateZ(Math.PI / 2);
   const V = {};
-  // e-scooter
-  {
-    const g = new THREE.Group();
-    g.add(mk(new THREE.BoxGeometry(0.18, 0.06, 0.8), black, 0, 0.12, 0));
-    g.add(mk(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 8), red, 0, 0.62, 0.38, -0.12));
-    g.add(mk(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 8), black, 0, 1.12, 0.44, 0, 0, Math.PI / 2));
-    g.add(mk(wheel(0.1, 0.05), black, 0, 0.1, 0.36)); g.add(mk(wheel(0.1, 0.05), black, 0, 0.1, -0.36));
-    g.add(mk(new THREE.BoxGeometry(0.1, 0.1, 0.02), gold, 0, 1.0, 0.46));
-    g.fires = [wheelFire(0, 0.1, -0.45)]; g.add(...g.fires);
-    V.scooter = g;
-  }
-  // bike
-  {
-    const g = new THREE.Group();
-    const w1 = mk(wheel(0.34, 0.04), black, 0, 0.34, 0.52), w2 = mk(wheel(0.34, 0.04), black, 0, 0.34, -0.52);
-    g.add(w1, w2); g.wheels = [w1, w2];
-    g.add(mk(new THREE.CylinderGeometry(0.025, 0.025, 0.85, 6), red, 0, 0.62, 0.0, Math.PI / 2 - 0.35));
-    g.add(mk(new THREE.CylinderGeometry(0.025, 0.025, 0.6, 6), red, 0, 0.55, -0.28, 0.45));
-    g.add(mk(new THREE.CylinderGeometry(0.025, 0.025, 0.65, 6), red, 0, 0.62, 0.42, -0.25));
-    g.add(mk(new THREE.BoxGeometry(0.12, 0.05, 0.22), black, 0, 0.9, -0.2));
-    g.add(mk(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 6), metal, 0, 0.98, 0.48, 0, 0, Math.PI / 2));
-    g.fires = [wheelFire(0, 0.12, -0.8), wheelFire(0, 0.12, 0.25)]; g.add(...g.fires);
-    V.bike = g;
-  }
+  V.scooter = riddenVehicle('scooter');
+  V.scooter.fires = [wheelFire(0, 0.13, -0.57)];
+  V.scooter.add(...V.scooter.fires);
+  V.bike = riddenVehicle('bike');
+  V.bike.fires = [wheelFire(0, 0.12, -0.8), wheelFire(0, 0.12, 0.25)];
+  V.bike.add(...V.bike.fires);
   // skateboard
   {
     const g = new THREE.Group();
@@ -176,6 +187,7 @@ export function makePlayer(scene, col, height) {
     caffeine: 0, // seconds of Footnotes coffee left: faster on foot
   };
   function setMode(m) {
+    if (m !== 'bike') ch.legL.scale.y = ch.legR.scale.y = 1;
     if (st.mode !== m) { st.autoT = 0; st.runBoost = 0; st.pushT = 0; }
     if (MODES[m].push && st.mode !== m) { st.hustle = 0; st.heat = 0; }
     st.mode = m;
@@ -465,15 +477,12 @@ export function makePlayer(scene, col, height) {
     if (st.mode === 'walk') {
       walkAnim(moved, realSpeed, L, R, AL, AR, len > 0 && realSpeed > 3.5 && (input.run || st.runBoost > 0));
     } else if (st.mode === 'scooter') {
-      ch.body.position.y = 0.15; L.x = -0.05; R.x = 0.25; AL.x = -1.1; AR.x = -1.1; AL.z = 0.1; AR.z = -0.1;
+      poseScooter(ch);
     } else if (st.mode === 'bike') {
       if (stroke) st.pushN++;
       st.phase += moved / 2.1 * Math.PI * 2 + ps * dt * 6; // a push spins the cranks a bit faster
-      // stand on the pedals for each push; tuck lower as it heats up
-      ch.body.position.y = 0.05 + ps * 0.1; ch.body.rotation.x = 0.35 + ps * 0.12 + st.heat * 0.12;
+      poseBike(ch, V.bike, st.phase, ps, st.heat, moved);
       ch.body.rotation.z += Math.sin(Math.PI * 2 * (1 - st.pushT)) * ps * 0.14;
-      L.x = -1.2 + Math.sin(st.phase) * 0.45; R.x = -1.2 - Math.sin(st.phase) * 0.45; AL.x = -1.25; AR.x = -1.25;
-      for (const w of V.bike.wheels) w.rotation.x += moved / 0.34;
     } else if (st.mode === 'skate') {
       // front foot planted on the deck, back foot kicks off the ground behind
       if (st.onGround && previousKick > 0.5 && st.pushT <= 0.5) st.pushN++;
@@ -539,8 +548,8 @@ export function makePlayer(scene, col, height) {
       st.shake = 0;
     } else {
       st.shake = Math.min(1.1, st.shake * Math.exp(-dt * 6));
-      const P = M.push, H = M.huss;
-      const fast = P?.hold ? 0 : P ? clamp01((vs - P.cap * 0.35) / (P.cap * 0.65)) : H ? clamp01((vs - M.run) / (H.cap - M.run)) * 0.6 : 0;
+      const P = M.push;
+      const fast = P && !P.hold ? clamp01((vs - P.cap * 0.35) / (P.cap * 0.65)) : 0;
       amp = (fast * fast * 0.2 + st.shake) * 0.5 * shoulder;
     }
     const sx = amp * (Math.sin(T * 41) * 0.6 + Math.sin(T * 67 + 1.3) * 0.4);

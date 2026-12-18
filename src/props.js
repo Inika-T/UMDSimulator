@@ -1,7 +1,8 @@
 // Street furniture: instanced lamps, benches, bins, bike racks, parked e-scooters and bikes you can ride.
 import * as THREE from 'three';
 import { Kit, kitMaterial } from './kit.js';
-import { litMaterial, PAL } from './gfx.js';
+import { litMaterial } from './gfx.js';
+import { rideModel } from './rides.js';
 import { walkways } from './paths.js';
 import { ESJ_WEST, ESJ_LOT } from './grades.js';
 
@@ -175,6 +176,8 @@ export function buildProps({ world, height, col, scene }) {
   const onFarRoad = (x, z) => farRoads.some(([ax, az, bx, bz, hw]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < hw + 0.3; });
   const put = (list, [x, z, ry], [hx, hz]) => {
     if (list === racks) [x, z] = offCircle(x, z, hx); // (a rack is its long half-extent across)
+    // The open center of Stamp's brick plaza is the route to the doors.
+    if (list === benches && x > -266.5 && x < -256.8 && z > -188.5 && z < -173.4) return;
     if (list === benches && (NO_BENCH.some(([bx, bz, r]) => (x - bx) ** 2 + (z - bz) ** 2 < r * r) || onFarRoad(x, z))) return;
     taken.push([x, z, ry, hx, hz]); list.push([x, height(x, z), z, ry]);
   };
@@ -200,6 +203,12 @@ export function buildProps({ world, height, col, scene }) {
       const n = nearPath(x, z, 'm');
       if (n && n.e < 0.1) { const d = n.sg.hw + 0.4, px = n.px - n.sg.uz * n.s * d, pz = n.pz + n.sg.ux * n.s * d; if (!col.solidAt(px, pz)) x = px, z = pz; }
       addLamp(x, z, 0);
+    } else if (p.k === 'bench' && x > -268 && x < -255 && z > -188 && z < -178) {
+      // Two rows face the brick plaza. Shift the mapped seats away from the steps.
+      const side = x < -261.7 ? -1 : 1;
+      const row = Math.max(0, Math.min(3, Math.round((-178.6 - z) / 2.8)));
+      const bx = side < 0 ? -267.15 : -256.15, bz = -175.5 - row * 2.9;
+      put(benches, [bx, bz, side < 0 ? Math.PI / 2 : -Math.PI / 2], BENCH);
     } else if (p.k === 'bench' && free(x, z, 0.6)) placeReal(benches, x, z, BENCH, [0.35, 0.6, 0.9, 0.2], benchRot);
     else if (p.k === 'rack' && free(x, z, 0.8)) placeReal(racks, x, z, RACK, [0.5, 0.35, 0.8, 1.0], rackRot);
     else if (p.k === 'bin' && free(x, z, 0.3) && offRoad(x, z, 0.4)) bins.push([x, height(x, z), z, 0]);
@@ -227,7 +236,7 @@ export function buildProps({ world, height, col, scene }) {
 
   // ---- rideable bikes and e-scooters: one in each rack's empty slot, more lined up past its ends in the same row
   // (perpendicular to the path, like the racked ones); never on a path, building, lot or each other
-  const BIKE = [0.3, 0.86], SCOOT = [0.25, 0.46];
+  const BIKE = [0.31, 0.86], SCOOT = [0.31, 0.6];
   const park = (list, x, z, ry, size) => { if (onCircle(x, z, 1)) return false; if (size) taken.push([x, z, ry, ...size]); list.push([x, height(x, z), z, ry]); return true; };
   for (const [x, , z, ry] of racks) {
     const c = Math.cos(ry), s = Math.sin(ry), at = (lx) => [x + c * lx, z - s * lx]; // a spot along the rack's row
@@ -258,26 +267,15 @@ export function buildProps({ world, height, col, scene }) {
   for (let i = 0; i < 3; i++) benchK.box(1.7, 0.09, 0.04, '#8a6040', 0, 0.62 + i * 0.13, -0.26);
   const binK = new Kit(); binK.cyl(0.28, 0.25, 0.9, 10, '#1d2a22', 0, 0.45, 0); binK.cyl(0.3, 0.3, 0.06, 10, '#2a2d30', 0, 0.92, 0);
   const rackK = new Kit();
-  for (let i = 0; i < 5; i++) rackK.add(new THREE.TorusGeometry(0.4, 0.035, 5, 10, Math.PI), '#7a8086', null), rackK.parts[rackK.parts.length - 1].translate(-1.6 + i * 0.8, 0.45, 0);
-  // a few parked bikes in each rack
-  for (const i of [0, 2, 3]) { const x = -1.6 + i * 0.8; for (const z of [-0.5, 0.5]) rackK.add(new THREE.TorusGeometry(0.32, 0.03, 5, 14), '#1c1c1c', null), rackK.parts[rackK.parts.length - 1].rotateY(Math.PI / 2).translate(x, 0.34, z); rackK.box(0.05, 0.05, 0.9, ['#2d5a8a', '#b8202e', '#3f6a3c'][i % 3], x, 0.6, 0); }
-  const scootK = new Kit();
-  scootK.box(0.18, 0.06, 0.8, '#1c1c1c', 0, 0.12, 0);
-  scootK.cyl(0.025, 0.025, 1.0, 8, '#e21833', 0, 0.62, 0.38, 0, -0.12);
-  scootK.cyl(0.02, 0.02, 0.5, 8, '#1c1c1c', 0, 1.12, 0.44, 0, 0, Math.PI / 2);
-  for (const z of [-0.36, 0.36]) scootK.add(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 12).rotateZ(Math.PI / 2), '#1c1c1c', null), scootK.parts[scootK.parts.length - 1].translate(0, 0.1, z);
-  scootK.box(0.1, 0.1, 0.02, PAL.gold, 0, 1.0, 0.46);
-  // same shape as the ridden bike in player.js
-  const bikeK = new Kit();
-  for (const z of [-0.52, 0.52]) bikeK.add(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 14).rotateZ(Math.PI / 2), '#1c1c1c', null), bikeK.parts[bikeK.parts.length - 1].translate(0, 0.34, z);
-  bikeK.cyl(0.025, 0.025, 0.85, 6, PAL.red, 0, 0.62, 0, 0, Math.PI / 2 - 0.35);
-  bikeK.cyl(0.025, 0.025, 0.6, 6, PAL.red, 0, 0.55, -0.28, 0, 0.45);
-  bikeK.cyl(0.025, 0.025, 0.65, 6, PAL.red, 0, 0.62, 0.42, 0, -0.25);
-  bikeK.box(0.12, 0.05, 0.22, '#1c1c1c', 0, 0.9, -0.2);
-  bikeK.cyl(0.02, 0.02, 0.5, 6, '#9aa1a6', 0, 0.98, 0.48, 0, 0, Math.PI / 2);
-
-  const scooterIm = nearInstanced(scootK.mesh('scooter').geometry, kitMaterial(), scooters, 'scooters', 180, true);
-  const bikeIm = nearInstanced(bikeK.mesh('bike').geometry, kitMaterial(), bikes, 'bikes', 180, true);
+  for (let i = 0; i < 5; i++) {
+    const x = -1.6 + i * 0.8;
+    rackK.geo(new THREE.TorusGeometry(0.4, 0.035, 5, 10, Math.PI), '#7a8086', x, 0.45, 0);
+  }
+  for (let i = 0; i <= 5; i++) rackK.cyl(0.035, 0.035, 0.46, 6, '#7a8086', -2 + i * 0.8, 0.225, 0);
+  const bike = rideModel('bike').parked;
+  for (const i of [0, 2, 3]) rackK.parts.push(bike.clone().translate(-1.6 + i * 0.8, 0, 0));
+  const scooterIm = nearInstanced(rideModel('scooter').parked, kitMaterial(), scooters, 'scooters', 180, true);
+  const bikeIm = nearInstanced(bike, kitMaterial(), bikes, 'bikes', 180, true);
   const benchIm = nearInstanced(benchK.mesh('bench').geometry, kitMaterial(), benches, 'benches', 220, true);
   const binIm = nearInstanced(binK.mesh('bin').geometry, kitMaterial(), bins, 'bins', 160, false);
   const rackIm = nearInstanced(rackK.mesh('rack').geometry, kitMaterial(), racks, 'racks', 200, true);

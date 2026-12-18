@@ -2,7 +2,7 @@
 // Each remote is drawn DELAY ms in the past, between two real states (so what you see is where they actually were,
 // smoothly); a late packet is bridged by extrapolating up to EXTRAP ms, then holding.
 import * as THREE from 'three';
-import { makeCharacter, poseFootJump, vehicleMeshes, DEFAULT_LOOK } from '../player.js';
+import { makeCharacter, poseFootJump, poseBike, poseScooter, vehicleMeshes, DEFAULT_LOOK } from '../player.js';
 import { MODES, F, RAG_LEN } from './rules.js';
 
 export const DELAY = 110; // ms: covers one lost or late packet at 15 Hz
@@ -121,6 +121,7 @@ export function makeRemotes({ scene, now }) {
     const moved = Math.hypot(s.x - r.px, s.z - r.pz), realSpeed = dt > 0 ? Math.min(60, moved / dt) : 0;
     r.px = s.x; r.pz = s.z; r.speed += (realSpeed - r.speed) * Math.min(1, dt * 8); r.time += dt;
     const ground = !!(s.flags & F.GROUND), mode = s.rag ? 'walk' : s.mode;
+    if (mode !== 'bike') ch.legL.scale.y = ch.legR.scale.y = 1;
     for (const [k, v] of Object.entries(V)) v.visible = k === mode;
     ch.root.position.set(s.x, s.y, s.z); ch.root.rotation.y = s.f;
     if (s.rag) {
@@ -144,12 +145,10 @@ export function makeRemotes({ scene, now }) {
       else poseFootJump(ch);
     };
     if (mode === 'walk') walk();
-    else if (mode === 'scooter') { b.position.y = 0.15; L.x = -0.05; R.x = 0.25; AL.x = -1.1; AR.x = -1.1; AL.z = 0.1; AR.z = -0.1; }
+    else if (mode === 'scooter') poseScooter(ch);
     else if (mode === 'bike') {
       r.phase += moved / 2.1 * Math.PI * 2 + ps * dt * 6;
-      b.position.y = 0.05 + ps * 0.1; b.rotation.x = 0.35 + ps * 0.12 + s.heat * 0.12;
-      L.x = -1.2 + Math.sin(r.phase) * 0.45; R.x = -1.2 - Math.sin(r.phase) * 0.45; AL.x = -1.25; AR.x = -1.25;
-      for (const w of V.bike.wheels) w.rotation.x += moved / 0.34;
+      poseBike(ch, V.bike, r.phase, ps, s.heat, moved);
     } else if (mode === 'skate') {
       b.position.y = 0.12 - ps * 0.1; b.rotation.x = 0.06 + ps * 0.22 + s.heat * 0.18;
       L.x = -0.3 * ps; R.x = 0.85 * ps - 0.05; AL.set(-0.25 * ps, 0, -0.2); AR.set(0.25 * ps, 0, 0.2);
