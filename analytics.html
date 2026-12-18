@@ -117,6 +117,12 @@ section,.box{padding:17px}.wrap{align-items:start;flex-direction:column}
 </section>
 <p class="caption muted" id="note"></p>
 <p class="caption" id="lifetime"></p>
+<section id="feedback">
+  <div class="row"><h2>Player feedback</h2><div class="tabs"><button id="feedback-refresh" type="button">Refresh</button></div></div>
+  <p id="feedback-status" role="status"></p>
+  <div id="feedback-items"></div>
+  <button id="feedback-next" type="button" hidden>Load older feedback</button>
+</section>
 <details><summary>How these counts work</summary>
 <p>Each visitor counts once per period. We combine signed-in devices and match guest visits when a browser has one known account in the period. Shared browsers, cleared storage, multiple accounts and automated visits can affect the estimate.</p>
 <p>Opened only means the visitor never entered active gameplay during the period. Each visible stretch of the game page counts as a visit. Play time excludes menus, pauses, hidden tabs and lobby waits. Overlapping play by one visitor counts once in totals. A player can appear in several time buckets.</p>
@@ -134,6 +140,57 @@ function time(ms) {
   return sec >= 3600 ? Math.floor(sec/3600) + 'h ' + Math.floor(sec/60)%60 + 'm' : Math.floor(sec/60) + 'm ' + sec%60 + 's';
 }
 let data, days = '7', metric = 'traffic', view = 'recent', request;
+let feedbackNext = null, feedbackLoaded = false, feedbackBusy = false;
+const categories = new Map([
+  ['bug', 'Bug'], ['building-redesign', 'Building redesign request'], ['building-interior', 'Building interior request'],
+]);
+async function loadFeedback(before = null) {
+  if (feedbackBusy) return;
+  feedbackBusy = true;
+  const nextButton = $('#feedback-next');
+  nextButton.disabled = $('#feedback-refresh').disabled = true;
+  show('feedback-status', 'Loading feedback…');
+  try {
+    const res = await fetch('/api/analytics/feedback' + (before ? '?before=' + before : ''), { cache: 'no-store' });
+    if (!res.ok) throw Error();
+    const { items, next } = await res.json();
+    const list = $('#feedback-items');
+    if (!before) list.replaceChildren();
+    for (const item of items) {
+      const report = document.createElement('article');
+      const title = document.createElement('strong');
+      title.textContent = categories.get(item.category) || item.category;
+      const date = document.createElement('p');
+      date.className = 'caption muted';
+      date.textContent = stamp(item.created_at);
+      const message = document.createElement('p');
+      message.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere';
+      message.textContent = item.message;
+      report.append(title, date, message);
+      if (item.has_image) {
+        const link = document.createElement('a');
+        link.href = '/api/analytics/feedback/' + item.id + '/screenshot';
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'View screenshot';
+        report.append(link);
+      }
+      report.append(document.createElement('hr'));
+      list.append(report);
+    }
+    feedbackNext = next;
+    nextButton.hidden = !next;
+    feedbackLoaded = true;
+    show('feedback-status', list.children.length ? '' : 'No feedback yet.');
+  } catch {
+    show('feedback-status', 'Could not load feedback. Select Refresh to retry.');
+  } finally {
+    feedbackBusy = false;
+    nextButton.disabled = $('#feedback-refresh').disabled = false;
+  }
+}
+$('#feedback-refresh').onclick = () => loadFeedback();
+$('#feedback-next').onclick = () => loadFeedback(feedbackNext);
 function tabs(id, selected, change) {
   for (const button of document.querySelectorAll('#'+id+' button')) {
     button.setAttribute('aria-pressed', button.value === selected);
@@ -217,6 +274,7 @@ async function load() {
     data = await res.json();
     render();
     $('#gate').hidden = true; $('#report').hidden = false;
+    if (!feedbackLoaded) loadFeedback();
   } catch (e) {
     if (e.name !== 'AbortError') show(data ? 'status' : 'message', 'Could not update activity. Refresh to retry.');
   }

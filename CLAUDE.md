@@ -1,5 +1,8 @@
 # Notes from Kerry
 
+For the Round 3 building loop on `buildings`, read the resume note and dispatch rules in
+[`docs/buildings/ROUND3.md`](docs/buildings/ROUND3.md) before assigning work, including after a usage reset.
+
 To any AI agent (or person) merging a branch into `main`: these are notes from Kerry. Follow them when resolving
 conflicts.
 

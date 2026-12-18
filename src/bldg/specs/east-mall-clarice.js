@@ -239,16 +239,61 @@ export default {
   23988082: FRAT('Phi Kappa Tau Fraternity House', 23988082, '130', 'facing:617.4,176.2', 0.5, { footprint: [[38.9845186,-76.9345503],[38.9845312,-76.9345977],[38.9845647,-76.9347133],[38.9845774,-76.9347606],[38.9846714,-76.934719],[38.9846154,-76.9345087]] }),
   23988058: FRAT('Beta Theta Pi Fraternity House', 23988058, '131', 'facing:644,198.5', 0.5, { footprint: [[38.9842464,-76.9342105],[38.9843178,-76.9342718],[38.9843621,-76.9343088],[38.9844173,-76.9341955],[38.9842636,-76.9340707],[38.9842102,-76.9341805]] }),
 
-  // ── Leonardtown apartments (1970s): 3-storey buff-orange brick walk-ups with recessed balconies (white rails) in
-  // a saw-tooth plan, dark fascia roof edge.
-  23988742: { name: 'Leonardtown Housing12', sources: [FAC('244'), OSM(23988742), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roofColor: '#5d6064', height: 9.8,
-    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#e9e4d8' }, roof: { shape: 'mansard', rise: 1.0 } },
-  23988743: { name: 'Leonardtown Housing6', sources: [FAC('245'), OSM(23988743), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roofColor: '#5d6064', height: 9.8,
-    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#e9e4d8' }, roof: { shape: 'mansard', rise: 1.0 } },
-  23988744: { name: 'Leonardtown Housing5', sources: [FAC('246'), OSM(23988744), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roofColor: '#5d6064', height: 9.8,
-    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#e9e4d8' }, roof: { shape: 'mansard', rise: 1.0 } },
-  23988745: { name: 'Leonardtown Housing4', sources: [FAC('247'), OSM(23988745), UMDIO], wall: '#a96a48', trim: '#e9e4d8', roofColor: '#5d6064', height: 9.8,
-    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#e9e4d8' }, roof: { shape: 'mansard', rise: 1.0 } },
+  // ── Leonardtown apartments (1982, Facilities): 3-storey red-brown brick walk-ups with recessed balconies (white rails)
+  // in a saw-tooth plan, low dark-brown roofs behind white soffit (not mansards; r3 dossier 23988742).
+  23988742: { name: 'Leonardtown Housing12', sources: [FAC('244'), OSM(23988742), UMDIO], wall: '#a85f48', trim: '#6b5a4e', roofColor: '#6a5b47', height: 9.3,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' }, roof: { shape: 'gable', pitch: 14, overhang: 0.5 },
+    features: [{ type: 'balconies', edges: ['facing:718,143', 'facing:722,125', 'facing:679,118', 'facing:677,136'], floors: 3, spacing: 4 }],
+    notes: 'Dossier 23988742: brick 1982, saw-tooth OSM ring kept; balconies on the W stair face (photo 244) only, other blocks not mapped. Roof ridge too irregular for a true gable so the renderer insets a hip.' },
+  23988743: { name: 'Leonardtown Housing6', sources: [FAC('245'), OSM(23988743), UMDIO], wall: '#a85f48', trim: '#6b5a4e', roofColor: '#6a5b47', height: 9.3,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' }, roof: { shape: 'gable', pitch: 14, overhang: 0.5 },
+    features: [{ type: 'balconies', edges: ['facing:738,132', 'facing:752,142', 'facing:726,177', 'facing:712,166'], floors: 3, spacing: 4 }], },
+  23988744: { name: 'Leonardtown Housing5', sources: [FAC('246'), OSM(23988744), UMDIO], wall: '#a85f48', trim: '#6b5a4e', roofColor: '#6a5b47', height: 9.3,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' }, roof: { shape: 'gable', pitch: 14, overhang: 0.5 },
+    features: [{ type: 'balconies', edges: ['facing:735,170', 'facing:741,187', 'facing:701,202', 'facing:695,185'], floors: 3, spacing: 4 }], },
+  23988745: { name: 'Leonardtown Housing4', sources: [FAC('247'), OSM(23988745), UMDIO], wall: '#a85f48', trim: '#6b5a4e', roofColor: '#6a5b47', height: 9.3,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' }, roof: { shape: 'gable', pitch: 14, overhang: 0.5 },
+    features: [{ type: 'balconies', edges: ['facing:780,199', 'facing:776,181', 'facing:734,189', 'facing:737,207'], floors: 3, spacing: 4 }] },
+
+  // ── CHP plant vicinity shop buildings ──
+  1499355428: {
+    name: 'Shop block north of CHP plant',
+    sources: [
+      'https://www.openstreetmap.org/way/1499355428',
+      'Esri World Imagery z19',
+    ],
+    wall: '#c8bfae', roofColor: '#85878a',
+    height: 6.3,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.4, color: '#85878a' },
+    notes: 'Round 3 simple spec from 1499355428.md; render pending. Long flat-roof shop building with buff precast walls, roll-up doors on the NE side.',
+  },
+
+  1499355431: {
+    name: 'Low annex NW of shop block',
+    sources: [
+      'https://www.openstreetmap.org/way/1499355431',
+      'Esri World Imagery z19',
+    ],
+    wall: '#c8bfae', roofColor: '#85878a',
+    height: 5.7,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.4, color: '#85878a' },
+    notes: 'Round 3 simple spec from 1499355431.md; render pending. Lower annex adjoining 1499355428, same buff and grey roof finish.',
+  },
+
+  1499355432: {
+    name: 'Small block between Service Building and shops',
+    sources: [
+      'https://www.openstreetmap.org/way/1499355432',
+      'Esri World Imagery z19',
+    ],
+    wall: '#b9a58a', roofColor: '#6f7275',
+    height: 7.1,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.3, color: '#6f7275' },
+    notes: 'Round 3 simple spec from 1499355432.md; render pending. Small intermediate block between the shop complex and Service Building.',
+  },
 
   // ── small service structures ──
   25726010: {

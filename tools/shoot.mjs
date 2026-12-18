@@ -10,10 +10,11 @@ import os from 'node:os';
 import { createRequire } from 'node:module';
 
 const SCRATCH = 'C:/Users/kerry/AppData/Local/Temp/claude/C--Users-kerry-UMDSimulator/d778e55e-9a66-4f25-9003-83e0445faa11/scratchpad';
+const SHOTS = 'C:/Users/kerry/AppData/Local/Temp/claude/C--Users-kerry-UMDSimulator/687803a7-de2a-4dfe-8807-ac0429ebde3d/scratchpad/shots'; // default --out
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); if (i < 0) return d; const v = args[i + 1]; args.splice(i, 2); return v; };
 const flag = (k) => { const i = args.indexOf('--' + k); if (i < 0) return false; args.splice(i, 1); return true; };
-const out = path.resolve(opt('out', path.join(SCRATCH, 'shots')));
+const out = path.resolve(opt('out', SHOTS));
 const views = +opt('views', 3);
 const [W, H] = opt('size', '800x450').split('x').map(Number);
 let url = opt('url', 'http://localhost:5173/');

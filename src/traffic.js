@@ -55,8 +55,7 @@ export function roadGraph(ways) {
   return { nx, nz, out, oneways, ways: roads.length };
 }
 
-function carMesh() {
-  const k = new Kit(), W = '#ffffff';
+export function addCar(k, W) {
   k.box(1.8, 0.62, 4.5, W, 0, 0.6, 0); // body
   k.box(1.58, 0.58, 2.2, W, 0, 1.2, -0.25); // cabin, body colour
   k.box(1.62, 0.36, 1.86, '#2a3640', 0, 1.2, -0.25); // side windows
@@ -64,7 +63,7 @@ function carMesh() {
   k.box(1.78, 0.16, 0.1, '#2a2a2a', 0, 0.36, 2.25).box(1.78, 0.16, 0.1, '#2a2a2a', 0, 0.36, -2.25); // bumpers
   for (const x of [-0.62, 0.62]) { k.box(0.34, 0.12, 0.05, '#fff2c0', x, 0.74, 2.26); k.box(0.36, 0.12, 0.05, '#d01010', x, 0.76, -2.26); }
   for (const x of [-0.82, 0.82]) for (const z of [-1.45, 1.4]) k.cyl(0.33, 0.33, 0.24, 10, '#1a1a1a', x, 0.33, z, 0, 0, Math.PI / 2);
-  return k.mesh('car').geometry;
+  return k;
 }
 
 const COLORS = ['#f2f2f2', '#f2f2f2', '#1b1b1b', '#1b1b1b', '#8e949a', '#8e949a', '#5d636a', '#b5121b', '#24406e', '#6b7a5a', '#c8c1b0', '#7a1f2b'];
@@ -83,7 +82,7 @@ export function makeTraffic({ world, height, scene }) {
     albedo: 'vCol.r > 0.99 && vCol.g > 0.99 && vCol.b > 0.99 ? vInst : vCol',
     emission: '(vCol.r > 0.99 && vCol.g > 0.8 && vCol.b < 0.7 ? vec3(2.2, 2.0, 1.5) : vCol.r > 0.5 && vCol.g < 0.02 ? vec3(1.4, 0.05, 0.03) : vec3(0.0)) * uNight',
   });
-  const mesh = new THREE.InstancedMesh(carMesh(), mat, MAX);
+  const mesh = new THREE.InstancedMesh(addCar(new Kit(), '#ffffff').mesh('car').geometry, mat, MAX);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
   mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 'traffic';

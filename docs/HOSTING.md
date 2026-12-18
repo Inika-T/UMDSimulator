@@ -119,6 +119,10 @@ Migration 0006 starts a persistent page load counter. Each game document posts o
 of recorded plays and retained visible visits per browser. Tab returns can inflate it and
 older menu-only opens are unknown. The dashboard shows the two portions separately.
 
+Migration 0007 adds player feedback. The pause menu accepts reports with an optional
+gameplay JPEG. The Player feedback section on `/analytics` lists reports in date order.
+The same dashboard owner check applies to both the report list and the screenshot links.
+
 Migration 0005 adds the activity log. The browser posts to `/api/activity` when the page becomes visible,
 when active play starts or stops, every 30 seconds while visible, and on hide or exit. Each continuous
 foreground interval is a visit. A returning player played during multiple visits. Menu-only visitors never

@@ -2,7 +2,7 @@
 // Pure JS: no three, no DOM. validate*() return a list of problems: { level: 'error' | 'warn', msg }.
 
 export const ZONES = ['athletics', 'east-campus', 'east-mall-clarice', 'engineering-iribe', 'mckeldin-mall', 'north-campus-east',
-  'north-campus-west', 'south-campus', 'south-east', 'south-hill-west', 'stamp-hornbake', 'west-campus'];
+  'north-campus-west', 'off-campus', 'south-campus', 'south-east', 'south-hill-west', 'stamp-hornbake', 'west-campus'];
 
 export const WINDOW_TYPES = ['none', 'georgian', 'ribbon', 'curtain', 'storefront', 'house', 'garage', 'slit', 'arched'];
 export const ROOF_SHAPES = ['flat', 'gable', 'hip', 'mansard', 'gambrel', 'shed', 'barrel', 'sawtooth', 'dome', 'cone'];
@@ -20,7 +20,7 @@ const PART = { ring: 'ring', height: 'num', roof: 'obj', roofColor: 'hex', windo
 const F = { type: 'str', edge: 'edge', at: 'any', part: 'num', name: 'str', color: 'hex', width: 'num', height: 'num', depth: 'num' };
 export const FEATURES = {
   portico: { columns: 'num', order: 'enum:doric|ionic|corinthian|square', pediment: 'bool', steps: 'num', landing: 'num' },
-  entrance: { canopy: 'bool', steps: 'num', ground: 'bool', floorY: 'num' },
+  entrance: { canopy: 'bool', steps: 'num', ground: 'bool', floorY: 'num', interiorFloor: 'str' },
   stairs: { rise: 'num', run: 'num', landing: 'num', from: 'pt', to: 'pt' },
   cupola: { size: 'num', spire: 'bool', clock: 'bool' },
   dormers: { edges: 'edges', spacing: 'num', head: 'enum:gable|round' },

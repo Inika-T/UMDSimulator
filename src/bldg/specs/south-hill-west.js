@@ -45,7 +45,7 @@ const hill = (name, num, id, o) => ({
 const commons = (name, num, id, ring, o) => ({
   name,
   sources: [...(num ? [FAC(num)] : []), UMDIO, OSM(id), AER],
-  wall: '#a8553a', trim: '#ece4d2', base: '#8b452f',
+  wall: o.wall || '#a8553a', trim: '#ece4d2', base: '#8b452f',
   windows: { type: 'georgian', floors: o.floors, width: 1.2, spacing: 3.2 },
   parts: [
     { ring, height: o.body },
@@ -220,20 +220,25 @@ export default {
   23891608: commons('South Campus Commons 5', '974', 23891608, SCC5_RING, {
     floors: 4, body: 13.8, top: 17.6, roof: { shape: 'mansard', rise: 3.7, color: '#4c5157' },
     features: [{ type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 4.5, width: 1.4 },
-      { type: 'custom', name: 'windowBays', edge: 'E', bays: [0.28, 0.72], width: 3.4, bottom: 3.9, top: 14, floors: 3, paneHeight: 1.85, frame: '#eee8dc' }],
-    notes: 'Paired white projecting window bays span the middle brick floors below a buff brick top storey.',
+      { type: 'custom', name: 'windowBays', edge: 'E', bays: [0.28, 0.72], width: 3.4, bottom: 3.9, top: 14, floors: 3, paneHeight: 1.85, frame: '#eee8dc' },
+      { type: 'custom', name: 'windowBays', edge: 'W', bays: [0.12, 0.38, 0.62, 0.88], width: 3.4, bottom: 3.9, top: 14, floors: 3, paneHeight: 1.85, frame: '#eee8dc' },
+      { type: 'entrance', edge: 'SW', at: 0.5, width: 4.5, height: 6.2, steps: 4, color: '#e6dcc6' }, { type: 'entrance', edge: 'N', at: 0.75, width: 4.5, height: 6.2, steps: 4, color: '#e6dcc6' }, { type: 'entrance', edge: 'S', at: 0.25, width: 4.5, height: 6.2, steps: 4, color: '#e6dcc6' }],
+    notes: 'Paired white projecting window bays span the middle brick floors below a buff brick top storey. Stacks on the long west face (4 about 14 m apart) and the courtyard faces; cream 2-floor portals on the SW canted tower and the arm ends facing the passages (R3 spec pass; positions along the arm ends unverified, render pending). Hip caps on the corner towers and the 1 m cornice soffit are deferred: inset mansard roofs take no overhang.',
   }),
   23891618: commons('South Campus Commons 6', '975', 23891618, SCC6_RING, {
     floors: 4, body: 13.8, top: 17.6, roof: { shape: 'mansard', rise: 3.7, color: '#4c5157' },
     features: [{ type: 'dormers', edges: ['N', 'S', 'E', 'W'], spacing: 4.5, width: 1.4 },
-      { type: 'custom', name: 'windowBays', edge: 'W', bays: [0.28, 0.72], width: 3.4, bottom: 3.9, top: 14, floors: 3, paneHeight: 1.85, frame: '#eee8dc' }],
-    notes: 'Paired white projecting window bays span the middle brick floors below a buff brick top storey.',
+      { type: 'custom', name: 'windowBays', edge: 'W', bays: [0.12, 0.38, 0.62, 0.88], width: 3.4, bottom: 3.9, top: 14, floors: 3, paneHeight: 1.85, frame: '#eee8dc' },
+      { type: 'entrance', edge: 'NW', at: 0.5, width: 4.5, height: 6.2, steps: 5, color: '#e6dcc6' }, { type: 'entrance', edge: 'W', at: 0.96, width: 4.5, height: 6.2, steps: 5, color: '#e6dcc6' }],
+    notes: 'Four white 3-floor bay stacks about 15 m apart on the west bar; cream 2-floor portals (5 steps) on the NW canted tower and the south end of the west face by the passage to SCC 7 (R3 spec pass; which end carries the photographed tower is unconfirmed, render pending). Hip-capped corner towers and the cornice soffit are deferred: inset mansard roofs take no overhang.',
   }),
   // SCC 7: taller later block, flat white roof with solar panels and units, beige rim (aerial).
   24942304: commons('South Campus Commons 7', '981', 24942304, SCC7_RING, {
-    floors: 7, body: 23.5, top: 27.3, roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 8, color: '#d9d9d4' },
-    features: [{ type: 'custom', name: 'windowBays', edge: 'W', bays: [0.5], width: 4, bottom: 3.9, top: 23, floors: 6, paneHeight: 1.8, frame: '#eee8dc' }],
-    notes: 'Facilities 981 shows a brick corner with a full-height pale window bay, buff top storey and shallow cap. Roof membrane and plant follow the aerial.',
+    floors: 7, body: 23.5, top: 27.3, wall: '#b05a3f', roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 8, color: '#d9d9d4' },
+    features: [{ type: 'custom', name: 'windowBays', edge: 'W', bays: [0.12, 0.38, 0.62, 0.88], width: 3.4, bottom: 3.9, top: 23, floors: 6, paneHeight: 1.8, frame: '#eee8dc' },
+      { type: 'band', y: 21.0, height: 0.5, color: '#ece4d2' },
+      { type: 'entrance', edge: 'SW', at: 0.5, width: 6, height: 7, steps: 8, color: '#e6dcc6' }],
+    notes: 'Facilities 981 shows a brick corner with a full-height pale window bay, buff top storey and shallow cap. Roof membrane and plant follow the aerial. R3 pass: brick #b05a3f (newer, more orange than SCC 5/6), four bay stacks on the west bar, 8-step cream portal on the canted SW corner, cream belt at floor 6. Deferred: stepped wings 24.1 m vs centre 27.3 m (needs a render line-up to split the outline) and courtyard-face stacks.',
   }),
 
   // ---------------------------------------------------------------- Susquehanna Hall
@@ -274,13 +279,115 @@ export default {
     notes: 'Stair tower positions guessed (the photo shows one at a street corner and another far down the long side). Solar canopies on the roof deck not modelled.',
   },
 
-  // ---------------------------------------------------------------- Aspen Heights (OSM height 0.49 m is wrong)
+  // ---------------------------------------------------------------- Aspen Heights (two buildings over Knox Road)
+  // Bldg 1 (4206 Knox Rd, OSM height 0.49 m is wrong): 9 storeys, U open to the south. Brick base 2 storeys, light grey
+  // fibre cement above, charcoal top storey (BSB Design photos). Two stacked parts on the OSM outline give the brick base.
   1301797596: {
     name: 'Aspen Heights College Park',
-    sources: [OSM(1301797596), AER],
+    sources: [OSM(1301797596), 'https://bsbdesign.com/projects/aspen-college-park', AER],
+    wall: '#c8cacb', trim: '#eceeee', roofColor: '#d9d9d4',
     height: 30,
+    windows: { type: 'georgian', floors: 7, floorHeight: 3.3, width: 1.3, spacing: 3.6, frame: '#3a3d44', groundFloor: 'storefront' },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 8, color: '#d9d9d4' },
-    notes: 'OSM height=0.49 contradicts building:levels=9 and the long shadow on the aerial; set to 9 storeys. Walls not researched.',
+    parts: [
+      { ring: [[38.9816188, -76.9439486], [38.9816461, -76.9437632], [38.9816332, -76.9437601], [38.981641, -76.9437073], [38.9816004, -76.9436974], [38.9816178, -76.9435801], [38.9815542, -76.9435647], [38.9815564, -76.9435497], [38.9813945, -76.9435105], [38.9813967, -76.9434954], [38.981341, -76.9434819], [38.9813346, -76.9435255], [38.9812876, -76.9435141], [38.9812585, -76.9437118], [38.9813375, -76.943731], [38.9813479, -76.9437228], [38.9814173, -76.9437396], [38.9814192, -76.943727], [38.9814448, -76.9437332], [38.9814265, -76.9438573], [38.9812379, -76.9438116], [38.9812098, -76.9440023], [38.9812682, -76.9440165], [38.981267, -76.9440248], [38.9815503, -76.9440935], [38.9815494, -76.9440999], [38.981614, -76.9441155], [38.9816152, -76.9441077], [38.9816385, -76.9441133], [38.9816613, -76.9439589]], height: 6.6, wall: '#7b3d33', windows: { type: 'storefront', floors: 2, floorHeight: 3.3, width: 1.4, spacing: 3.6, frame: '#3a3d44' } },
+      { ring: [[38.9816188, -76.9439486], [38.9816461, -76.9437632], [38.9816332, -76.9437601], [38.981641, -76.9437073], [38.9816004, -76.9436974], [38.9816178, -76.9435801], [38.9815542, -76.9435647], [38.9815564, -76.9435497], [38.9813945, -76.9435105], [38.9813967, -76.9434954], [38.981341, -76.9434819], [38.9813346, -76.9435255], [38.9812876, -76.9435141], [38.9812585, -76.9437118], [38.9813375, -76.943731], [38.9813479, -76.9437228], [38.9814173, -76.9437396], [38.9814192, -76.943727], [38.9814448, -76.9437332], [38.9814265, -76.9438573], [38.9812379, -76.9438116], [38.9812098, -76.9440023], [38.9812682, -76.9440165], [38.981267, -76.9440248], [38.9815503, -76.9440935], [38.9815494, -76.9440999], [38.981614, -76.9441155], [38.9816152, -76.9441077], [38.9816385, -76.9441133], [38.9816613, -76.9439589]], minHeight: 6.6, height: 30, wall: '#c8cacb', windows: { type: 'georgian', floors: 7, floorHeight: 3.3, width: 1.3, spacing: 3.6, frame: '#3a3d44' } },
+    ],
+    features: [
+      { type: 'band', y: 26.7, height: 3.3, color: '#4b4e55', parts: [1] },
+      { type: 'glassBox', edge: 'facing:-186,545', at: 0.5, width: 9, depth: 1.2, height: 9.9, color: '#6f94a8' },
+      { type: 'canopy', edge: 'facing:-150,540', at: 0.5, width: 8, depth: 2.5, height: 3.6, color: '#e8a21c' },
+      { type: 'sign', edge: 'facing:-186,545', at: 0.5, text: 'ASPEN HEIGHTS', y: 12, width: 9, font: 'sans' },
+    ],
+    notes: 'BSB Design photos (dusk, no plan/dimensions public): 2-storey brick base, light grey fibre cement above, charcoal top storeys, blue/yellow window reveals not modelled, murals not modelled. Storey height 3.3 m is an assumption (9 x 3.3 = 30 m). OSM outline matches the aerial to 1-2 m. Glass corner bay and canopy positions read from the street photos, not surveyed.',
+  },
+  // Bldg 2 (4205 Knox Rd), 7 storeys. OSM outline checked against the aerial: the roof notch at the NE is real, the brick wall that
+  // continues SE along the road is the neighbouring Terrapin Row, so the polygon is kept as is.
+  1184662014: {
+    name: 'Aspen Heights College Park (Building 2)',
+    sources: [OSM(1184662014), 'https://bsbdesign.com/projects/aspen-college-park', AER],
+    wall: '#c8cacb', trim: '#eceeee', roofColor: '#d9d9d4',
+    height: 24,
+    windows: { type: 'georgian', floors: 5, floorHeight: 3.3, width: 1.3, spacing: 3.6, frame: '#3a3d44' },
+    roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 6, color: '#d9d9d4' },
+    parts: [
+      { ring: [[38.9809499, -76.9439226], [38.9810629, -76.9437903], [38.9810106, -76.9437164], [38.9810973, -76.9436149], [38.9810144, -76.9434977], [38.9809568, -76.9435651], [38.9809168, -76.9435085], [38.9807746, -76.943675]], height: 6.6, wall: '#7b3d33', windows: { type: 'storefront', floors: 2, floorHeight: 3.3, width: 1.4, spacing: 3.6, frame: '#3a3d44' } },
+      { ring: [[38.9809499, -76.9439226], [38.9810629, -76.9437903], [38.9810106, -76.9437164], [38.9810973, -76.9436149], [38.9810144, -76.9434977], [38.9809568, -76.9435651], [38.9809168, -76.9435085], [38.9807746, -76.943675]], minHeight: 6.6, height: 24, wall: '#c8cacb', windows: { type: 'georgian', floors: 5, floorHeight: 3.3, width: 1.3, spacing: 3.6, frame: '#3a3d44' } },
+    ],
+    features: [{ type: 'band', y: 20.7, height: 3.3, color: '#4b4e55', parts: [1] }],
+    notes: 'OSM levels 7 (BSB lists two buildings, 9 storeys max); 7 x 3.3 = 23 m, set 24 with parapet. Not confirmed against a photo of this block (pool deck photo shows a 6-7 storey wing).',
+  },
+
+  // ---------------------------------------------------------------- off-campus blocks (R3 spec pass 2026-12-16)
+  26367663: {
+    name: 'Hillel Center for Jewish Life (old building)',
+    sources: [OSM(26367663), 'https://theclio.com/tour/2954/6', AER],
+    wall: '#8c4a3c', trim: '#b8a58a', base: '#6f3a2b', height: 7.5,
+    windows: { type: 'ribbon', floors: 2, width: 2.4, spacing: 4.2, frame: '#4a3f36' },
+    roof: { shape: 'flat', parapet: 0.3, color: '#4f5256' },
+    features: [{ type: 'canopy', edge: 'E', at: 0.5, width: 8, depth: 3, height: 3.6, color: '#b8a58a' },
+      { type: 'entrance', edge: 'E', at: 0.5, width: 3, height: 2.8, color: '#b8a58a' }],
+    notes: 'One front photo only (E face, Mowatt Lane): dark brick, tan flat canopy on brick piers, 1-storey entrance block, taller 2-storey atrium core. Heights unmeasured (7.5 m assumed for 2 storeys); other facades unseen; the 1-storey entrance block is not split from the core. Render pending.',
+  },
+  26366694: {
+    name: 'Hope Lutheran Church and Student Center',
+    sources: [OSM(26366694), AER],
+    wall: '#9a4a3c', trim: '#b9b7b0', base: '#7d3a2a', height: 7.25,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.3, color: '#4a4a4a' },
+    // R3 render pass: sanctuary (rect 22 x 15.5 m) = mono-pitch roof falling from the SE front wall; low SW wing and NW annex flat.
+    parts: [
+      { ring: [[38.9801427, -76.9439365], [38.9802458, -76.9438156], [38.9802781, -76.9438614], [38.9802911, -76.9438789], [38.9802676, -76.9439065], [38.9802924, -76.9439412], [38.9803036, -76.9439281], [38.9803684, -76.9440188], [38.9803571, -76.944032], [38.9802979, -76.9441022], [38.9802117, -76.9440331]], height: 7.25, roof: { shape: 'shed', pitch: 6, high: 'SE', overhang: 0.6, color: '#4a4a4a' }, windows: { type: 'none' } },
+      { ring: [[38.9802117, -76.9440331], [38.9801552, -76.9440993], [38.9801306, -76.9440648], [38.9800685, -76.9441376], [38.9800965, -76.9441767], [38.9800881, -76.9441866], [38.9801445, -76.9442658], [38.9801537, -76.9442551], [38.9801815, -76.944294], [38.9802435, -76.9442214], [38.9802219, -76.9441912], [38.9802979, -76.9441022]], height: 4.2, roof: { shape: 'flat', parapet: 0.3, overhang: 0.4, color: '#4a4a4a' }, windows: { type: 'ribbon', floors: 1, floorHeight: 3.2, width: 2.2, spacing: 3.2, frame: '#8a2a2a' } },
+      { ring: [[38.9802979, -76.9441022], [38.9803276, -76.9441438], [38.9803871, -76.944074], [38.9803571, -76.944032]], height: 4.2, roof: { shape: 'flat', parapet: 0.3, color: '#4a4a4a' }, windows: { type: 'none' } },
+    ],
+    features: [
+      { type: 'portico', edge: 'facing:-150,670', at: 0.5, columns: 4, width: 9, depth: 2.8, height: 3.5, order: 'doric', pediment: false, steps: 4 },
+    ],
+    notes: 'Commons photo: tall blank brick front (SE, 15.5 m wide) with scattered glass blocks, shallow mono-pitch roof falling away to the NW with a deep white overhang, concrete slab porch on 4 round columns with 4 steps, 2-storey brick wing right (NE), low glass-ribbon wing left (SW). Front face SE deduced from the footprint (SE edge 15.5 m = photo width; low wing at left). No steeple.',
+  },
+  26367231: {
+    name: 'College Park LDS Institute of Religion',
+    sources: [OSM(26367231), AER],
+    wall: '#a0583f', trim: '#e6dfd0', height: 7,
+    windows: { type: 'georgian', floors: 2, width: 1.2, spacing: 4 },
+    roof: { shape: 'gable', pitch: 28, ridge: 'long', overhang: 0.4, color: '#4d5a55' },
+    notes: 'Aerial only: dark gabled main ridge along the long axis (bearing 122 deg), lower SW wing, entrance toward the SE end. Walls, storeys and entrances unseen, so the brick, 7 m wall height and two floors are placeholders. Render pending.',
+  },
+  384614322: {
+    name: 'Campus Drive Substation',
+    sources: [OSM(384614322), AER],
+    wall: '#b9b6ad', trim: '#cfcdc6', height: 9,
+    windows: { type: 'none' },
+    roof: { shape: 'flat', parapet: 0.5, color: '#c4c3bd' },
+    notes: 'Aerial only: flat pale roof with a panel grid and lighter parapet; height 9 m is the OSM value. Wall material, louvres and doors unseen. Render pending.',
+  },
+  613935073: {
+    name: 'St. Mark the Evangelist School (former)',
+    sources: [OSM(613935073), AER],
+    wall: '#a8825f', trim: '#d9d2c2', height: 6.87,
+    windows: { type: 'ribbon', floors: 2, width: 2.4, spacing: 4.5 },
+    roof: { shape: 'flat', parapet: 0.4, color: '#c8b99a' },
+    notes: 'Aerial only: ring is one connected complex of flat-roofed wings (W wing, N wing, NW stub, taller dark-roofed centre-south block, probably the gym). OSM gives one height, 6.87 m; the taller centre block is not split out. Wall colour and windows are placeholders. Render pending.',
+  },
+  r20447091_1743: {
+    name: 'Catholic Student Center',
+    sources: [AER, 'https://www.openstreetmap.org/relation/20447091'],
+    wall: '#a9553f', trim: '#f2eee6', base: '#7d3a2a', height: 7.97,
+    windows: { type: 'georgian', floors: 2, width: 1.15, spacing: 3.4 },
+    roof: { shape: 'gable', pitch: 32, ridge: 'long', overhang: 0.3, color: '#5b6068' },
+    features: [{ type: 'chimneys', count: 2, color: '#8f4632' }],
+    notes: 'Georgian brick house with slate roof, two-storey block on Guilford Dr, 1-storey wings and chapel (dossier photos, lawn side only). The portico, the NW grey roof outside the OSM ring and the 2020 flat additions in the old courtyard are not modelled. Render pending.',
+  },
+  613935425: {
+    name: 'St. Mark the Evangelist Catholic Church',
+    sources: [OSM(613935425), AER],
+    wall: '#a24a3a', trim: '#d8c9a8', base: '#7d3a2a', height: 10,
+    windows: { type: 'arched', floors: 1, floorHeight: 6, width: 1.4, spacing: 6 },
+    roof: { shape: 'hip', pitch: 50, ridge: 'long', color: '#5d7d78' },
+    features: [{ type: 'entrance', edge: 'S', at: 0.4, width: 7, height: 5.5, steps: 3, color: '#d8c9a8' },
+      { type: 'tower', edge: 'S', at: 0.78, width: 5, height: 17, roof: 'pyramid', wall: '#a24a3a' }],
+    notes: 'R3: SE brick bell tower added from the Commons photo (about 17 m, pyramidal metal cap; position/height by eye). Cruciform nave and transept with steep green-grey metal roofs; OSM height 18 m taken as the ridge (walls 10 m + hip). South porch under a glazed gable. Deferred: SE brick bell tower (height and position unmeasured), flat NE annex, stacked gables, which a hip roof only approximates. Render pending.',
   },
 
   // ---------------------------------------------------------------- utilities

@@ -8,6 +8,7 @@
 import { CODE_RE, makeCode, normCode } from '../src/mp/rules.js';
 import { mpBoard } from './mpdb.js';
 import { analytics, recordActivity } from './analytics.js';
+import { storeFeedback, listFeedback, feedbackScreenshot } from './feedback.js';
 
 export const SLOTS = 8;                  // Freshman Fall ... Senior Spring
 export const TOP = 10;                   // rows on a board
@@ -322,10 +323,26 @@ export async function handle(req, env) {
       if (ok === 'expired') return fail(409, 'expired', 'Start a new interval.');
       return ok ? json({ ok }) : fail(400, 'bad_activity', 'Invalid activity.');
     }
-    if (m === 'GET' && path === '/api/analytics') {
+    if (m === 'POST' && path === '/api/feedback') {
+      const status = await storeFeedback(req, env.DB, u, sha);
+      if (status === 201) return json({ ok: true }, 201);
+      if (status === 429) return fail(429, 'feedback_limit', 'Too many reports this hour. Please try again later.');
+      return fail(400, 'bad_feedback', 'Choose a category and enter up to 4,000 characters. Screenshots must be small JPEGs.');
+    }
+    const feedbackImage = /^\/api\/analytics\/feedback\/([1-9]\d*)\/screenshot$/.exec(path);
+    if (m === 'GET' && (path === '/api/analytics' || path === '/api/analytics/feedback' || feedbackImage)) {
       const ownerEmail = env.ANALYTICS_GOOGLE_EMAIL?.trim().toLowerCase();
       if (!ownerEmail || !u?.id.startsWith('g:') || u.email !== ownerEmail) {
         return fail(u ? 403 : 401, 'private', 'Private dashboard.');
+      }
+      if (feedbackImage) {
+        return await feedbackScreenshot(env.DB, Number(feedbackImage[1])) ||
+          fail(404, 'not_found', 'Screenshot not found.');
+      }
+      if (path === '/api/analytics/feedback') {
+        const before = Number(url.searchParams.get('before') ?? Number.MAX_SAFE_INTEGER);
+        if (!Number.isSafeInteger(before) || before < 1) return fail(400, 'bad_cursor', 'Invalid feedback page.');
+        return json(await listFeedback(env.DB, before));
       }
       return json(await analytics(env.DB, url.searchParams.get('days')));
     }

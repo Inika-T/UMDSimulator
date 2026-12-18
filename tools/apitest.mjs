@@ -15,7 +15,7 @@ function d1() {
   db.exec('PRAGMA foreign_keys = ON');
   for (const f of fs.readdirSync('migrations').filter((x) => x.endsWith('.sql')).sort()) db.exec(fs.readFileSync('migrations/' + f, 'utf8'));
   const stmt = (sql, args = []) => ({
-    bind: (...a) => stmt(sql, a),
+    bind: (...a) => stmt(sql, a.map(value => value instanceof ArrayBuffer ? new Uint8Array(value) : value)),
     first: async () => db.prepare(sql).get(...args) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...args) }),
     run: async () => ({ meta: { changes: db.prepare(sql).run(...args).changes } }),
@@ -267,6 +267,28 @@ assert.equal((await alice.get('/api/analytics')).status, 403);
 assert.equal((await bob.get('/api/analytics')).status, 403);
 assert.equal((await admin.get('/api/analytics')).res.headers.get('Cache-Control'), 'no-store');
 assert.equal((await report(365)).days, 7);
+
+// Guest reports can be submitted, but both the inbox and image bytes require the dashboard owner.
+{
+  const jpeg = Uint8Array.of(255, 216, 255, 224, 255, 217);
+  const reportPath = '/api/analytics/feedback';
+  assert.equal((await anon.post('/api/feedback', { category: 'other', message: 'Test' })).status, 400);
+  assert.equal((await anon.post('/api/feedback', { category: 'bug', message: 'Test', screenshot: 'PHN2Zz4=' })).status, 400);
+  assert.equal((await anon.post('/api/feedback', { category: 'bug', message: 'Pause menu bug', screenshot: btoa(String.fromCharCode(...jpeg)) })).status, 201);
+  assert.equal((await alice.post('/api/feedback', { category: 'building-interior', message: '  Add a study room  ' })).status, 201);
+  assert.equal((await anon.get(reportPath)).status, 401);
+  assert.equal((await alice.get(reportPath)).status, 403);
+  const { items } = (await admin.get(reportPath)).data;
+  assert.deepEqual(items.map(item => [item.category, item.message, item.has_image]), [
+    ['building-interior', 'Add a study room', 0], ['bug', 'Pause menu bug', 1],
+  ]);
+  const imageUrl = ORIGIN + reportPath + '/' + items[1].id + '/screenshot';
+  assert.equal((await handle(new Request(imageUrl), env)).status, 401);
+  const screenshot = await handle(new Request(imageUrl, { headers: { Cookie: 'sid=' + admin.jar.sid } }), env);
+  assert.equal(screenshot.headers.get('Content-Type'), 'image/jpeg');
+  assert.deepEqual(new Uint8Array(await screenshot.arrayBuffer()), jpeg);
+}
+
 const segment = (digit, kind) => ({ id: digit.repeat(32), kind });
 const menu = segment('1', 'menu'), solo = segment('2', 'solo'), multi = segment('3', 'multi');
 const visit = 'c'.repeat(32);

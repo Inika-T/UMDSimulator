@@ -8,3 +8,5 @@ campus-simulator/
 .wrangler/
 
 tools/sounds-out/
+
+.audit/

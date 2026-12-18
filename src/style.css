@@ -266,10 +266,75 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #modal input.mp-link { display: block; margin-top: 8px; font-size: 15px; }
 
 /* screenshot mode: H or the camera button hides every overlay, leaving only the 3D view */
-#photobtn { position: absolute; right: 18px; top: 18px; pointer-events: auto; cursor: pointer; font: inherit; font-size: 13px; color: #fbf7ef; background: rgba(26,21,18,.7); border: 1px solid rgba(251,247,239,.25); border-radius: 8px; padding: 6px 10px; }
-#photobtn:hover { background: rgba(26,21,18,.9); }
+#hud-tools { position: absolute; right: 18px; top: 18px; display: flex; gap: 8px; }
+#hud-tools button { pointer-events: auto; font-size: 13px; color: #fbf7ef; background: rgba(26,21,18,.7); border: 1px solid rgba(251,247,239,.25); border-radius: 8px; padding: 6px 10px; }
+#hud-tools button:hover { background: rgba(26,21,18,.9); }
 body.photo > :not(#view):not(#hud) { display: none !important; }
-body.photo #hud > :not(#photobtn) { display: none !important; }
+body.photo #hud > :not(#hud-tools), body.photo #pausebtn { display: none !important; }
 body.photo #hud::after { display: none; }
 body.photo #photobtn { opacity: 0; }
 body.photo #photobtn:hover { opacity: .85; }
+.feedback-form { display: grid; gap: 12px; }
+.feedback-form label { display: grid; gap: 5px; }
+.feedback-form textarea, .feedback-form select { width: 100%; padding: 8px; font: inherit; color: #201811; background: #fbf7ef; border-radius: 5px; }
+.feedback-form textarea { resize: vertical; min-height: 90px; }
+.feedback-form img { display: block; max-width: 100%; max-height: 160px; }
+.feedback-form img[hidden] { display: none; }
+#run-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 24px;
+  background: rgba(0, 0, 0, .72);
+  color: #fff;
+}
+#run-intro[hidden] { display: none; }
+body:has(> #run-intro:not([hidden])) > :not(#view, #run-intro) { display: none !important; }
+body.photo > #run-intro:not([hidden]) { display: grid !important; }
+#run-intro h2 { margin: 0; text-align: center; }
+#run-intro dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65em 1.5em; max-width: 40rem; }
+#run-intro dl > div { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: .75em; align-items: center; }
+#run-intro dt { font-weight: 700; }
+#run-intro dd { margin: 0; }
+#run-intro dt { justify-self: center; }
+#run-intro kbd {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 2em;
+  height: 2em;
+  color: #fff;
+  border: 1px solid #fff9;
+  border-bottom-width: 3px;
+  border-radius: 5px;
+  background: #ffffff1a;
+  font: inherit;
+}
+#run-intro kbd.wide-key { width: auto; padding: 0 .65em; }
+#run-intro .movement-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 2em);
+  gap: .2em;
+}
+#run-intro .movement-keys kbd:first-child { grid-column: 2; }
+#run-intro .movement-keys kbd:nth-child(2) { grid-column: 1; }
+@media (max-width: 520px) {
+  #run-intro dl { grid-template-columns: 1fr; }
+}
+#run-intro button {
+  display: block;
+  margin: 1.5em auto 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  animation: run-intro-pulse 1.3s ease-in-out infinite alternate;
+}
+@keyframes run-intro-pulse { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  #run-intro button { animation: none; }
+}

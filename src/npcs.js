@@ -23,6 +23,11 @@ export function busyness(x, z) {
 // footway graph: shared OSM nodes join ways
 export function footGraph(ways, keep = () => true) {
   const id = new Map(), nx = [], nz = [], adj = [], adjW = [];
+  const confined = new Map();
+  function constrain(a, b) {
+    if (!confined.has(a)) confined.set(a, new Set());
+    confined.get(a).add(b);
+  }
   const node = (x, z) => {
     const k = x + ',' + z; let i = id.get(k);
     if (i === undefined) { i = nx.length; id.set(k, i); nx.push(x / 10); nz.push(z / 10); adj.push([]); adjW.push([]); }
@@ -34,13 +39,14 @@ export function footGraph(ways, keep = () => true) {
     let prev = -1;
     for (let k = 0; k < w.p.length; k += 2) {
       const i = node(w.p[k], w.p[k + 1]);
-      if (prev >= 0 && prev !== i && keep((nx[prev] + nx[i]) / 2, (nz[prev] + nz[i]) / 2)) {
+      if (prev >= 0 && prev !== i && (w.guided || keep((nx[prev] + nx[i]) / 2, (nz[prev] + nz[i]) / 2))) {
         adj[prev].push(i); adjW[prev].push(width); adj[i].push(prev); adjW[i].push(width);
+        if (w.guided || w.c === 't') { constrain(prev, i); constrain(i, prev); }
       }
       prev = i;
     }
   }
-  return { nx, nz, adj, adjW };
+  return { nx, nz, adj, adjW, confined: (a, b) => confined.get(a)?.has(b) ?? false };
 }
 
 function bodyGeometry() {
@@ -111,7 +117,9 @@ export const WARDROBE = {
 };
 
 export function makeNPCs({ world, height, col, scene }) {
-  const G = footGraph(world.ways, (x, z) => !col.solidAt(x, z)); // indoor corridors stay empty
+  const G = footGraph(world.pedestrianWays ?? world.ways, (x, z) => !col.solidAt(x, z));
+  // Spawn and walk on individual treads, including flights high above the terrain.
+  const floorAt = (x, z) => col.groundAt(x, z, height(x, z) + 0.4, true);
   // edges bucketed on a grid for spawning near the player
   const cells = new Map();
   G.adj.forEach((ns, a) => ns.forEach((b, k) => {
@@ -134,7 +142,7 @@ export function makeNPCs({ world, height, col, scene }) {
   const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
   let wardrobe = WARDROBE, density = DENSITY.normal, seasonMul = 1;
   const pool = [], active = [];
-  for (let i = 0; i < MAX; i++) pool.push({});
+  for (let i = 0; i < MAX; i++) pool.push({ id: i });
 
   let cache = null; // candidate edges near the player
   let closedAt = () => false; // fenced-off areas (work zones), set by block()
@@ -163,11 +171,14 @@ export function makeNPCs({ world, height, col, scene }) {
     const t = rnd(), x = G.nx[e.a] + (G.nx[e.b] - G.nx[e.a]) * t, z = G.nz[e.a] + (G.nz[e.b] - G.nz[e.a]) * t;
     if (Math.hypot(x - px, z - pz) < minD) return 0;
     const dx = G.nx[e.b] - G.nx[e.a], dz = G.nz[e.b] - G.nz[e.a], len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len;
-    const idle = rnd() < 0.3 * e.busy + 0.05;
+    const confined = G.confined(e.a, e.b);
+    const idle = !confined && rnd() < 0.3 * e.busy + 0.05;
     if (!idle) {
       const n = pool.pop(); if (!n) return 0;
       const fwd = rnd() < 0.5;
-      Object.assign(n, { dy: undefined, pose: POSE.walk, a: fwd ? e.a : e.b, b: fwd ? e.b : e.a, t: fwd ? t * len : (1 - t) * len, lat: (rnd() - 0.5) * (e.w - 0.6), w: e.w, speed: 1.15 + rnd() * 0.45, slow: 1, yaw: 0, off: rnd() * 6.3 });
+      Object.assign(n, { confined, stuck: 0, pass: 0, turning: false, pose: POSE.walk, a: fwd ? e.a : e.b, b: fwd ? e.b : e.a,
+        t: fwd ? t * len : (1 - t) * len, lat: (rnd() - 0.5) * (e.w - 0.6), w: e.w,
+        speed: 1.15 + rnd() * 0.45, slow: 1, yaw: 0, off: rnd() * 6.3 });
       dress(n); active.push(n); place(n); n.yaw = n.tyaw; return 1;
     }
     // idle: a sitter on the grass, someone on their phone, or a small group talking at the path edge
@@ -188,8 +199,9 @@ export function makeNPCs({ world, height, col, scene }) {
     return made;
   }
   function idler(x, z, yaw, pose) {
+    if (wall(x, z) || active.some(o => dist(x, z, o.x, o.z) < 0.68)) return 0;
     const n = pool.pop(); if (!n) return 0;
-    Object.assign(n, { pose, a: -1, x, z, y: col.groundAt(x, z, height(x, z) + 0.4), yaw, tyaw: yaw, speed: 0, off: rnd() * 6.3, life: 40 + rnd() * 80 });
+    Object.assign(n, { pose, a: -1, x, z, y: floorAt(x, z), yaw, tyaw: yaw, speed: 0, off: rnd() * 6.3, life: 40 + rnd() * 80 });
     dress(n); active.push(n); return 1;
   }
 
@@ -197,8 +209,15 @@ export function makeNPCs({ world, height, col, scene }) {
     const ax = G.nx[n.a], az = G.nz[n.a], dx = G.nx[n.b] - ax, dz = G.nz[n.b] - az, len = Math.sqrt(dx * dx + dz * dz) || 1;
     n.len = len; n.ux = dx / len; n.uz = dz / len;
     n.x = ax + n.ux * n.t - n.uz * n.lat; n.z = az + n.uz * n.t + n.ux * n.lat;
-    if (n.dy === undefined) { const h = height(n.x, n.z); n.dy = col.groundAt(n.x, n.z, h + 0.4) - h; } // steps and decks, checked once per edge
-    n.y = height(n.x, n.z) + n.dy;
+    // Carry the incoming lane around corners instead of snapping sideways
+    // when the path turns at a landing.
+    if (n.turning) {
+      const blend = Math.max(0, 1 - n.t / Math.min(1.25, len));
+      n.x += (n.turnX + n.uz * n.lat) * blend;
+      n.z += (n.turnZ - n.ux * n.lat) * blend;
+      n.turning = blend > 0;
+    }
+    n.y = floorAt(n.x, n.z);
     n.tyaw = Math.atan2(n.ux, n.uz);
   }
   function advance(n) {
@@ -206,7 +225,11 @@ export function makeNPCs({ world, height, col, scene }) {
     const ns = G.adj[n.a];
     let k = ns.length > 1 ? Math.floor(rnd() * ns.length) : 0;
     if (ns.length > 1 && ns[k] === prev) k = (k + 1) % ns.length;
-    n.b = ns[k]; n.w = G.adjW[n.a][k]; n.dy = undefined;
+    n.b = ns[k]; n.w = G.adjW[n.a][k];
+    n.turning = n.confined || G.confined(n.a, n.b);
+    n.turnX = -n.uz * n.lat;
+    n.turnZ = n.ux * n.lat;
+    n.confined = G.confined(n.a, n.b);
     n.lat = Math.max(-(n.w / 2 - 0.3), Math.min(n.w / 2 - 0.3, n.lat));
   }
 
@@ -235,7 +258,7 @@ export function makeNPCs({ world, height, col, scene }) {
     ragdolls.splice(ragdolls.indexOf(r), 1);
     r.ch.root.visible = false; rigs.push(r.ch);
     const n = r.n; // back into the crowd: standing, a bit dazed, on their phone
-    Object.assign(n, { pose: POSE.phone, a: -1, x: r.x, z: r.z, y: col.groundAt(r.x, r.z, height(r.x, r.z) + 0.4), yaw: r.yaw, tyaw: r.yaw, speed: 0, life: 20 + rnd() * 30, slot: -1 });
+    Object.assign(n, { pose: POSE.phone, a: -1, x: r.x, z: r.z, y: floorAt(r.x, r.z), yaw: r.yaw, tyaw: r.yaw, speed: 0, life: 20 + rnd() * 30, slot: -1 });
     active.push(n);
   }
   function updateRagdolls(dt) {
@@ -307,18 +330,50 @@ export function makeNPCs({ world, height, col, scene }) {
     hash.clear();
     for (const n of active) { const k = hkey(n.x, n.z); let b = hash.get(k); if (!b) hash.set(k, (b = [])); b.push(n); }
     for (const n of active) {
-      if (n.pose !== POSE.walk) continue;
+      if (n.pose !== POSE.walk || dt <= 0) continue;
       const far = dist(n.x, n.z, px, pz) > 80;
       if (far && (frame + n.off * 10 | 0) % 3) continue; // far walkers update every third frame
       const step = far ? dt * 3 : dt;
-      // sidestep anyone ahead, slow down if boxed in
-      let push = 0, slow = 1;
-      const look = (o, ox, oz) => {
-        const rx = ox - n.x, rz = oz - n.z, ahead = rx * n.ux + rz * n.uz, side = -rx * n.uz + rz * n.ux;
-        if (ahead > -0.2 && ahead < 1.6 && Math.abs(side) < 0.75) { push += side > 0 ? -1 : 1; if (ahead < 0.7) slow = Math.min(slow, ahead < 0.35 ? 0 : 0.4); }
+      // Choose a passing side in the walker's own frame. Oncoming walkers
+      // keep right. A stable tie-break splits even coincident, parallel walkers.
+      const lim = n.w / 2 - 0.25, bound = n.confined ? lim : lim + 0.6;
+      let push = 0, slow = 1, back = 0, nearest = Infinity, escape = 0;
+      const look = o => {
+        if (Math.abs(o.y - n.y) > 1.25) return;
+        const rx = o.x - n.x, rz = o.z - n.z;
+        const ahead = rx * n.ux + rz * n.uz, side = -rx * n.uz + rz * n.ux;
+        if (ahead < -0.5 || ahead > 1.7 || Math.abs(side) >= 0.7) return;
+        const otherWalking = o.pose === POSE.walk;
+        const oncoming = otherWalking && n.ux * o.ux + n.uz * o.uz < -0.5;
+        const tie = oncoming || n.id < o.id ? 1 : -1;
+        let direction = Math.abs(side) < 0.08 ? tie : -Math.sign(side);
+        if (direction * n.lat > bound - 0.08 && Math.abs(side) < 0.3) direction *= -1;
+        const distance = Math.sqrt(rx * rx + rz * rz);
+        if (distance < 0.62) {
+          // Back out of a contact while stepping aside, without crossing
+          // a route endpoint or pushing a neighbour through a guardrail.
+          if (ahead > 0.02) back = Math.max(back, (0.62 - distance) * ahead / distance);
+          push += direction * 2;
+        }
+        if (ahead < -0.05) return;
+        if (distance < nearest) { nearest = distance; escape = direction; }
+        push += direction;
+        if (ahead < 0.8) slow = Math.min(slow, ahead < 0.45 ? 0 : 0.4);
       };
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
-        const b = hash.get(hkey(n.x + i * 2, n.z + j * 2)); if (b) for (const o of b) if (o !== n) look(o, o.x, o.z);
+        const b = hash.get(hkey(n.x + i * 2, n.z + j * 2)); if (b) for (const o of b) if (o !== n) look(o);
+      }
+      // A crowd can cancel the sidesteps above. Commit to one clear side
+      // long enough to pass, even if the closest neighbour changes.
+      n.stuck = slow < 1 ? n.stuck + step : 0;
+      if (n.stuck > 0.65 && !n.pass) {
+        n.pass = 0.95;
+        n.passSide = escape * n.lat > bound - 0.55 ? -escape : escape;
+        n.stuck = 0;
+      }
+      if (n.pass > 0) {
+        push = n.passSide;
+        n.pass = Math.max(0, n.pass - step);
       }
       // the player: no stepping around you, they just stop when you're in the way (you move, not them)
       { const rx = px - n.x, rz = pz - n.z, ahead = rx * n.ux + rz * n.uz;
@@ -332,14 +387,14 @@ export function makeNPCs({ world, height, col, scene }) {
         if (inLane(n.x, n.z)) hurry = 2;
         else if (inLane(n.x + n.ux * 2, n.z + n.uz * 2)) slow = 0;
       }
-      const lim = n.w / 2 - 0.25;
-      n.lat = Math.max(-lim - 0.6, Math.min(lim + 0.6, n.lat + push * step * 0.9)); // may step just off the path edge to pass
+      const sidestep = Math.max(-1.8, Math.min(1.8, push * 1.1));
+      n.lat = Math.max(-bound, Math.min(bound, n.lat + sidestep * step));
       if (!push && Math.abs(n.lat) > lim) n.lat -= Math.sign(n.lat) * step * 0.3;
       n.slow += (slow - n.slow) * Math.min(1, step * 5);
-      n.t += n.speed * (hurry > 1 ? hurry : n.slow) * step;
+      n.t = Math.max(0, n.t + n.speed * (hurry > 1 ? hurry : n.slow) * step - Math.min(back, step * 1.5));
       let guard = 0; while (n.t > n.len && guard++ < 4) { advance(n); place(n); }
       place(n);
-      if (n.lat && (frame + (n.off * 10 | 0)) % 8 === 0 && wall(n.x, n.z)) { n.lat *= 0.5; place(n); } // never into a wall or a fenced-off zone
+      if (!n.confined && n.lat && (frame + (n.off * 10 | 0)) % 8 === 0 && wall(n.x, n.z)) { n.lat *= 0.5; place(n); }
     }
     // write instances
     let dirty = false;

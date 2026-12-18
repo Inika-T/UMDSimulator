@@ -283,4 +283,48 @@ function ritchieFront(ctx) {
     windows: { type: 'curtain', floorHeight: 0.9 }, roof: { shape: 'gable', pitch: 12, color: '#c9cfcb' } });
 }
 
-export default { shipleyGrandstand, eppleyPoolDeck, ritchieFront };
+
+// stadiumGarage: Stadium Drive Garage (open-deck brick garage). Adds the two-tone parapet round the top deck (brick course
+// under a tan precast band), the brick stair towers with a glazed lantern and a teal pyramid roof, and a few light poles.
+// feature fields: towers [{ at:[lat,lon], bearing (deg, along the wall), w }], parapet { brick, tan, h }, lampsEvery.
+function stadiumGarage(ctx) {
+  const f = ctx.feature || {}, { kit, ring } = ctx, deck = ctx.eave, par = f.parapet || {};
+  const brick = par.brick || '#9a4b38', tan = par.tan || '#cdbf9f', hb = par.hb ?? 1.0, ht = par.ht ?? 1.4;
+  const towers = (f.towers || []).map((t) => { const [x, z] = ctx.toXZ(...t.at), b = (t.bearing * Math.PI) / 180; return { x, z, ax: Math.sin(b), az: -Math.cos(b), w: t.w ?? 7.4, top: t.top ?? 23.5 }; });
+  // parapet walls on every outline edge that is not hidden inside a stair tower
+  const sgn = sArea(ring) > 0 ? 1 : -1;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], c = ring[(i + 1) % ring.length], dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz);
+    if (L < 1.6) continue;
+    const tx = dx / L, tz = dz / L, mx = (a[0] + c[0]) / 2, mz = (a[1] + c[1]) / 2;
+    if (towers.some((t) => Math.hypot(mx - t.x, mz - t.z) < t.w * 0.75 + 0.5)) continue;
+    let nx = tz, nz = -tx; if (!pipXZ(mx + nx * 0.3, mz + nz * 0.3, ring)) { nx = -nx; nz = -nz; } // nx,nz points inward
+    const px = mx + nx * 0.25, pz = mz + nz * 0.25, ry = Math.atan2(nx, nz);
+    kit.box(L + 0.1, hb, 0.5, brick, px, deck + hb / 2, pz, ry);
+    kit.box(L + 0.1, ht, 0.5, tan, px, deck + hb + ht / 2, pz, ry);
+    const q = (d) => [mx + nx * d - tx * (L / 2), mz + nz * d - tz * (L / 2)];
+    ctx.addSolid({ ring: [q(0), q(0.5), [q(0.5)[0] + tx * L, q(0.5)[1] + tz * L], [q(0)[0] + tx * L, q(0)[1] + tz * L]], base: deck, top: deck + hb + ht, bottomY: deck - 0.1 });
+  }
+  // stair towers: brick shaft, glazed lantern, teal pyramid roof
+  for (const t of towers) {
+    const R = (w) => [[-w / 2, -w / 2], [w / 2, -w / 2], [w / 2, w / 2], [-w / 2, w / 2]].map(([u, v]) => [t.x + u * t.ax - v * t.az, t.z + u * t.az + v * t.ax]);
+    const lanternH = 3.2, shaftH = t.top - lanternH - ctx.base;
+    ctx.block(R(t.w), { base: ctx.base, low: ctx.base - 0.5, height: shaftH, wall: brick, windows: { type: 'slit', floorHeight: 4.2 }, roof: { shape: 'flat', parapet: 0.05, color: tan } });
+    ctx.block(R(t.w - 0.5), { base: ctx.base + shaftH, low: ctx.base + shaftH - 0.2, height: lanternH, wall: '#9fb0b5', windows: { type: 'curtain', floorHeight: 3.2, frame: '#4d5b60', glass: '#a9bcc2' }, roof: { shape: 'hip', pitch: 24, overhang: 0.55, color: '#4a8f8a' } });
+    kit.box(t.w + 0.4, 0.3, t.w + 0.4, tan, t.x, ctx.base + shaftH - 0.02, t.z, Math.atan2(t.ax, -t.az));
+  }
+  // light poles on the top deck, every so often along the middle of the crescent (offset in from the outline)
+  const every = f.lampsEvery ?? 22; let acc = every * 0.5;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], c = ring[(i + 1) % ring.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    if (L < 6) continue; acc += L;
+    if (acc < every) continue; acc = 0;
+    const mx = (a[0] + c[0]) / 2, mz = (a[1] + c[1]) / 2; let nx = (c[1] - a[1]) / L, nz = -(c[0] - a[0]) / L;
+    if (!pipXZ(mx + nx * 0.3, mz + nz * 0.3, ring)) { nx = -nx; nz = -nz; }
+    const x = mx + nx * 6, z = mz + nz * 6; if (!pipXZ(x, z, ring)) continue;
+    kit.cyl(0.07, 0.09, 6, 6, '#4a4f54', x, deck + 3, z); kit.box(1.2, 0.18, 0.3, '#4a4f54', x, deck + 6, z, Math.atan2(nx, nz));
+    ctx.addCircle(x, z, 0.15, deck + 6, deck);
+  }
+}
+
+export default { shipleyGrandstand, eppleyPoolDeck, ritchieFront, stadiumGarage };

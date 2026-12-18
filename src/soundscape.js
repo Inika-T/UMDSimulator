@@ -1,6 +1,6 @@
 // The soundscape: what you hear from what you are doing and where you are, decided every frame.
-//   your body      footsteps for the surface under you (grass, pavement, asphalt, sand, gravel, brick, snow, fallen
-//                  leaves, water, indoor wood or tile), jumps and landings, swimming, tumbling and getting back up
+//   your body      landings on the surface under you (grass, pavement, asphalt, sand, gravel, brick, snow, fallen
+//                  leaves, water, indoor wood or tile), jumps, swimming, tumbling and getting back up
 //   your ride      wheels on the ground (the sound changes with the surface and the speed), the skateboard's slab
 //                  clicks, the e-scooter's motor, the bike's chain, the jetpack's engine, wind rushing past at speed
 //   the world      wind in the trees, birds by day, crickets at night, a crowd where students gather, road traffic,
@@ -34,7 +34,7 @@ export function makeSoundscape({ sound, surface, player, game, interiors, weathe
   const st = player.st;
   let loops = null; // created once audio is running
   let wasGround = true, prevVy = 0, prevMode = 'walk', wasRag = false, lastPush = st.pushN, lastBoom = st.boomN;
-  let stride = 0, swimT = 0, acc = 0, birdT = 3, lastHourBell = null, busWaiting = null, nearBusI = -1;
+  let swimT = 0, acc = 0, birdT = 3, lastHourBell = null, busWaiting = null, nearBusI = -1;
   let crowdN = 0, crowdT = 0, trafficG = 0, trafficT = 0;
   const tmp = [];
   let yaw = 0;
@@ -92,11 +92,6 @@ export function makeSoundscape({ sound, surface, player, game, interiors, weathe
       if (!(st.inWater || st.swim) && power > 0.1) sound.play(mode === 'skate' ? 'skateLand' : 'land', { surf, power });
     }
     wasGround = g; prevVy = st.vel.y;
-    // footsteps: one every stride while you walk on the ground
-    if (mode === 'walk' && g && !st.rag && st.speed > 0.8) {
-      stride += st.speed * dt;
-      if (stride > (st.speed > 4 ? 1.5 : 0.85)) { stride = 0; sound.play('step', { surf, run: st.speed > 4 }); }
-    } else stride = Math.min(stride, 0.5);
     // swimming: a stroke every so often
     if ((st.swim || st.inWater) && st.speed > 0.6 && mode === 'walk') { swimT += dt; if (swimT > 0.85) { swimT = 0; sound.play('swim'); } } else swimT = 0;
   }

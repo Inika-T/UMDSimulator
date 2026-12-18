@@ -80,15 +80,26 @@ const SHED = (id) => ({
 // Parts were cut from the OSM outline in a local frame along the south facade (bearing 106 deg); courtyards from
 // the 2025 construction aerial. Each wing = a brick podium part + a panel part on top (minHeight 4.4).
 const DH = {
-  west: [[38.983224, -76.9326341], [38.9831776, -76.9324323], [38.9838733, -76.932171], [38.9839477, -76.9323623]],
+  // west wing (83 m, lawn side) split in three along its length: white tower ends and the charcoal lobby section between (dossier 1462831192).
+  ...(() => {
+    const A = [38.983224, -76.9326341], B = [38.9831776, -76.9324323], C = [38.9838733, -76.932171], D = [38.9839477, -76.9323623];
+    const lerp = (P, Q, t) => [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t];
+    const seg = (t0, t1) => [lerp(A, D, t0), lerp(B, C, t0), lerp(B, C, t1), lerp(A, D, t1)];
+    return { westS: seg(0, 0.28), westM: seg(0.28, 0.88), westN: seg(0.88, 1) };
+  })(),
   south: [[38.9831776, -76.9324323], [38.9829024, -76.9312358], [38.9830797, -76.9311704], [38.9831403, -76.931397], [38.9833625, -76.9323629]],
   mid: [[38.9833063, -76.9321189], [38.9832502, -76.931875], [38.9836926, -76.9317088], [38.9837829, -76.9319399]],
   east: [[38.983189, -76.9316088], [38.9831403, -76.931397], [38.9835038, -76.9312352], [38.983594, -76.9314567]],
   nw: [[38.9836636, -76.9322498], [38.9836075, -76.9320058], [38.9837829, -76.9319399], [38.9838733, -76.932171]],
   ne: [[38.9834819, -76.9317879], [38.9834207, -76.9315218], [38.983594, -76.9314567], [38.9836926, -76.9317088]],
 };
-const DH_LOW = { height: 4.4, wall: '#9c4a35', trim: '#d9d4cb', base: '#6e3427', roof: { shape: 'flat', parapet: 0.2, color: '#8e8b85' }, windows: { type: 'georgian', floors: 1, floorHeight: 4.4, width: 1.6, spacing: 3.2, frame: DKFRAME } };
+const DH_LOW = { height: 4.4, wall: '#8e3f30', trim: '#d9d4cb', base: '#6e3427', roof: { shape: 'flat', parapet: 0.2, color: '#8e8b85' }, windows: { type: 'georgian', floors: 1, floorHeight: 4.4, width: 1.6, spacing: 3.2, frame: DKFRAME } };
 const DH_UP = { minHeight: 4.4, height: 20.6, wall: '#e3e4e1', trim: '#c9ccce', roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 2, color: '#a3a39e' }, windows: { type: 'georgian', floors: 5, floorHeight: 3.2, width: 1.3, spacing: 2.6, frame: DKFRAME } };
+
+const DH_KEYS = ['westS', 'westM', 'westN', 'south', 'mid', 'east', 'nw', 'ne'];
+const DH_CHAR = '#4d545d';
+const DH_GLASS_BASE = { wall: DH_CHAR, windows: { type: 'curtain', frame: DKFRAME } };
+const DH_CHAR_UP = { wall: DH_CHAR, trim: '#9aa1a8' };
 
 const spec = {
   // ───────────────────────────── Fraternity Row (south row) ─────────────────────────────
@@ -149,44 +160,45 @@ const spec = {
     windows: DH_UP.windows,
     roof: DH_UP.roof,
     parts: [
-      ...['west', 'south', 'mid', 'east', 'nw', 'ne'].map((k) => ({ name: k + ' podium', ring: DH[k], ...DH_LOW })),
-      ...['west', 'south', 'mid', 'east', 'nw', 'ne'].map((k) => ({ name: k, ring: DH[k], ...DH_UP })),
+      ...DH_KEYS.map((k) => ({ name: k + ' podium', ring: DH[k], ...DH_LOW, ...(k === 'westM' ? DH_GLASS_BASE : {}) })),
+      ...DH_KEYS.map((k) => ({ name: k, ring: DH[k], ...DH_UP, ...(['westM', 'mid', 'ne'].includes(k) ? DH_CHAR_UP : {}) })),
     ],
     features: [
-      { type: 'entrance', edge: 'S', at: 0.35, width: 6, height: 4.0, canopy: true, color: '#2f353d' },
+      { type: 'entrance', part: 1, edge: 'W', at: 0.5, width: 7, height: 4.2, canopy: true, color: '#2f353d' },
     ],
-    notes: '741-bed, 324,000 sf graduate apartments on Graduate Way, opened Aug 2026. OSM outline has no courtyards; parts recreate the two courtyards seen in the construction aerial (sizes approximate). Navy-grey accent panels and beige courtyard siding not modelled.',
+    notes: '741-bed, 324,000 sf graduate apartments on Graduate Way, opened Aug 2026. OSM outline has no courtyards; parts recreate the two courtyards seen in the construction aerial (sizes approximate). Lobby/entrance on the mid WEST facade (charcoal section, glazed base, dossier 1462831192); west wing split in three, charcoal on westM/mid/ne. Tan courtyard siding (#b9a990) not modelled (no per-edge wall colour).',
   },
 
   // ───────────────────────────── Leonardtown (west end) ─────────────────────────────
   23988758: {
     name: 'Leonardtown Community Center',
     sources: [FAC('250'), OSM(23988758), UMDIO, AER(38.9836, -76.9338)],
-    wall: '#a6583c', trim: '#d8d1c4', base: '#7d3a2a',
+    wall: '#b0654a', trim: '#7a4a3a', base: '#7d3a2a',
     height: 3.8,
     windows: { type: 'georgian', floors: 1, floorHeight: 3.8, width: 2.2, spacing: 4.5, frame: '#3e3a35' },
-    roof: { shape: 'gable', pitch: 18, overhang: 0.6, color: '#8a8478' },
-    features: [{ type: 'chimneys', count: 1, color: '#9e5138' }],
-    notes: 'One-storey 1960s brick pavilion with low grey metal gable roofs and a tall brick chimney; OSM height 13.6 is wrong. The white flat-roofed wing in the aerial is not separated.',
+    roof: { shape: 'hip', pitch: 26, overhang: 0.6, color: '#8d8369' },
+    features: [{ type: 'chimneys', count: 1, color: '#8a5a4b' }, { type: 'entrance', edge: 'facing:712,322', at: 0.5, width: 4.5, height: 3.0, canopy: true, color: '#4a3a32' }],
+    notes: 'One-storey 1982 brick pavilion with a tan-bronze standing-seam hip/shed roof (dossier 23988742: photo 250) and a tall free brick chimney; 3.8 m is eave, hip pitch 26 puts the ridge near 7 m (check on render); OSM height 13.6 is wrong. The white flat-roofed wing in the aerial is not separated.',
   },
   23988747: {
     name: 'Leonardtown Housing 1',
     sources: [FAC('248'), OSM(23988747), UMDIO, AER(38.9836, -76.9338)],
-    wall: '#b8744c', trim: '#e2ddd3', base: '#8a5536',
-    height: 9.2,
-    windows: { type: 'georgian', floors: 3, floorHeight: 3.0, width: 1.2, spacing: 3.6, frame: '#3e3a35' },
-    roof: { shape: 'gable', pitch: 22, overhang: 0.5, color: '#5a4438' },
-    features: [{ type: 'balconies', edges: ['facing:700,240'], floors: 3, spacing: 7 }],
-    notes: '1960s garden apartments: orange-buff brick, three storeys, recessed open stair/balcony bays with white railings, stepped blocks under brown gable roofs (stepped outline -> renderer uses a hipped inset roof).',
+    wall: '#a85f48', trim: '#6b5a4e', base: '#8a5536',
+    height: 9.3,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' },
+    roof: { shape: 'gable', pitch: 14, overhang: 0.5, color: '#6a5b47' },
+    features: [{ type: 'balconies', edges: ['facing:745,244', 'facing:752,227', 'facing:713,210', 'facing:706,226'], floors: 3, spacing: 4 }],
+    notes: '1960s garden apartments: red-brown brick (1982), three storeys, recessed open stair/balcony bays with white railings, stepped blocks under brown gable roofs (stepped outline -> renderer uses a hipped inset roof).',
   },
   23988749: {
     name: 'Leonardtown Housing 3',
     sources: [FAC('249'), OSM(23988749), UMDIO, AER(38.9836, -76.9338)],
-    wall: '#b8744c', trim: '#e2ddd3', base: '#8a5536',
+    wall: '#a85f48', trim: '#6b5a4e', base: '#8a5536',
     height: 7.0,
-    windows: { type: 'georgian', floors: 2, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3e3a35' },
-    roof: { shape: 'gable', pitch: 22, overhang: 0.5, color: '#5a4438' },
-    notes: 'Two storeys (three where the ground falls away), buff brick, brown gable roofs with a glazed ridge monitor (not modelled).',
+    windows: { type: 'georgian', floors: 2, floorHeight: 3.1, width: 1.0, spacing: 3.4, frame: '#3a302c' },
+    roof: { shape: 'gable', pitch: 16, overhang: 0.5, color: '#6a5b47' },
+    features: [{ type: 'balconies', edges: ['facing:726,242', 'facing:741,232', 'facing:766,265', 'facing:751,278'], floors: 3, spacing: 4 }],
+    notes: 'Two storeys (three where the ground falls away), red-brown brick, brown gable roofs with a glazed ridge monitor (not modelled).',
   },
 
   // ───────────────────────────── College Park City Hall (2023) ─────────────────────────────
@@ -339,10 +351,10 @@ const spec = {
     name: 'Smith Manor Apartments',
     sources: [OSM(613049571), AER(38.98029, -76.93416)],
     wall: '#a65a42', trim: '#efe6d6', base: BASE,
-    height: 6.6,
-    windows: { type: 'georgian', floors: 2, floorHeight: 3.1, width: 1.1, spacing: 3.0 },
-    roof: { shape: 'gable', pitch: 32, overhang: 0.3, color: '#55585e' },
-    notes: 'Small 2-storey brick garden apartment at 4604 Knox Rd (aerial only).',
+    height: 9.4,
+    windows: { type: 'georgian', floors: 3, floorHeight: 3.1, width: 1.4, spacing: 3.0 },
+    roof: { shape: 'hip', pitch: 25, overhang: 0.3, color: '#5f6f62' },
+    notes: 'Small 3-storey 1960 garden apartment at 4604 Knox Rd: OSM height 9.36 and listings agree on 3 storeys; hipped grey-green roof from the aerial. Wall colour is an assumption (no exterior photo found).',
   },
   613049556: {
     name: '4624 Knox Road apartments',
@@ -425,6 +437,38 @@ const spec = {
     roof: { shape: 'gable', pitch: 35, ridge: 'long', overhang: 0.4, color: '#4f5258' },
     notes: '4500 Lehigh Rd: house-scale building (aerial only; colour assumed).',
   },
+};
+
+// Baltimore Ave / College Ave east-side retail strip (round 3, dossier r3/dossiers/78456669.md). One-storey tan-brick
+// bays with black fabric awnings (awning features deferred until a render shows which edge fronts College Ave).
+const BAY = (id, name, o = {}) => ({
+  name,
+  sources: [OSM(id), 'https://commons.wikimedia.org/wiki/File:College_Ave_College_Park_MD.jpg'],
+  wall: '#b79b74', trim: '#222222', roofColor: '#8a8580',
+  height: 5,
+  windows: { type: 'storefront', floors: 1 },
+  roof: { shape: 'flat', parapet: 0.5, color: '#8a8580' },
+  notes: 'One-storey tan-brick bay with black awning (2023 photo); OSM height ~10.5 m contradicts the photo, 5 m used (by eye).',
+  ...o,
+});
+spec[78456663] = BAY(78456663, 'College Ave shop bay');
+spec[78456664] = BAY(78456664, 'College Ave shop bay');
+spec[78456665] = BAY(78456665, 'College Ave shop bay');
+spec[78456666] = BAY(78456666, '4509 College Ave');
+spec[78456667] = BAY(78456667, 'College Ave shop bay');
+spec[78456672] = BAY(78456672, 'College Ave shop bay');
+spec[697162282] = BAY(697162282, '4511 College Ave (Aroy Thai)');
+spec[78456669] = BAY(78456669, '7415-7417 Baltimore Ave', { wall: '#a89578', height: 5.2, notes: 'One storey (OSM levels=1), 5.2 m kept; Baltimore Ave facade unphotographed, tan brick assumed.' });
+spec[78456671] = BAY(78456671, 'Strip NW end', { height: 11.8, notes: 'OSM 11.8 m kept, unconfirmed (no photo); flat roof on the aerial.' });
+spec[78456668] = BAY(78456668, 'Strip rear block', { height: 11.4, notes: 'OSM 11.4 m kept, unconfirmed (no photo).' });
+spec[697162281] = {
+  name: '4513 College Ave (white clapboard house)',
+  sources: [OSM(697162281), 'https://commons.wikimedia.org/wiki/File:College_Ave_College_Park_MD.jpg'],
+  wall: '#e4e1da', trim: '#f2efe8', roofColor: '#4f5258',
+  height: 7.5,
+  windows: { type: 'house', floors: 2, floorHeight: 3.2, shutters: true, frame: '#2f3438' },
+  roof: { shape: 'gable', pitch: 38, ridge: 'short', overhang: 0.3, color: '#4f5258' },
+  notes: '2-storey white clapboard gable-front house with dark shutters (photo); ridge direction assumed (gable faces the street); OSM 11.2 m too high, 7.5 m eave-to-ridge used.',
 };
 
 // ───────────────────────────── Unnamed Old Town houses and outbuildings ─────────────────────────────

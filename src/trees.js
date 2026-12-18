@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { litMaterial, lin } from './gfx.js';
-import { ESJ_WEST } from './grades.js';
+import { ESJ_WEST, ESJ_LOT } from './grades.js';
 
 const FALL = [
   ['#5f8a3a', 0.26], ['#6f8f3a', 0.14], ['#8a9a3a', 0.1], ['#d9a62e', 0.17], ['#e0b84a', 0.06],
@@ -119,6 +119,7 @@ function treeMaterial() {
 
 export function buildTrees(world, height, scene, col) {
   const T = world.trees;
+  const eastLot = world.areas?.includes(ESJ_LOT);
   const capacity = T.length / 4;
   const mats = new Float32Array(capacity * 16);
   const cols = new Float32Array(capacity * 3);
@@ -132,7 +133,10 @@ export function buildTrees(world, height, scene, col) {
   const c = new THREE.Color();
   let count = 0;
   for (let j = 0; j < T.length; j += 4) {
-    const x = T[j] / 10, z = T[j + 1] / 10, kind = T[j + 2], sc = T[j + 3] / 100, i = count;
+    let x = T[j] / 10, z = T[j + 1] / 10;
+    const kind = T[j + 2], sc = T[j + 3] / 100, i = count;
+    // Move the tree beside Stamp's plaza into the lawn, clear of the seats.
+    if (T[j] === -2559 && T[j + 1] === -1802) { x = -250; z = -184; }
     xs[i] = x; zs[i] = z; kinds[i] = kind;
     p.set(x, height(x, z) - 0.2, z);
     q.setFromAxisAngle(up, rnd() * Math.PI * 2);
@@ -144,7 +148,8 @@ export function buildTrees(world, height, scene, col) {
     jitR[i] = rnd(); jitB[i] = rnd();
     // Drop trunks inside ESJ's paved entrance after consuming their seeded
     // draws so trees across the rest of campus keep their shape and colour.
-    if (x >= ESJ_WEST.west && x <= ESJ_WEST.facade && z >= ESJ_WEST.north && z <= ESJ_WEST.courtEnd) continue;
+    if (x >= ESJ_WEST.padWest - 2 && x <= ESJ_WEST.facade && z >= ESJ_WEST.north && z <= ESJ_WEST.courtEnd) continue;
+    if (eastLot && x >= ESJ_LOT.west && x <= ESJ_LOT.east + 1 && z >= ESJ_LOT.north && z <= ESJ_LOT.south) continue;
     if (col) {
       const trunkHeight = kind === 0 ? 7 : kind === 1 ? 4 : 3;
       const trunkRadius = kind === 0 ? 0.38 : kind === 1 ? 0.3 : 0.2;

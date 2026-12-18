@@ -251,7 +251,7 @@ function addBuilding(B, b, ring, holes, s, collide, extra = null) {
 }
 
 // specs (src/bldg/index.js loadSpecs) + col + height are optional: without them every building is generic
-export function buildBuildings(world, scene, skipIds, { specs = null, col = null, height = null } = {}) {
+export function buildBuildings(world, scene, skipIds, { specs = null, col = null, height = null, lawnMaterial = null } = {}) {
   const CH = 250;
   const batches = new Map();
   const collide = [];
@@ -262,7 +262,7 @@ export function buildBuildings(world, scene, skipIds, { specs = null, col = null
     return key;
   };
   const dupParts = duplicateParts(world, specs);
-  const S = specs && col && height ? { specs, col, height, scene, world, batches, chunkOf, collide, kits: new Map() } : null;
+  const S = specs && col && height ? { specs, col, height, lawnMaterial, scene, world, batches, chunkOf, collide, kits: new Map() } : null;
   for (const b of world.buildings) {
     if (skipIds.has(b.id) || dupParts.has(b.id)) continue;
     if (S && b.id !== MCK_ID && specs.byId.has(b.id)) { try { specBuilding(S, b, specs.byId.get(b.id)); continue; } catch (e) { console.error('[bldg] spec for', b.id, 'failed, generic fallback:', e); } }

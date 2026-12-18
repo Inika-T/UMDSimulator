@@ -50,7 +50,7 @@ Imagery at zoom 20.
 - Esri World Imagery, zoom 20, for the pedestal outline.
 
 **Needs verification**
-- Exact gnomon height (modelled 2.4 m) and disc size: estimated from photos, no published dimensions.
+- The [North American Sundial Society registry](https://sundials.org/index.php/sundial-registry/onedial/260) gives a tip height of 6 ft 6 in. The model estimates the ring and seal sizes from its photo.
 - Spacing of the brass month plaques along the arm: drawn evenly, the real ones follow the sun's declination.
 - Pedestal height (0.45 m) and width of the arm (1.5 m): estimated from photos and the aerial.
 - Number and style of the hour plaques (6 am to 6 pm drawn).

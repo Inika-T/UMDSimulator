@@ -8,7 +8,7 @@ function facadeBox(ctx) {
 
 function martinPortal(ctx) {
   const box = facadeBox(ctx), limestone = '#d9d0bd';
-  box(0, 9.3, 0.3, 14, 18.6, 0.65, limestone);
+  box(0, 9.9, 0.3, 14, 19.8, 0.65, limestone);
   for (const s of [-4.2, 0, 4.2]) {
     for (const y of [2.3, 7.3, 12.2]) box(s, y, 0.7, 2.2, 2.8, 0.16, '#5e6562');
   }
@@ -61,6 +61,59 @@ function chemistryCrown({ block, base }) {
   });
 }
 
+// Pitched or glazed roof over one part of a flat-roofed building: a thin wall ring (minHeight..height, set just below
+// the host parapet) with its own roof. feature: ring [[x,z]...], minHeight, height, wall, roof {...}.
+function roofBlock({ block, base, feature: f }) {
+  block(f.ring, { base, height: f.height, minHeight: f.minHeight, wall: f.wall,
+    windows: f.windows || { type: 'none' }, roof: f.roof });
+}
+
+// Biosciences Research Building entrance court (Kerry, 2026-12-17): the U-shaped court open to Campus Drive between the
+// west wing and Biology-Psychology, 7.8 m wide, widening to 15 m at the back where the doors are. Low brick-curbed
+// bush beds on both sides of the walk, two bike racks parallel to the walls, cream stone-and-glass cladding beside the doors.
+function bioCourt(ctx) {
+  const { kit, THREE: T } = ctx, h = ctx.height;
+  const BRICKC = '#8d4a36', SOIL = '#4a3a2c', GREENS = ['#3f6a38', '#4a7a40', '#365e32', '#527f44'];
+  const bed = (x0, x1, z0, z1) => { // a bush bed over [x0,x1] x [z0,z1] (z0 < z1), curbed, stepped with the ground
+    const n = Math.max(1, Math.round((z1 - z0) / 4)), dz = (z1 - z0) / n;
+    for (let i = 0; i < n; i++) {
+      const za = z0 + i * dz, zc = za + dz / 2, xc = (x0 + x1) / 2, g = Math.max(h(x0, zc), h(x1, zc), h(xc, zc));
+      kit.box(x1 - x0, 0.45, dz, BRICKC, xc, g + 0.1, zc);
+      kit.box(x1 - x0 - 0.3, 0.06, dz - 0.0, SOIL, xc, g + 0.35, zc);
+      ctx.addSolid({ ring: [[x0, za], [x1, za], [x1, za + dz], [x0, za + dz]], base: g + 0.33, top: g + 0.33, bottomY: g - 1, name: ctx.name, id: ctx.b?.id });
+      for (let k = 0; k < 2; k++) {
+        const r = 0.5 + 0.1 * ((i + k) % 3), bz = za + dz * (k ? 0.75 : 0.28), bx = xc + (k ? -0.12 : 0.12);
+        kit.sphere(r, GREENS[(i * 2 + k) % 4], bx, g + 0.38 + r * 0.55, bz, 1, 0.85, 1, 7, 5);
+      }
+    }
+  };
+  // walk strip x -102.8..-95: beds against both walls, the clear walk 5.3 m between them
+  bed(-102.6, -101.4, -318, -296);
+  bed(-96.4, -95.2, -318, -296);
+  // back of the court: beds in the corners either side of the door
+  bed(-102.6, -101.4, -346, -334);
+  bed(-88.6, -87.4, -346, -334);
+  // bike racks (wave hoops along the wall, some bikes parked), parallel to the walls
+  const rack = (x, z, ry) => {
+    const g = h(x, z), c = Math.cos(ry), s = Math.sin(ry), at = (lx) => [x + c * lx, z - s * lx];
+    for (let i = 0; i < 5; i++) { const [hx, hz] = at(-1.6 + i * 0.8); kit.geo(new T.TorusGeometry(0.4, 0.035, 5, 10, Math.PI), '#7a8086', hx, g + 0.45, hz, ry); }
+    for (const i of [0, 2, 3]) {
+      const [bx, bz] = at(-1.6 + i * 0.8);
+      for (const d of [-0.5, 0.5]) { const wx = bx - s * d * 1, wz = bz - c * d * 1; kit.geo(new T.TorusGeometry(0.32, 0.03, 5, 14), '#1c1c1c', wx, g + 0.34, wz, ry + Math.PI / 2); }
+      kit.box(0.05, 0.05, 0.9, ['#2d5a8a', '#b8202e', '#3f6a3c'][i % 3], bx, g + 0.6, bz, ry + Math.PI / 2);
+    }
+    const hx = Math.abs(s) > 0.7 ? 0.85 : 1.8, hz = Math.abs(s) > 0.7 ? 1.8 : 0.85;
+    ctx.addSolid({ ring: [[x - hx, z - hz], [x + hx, z - hz], [x + hx, z + hz], [x - hx, z + hz]], base: g + 0.9, top: g + 0.9, bottomY: g - 1, name: ctx.name, id: ctx.b?.id });
+  };
+  rack(-100.4, -341.5, Math.PI / 2); // along the wing wall, N-S
+  rack(-89.6, -341.5, Math.PI / 2);  // along the east wall
+  // cream stone-and-glass cladding either side of the back doors (three storeys of large grouped windows)
+  const clad = (x0, x1) => ctx.block([[x0, -352], [x1, -352], [x1, -350.7], [x0, -350.7]], { base: ctx.base, height: 12.6, wall: '#e3d6b8',
+    windows: { type: 'curtain', floors: 3, floorHeight: 4.2, width: 1.8, spacing: 2.2, frame: '#a8bcc4' }, roof: { shape: 'flat', parapet: 0.3 } });
+  clad(-101.6, -97.6);
+  clad(-92.2, -88.4);
+}
+
 function biosciencePorch(ctx) {
   const e = ctx.edge(ctx.feature.edge), [cx, cz] = e.at(0.5);
   const angle = Math.atan2(e.nx, e.nz), radius = 5.6;
@@ -87,4 +140,4 @@ function biosciencePorch(ctx) {
   ctx.addSolid({ ring, base: y + 8.77, bottomY: y + 8.77, top: y + 9.63, name: ctx.name, id: ctx.b.id });
 }
 
-export default { martinPortal, libraryBalustrade, ideaWindow, labGlazing, chemistryCrown, biosciencePorch };
+export default { martinPortal, libraryBalustrade, ideaWindow, labGlazing, chemistryCrown, biosciencePorch, bioCourt, roofBlock };

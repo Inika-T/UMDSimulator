@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import { Kit } from './kit.js';
 
-const BRONZE = '#6e5a3c', DARK = '#4a3c28', KERMIT = '#4f9a3a', GRANITE = '#a19c95';
+const BRONZE = '#6e5a3c', DARK = '#4a3c28', GRANITE = '#874b46';
 
 function hensonKit(k) {
-  // bench (bronze too), facing +z; Henson sits on the left half, Kermit on the right
-  k.box(2.2, 0.08, 0.55, DARK, 0, 0.48, 0); k.box(2.2, 0.5, 0.06, DARK, 0, 0.78, -0.26);
-  for (const x of [-1, 1]) { k.box(0.08, 0.48, 0.5, DARK, x, 0.24, 0); k.box(0.08, 0.3, 0.5, DARK, x, 0.66, 0); }
+  // Red granite bench, facing +z; Henson sits on the left and Kermit on the right.
+  k.box(2.2, 0.1, 0.55, GRANITE, 0, 0.48, 0); k.box(2.2, 0.5, 0.1, GRANITE, 0, 0.78, -0.26);
+  for (const x of [-1, 1]) { k.box(0.12, 0.48, 0.5, GRANITE, x, 0.24, 0); k.box(0.08, 0.3, 0.5, GRANITE, x, 0.66, 0); }
   k.box(2.8, 0.12, 1.3, GRANITE, 0, 0.06, 0.15); // plinth
   // Jim Henson: seated, legs crossed, beard, hand toward Kermit
   const x = -0.45;
@@ -20,14 +20,14 @@ function hensonKit(k) {
   k.sphere(0.16, DARK, x, 1.42, -0.06, 1.05, 0.7, 1.05); // hair
   k.box(0.12, 0.45, 0.12, BRONZE, x - 0.27, 0.86, 0.02, 0, 0, 0.15);
   k.box(0.12, 0.12, 0.5, BRONZE, x + 0.25, 0.72, 0.14, 0, 0.2); // arm reaching toward Kermit
-  // Kermit, sitting on the bench, green (the statue's Kermit is bronze; a green frog reads better at game scale)
+  // Kermit, cast in bronze with Henson.
   const kx = 0.35;
-  k.sphere(0.13, KERMIT, kx, 0.66, 0.02, 1, 1.2, 0.9);
-  k.sphere(0.1, KERMIT, kx, 0.88, 0.04, 1.2, 0.8, 1);
-  for (const s of [-1, 1]) { k.sphere(0.045, '#f4f1ea', kx + s * 0.05, 0.96, 0.09); k.sphere(0.018, '#111', kx + s * 0.05, 0.965, 0.13); }
-  k.box(0.2, 0.03, 0.06, '#c9302c', kx, 0.86, 0.12); // mouth
-  for (const s of [-1, 1]) k.box(0.05, 0.05, 0.3, KERMIT, kx + s * 0.07, 0.53, 0.2);
-  k.cone(0.13, 0.08, 8, KERMIT, kx, 0.79, 0.03); // collar points
+  k.sphere(0.13, BRONZE, kx, 0.66, 0.02, 1, 1.2, 0.9);
+  k.sphere(0.1, BRONZE, kx, 0.88, 0.04, 1.2, 0.8, 1);
+  for (const s of [-1, 1]) k.sphere(0.045, BRONZE, kx + s * 0.05, 0.96, 0.09);
+  k.box(0.2, 0.03, 0.06, DARK, kx, 0.86, 0.12); // mouth
+  for (const s of [-1, 1]) k.box(0.05, 0.05, 0.3, BRONZE, kx + s * 0.07, 0.53, 0.2);
+  k.cone(0.13, 0.08, 8, BRONZE, kx, 0.79, 0.03); // collar points
   return k;
 }
 
