@@ -125,7 +125,7 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
       const t = Pz - rs * (i + 1);
       ext.box(td, t - gMin, 2 * sw, '#d2cabb', x1 + td * (i + 0.5), (t + gMin) / 2, pz);
     }
-    col.addSurface({ bb: [x1, pz - sw, xf, pz + sw], at: (x, z) => {
+    col.addSurface({ stairs: true, bb: [x1, pz - sw, xf, pz + sw], at: (x, z) => {
       if (x < x1 || Math.abs(z - pz) > sw) return null;
       const i = Math.floor((x - x1) / td); return i >= n ? null : Pz - rs * (i + 1);
     } });
@@ -154,7 +154,7 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
       col.addSolid({ ring: [[x1 - 1.45, pz + sd * (sw + 3.3) - 1.1], [x1 - 0.95, pz + sd * (sw + 3.3) - 1.1], [x1 - 0.95, pz + sd * (sw + 3.3) + 1.1], [x1 - 1.45, pz + sd * (sw + 3.3) + 1.1]], holes: [], base: Pz - 0.2, top: Pz + 0.45, bottomY: Pz - 1 });
     }
     // octagonal brick planters with granite caps and bushes, one each side of the Testudo
-    const tz = testudo ? testudo.z : pz, tx = testudo ? testudo.x : (x0 + x1) / 2;
+    const tz = pz, tx = testudo ? testudo.x : (x0 + x1) / 2;
     for (const sd of [-1, 1]) {
       const px = tx, pzz = tz + sd * 4.6, R = 1.75, H = 0.55;
       ext.cyl(R, R, H, 8, WALL_C, px, Pz + H / 2, pzz, Math.PI / 8);
@@ -280,7 +280,7 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
     ext.box(land - xE, F - yLow, tz1 - tz0, '#d9d1c2', (xE + land) / 2, (yLow + F) / 2, zC);
     for (let s = 0; s < steps; s++) { const top = F - rise * (s + 1); ext.box(sd, top - yLow, tz1 - tz0, '#d2cabb', land + sd * (s + 0.5), (yLow + top) / 2, zC); }
     const stepEnd = PG.x0;
-    col.addSurface({ bb: [xE - 0.1, tz0, stepEnd + 0.1, tz1], at: (x, z) => {
+    col.addSurface({ stairs: true, bb: [xE - 0.1, tz0, stepEnd + 0.1, tz1], at: (x, z) => {
       if (z < tz0 || z > tz1 || x < xE - 0.1) return null;
       if (x <= land) return F;
       const s = Math.floor((x - land) / sd); if (s >= steps) return null;

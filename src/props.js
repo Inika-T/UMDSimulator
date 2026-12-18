@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Kit, kitMaterial } from './kit.js';
 import { litMaterial, PAL } from './gfx.js';
 import { walkways } from './paths.js';
+import { ESJ_WEST, ESJ_LOT } from './grades.js';
 
 // Draw only the instances within R of the focus point; rebuilt every ~15 m of travel.
 function nearInstanced(geo, material, list, name, R, shadow) {
@@ -186,7 +187,10 @@ export function buildProps({ world, height, col, scene }) {
   }
 
   // lamps: never on a path (street lamps may stand in parking lots); real ones standing on a path step off its edge
-  const lampOK = (x, z) => !onRoad(x, z, 0.2, false) && !onPath(x, z, 0.1, 'm') && !inFountain(x, z, 0.5);
+  const eastLot = world.areas.includes(ESJ_LOT);
+  const lampOK = (x, z) => !(x >= ESJ_WEST.wallX && x <= ESJ_WEST.facade && z >= ESJ_WEST.southEdge && z <= ESJ_WEST.courtEnd)
+    && !(eastLot && x >= ESJ_LOT.west && x <= ESJ_LOT.east && z >= ESJ_LOT.north && z <= ESJ_LOT.south)
+    && !onRoad(x, z, 0.2, false) && !onPath(x, z, 0.1, 'm') && !inFountain(x, z, 0.5);
   const lamps = [], benches = [], racks = [], bins = [], scooters = [], bikes = [];
   const lampKey = new Set();
   const addLamp = (x, z, ry) => { [x, z] = offCircle(x, z, 0.5); if (!lampOK(x, z)) return; const k = Math.floor(x / 24) + ',' + Math.floor(z / 24); if (lampKey.has(k)) return; lampKey.add(k); lamps.push([x, height(x, z), z, ry]); };

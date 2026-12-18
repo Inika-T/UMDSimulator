@@ -1,6 +1,8 @@
 // Hand-written builders for the mckeldin-mall zone, used by specs with features: [{ type: 'custom', name }].
 // Each export: (ctx) => void. See src/bldg/index.js for ctx.
-import { ESJ_WEST } from '../../grades.js';
+import { ESJ_WEST, ESJ_NORTH, ESJ_LOT } from '../../grades.js';
+import { addCar } from '../../traffic.js';
+import { PAL } from '../../gfx.js';
 
 // axis-aligned box from x0..x1, y0..y1, z0..z1 (game metres)
 const abox = (kit, x0, x1, y0, y1, z0, z1, hex) => kit.box(x1 - x0, y1 - y0, z1 - z0, hex, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0);
@@ -265,9 +267,111 @@ export default {
     for (let i = 0; i < 5; i++) face.box(w * (i / 4 - 0.5), ctx.eave - 1.8, 0.2, 0.18, 2.2, 0.24, '#f1f0e8');
     face.box(0, canopy, -1.25, w + 1.5, 0.23, 4.8, '#f1f0e8');
   },
+  esjNorth(ctx) {
+    const { kit, addSolid, addSurface } = ctx;
+    const { x, width, head, foot, walk, drop, steps, edge } = ESJ_NORTH;
+    const floor = walk - drop, rise = drop / steps, tread = (foot - head) / (steps - 1);
+    const left = x - width / 2, right = x + width / 2;
+    const wall = ctx.edge('N', 2).at(0.5)[1], face = wall - 0.24;
+    const stone = '#dcd6c9', rail = '#48545a', frame = '#d4dbd9';
+    const box = (...args) => abox(kit, ...args);
+    // From the sidewalk the first step goes DOWN. Use the very same
+    // intervals for the mesh, the player's feet and pedestrian routing.
+    for (let i = 0; i <= steps; i++) {
+      const z0 = i ? head + (i - 1) * tread : edge;
+      const z1 = i === steps ? wall + 0.05 : head + i * tread;
+      const y = i === steps ? floor : walk - i * rise;
+      box(left, right, floor - 0.36, y, z0, z1, i % 2 ? '#c9c4ba' : '#d0ccc2');
+      if (i < steps) box(left, right, y, y + 0.005, z1 - 0.065, z1, '#837e76');
+      addSurface({ stairs: true, bb: [left, z0, right, z1], at: () => y });
+    }
+    for (const side of [-1, 1]) {
+      const cx = x + side * (width / 2 + 0.15);
+      const run = foot - head, pitch = Math.atan2(drop, run);
+      for (const [a, b, y] of [[edge, head, walk], [foot, wall, floor]]) {
+        box(cx - 0.15, cx + 0.15, floor - 0.4, y + 0.19, a, b, stone);
+      }
+      kit.box(0.3, 0.9, Math.hypot(run, drop), stone, cx, walk - drop / 2 + 0.19 - 0.45 / Math.cos(pitch),
+        (head + foot) / 2, 0, pitch);
+      // Continuous handrails with level returns onto both landings.
+      for (const [z, y, dir] of [[head, walk, -1], [foot, floor, 1]]) {
+        kit.box(0.055, 0.84, 0.055, rail, cx, y + 0.59, z + dir * 0.32);
+        kit.box(0.056, 0.056, 0.36, rail, cx, y + 1, z + dir * 0.16);
+      }
+      kit.box(0.056, 0.056, Math.hypot(run, drop), rail, cx, walk - drop / 2 + 1, (head + foot) / 2, 0, pitch);
+      addSolid({ ring: rect(cx - 0.15, cx + 0.15, edge, wall), base: floor, top: walk + 1 });
+    }
+    // Glazed vestibule in front of the curtain wall, with a transom,
+    // sidelights and a shallow projecting metal canopy.
+    box(left, right, floor, floor + 3.28, face, wall + 0.02, '#50696f');
+    addSolid({ ring: rect(left, right, face - 0.11, wall + 0.02), base: floor, top: floor + 3.28 });
+    for (let i = 0; i <= 8; i++) {
+      const cx = left + width * i / 8;
+      box(cx - 0.043, cx + 0.043, floor, floor + 3.28, face - 0.06, face, frame);
+    }
+    box(left, right, floor + 2.3, floor + 2.4, face - 0.08, face, frame);
+    box(left - 0.2, right + 0.2, floor + 3.24, floor + 3.42, face - 1.85, wall, rail);
+    box(left - 0.22, right + 0.22, floor + 3.32, floor + 3.47, face - 1.88, wall, frame);
+    addSolid({ ring: rect(left - 0.2, right + 0.2, face - 1.85, wall), base: floor + 3.24,
+      bottomY: floor + 3.24, top: floor + 3.47 });
+    for (const side of [-1, 1]) {
+      const pair = x + side * width / 8;
+      ctx.addDoor(pair, face - 0.11, 0, -1, floor, width / 4, 'esj-ground');
+      for (const leaf of [-1, 1]) {
+        const cx = pair + leaf * width / 16, pull = pair + leaf * 0.14;
+        box(cx - 0.47, cx + 0.47, floor, floor + 2.3, face - 0.09, face, frame);
+        box(cx - 0.39, cx + 0.39, floor + 0.2, floor + 2.22, face - 0.11, face - 0.09, '#253e47');
+        box(pull - 0.026, pull + 0.026, floor + 0.82, floor + 1.35, face - 0.18, face - 0.11, frame);
+      }
+    }
+  },
+  esjParking(ctx) {
+    const { kit, height } = ctx, { north, south } = ESJ_LOT;
+    const roll = Math.atan2(height(71, north) - height(61, north), 10);
+    const stripe = '#eeeadd', blue = '#3683bd';
+    function mark(x, z, w, d, color) {
+      kit.box(w, 0.012, d, color, x, height(x, z) + 0.014, z, 0, 0, roll);
+    }
+    // Leave the west drive open and the east stair approach clear.
+    for (const [end, dir] of [[north + 0.55, 1], [south - 0.55, -1]]) {
+      const z = end + dir * 2.6;
+      for (let i = 0; i <= 6; i++) {
+        const x = 63 + i * 2.85, accessible = dir === -1 && i < 3;
+        mark(x, z, 0.12, 5.2, dir === -1 && i <= 3 ? blue : stripe);
+        if (i === 6) break;
+        if (accessible && i === 1) {
+          for (let j = 1; j < 9; j++) mark(x + 1.425, end + dir * j * 0.57, 2.85, 0.12, blue);
+          continue;
+        }
+        const cx = x + 1.425;
+        kit.box(1.73, 0.14, 0.22, '#c6c2b8', cx, height(cx, z) + 0.07, end + dir * 0.77, 0, 0, roll);
+        if (accessible) {
+          const y = height(cx, end);
+          kit.box(0.05, 1.62, 0.05, '#737a7c', cx, y + 0.81, end);
+          kit.box(0.45, 0.52, 0.04, blue, cx, y + 1.55, end);
+          // White wheelchair pictogram facing the aisle.
+          const front = end - 0.025;
+          kit.add(new ctx.THREE.RingGeometry(0.092, 0.116, 20), stripe, ctx.mat(cx + 0.04, y + 1.48, front, Math.PI));
+          kit.cyl(0.042, 0.042, 0.012, 12, stripe, cx + 0.05, y + 1.71, front, 0, Math.PI / 2);
+          kit.box(0.036, 0.15, 0.012, stripe, cx + 0.05, y + 1.58, front);
+          kit.box(0.16, 0.036, 0.012, stripe, cx - 0.015, y + 1.52, front);
+          kit.box(0.036, 0.14, 0.012, stripe, cx - 0.12, y + 1.47, front, 0, 0, -0.55);
+          ctx.addCircle(cx, end, 0.075, y + 1.81, y);
+          continue;
+        }
+        const color = (dir === 1 ? ['#b8c0c4', null, '#334759', null, '#823432'] : [null, null, null, null, '#eeeae0'])[i];
+        if (!color) continue;
+        const y = height(cx, z), car = addCar(new ctx.Kit(), color);
+        const transform = ctx.mat(cx, y, z, 0, 0, roll);
+        if (dir < 0) transform.multiply(new ctx.THREE.Matrix4().makeRotationY(Math.PI));
+        for (const part of car.parts) kit.parts.push(part.applyMatrix4(transform));
+        ctx.addSolid({ ring: rect(cx - 0.94, cx + 0.94, z - 2.3, z + 2.3), base: y, top: y + 1.49 });
+      }
+    }
+  },
   esjWest(ctx) {
     const { kit, addSolid, addSurface } = ctx;
-    const { facade: fx, west, north, portalNorth, southEdge, courtEnd, upper, lower, stairWidth } = ESJ_WEST;
+    const { facade: fx, west, east, north, portalNorth, southEdge, courtEnd, upper, lower, stairWidth } = ESJ_WEST;
     const stone = '#e6e2d9', paving = '#cfcac0', panel = '#a9adb0', steel = '#929a9d';
     const frame = '#ecebe6', glass = '#79939b', doorGlass = '#455c64';
     const box = (...args) => abox(kit, ...args);
@@ -278,10 +382,30 @@ export default {
     // The plaza is one continuous slab from the brick gable to the portal doors.
     // Its exposed south face retains the sunken court, with a panel guard on top.
     const footing = lower - 0.65;
-    box(west, fx, footing, upper - 0.22, north, southEdge, '#bcb5a8');
-    box(west, fx, upper - 0.22, upper, north, southEdge, paving);
+    box(west, east, footing, upper - 0.22, north, southEdge, '#bcb5a8');
     solid(west, fx, north, southEdge, footing, upper);
-    const stairInside = west + stairWidth, guardZ = southEdge - 0.12;
+
+    // Inset a square lawn in the upper plaza. The diagonal walk and both
+    // halves of the lawn share edges at slab height, with no raised trim.
+    const size = 15.2, x0 = -54.5, z0 = -153.2, x1 = x0 + size, z1 = z0 + size;
+    box(west, east, upper - 0.22, upper, north, z0, paving);
+    box(west, east, upper - 0.22, upper, z1, southEdge, paving);
+    box(west, x0, upper - 0.22, upper, z0, z1, paving);
+    box(x1, east, upper - 0.22, upper, z0, z1, paving);
+    function patch(points, y, grass = false) {
+      const outline = new ctx.THREE.Shape(points.map(([x, z]) => new ctx.THREE.Vector2(x, -z)));
+      const target = grass ? ctx.lawnKit : kit;
+      target.add(new ctx.THREE.ShapeGeometry(outline), grass ? PAL.lawn : paving, ctx.mat(0, y, 0, 0, -Math.PI / 2));
+    }
+    // A 2.4 m wide path runs from the northeast corner to the southwest.
+    const cut = 2.4 * Math.SQRT1_2;
+    patch([[x1 - cut, z0], [x1, z0], [x1, z0 + cut], [x0 + cut, z1], [x0, z1], [x0, z1 - cut]], upper);
+    patch([[x0, z0], [x1 - cut, z0], [x0, z1 - cut]], upper, true);
+    patch([[x1, z1], [x0 + cut, z1], [x1, z0 + cut]], upper, true);
+    const { wallX, wallEnd, wallWidth, stairDown1: n1, stairDown2: n2, stairTread: tread } = ESJ_WEST;
+    const { portalSouth, stairInset } = ESJ_WEST;
+    const stairWest = wallX + stairInset, stairInside = stairWest + stairWidth, guardZ = southEdge - 0.12;
+    const landZ = southEdge + n1 * tread, landEnd = landZ + stairWidth;
     const panels = Math.ceil((fx - stairInside) / 1.45);
     for (let i = 0; i < panels; i++) {
       const w = (fx - stairInside) / panels, x = stairInside + i * w;
@@ -292,9 +416,9 @@ export default {
 
     // The upper doors occupy the three deeply recessed glazed bays of the limestone portal.
     const pierTop = upper + 9.2, attic = pierTop + 2.6, pier = 1.1;
-    const spacing = (southEdge - portalNorth - pier) / 3;
-    function doubleDoor(x, z, floor, width, interiorFloor) {
-      ctx.addDoor(x, z, -1, 0, floor, width, interiorFloor);
+    const spacing = (portalSouth - portalNorth - pier) / 3;
+    function doubleDoor(x, z, floor, width) {
+      ctx.addDoor(x, z, -1, 0, floor, width);
       box(x - 0.08, x, floor, floor + 2.35, z - width / 2, z + width / 2, frame);
       for (const side of [-1, 1]) {
         const center = z + side * width / 4;
@@ -314,71 +438,323 @@ export default {
       for (const y of [2.5, 4.8, 6.05]) box(fx - 0.36, fx - 0.3, upper + y, upper + y + 0.1, left, right, frame);
       doubleDoor(fx - 0.37, center, upper, 1.85);
     }
-    box(fx - 1.35, fx, pierTop, attic, portalNorth - 0.1, southEdge + 0.1, stone);
-    box(fx - 1.45, fx, attic - 0.15, attic, portalNorth - 0.16, southEdge + 0.16, frame);
+    box(fx - 1.35, fx, pierTop, attic, portalNorth - 0.1, portalSouth + 0.1, stone);
+    box(fx - 1.45, fx, attic - 0.15, attic, portalNorth - 0.16, portalSouth + 0.16, frame);
 
-    // The ground-level doors open from the glass atrium onto their own paved court.
-    box(west, fx, footing, lower, southEdge, courtEnd, paving);
-    addSurface({ bb: [west, southEdge, fx, courtEnd], at: () => lower });
-    const atriumEnd = -121.2, front = fx - 1.65, sill = lower + 6.25;
-    box(front, fx, lower, sill, southEdge + 0.1, atriumEnd, glass);
-    solid(front, fx, southEdge + 0.1, atriumEnd, lower, sill);
-    const bay = (atriumEnd - southEdge - 0.1) / 4;
-    for (let i = 0; i <= 4; i++) {
-      const z = southEdge + 0.1 + i * bay;
-      box(front - 0.07, front, lower, sill, z - 0.045, z + 0.045, '#64767b');
-    }
-    for (const y of [lower + 2.6, upper, sill - 0.12]) box(front - 0.08, front, y, y + 0.1, southEdge, atriumEnd, steel);
-    box(front - 0.28, fx, sill, sill + 0.14, southEdge, atriumEnd, '#a2b4b0');
-    doubleDoor(front - 0.09, southEdge + 0.1 + bay * 1.5, lower, 2.05, 'esj-ground');
-
-    // The level walk reaches the plaza from the west. At the west end of the guard a flight leaves the walk's south
-    // edge going south, turns on a square landing, and then runs west down to a paved apron in the cut ground.
-    // Collision samples the very same tread heights that are drawn.
-    const total = (upper - lower), n1 = ESJ_WEST.stairDown1, n2 = ESJ_WEST.stairDown2, tread = ESJ_WEST.stairTread;
-    const rise = total / (n1 + 1 + n2), landZ = southEdge + n1 * tread, landZ1 = landZ + stairWidth;
-    const landY = upper - (n1 + 1) * rise, apronX = west - n2 * tread;
-    for (let i = 0; i < n1; i++) {
-      const z = southEdge + i * tread, y = upper - (i + 1) * rise;
-      box(west, stairInside, footing, y, z, z + tread, paving);
-      box(west, stairInside, y - 0.04, y, z + tread - 0.045, z + tread + 0.008, stone);
-    }
-    box(west, stairInside, footing, landY, landZ, landZ1, paving);
-    solid(west, stairInside, landZ, landZ1, footing, landY);
-    for (let j = 0; j < n2; j++) {
-      const x1 = west - j * tread, y = landY - (j + 1) * rise;
-      box(x1 - tread, x1, footing, y, landZ, landZ1, paving);
-      box(x1 - tread - 0.008, x1 - tread + 0.045, y - 0.04, y, landZ, landZ1, stone);
-    }
-    // apron at the court level, west of the foot and south of the landing
-    box(ESJ_WEST.apronWest, apronX, footing, lower, landZ, courtEnd, paving);
-    box(apronX, west, footing, lower, landZ1, courtEnd, paving);
-    addSurface({ bb: [ESJ_WEST.apronWest, landZ, apronX, courtEnd], at: () => lower });
-    addSurface({ bb: [apronX, landZ1, west, courtEnd], at: () => lower });
-    addSurface({ bb: [west, southEdge, stairInside, landZ], at: (x, z) =>
-      Math.max(lower, upper - (Math.floor((z - southEdge) / tread) + 1) * rise) });
-    addSurface({ bb: [west, landZ, stairInside, landZ1], at: () => landY });
-    addSurface({ bb: [apronX, landZ, west, landZ1], at: (x) =>
-      Math.max(lower, landY - (Math.floor((west - x) / tread) + 1) * rise) });
-    // open metal rails (three bars and posts) along a descending line from (x0,z0,y0) to (x1,z1,y1)
-    function rail(x0, z0, x1, z1, y0, y1) {
-      const len = Math.hypot(x1 - x0, z1 - z0), drop = y0 - y1, yaw = Math.atan2(x1 - x0, z1 - z0);
-      for (const offset of [0.38, 0.76, 1.04])
-        kit.box(0.055, 0.055, Math.hypot(len, drop), steel, (x0 + x1) / 2, (y0 + y1) / 2 + offset, (z0 + z1) / 2, yaw, Math.atan2(drop, len));
-      const spans = Math.max(1, Math.round(len / 1.3));
-      for (let i = 0; i <= spans; i++) {
-        const t = i / spans, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = y0 - drop * t;
-        box(x - 0.036, x + 0.036, y - rise, y + 1.06, z - 0.036, z + 0.036, steel);
+    // The glass link and Holzapfel share one west face. The lower entrance
+    // faces south under the plaza, perpendicular to this curtain wall.
+    const highEnd = -121, linkEnd = -111.2, glassTop = lower + 6.65, mullion = '#344746';
+    // Put a mullion directly over the joint between the two building volumes.
+    for (const [start, end] of [[portalSouth, highEnd], [highEnd, linkEnd]]) {
+      const bay = (end - start) / 7;
+      for (let i = 0; i < 7; i++) {
+        const z = start + i * bay;
+        box(fx - 0.025, fx + 0.02, lower, upper, z, z + bay, i % 3 ? '#415655' : '#465a5b');
+        box(fx - 0.025, fx + 0.02, upper, glassTop, z, z + bay, i % 3 ? '#68827f' : '#627d7a');
+        box(fx - 0.08, fx - 0.025, lower, glassTop, z - 0.03, z + 0.03, mullion);
       }
-      const xa = Math.min(x0, x1) - 0.04, xb = Math.max(x0, x1) + 0.04, za = Math.min(z0, z1) - 0.04, zb = Math.max(z0, z1) + 0.04;
-      solid(xa, xb, za, zb, footing, Math.max(y0, y1) + 1.06);
+      const panelWidth = (end - start) / 4;
+      for (let i = 0; i < 4; i++) {
+        const z = start + i * panelWidth;
+        box(fx - 0.04, fx + 0.02, glassTop, glassTop + 0.84, z, z + panelWidth - 0.018, stone);
+      }
     }
-    const eastX = stairInside - 0.09, westX = west + 0.09, northZ = landZ + 0.09, southZ = landZ1 - 0.09;
-    rail(westX, southEdge, westX, landZ, upper, upper - n1 * rise);
-    rail(eastX, southEdge, eastX, landZ, upper, upper - n1 * rise);
-    rail(eastX, landZ, eastX, landZ1, landY, landY);
+    box(fx - 0.08, fx - 0.025, lower, glassTop, linkEnd - 0.055, linkEnd, mullion);
+    for (const y of [lower, lower + 2.75, upper, glassTop - 0.45, glassTop]) {
+      box(fx - 0.085, fx - 0.025, y, y + 0.055, portalSouth, linkEnd, mullion);
+    }
+    box(fx - 0.1, fx + 0.04, glassTop + 0.84, glassTop + 0.96, portalSouth, linkEnd, frame);
+    // The higher teaching block has a narrow row of lights over the link.
+    const highSill = glassTop + 0.96, highTop = ctx.base + 12.5;
+    box(fx - 0.03, fx + 0.02, highSill, highTop, portalSouth, highEnd, '#829895');
+    for (let i = 0; i <= 9; i++) {
+      const z = portalSouth + (highEnd - portalSouth) * i / 9;
+      box(fx - 0.08, fx - 0.03, highSill, highTop, z - 0.04, z + 0.04, frame);
+    }
+    box(fx - 0.09, fx + 0.02, highTop - 0.42, highTop, portalSouth, highEnd, stone);
+
+    // Glazed vestibule with two pairs of doors, sidelights and a thin canopy.
+    const entryX = -41.3, entryZ = southEdge + 1.25, half = 2.68;
+    // Limestone lintel and jambs set into the south face of the terrace.
+    box(stairInside, fx, upper - 0.72, upper - 0.22, southEdge, southEdge + 0.1, '#d4cebf');
+    for (const [a, b] of [[stairInside, entryX - 4.5], [entryX + 5.6, fx]]) {
+      for (let row = 0; row < 7; row++) {
+        const y = lower + row * (upper - 0.72 - lower) / 7;
+        box(a, b, y, y + (upper - 0.72 - lower) / 7 - 0.012, southEdge, southEdge + 0.09, row % 3 ? '#d6d0c2' : '#cfc9bc');
+      }
+    }
+    box(entryX - 4.5, entryX + 5.6, lower, upper - 0.72, southEdge, southEdge + 0.055, mullion);
+    for (let i = 0; i < 10; i++) {
+      const x = entryX - 4.5 + i * 1.01;
+      box(x + 0.035, x + 0.975, lower + 0.04, upper - 0.78, southEdge + 0.055, southEdge + 0.08, doorGlass);
+    }
+    box(entryX - half, entryX + half, lower, lower + 2.78, southEdge + 0.08, entryZ, '#526764');
+    solid(entryX - half, entryX + half, southEdge, entryZ + 0.1, lower, lower + 2.94);
+    box(entryX - half - 0.14, entryX + half + 0.14, lower + 2.78, lower + 2.94, southEdge, entryZ + 0.28, steel);
+    box(entryX - half - 0.14, entryX + half + 0.14, lower + 2.78, lower + 2.84, entryZ + 0.28, entryZ + 0.3, frame);
+    for (const x of [-half, -1.97, 0, 1.97, half]) {
+      box(entryX + x - 0.045, entryX + x + 0.045, lower, lower + 2.78, entryZ, entryZ + 0.09, frame);
+    }
+    box(entryX - half, entryX + half, lower + 2.32, lower + 2.4, entryZ, entryZ + 0.1, frame);
+    for (const side of [-1, 1]) {
+      const x = entryX + side * 0.98;
+      ctx.addDoor(x, entryZ + 0.1, 0, 1, lower, 1.94, 'esj-ground');
+      for (const leaf of [-1, 1]) {
+        const cx = x + leaf * 0.48, handle = x + leaf * 0.16;
+        box(cx - 0.48, cx + 0.48, lower, lower + 2.32, entryZ, entryZ + 0.08, frame);
+        box(cx - 0.39, cx + 0.39, lower + 0.17, lower + 2.22, entryZ + 0.08, entryZ + 0.1, '#304748');
+        box(handle - 0.035, handle + 0.035, lower + 0.8, lower + 1.32, entryZ + 0.1, entryZ + 0.18, steel);
+      }
+    }
+
+    // ESJ Arboretum photos and Esri World Imagery (z20, tiles 300176/400792–3).
+    // The diagonal walk continues along the stair axis. Its two edges set
+    // the taper of both the lawn and the pollinator bed.
+    const { apronWidth, apronDepth, returnWidth, returnAngle } = ESJ_WEST;
+    const hx = wallX + apronWidth / 2, hz = wallEnd - apronDepth;
+    const dx = Math.sin(returnAngle), dz = Math.cos(returnAngle), halfWidth = returnWidth / 2;
+    const point = (run, side) => [hx + run * dx + side * dz, hz - run * dz + side * dx];
+    const walkX = (z, side) => hx + ((hz - z) * dx + side) / dz;
+    const lawnE = -38.8, lawnN = landEnd + 0.45, lawnS = courtEnd - 6;
+    const lawnW = z => walkX(z, halfWidth);
+    const bedEdge = z => walkX(z, -halfWidth);
+    box(wallX, east, footing, lower - 0.1, southEdge, courtEnd, paving);
+    box(wallX, east, lower - 0.1, lower, southEdge, lawnN, paving);
+    box(wallX, east, lower - 0.1, lower, lawnS, courtEnd, paving);
+    box(lawnE, east, lower - 0.1, lower, lawnN, lawnS, paving);
+    patch([[wallX, lawnN], [lawnW(lawnN), lawnN], [lawnW(lawnS), lawnS], [wallX, lawnS]], lower);
+    patch([[lawnW(lawnN), lawnN], [lawnE, lawnN], [lawnE, lawnS], [lawnW(lawnS), lawnS]], lower, true);
+    for (let i = 0; i < 12; i++) {
+      const z = lawnN + i * (lawnS - lawnN) / 12;
+      box(lawnE, fx, lower - 0.01, lower + 0.002, z, z + 0.018, '#a9a59c');
+      kit.box(returnWidth, 0.008, 0.018, '#aaa69c', walkX(z, 0), lower - 0.002, z, -returnAngle);
+    }
+    addSurface({ bb: [wallX, southEdge, east, courtEnd], at: () => lower });
+    function planter(x0, x1, z0, z1, h) {
+      const y = lower + h;
+      box(x0, x1, lower, y - 0.1, z0, z1, '#bdb6a3');
+      box(x0 - 0.03, x1 + 0.03, y - 0.1, y, z0 - 0.03, z1 + 0.03, stone);
+      box(x0 + 0.14, x1 - 0.14, y, y + 0.02, z0 + 0.14, z1 - 0.14, '#687841');
+      solid(x0, x1, z0, z1, lower, y);
+      for (let i = 0; i < 2 * (z1 - z0); i++) {
+        const x = x0 + 0.5 + (x1 - x0 - 1) * (0.5 + Math.sin(i * 7.2) * 0.47);
+        kit.sphere(0.54, ['#708444', '#516936', '#92a055'][i % 3], x, y, z0 + 0.32 + i * 0.48, 1, 0.8, 1.3, 6, 4);
+      }
+    }
+    planter(fx - 1.45, fx, linkEnd, courtEnd - 0.5, 0.52);
+
+    // The upper sidewalk carries straight on past the stair. Its east face
+    // retains the high ground all the way to the end of the lower lawn.
+    box(west, wallX - wallWidth, footing, upper, southEdge, wallEnd, paving);
+    box(wallX - wallWidth, wallX, footing, upper - 0.14, southEdge, wallEnd, '#bcb5a8');
+    box(wallX - wallWidth, wallX, upper - 0.14, upper, southEdge, wallEnd, stone);
+    solid(west, wallX, southEdge, wallEnd, footing, upper);
+
+    // Looking west from the first-floor doors, turn left (south), then left
+    // again (east) on the square landing. The doors are then on your left.
+    const rise = (upper - lower) / (n1 + 1 + n2);
+    const landY = upper - (n1 + 1) * rise, footX = stairInside + n2 * tread;
+    function step(x0, x1, z0, z1, y, east) {
+      box(x0, x1, lower - 0.02, y, z0, z1, paving);
+      if (east) box(x1 - 0.045, x1 + 0.006, y - 0.04, y + 0.003, z0, z1, stone);
+      else box(x0, x1, y - 0.04, y + 0.003, z1 - 0.045, z1 + 0.006, stone);
+      addSurface({ stairs: true, bb: [x0, z0, x1, z1], at: () => y });
+    }
+    for (let i = 0; i < n1; i++) {
+      step(stairWest, stairInside, southEdge + i * tread, southEdge + (i + 1) * tread, upper - (i + 1) * rise, false);
+    }
+    box(stairWest, stairInside, lower, landY, landZ, landEnd, paving);
+    solid(stairWest, stairInside, landZ, landEnd, lower, landY);
+    addSurface({ stairs: true, bb: [stairWest, landZ, stairInside, landEnd], at: () => landY });
+    for (let i = 0; i < n2; i++) {
+      step(stairInside + i * tread, stairInside + (i + 1) * tread, landZ, landEnd, landY - i * rise, true);
+    }
+
+    // Round stainless handrails with a slim lower support. Set each end
+    // against the same point as the adjoining landing or flight.
+    function rail(x0, z0, x1, z1, y0, y1, mesh = false) {
+      const length = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(x1 - x0, z1 - z0);
+      const height = mesh ? 1.08 : 0.93;
+      const span = Math.hypot(length, y1 - y0);
+      const centre = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
+      const bar = new ctx.THREE.CylinderGeometry(0.033, 0.033, span + 0.045, 8);
+      kit.add(bar, '#c3c9ca', ctx.mat(centre[0], centre[1] + height, centre[2], yaw, Math.atan2(length, y1 - y0)));
+      for (const h of mesh ? [0.13, 0.96] : [0.8]) {
+        kit.box(0.035, 0.032, span, frame, centre[0], centre[1] + h, centre[2], yaw, Math.atan2(y0 - y1, length));
+      }
+      const spans = Math.ceil(length / 1.45);
+      const at = t => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t];
+      const nx = 0.04 * Math.cos(yaw), nz = -0.04 * Math.sin(yaw);
+      for (let i = 0; i <= spans; i++) {
+        const [x, z] = at(i / spans), y = y0 + (y1 - y0) * i / spans;
+        box(x - 0.032, x + 0.032, y - rise, y + height, z - 0.032, z + 0.032, frame);
+        if (!i) continue;
+        const [a, b] = at((i - 1) / spans);
+        const ring = [[a + nx, b + nz], [x + nx, z + nz], [x - nx, z - nz], [a - nx, b - nz]];
+        addSolid({ ring, base: footing, bottomY: footing, top: y + height + Math.max(0, y0 - y1) / spans });
+      }
+      if (mesh) {
+        // Crossed wires clipped to the two horizontal frame bars.
+        for (const sign of [-1, 1]) {
+          for (let p = -0.83; p < length; p += 0.16) {
+            const a = Math.max(0, p), b = Math.min(length, p + 0.83);
+            if (b <= a) continue;
+            const [x, z] = at((a + b) / (2 * length));
+            const y = y0 + 0.545 + sign * ((a + b) / 2 - p - 0.415);
+            kit.box(0.012, 0.012, (b - a) * Math.SQRT2, steel, x, y, z, yaw, -sign * Math.PI / 4);
+          }
+        }
+      }
+    }
+    const eastX = stairInside - 0.09, westX = stairWest + 0.09;
+    const northZ = landZ + 0.09, southZ = landEnd - 0.09;
+    rail(westX, guardZ, westX, northZ, upper, landY);
+    rail(westX, northZ, westX, southZ, landY, landY);
     rail(westX, southZ, eastX, southZ, landY, landY);
-    rail(west, northZ, apronX, northZ, landY, lower);
-    rail(west, southZ, apronX, southZ, landY, lower);
+    rail(eastX, guardZ, eastX, northZ, upper, landY);
+    for (const z of [northZ, southZ]) {
+      rail(eastX, z, footX, z, landY, lower);
+      rail(footX, z, footX + 0.32, z, lower, lower);
+    }
+
+    // The return stair descends northeast, replacing the uphill footway.
+    // Its diagonal head cuts across the corner of the high sidewalk.
+    const apronZ = hz - apronWidth / 2 * dx / dz, apronX = wallX + apronWidth;
+    const apron = [[wallX, apronZ], [apronX, hz + apronWidth / 2 * dx / dz], [apronX, wallEnd], [wallX, wallEnd]];
+    const shape = new ctx.THREE.Shape(apron.map(([x, z]) => new ctx.THREE.Vector2(x, -z)));
+    kit.add(new ctx.THREE.ExtrudeGeometry(shape, { depth: upper - footing, bevelEnabled: false }),
+      paving, ctx.mat(0, footing, 0, 0, -Math.PI / 2));
+    addSolid({ ring: apron, base: footing, bottomY: footing, top: upper });
+    addSurface({ stairs: true, bb: [wallX, apronZ, apronX, wallEnd],
+      at: (x, z) => z >= apronZ + (x - wallX) * dx / dz ? upper : null });
+
+    const mid = n1 * tread, second = mid + 1.85, end = second + n2 * tread;
+    function diagonalStep(from, to, y) {
+      const [x, z] = point((from + to) / 2, 0);
+      kit.box(to - from, y - footing, returnWidth, paving, x, (footing + y) / 2, z, Math.PI / 2 - returnAngle);
+      const [nx, nz] = point(to - 0.02, 0);
+      kit.box(0.05, 0.04, returnWidth, stone, nx, y - 0.017, nz, Math.PI / 2 - returnAngle);
+    }
+    for (let i = 0; i < n1; i++) diagonalStep(i * tread, (i + 1) * tread, upper - (i + 1) * rise);
+    diagonalStep(mid, second, landY);
+    for (let i = 0; i < n2; i++) diagonalStep(second + i * tread, second + (i + 1) * tread, landY - i * rise);
+    // Project onto the stair axes so only the true tread footprint is raised.
+    addSurface({ stairs: true, bb: [hx - halfWidth, hz - end - halfWidth, hx + end * dx + halfWidth, hz + halfWidth],
+      at(x, z) {
+        const run = (x - hx) * dx - (z - hz) * dz, side = (x - hx) * dz + (z - hz) * dx;
+        if (run < 0 || run >= end || Math.abs(side) > halfWidth) return null;
+        if (run < mid) return upper - (1 + Math.floor(run / tread)) * rise;
+        return landY - Math.floor(Math.max(0, run - second) / tread) * rise;
+      } });
+    const guardX = wallX - wallWidth / 2;
+    rail(guardX, guardZ, westX, guardZ, upper, upper, true);
+    rail(guardX, guardZ, guardX, apronZ, upper, upper, true);
+    rail(apronX, apron[1][1], apronX, wallEnd, upper, upper, true);
+    for (const side of [-1, 1]) {
+      const edge = run => point(run, side * (halfWidth - 0.09));
+      const corner = side < 0 ? [guardX, apronZ] : apron[1];
+      rail(...corner, ...edge(0), upper, upper);
+      rail(...edge(0), ...edge(mid), upper, landY);
+      rail(...edge(mid), ...edge(second), landY, landY);
+      rail(...edge(second), ...edge(end), landY, lower);
+      rail(...edge(end), ...edge(end + 0.35), lower, lower);
+    }
+
+    // The low limestone edging follows the same diagonal as the walk.
+    // Continue its line up alongside the treads to meet the upper landing.
+    const lowY = lower + 0.58;
+    const start = (hz - halfWidth * dx - landEnd) / dz;
+    function curb(from, to, y0, y1) {
+      // Project slightly past the soil face so the stone covers its edge.
+      const [x, z] = point((from + to) / 2, -halfWidth - 0.085);
+      const len = Math.hypot(to - from, y1 - y0), pitch = Math.atan2(y0 - y1, to - from);
+      const depth = 0.74;
+      kit.box(0.21, depth, len, '#c9c1af', x, (y0 + y1 - depth) / 2, z, Math.PI - returnAngle, pitch);
+      kit.box(0.25, 0.085, len, stone, x, (y0 + y1) / 2 + 0.04, z, Math.PI - returnAngle, pitch);
+    }
+    curb(end, start, lowY, lowY);
+    curb(second, end, landY + 0.25, lowY);
+    curb(mid, second, landY + 0.25, landY + 0.25);
+    curb(0, mid, upper + 0.12, landY + 0.25);
+
+    // At the entrance stair a second planted strip fills the space
+    // between the first flight and the sidewalk retaining wall.
+    box(wallX, stairWest, lower, landY, southEdge, landEnd, '#bfb59f');
+    box(wallX, stairWest, landY, landY + 0.05, southEdge, landEnd, '#646d38');
+    solid(wallX, stairWest, southEdge, landEnd, lower, landY);
+    const [, tipZ] = point(0, -halfWidth);
+    const [, footZ] = point(end, -halfWidth);
+    const edgeX = bedEdge(landEnd);
+    // Shape the soil against the curb, following each flight and landing.
+    // The wall side stays at the first landing's elevation along the bed.
+    const profile = [[landEnd, lowY], [footZ, lowY], [point(second, -halfWidth)[1], landY],
+      [point(mid, -halfWidth)[1], landY], [tipZ, landY]];
+    const outline = [[wallX, landEnd], ...profile.map(([z]) => [bedEdge(z), z]), [wallX, apronZ]];
+    const soil = new ctx.THREE.BufferGeometry();
+    const vertices = [], faces = [];
+    for (const [z, y] of profile) {
+      const x = bedEdge(z), i = vertices.length / 3;
+      vertices.push(wallX, landY, Math.min(z, apronZ), x, y, z, x, lower, z);
+      if (i) faces.push(i - 3, i, i + 1, i - 3, i + 1, i - 2, i - 2, i + 1, i + 2, i - 2, i + 2, i - 1);
+    }
+    const bottom = vertices.length / 3;
+    vertices.push(wallX, lower, landEnd);
+    faces.push(0, 1, 2, 0, 2, bottom);
+    soil.setAttribute('position', new ctx.THREE.Float32BufferAttribute(vertices, 3));
+    soil.setIndex(faces);
+    kit.add(soil, '#727e40');
+    // Match the two triangles in each strip, including the diagonal seam.
+    const bedY = (x, z) => {
+      for (let i = 1; i < profile.length; i++) {
+        const [a, ya] = profile[i - 1], [b, yb] = profile[i];
+        if (z > b) continue;
+        const t = (z - a) / (b - a), seam = wallX + t * (bedEdge(b) - wallX);
+        if (x <= seam) return landY + (yb - landY) * (x - wallX) / (bedEdge(b) - wallX);
+        return landY + (yb - landY) * t + (ya - landY) * (x - seam) / (bedEdge(a) - wallX);
+      }
+      return landY;
+    };
+    addSolid({ ring: outline, base: lower, bottomY: lower, top: lowY });
+    addSurface({ bb: [wallX, landEnd, edgeX, tipZ], at: (x, z) =>
+      x <= bedEdge(z) && z <= apronZ + (x - wallX) * dx / dz ? bedY(x, z) : null });
+    const foliage = ['#495f34', '#829348', '#617936', '#98a84a', '#576b35'];
+    const blooms = ['#edc143', '#f5dc74', '#ede6cd', '#a48bb9', '#db9841'];
+    let seed = 226;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    function clump(x, y, z, radius) {
+      const h = radius * (0.65 + random() * 0.55);
+      kit.sphere(radius, foliage[Math.floor(random() * foliage.length)], x, y + 0.08, z, 1, h / radius, 1.08, 6, 4);
+      if (random() < 0.43) return;
+      const color = blooms[Math.floor(random() * blooms.length)];
+      for (let n = 0; n < 4; n++) {
+        const a = n * 2.4, r = radius * (0.12 + random() * 0.5);
+        kit.sphere(0.07 + random() * 0.046, color, x + r * Math.cos(a), y + h + 0.09 - r * 0.22,
+          z + r * Math.sin(a), 1, 0.72, 1, 5, 3);
+      }
+    }
+    for (let z = landEnd + 0.45; z < tipZ; z += 0.77) {
+      for (let x = wallX + 0.58; x < bedEdge(z) - 0.55; x += 0.82) {
+        const u = x + random() * 0.28 - 0.14, v = z + random() * 0.3;
+        const r = Math.min(0.38 + random() * 0.52, (bedEdge(v) - u) * 0.8, u - wallX);
+        clump(u, bedY(u, v), v, r);
+      }
+    }
+    for (let z = southEdge + 0.65; z < landEnd - 0.4; z += 0.88) {
+      for (let x = wallX + 0.7; x < stairWest - 0.4; x += 0.86) clump(x, landY, z, 0.52 + random() * 0.25);
+    }
+    // Planting between the limestone plinth and the inside of the turn.
+    for (let i = 0; i < n2; i++) {
+      const x = stairInside + i * tread, y = landY - i * rise;
+      box(x, x + tread, lower, y + 0.17, southEdge, landZ, '#c8bfaa');
+      box(x, x + tread, y + 0.17, y + 0.24, southEdge, landZ, stone);
+      if (i % 2 === 0) {
+        for (let z = southEdge + 0.6; z < landZ - 0.45; z += 0.88) {
+          clump(x + tread, y + 0.28, z, 0.48 + random() * 0.15);
+        }
+      }
+    }
+    addSolid({ ring: rect(stairInside, footX, southEdge, landZ), base: lower, bottomY: lower, top: lower + 0.4 });
+    addSurface({ bb: [stairInside, southEdge, footX, landZ], at: x =>
+      landY + 0.24 - Math.min(n2 - 1, Math.floor((x - stairInside) / tread)) * rise });
   },
 };

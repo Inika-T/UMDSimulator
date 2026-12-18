@@ -1,7 +1,7 @@
 // UMD Simulator: boot, world build, title flyover, input, frame loop, quality, debug handles.
 import * as THREE from 'three';
 import { loadData, makeHeight, decodeRing } from './data.js';
-import { applyGrades, inHeritageStair } from './grades.js';
+import { applyGrades } from './grades.js';
 import { U, applyTimeOfDay } from './gfx.js';
 import { makeSky } from './sky.js';
 import { buildTerrain } from './terrain.js';
@@ -92,18 +92,18 @@ async function boot() {
   setLoad(0.02, 'Downloading map data…');
   const { world, terrain } = await loadData('data/', (f) => setLoad(0.02 + f * 0.6));
   const height = makeHeight(terrain);
-  applyGrades(height, terrain, world); // local regrades (the Heritage stair) before anything samples the ground
+  const specs = await loadSpecs();
+  applyGrades(height, terrain, world, specs);
 
   setLoad(0.64, 'Painting the ground…'); await frame();
   const T = buildTerrain(world, terrain, height, scene);
   scene.add(makeSky());
 
   setLoad(0.72, 'Raising buildings…'); await frame();
-  const specs = await loadSpecs(); // researched building specs (src/bldg/specs); a broken zone file only logs an error
   const skip = new Set(SKIP_IDS);
   const col = makeCollision(height);
   const tB = performance.now();
-  const B = buildBuildings(world, scene, skip, { specs, col, height });
+  const B = buildBuildings(world, scene, skip, { specs, col, height, lawnMaterial: T.lawnMaterial });
   console.info(`[bldg] buildings built in ${(performance.now() - tB).toFixed(0)} ms`);
   loadBuildingSolids(col, B.collide);
   const buildingsById = new Map(world.buildings.map((b) => [b.id, b]));
@@ -146,7 +146,7 @@ async function boot() {
     const u = (x - F.cx) * F.lx + (z - F.cz) * F.lz, v = -(x - F.cx) * F.lz + (z - F.cz) * F.lx; // u runs downhill
     return Math.abs(v) < F.wid / 2 + 1.1 && u > -F.len / 2 - 13.5 && u < F.len / 2 + 1.1;
   };
-  npcs.block((x, z) => purpleLine.closedAt(x, z) || inFountain(x, z) || inHeritageStair(x, z));
+  npcs.block((x, z) => purpleLine.closedAt(x, z) || inFountain(x, z));
   const steam = makeSteam({ scene, height });
   const seasons = makeSeasons({ world, trees, npcs, weather, ui, steam });
   seasons.update(settings.season, game, SEMESTER_SECONDS);

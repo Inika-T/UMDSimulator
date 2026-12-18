@@ -221,10 +221,10 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
   // ---- Testudos
   const tMesh = testudoKit(new Kit()).mesh('testudo'), tMeshTan = testudoKit(new Kit(), true).mesh('testudo');
   for (const t of world.testudos) {
-    const x = t.x / 10, z = t.z / 10;
     const plaza = /McKeldin/.test(t.n) ? plazaGeom(height) : null; // the McKeldin Testudo stands on the brick plaza
+    const x = t.x / 10, z = plaza ? plaza.zC : t.z / 10;
     const y = plaza && x > plaza.x0 && x < plaza.x1 && Math.abs(z - plaza.zC) < plaza.hw ? plaza.Pz : height(x, z);
-    const ry = Math.atan2(-x, -z); // face the Mall
+    const ry = plaza ? Math.PI / 2 : Math.atan2(-x, -z); // face the Mall
     const tm = /McKeldin/.test(t.n) ? tMeshTan : tMesh;
     const m = new THREE.Mesh(tm.geometry, tm.material);
     m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; m.name = t.n;
@@ -354,8 +354,10 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
     }
     if (!spot) { console.warn(`[landmarks] no room for the ${text} sign`); continue; }
     const { e, sx, sz, ix, iz } = spot;
-    monumentSign(k, scene, text, sx, sz, height(sx, sz), Math.atan2(e.nx, e.nz));
-    col.addCircle(sx, sz, 1.2, height(sx, sz) + 1.2);
+    if (key !== 'stamp') {
+      monumentSign(k, scene, text, sx, sz, height(sx, sz), Math.atan2(e.nx, e.nz));
+      col.addCircle(sx, sz, 1.2, height(sx, sz) + 1.2);
+    }
     out.interact.push({ key, name: text, x: ix, z: iz, r: 9 });
   }
 

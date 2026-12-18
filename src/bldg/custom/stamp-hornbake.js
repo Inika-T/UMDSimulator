@@ -15,6 +15,37 @@ export default {
   stampEntrances(ctx) {
     const front = facade(ctx, 'facing:-263,-120', 0.45);
     const ground = Math.max(ctx.base, ctx.height(...front.point(0, 0.4)), ctx.height(...front.point(0, 7.48)));
+    const entryFloor = ground + 7 * 0.17;
+    // Three glazed double doors between the columns.
+    for (const s of [-3.5, 0, 3.5]) {
+      front.box(s, 0.18, entryFloor + 1.55, 2.25, 0.14, 3.1, '#e1e2dc');
+      for (const side of [-1, 1]) {
+        front.box(s + side * 0.54, 0.27, entryFloor + 1.26, 0.92, 0.05, 2.35, '#425b63');
+        front.box(s + side * 0.11, 0.31, entryFloor + 1.1, 0.045, 0.08, 0.42, '#deded7');
+      }
+      front.box(s, 0.27, entryFloor + 2.81, 2.05, 0.05, 0.42, '#647c82');
+    }
+    // Slender black rails divide the broad flight into three sections.
+    const stepsEnd = 4.5 + 7 * 0.34;
+    const endGround = ctx.height(...front.point(0, stepsEnd + 0.6));
+    const angle = Math.atan2(entryFloor - endGround, stepsEnd - 4.5);
+    const yaw = Math.atan2(front.edge.nx, front.edge.nz);
+    for (const side of [-5.55, -1.85, 1.85, 5.55]) {
+      for (const t of [0, 0.5, 1]) {
+        const out = 4.5 + (stepsEnd - 4.5) * t, y = entryFloor + (endGround - entryFloor) * t;
+        front.box(side, out, y + 0.5, 0.055, 0.055, 1, '#202629');
+      }
+      const [x, z] = front.point(side, (4.5 + stepsEnd) / 2);
+      ctx.kit.box(0.055, 0.055, Math.hypot(stepsEnd - 4.5, entryFloor - endGround),
+        '#202629', x, (entryFloor + endGround) / 2 + 1, z, yaw, angle);
+    }
+    // Bollards run alongside the seats at the edge of the brick paving.
+    for (const side of [-1, 1]) for (const z of [-185.4, -182.5, -179.6, -176.7]) {
+      const x = side < 0 ? -266.5 : -256.8, y = ctx.height(x, z);
+      ctx.kit.cyl(0.09, 0.11, 0.85, 10, '#202629', x, y + 0.425, z);
+      ctx.kit.sphere(0.09, '#202629', x, y + 0.85, z);
+      ctx.addCircle(x, z, 0.13, y + 0.94, y - 0.1);
+    }
     const deck = ground + 7 * 0.17 + 11 + 1.2;
     front.box(0, 4.5, deck + 0.75, 11.7, 0.32, 0.2, ctx.trim);
     for (let i = -10; i <= 10; i++) {
@@ -22,14 +53,14 @@ export default {
       front.box(i * 0.55, 4.5, deck + 0.34, pier ? 0.48 : 0.15, pier ? 0.48 : 0.15, 0.72, ctx.trim);
     }
     const north = facade(ctx, 'N');
-    const floor = ctx.height(...north.point(0, 0.5));
-    north.box(0, 0.1, floor + 4.7, 14, 0.22, 9.4, '#6b949f');
-    for (let i = -3; i <= 3; i++) north.box(i * 2.1, 0.26, floor + 4.7, 0.12, 0.12, 9.4, '#b8c4c3');
-    for (const h of [3.1, 6.2, 9.3]) north.box(0, 0.26, floor + h, 14, 0.12, 0.13, '#cdd1c8');
-    for (const side of [-1, 1]) north.box(side * 2.15, 0.42, floor + 1.8, 0.4, 0.65, 3.6, '#bd2035');
-    north.box(0, 0.42, floor + 3.5, 4.7, 0.65, 0.35, '#bd2035');
-    north.box(0, 0.38, floor + 1.55, 3.75, 0.16, 3.05, '#94aeb0');
-    north.box(0, 0.50, floor + 1.55, 0.12, 0.12, 3.05, '#d2d6d3');
+    const northFloor = ctx.height(...north.point(0, 0.5));
+    north.box(0, 0.1, northFloor + 4.7, 14, 0.22, 9.4, '#6b949f');
+    for (let i = -3; i <= 3; i++) north.box(i * 2.1, 0.26, northFloor + 4.7, 0.12, 0.12, 9.4, '#b8c4c3');
+    for (const h of [3.1, 6.2, 9.3]) north.box(0, 0.26, northFloor + h, 14, 0.12, 0.13, '#cdd1c8');
+    for (const side of [-1, 1]) north.box(side * 2.15, 0.42, northFloor + 1.8, 0.4, 0.65, 3.6, '#bd2035');
+    north.box(0, 0.42, northFloor + 3.5, 4.7, 0.65, 0.35, '#bd2035');
+    north.box(0, 0.38, northFloor + 1.55, 3.75, 0.16, 3.05, '#94aeb0');
+    north.box(0, 0.50, northFloor + 1.55, 0.12, 0.12, 3.05, '#d2d6d3');
   },
 
   clariceEntrance(ctx) {

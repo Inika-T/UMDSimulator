@@ -18,8 +18,15 @@ export default {
     name: 'Edward St. John Learning and Teaching Center',
     sources: [
       'https://ayerssaintgross.com/portfolio/umcp-esj',
+      'https://arboretum.umd.edu/pollinator-garden-edward-st-john-learning-and-teaching-center',
+      'https://www.jonathanceci.com/umd-cp-edward-st-john-teaching-learning-center',
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/20/400792/300176',
       'https://esj.umd.edu/photos-and-statistics',
+      'https://provost.umd.edu/resources/esjmaps',
+      'https://provost.umd.edu/resources/esjaccess',
       'https://www.clarkconstruction.com/our-work/projects/umd-edward-st-john-learning-teaching-center',
+      'https://images.squarespace-cdn.com/content/v1/6426e4fdca999a71f4e99d4a/1680270733951-S2XD7O53REQP29EJK584/ESJ_photo_4.jpg',
+      'https://external-preview.redd.it/i-managed-to-get-onto-the-rooftop-of-the-new-edward-st-john-v0-fXF-UWSaCkHXOq6-aQTj78z4ZV7jbYm0KWIMkOZw8wI.jpg?auto=webp&s=f60278499f6ed0ded01c6dd8574ead79e4b5b319',
       FAC('226'), FAC('074'), INV,
       'https://umd-sysprovost.transforms.svdcdn.com/production/images/provost/ESJ-Image09.jpg',
       'https://umd-sysprovost.transforms.svdcdn.com/production/images/provost/ESJ-Image08.jpg',
@@ -43,7 +50,7 @@ export default {
         roof: { shape: 'flat', parapet: 0.9, rooftopUnits: 4, color: '#b9b6ae' },
         windows: { type: 'curtain', floors: 3, floorHeight: 5, frame: '#f2efe8' } },
       // glass link between north wing and east wing
-      { ring: [[38.9874189, -76.9416058], [38.9874189, -76.9414960], [38.9872833, -76.9414960], [38.9872833, -76.9416058]],
+      { ring: [[38.9873954, -76.9416058], [38.9873954, -76.9414960], [38.9872833, -76.9414960], [38.9872833, -76.9416058]],
         height: 12, wall: '#e9e5dc',
         roof: { shape: 'flat', parapet: 0.5, color: '#b9b6ae' },
         windows: { type: 'curtain', floors: 3, floorHeight: 5, frame: '#f2efe8' } },
@@ -58,12 +65,12 @@ export default {
         roof: { shape: 'flat', parapet: 0.6, color: '#6f8a4a' },
         windows: { type: 'georgian', floors: 2, floorHeight: 3.8, width: 1.4, spacing: 3.2 } },
       // Holzapfel Hall (1930s Georgian, renovated with ESJ): west wing
-      { ring: [[38.9870843, -76.9421720], [38.9869975, -76.9421720], [38.9869957, -76.9422599], [38.9869034, -76.9422552], [38.9869034, -76.9421605], [38.9870843, -76.9421605]],
+      { ring: [[38.9869957, -76.9422587], [38.9869034, -76.9422587], [38.9869034, -76.9421605], [38.9869957, -76.9421605]],
         height: 8.5, wall: '#9c4a35',
         roof: { shape: 'hip', pitch: 27, overhang: 0.4, color: SLATE },
         windows: { type: 'georgian', floors: 2, floorHeight: 3.9, width: 1.3, spacing: 3.3 } },
-      // Holzapfel courtyard, roofed over as a two-storey ESJ space with a green roof
-      { ring: [[38.9870843, -76.9421605], [38.9870843, -76.9416924], [38.9869034, -76.9416924], [38.9869034, -76.9421605]],
+      // The glazed link fills the full depth to the west brick wall, including its roof and collision.
+      { ring: [[38.9870843, -76.9422587], [38.9870843, -76.9416924], [38.9869034, -76.9416924], [38.9869034, -76.9421605], [38.9869957, -76.9421605], [38.9869957, -76.9422587]],
         height: 9, wall: '#e9e5dc',
         roof: { shape: 'flat', parapet: 0.8, color: '#6f8a4a' },
         windows: { type: 'curtain', floors: 2, floorHeight: 4.2 } },
@@ -73,7 +80,7 @@ export default {
         roof: { shape: 'hip', pitch: 32, overhang: 0.4, color: SLATE },
         windows: { type: 'georgian', floors: 3, floorHeight: 3.8, width: 1.3, spacing: 3.3 } },
       // Lower wings flank the raised center behind the six-column Mall entrance.
-      { ring: [[38.9869034, -76.9422552], [38.9869034, -76.9420750], [38.9867497, -76.9420761], [38.9867452, -76.9422506]],
+      { ring: [[38.9869034, -76.9422587], [38.9869034, -76.9420750], [38.9867497, -76.9420761], [38.9867452, -76.9422587]],
         height: 8.5, wall: '#9c4a35', roof: { shape: 'hip', pitch: 28, color: SLATE },
         windows: { type: 'georgian', floors: 2, width: 1.3, spacing: 3.3 } },
       { ring: [[38.9869034, -76.9420750], [38.9869034, -76.9417537], [38.9867334, -76.9417537], [38.9867253, -76.9420750]],
@@ -88,12 +95,11 @@ export default {
       // glass vestibule of the lower entrance, the 4-pier limestone portal on it, the upper terrace in front of the
       // brick gable with stairs down to the court and the plaza; all in custom/mckeldin-mall.js esjWest (game metres)
       { type: 'custom', name: 'esjWest' },
-      { type: 'sign', edge: 'W', part: 1, at: 0.29, text: 'EDWARD ST. JOHN', y: 11.65, width: 9, offset: 1.4, color: '#4a4540' },
-      { type: 'sign', edge: 'W', part: 1, at: 0.29, text: 'LEARNING AND TEACHING CENTER', y: 10.98, width: 9, offset: 1.4, color: '#4a4540' },
-      // glass curtain-wall atrium between the portal and Holzapfel's west wing (clear glass, white frame)
-      { type: 'glassBox', edge: 'W', part: 1, at: 0.77, width: 9, depth: 1.0, height: 10.5, color: '#a9c0c9' },
+      { type: 'sign', edge: 'W', part: 1, at: 0.29, text: 'EDWARD ST. JOHN', y: 16.32, width: 9, offset: 1.4, color: '#4a4540' },
+      { type: 'sign', edge: 'W', part: 1, at: 0.29, text: 'LEARNING AND TEACHING CENTER', y: 15.54, width: 9, offset: 1.4, color: '#4a4540' },
       // north (Campus Drive) entrance near the east wing
-      { type: 'entrance', edge: 'facing:25,-200', at: 0.5, width: 4, height: 3.6, canopy: true, steps: 3, interiorFloor: 'esj-ground' },
+      { type: 'custom', name: 'esjNorth' },
+      { type: 'custom', name: 'esjParking' },
       // Holzapfel Hall's Mall front: six white columns with a pediment and lunette, broad steps
       { type: 'portico', edge: 'S', part: 9, at: 0.5, columns: 6, width: 13, depth: 3.2, height: 9.5, order: 'ionic', pediment: true, steps: 11 },
       { type: 'custom', name: 'porticoFront', edge: 'S', inscription: 'EDWARD ST. JOHN LEARNING AND TEACHING CENTER', backing: '#e5e1d3', light: 'fan' },

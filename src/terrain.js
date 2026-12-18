@@ -66,9 +66,11 @@ function paintInto(cv, layers, box, far, patches, lawn) {
   }
   const path = (p) => { ctx.beginPath(); for (let k = 0; k < p.length; k += 2) { const x = X(p[k] / 10), y = Z(p[k + 1] / 10); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } };
   const poly = (a) => { path(a.p); ctx.closePath(); for (const h of a.hl || []) { const pts = h; ctx.moveTo(X(pts[0] / 10), Z(pts[1] / 10)); for (let k = 2; k < pts.length; k += 2) ctx.lineTo(X(pts[k] / 10), Z(pts[k + 1] / 10)); ctx.closePath(); } };
+  const pavedCourts = [];
   for (const a of layers.areas) {
     if (!far && a.far) continue;
     if (!hits(a.p)) continue;
+    if (a.coverWays) pavedCourts.push(a);
     ctx.fillStyle = AREA_COL[a.t] || PAL.lawn;
     poly(a); ctx.fill('evenodd');
     if (a.t === 'parking') { ctx.strokeStyle = 'rgba(120,124,128,1)'; ctx.lineWidth = Math.max(1, 1.2 * sx); poly(a); ctx.stroke(); }
@@ -91,11 +93,42 @@ function paintInto(cv, layers, box, far, patches, lawn) {
     ctx.lineWidth = Math.max(far ? 1 : 1.5, (w.w / 10) * sx);
     path(w.p); ctx.stroke();
   }
+  // Stamp's south plaza has a broad brick center and pale concrete edges.
+  // Bounds follow the Esri aerial and the Campus Drive entrance photographs.
+  if (box.x0 < -254 && box.x1 > -269 && box.z0 < -173 && box.z1 > -190) {
+    const rectangle = (x0, z0, x1, z1) => ctx.fillRect(X(x0), Z(z0), (x1 - x0) * sx, (z1 - z0) * sz);
+    ctx.fillStyle = '#cfc6b6';
+    rectangle(-268, -188.5, -255.3, -173.4);
+    ctx.fillStyle = PAL.brickPave;
+    rectangle(-266.5, -188.5, -256.8, -174.6);
+  }
+  // Brick walk with pale concrete borders on the Mall side of Testudo.
+  // The three branches follow the mapped footways leading to the two stairs.
+  const mckWalks = [
+    [-2213, 5, -2193, 6],
+    [-2193, 6, -2192, -49, -2192, -72, -2191, -105, -2175, -105],
+    [-2193, 6, -2194, 57, -2195, 77, -2196, 113, -2173, 114],
+  ];
+  if (box.x0 < -210 && box.x1 > -225 && box.z0 < 15 && box.z1 > -15) {
+    for (const p of mckWalks) {
+      ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#cfc6b6'; ctx.lineWidth = 4.2 * sx; path(p); ctx.stroke();
+    }
+    for (const p of mckWalks) {
+      ctx.strokeStyle = PAL.brickPave; ctx.lineWidth = 2.8 * sx; path(p); ctx.stroke();
+    }
+    ctx.lineCap = 'round';
+  }
   if (!far) {
     // centre lines on through roads
     ctx.setLineDash([3 * sx, 4 * sx]); ctx.strokeStyle = 'rgba(232,196,80,0.9)'; ctx.lineWidth = Math.max(1, 0.18 * sx);
     for (const w of ways) if (w.c === 'r' && w.w >= 80) { path(w.p); ctx.stroke(); }
     ctx.setLineDash([]);
+  }
+  // Inside a paved court the mapped service drive becomes an uncurbed aisle.
+  for (const area of pavedCourts) {
+    ctx.fillStyle = AREA_COL[area.t];
+    poly(area); ctx.fill('evenodd');
   }
   paintCrossings(ctx, layers.crossings, box, far, X, Z, sx);
 }
@@ -232,7 +265,7 @@ function makeNear(layers, patches, coreBox) {
     uni.uNearOn.value = r ? detail : 0;
     if (r) uni.uNearBox.value.set(r[0] * TILE_M, r[1] * TILE_M, (r[2] + 1) * TILE_M, (r[3] + 1) * TILE_M);
   }
-  return { uni, update };
+  return { uni, update, lawn };
 }
 
 export function buildTerrain(world, terrain, height, scene) {
@@ -318,6 +351,22 @@ export function buildTerrain(world, terrain, height, scene) {
     albedo: 'gcol', noSnow: true,
   });
 
+  // Raised lawns use the same ground shader and patch map, without the
+  // paths painted on the terrain underneath. Upload just their local crop.
+  function lawnMaterial(bounds) {
+    const { cv, box } = near.lawn;
+    const scale = cv.width / (box.x1 - box.x0);
+    const x = Math.floor((bounds.min.x - box.x0) * scale) - 1;
+    const z = Math.floor((bounds.min.z - box.z0) * scale) - 1;
+    const w = Math.ceil((bounds.max.x - box.x0) * scale) - x + 1;
+    const h = Math.ceil((bounds.max.z - box.z0) * scale) - z + 1;
+    const crop = document.createElement('canvas');
+    crop.width = w; crop.height = h;
+    crop.getContext('2d').drawImage(cv, x, z, w, h, 0, 0, w, h);
+    const x0 = box.x0 + x / scale, z0 = box.z0 + z / scale;
+    return groundMat(tex(crop), { x0, z0, x1: x0 + w / scale, z1: z0 + h / scale });
+  }
+
   // core mesh
   function gridTiles(g, mat, skipInside, sink, name) {
     const nx = g.nx, nz = g.nz;
@@ -336,10 +385,19 @@ export function buildTerrain(world, terrain, height, scene) {
       const indices = [];
       bounds.makeEmpty();
       const endRow = Math.min(nz - 1, row + tileCells), endCol = Math.min(nx - 1, col + tileCells);
+      const cuts = skipInside ? [] : (height.cutouts || []).filter(([x0, z0, x1, z1]) =>
+        x0 < g.x0 + endCol * g.step && x1 > g.x0 + col * g.step &&
+        z0 < g.z0 + endRow * g.step && z1 > g.z0 + row * g.step);
       for (let j = row; j <= endRow; j++) for (let i = col; i <= endCol; i++) {
         bounds.expandByPoint(vertex.fromBufferAttribute(positions, j * nx + i));
         if (j === endRow || i === endCol) continue;
         const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+        // Omit cells replaced by custom paving. Test centres to avoid rounding
+        // the shared edges differently in the float32 vertex buffer.
+        if (cuts.length) {
+          const x = pos[3 * a] + g.step / 2, z = pos[3 * a + 2] + g.step / 2;
+          if (cuts.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) continue;
+        }
         if (skipInside && pos[3 * a] >= skipInside.x0 + 1 && pos[3 * d] <= skipInside.x1 - 1 &&
             pos[3 * a + 2] >= skipInside.z0 + 1 && pos[3 * d + 2] <= skipInside.z1 - 1) continue;
         indices.push(a, c, b, b, c, d); // same diagonal as the collision surface
@@ -377,5 +435,5 @@ export function buildTerrain(world, terrain, height, scene) {
     const outside = x < coreBox.x0 || x > coreBox.x1 || z < coreBox.z0 || z > coreBox.z1;
     near.update(x, z, outside ? Infinity : y - height(x, z), renderer, allowUpload);
   }
-  return { coreMesh, outerMesh, coreBox, outerBox, coreCanvas, updateDetail };
+  return { coreMesh, outerMesh, coreBox, outerBox, coreCanvas, updateDetail, lawnMaterial };
 }

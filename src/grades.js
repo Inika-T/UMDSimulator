@@ -22,11 +22,24 @@ export const HERITAGE = {
 // ESJ's west plaza reaches the upper doors. The retaining wall along its south edge
 // separates it from the lower atrium court. The model and terrain share these levels.
 export const ESJ_WEST = {
-  facade: -34.5, west: -56, north: -157, portalNorth: -143, southEdge: -130.4,
-  courtEnd: -117, upper: 7.8, lower: 3.85, stairWidth: 4.4,
-  // The walk from the west is level at the plaza height. The stair leaves its south edge at the west end going south
-  // (stairDown1 treads), turns on a square landing, then runs west (stairDown2 treads) to a paved apron in a cut.
-  stairTread: 0.32, stairDown1: 11, stairDown2: 12, padWest: -66, apronWest: -64.5,
+  facade: -34.5, portalNorth: -143, portalSouth: -130.4, southEdge: -120.6, padWest: -66,
+  upper: 7.8, lower: 3.85, stairWidth: 3.2, wallWidth: 0.4,
+  stairInset: 3, stairTread: 0.36, stairDown1: 11, stairDown2: 12,
+  // Snap the outside edges of the paving to terrain vertices in applyGrades.
+  west: -64, east: -32, north: -158, courtEnd: -86, wallX: -60, wallEnd: -78,
+  returnWidth: 3, apronWidth: 4, returnAngle: Math.atan(0.32), apronDepth: 2.5,
+};
+
+// Campus Drive footway and the recessed ground-floor entrance between the two brick wings.
+export const ESJ_NORTH = {
+  x: 26.35, width: 7.6, walk: 1.93, drop: 0.8, steps: 5, head: -161.4, foot: -159.2, edge: -162.57,
+};
+// Esri World Imagery z20, tiles 300180–1 / 400791–2. The short service
+// drive opens into this court between ESJ and Symons.
+const west = 56.1, east = 81.8, north = -138.8, south = -115.4;
+export const ESJ_LOT = {
+  west, east, north, south, t: 'parking', coverWays: true,
+  p: [west, north, east, north, east, south, west, south].map(v => Math.round(v * 10)),
 };
 
 // SECU Stadium: the elevation data is coarse, so the ground ran above the seats on the hillside and a little above and
@@ -102,25 +115,123 @@ function secuGrade(height, world) {
   });
 }
 
-export function applyGrades(height, terrain, world = null) {
-  secuGrade(height, world);
-  const e = ESJ_WEST;
+// Keep the painted ways intact. Replace the survey's stair centerlines
+// in the walking graph with routes through the actual modeled landings.
+function esjPedestrianWays(ways, e) {
+  if (!ways.some(({ p }) => p[0] === -607 && p[1] === -1227)) return ways;
+  const routes = ways.filter(({ c, p }) => {
+    if (c !== 'f' && c !== 't') return true;
+    const [x, z] = p;
+    if (x === -620 && z === -1673) return false; // splice in the west junction
+    if (x === -607 && (z === -1227 || z === -1207) && p[2] > x) return false;
+    if (x === -613 && z === -738 && p[2] === -582) return false;
+    return !(x > -600 && x < -340 && z >= -1220 && z < -770);
+  });
+  const turn = e.wallX + e.stairInset + e.stairWidth / 2;
+  const exit = e.southEdge + e.stairDown1 * e.stairTread + e.stairWidth / 2;
+  const hx = e.wallX + e.apronWidth / 2, hz = e.wallEnd - e.apronDepth;
+  const along = z => hx + (hz - z) * Math.tan(e.returnAngle);
+  const south = hz + 1.15;
+  const crossing = e.courtEnd - 5.5; // clear both rail extensions at the bottom
+  const route = (...points) => routes.push({ c: 'f', guided: true, w: 20, p: points.map(v => Math.round(v * 10)) });
+  route(-62, -167.3, -60.7, -122.7, -61.3, -73.8, -61.8, -58.2, -61, -45.4);
+  route(-60.7, -122.7, turn, -122.7, turn, exit, along(exit), exit,
+    along(crossing), crossing, along(south), south, -61.3, -73.8);
+  route(turn, -122.7, -37.5, -122.7, -38.2, -156.6);
+  route(along(exit), exit, -37.6, exit, -37.6, crossing, along(crossing), crossing);
+  return routes;
+}
+
+function esjGrade(height, terrain, world) {
+  const e = ESJ_WEST, grid = terrain.core;
+  const gridX = x => grid.x0 + Math.round((x - grid.x0) / grid.step) * grid.step;
+  const gridZ = z => grid.z0 + Math.round((z - grid.z0) / grid.step) * grid.step;
+  e.west = gridX(-64);
+  e.east = gridX(e.facade + grid.step);
+  e.wallX = e.west + grid.step;
+  e.north = gridZ(-158);
+  e.courtEnd = gridZ(-87);
+  e.wallEnd = e.courtEnd + 2 * grid.step;
+  // The diagonal stair replaces this baked uphill footway. Remove it before
+  // the ground painter and pedestrian graph pick up the obsolete slope.
+  if (world?.ways) world.ways = world.ways.filter(({ c, p }) =>
+    !(c === 'f' && p.length === 4 && p[0] === -532 && p[1] === -924 && p[2] === -464 && p[3] === -1120));
+  if (world?.ways) world.pedestrianWays = esjPedestrianWays(world.ways, e);
+  // The concrete replaces whole terrain cells. No triangle can slope from the
+  // high sidewalk into the court, or show through a tread. The narrow strip
+  // continues past the court until the lawn rises to meet the walk again.
+  height.cutouts = [
+    [e.west, e.north, e.east, e.courtEnd],
+    [e.west, e.courtEnd, e.wallX, e.wallEnd],
+  ];
+  // The Campus Drive walk descends along the north wing. Taper the
+  // plaza's lift across the facade, ending at the east walk in the lawn.
+  const road = gridZ(-175), eastWalk = gridX(26);
+  const clamp = t => Math.max(0, Math.min(1, t));
+  const ease = t => t * t * (3 - 2 * t);
   height.grades.push({
-    bb: [e.west - 34, e.north - 8, e.facade + 6, e.courtEnd + 9],
+    bb: [e.padWest - 24, road, eastWalk, e.wallEnd + 16],
     at(x, z, h) {
-      const walk = e.upper - 0.05, dip = walk - (e.lower - 0.36); // the walk meets the plaza paving almost flush; low ground stays under the deck
-      let south;
-      if (x >= e.west) south = Math.min(1, Math.max(0, (z - e.southEdge + 8) / 4));
-      else {
-        // west of the plaza the walk stays level; the ground past the stair's railing falls to the lower court
-        const bank = Math.min(1, Math.max(0, (z - e.southEdge) / 4.5));
-        south = bank * Math.min(1, Math.max(0, (x - (e.padWest - 12)) / 12));
+      if (z < e.north + 16) {
+        const t = clamp((x - e.east) / (eastWalk - e.east));
+        const along = (1 - t) ** 2 * (1 + t);
+        const across = ease(clamp((z - road) / (e.north - road)));
+        const west = clamp((x - e.padWest + 24) / 12);
+        // Return to the existing grade under the building.
+        const inside = ease(clamp((z - e.north - 4) / 12));
+        const pad = clamp((e.east + 8 - x) / 4);
+        const weight = west * across * (along + (pad - along) * inside);
+        return weight === 1 ? e.upper : h + (e.upper - h) * weight;
       }
-      const level = walk - south * dip;
-      const weight = Math.max(0, Math.min(1, (x - (e.west - 34)) / 12, (e.facade + 6 - x) / 3, (z - e.north + 8) / 7, (e.courtEnd + 9 - z) / 7));
-      return h + (level - h) * weight;
+      // The southern path meets the full width of the new upper landing.
+      const rise = clamp((z - e.courtEnd - grid.step) / grid.step);
+      const low = e.lower + (e.upper - e.lower) * rise * clamp(1 - (x - e.wallX - e.apronWidth) / 16);
+      const level = x < e.wallX || z < e.southEdge ? e.upper : low;
+      // Only blend back into campus outside the level approaches.
+      const weight = clamp(Math.min((x - e.padWest + 24) / 12, (e.east + 8 - x) / 4,
+        (e.wallEnd + 16 - z) / 12,
+        Math.max((e.wallX + 16 - x) / 12, (e.courtEnd + 16 - z) / 12)));
+      return weight === 1 ? level : h + (level - h) * weight;
     },
   });
+}
+
+function campusDriveGrade(height, grid, world) {
+  const n = ESJ_NORTH;
+  n.edge = grid.z0 + Math.round((-162.6 - grid.z0) / grid.step) * grid.step;
+  const clamp = t => Math.min(1, Math.max(0, t));
+  // Keep both rows bracketing the sidewalk level. Drop the next row
+  // below the treads so even the bottom riser clears the terrain mesh.
+  height.grades.push({
+    bb: [14, -172, 39, -148],
+    at(x, z, h) {
+      const weight = clamp(Math.min((x - 14) / 6, (39 - x) / 6, (z + 172) / 5, (-148 - z) / 6));
+      const bed = n.walk - (n.drop + 0.23) * clamp((z - n.edge) / grid.step);
+      return h + (bed - h) * weight;
+    },
+  });
+  // A single gentle crossfall keeps the stalls, wheels and painted lines on
+  // the same plane. Blend into the existing drive and the perimeter walks.
+  height.grades.push({
+    bb: [48, -149, 92, -105],
+    at(x, z, h) {
+      const weight = clamp(Math.min((x - 48) / 6, (92 - x) / 7, (z + 149) / 6, (-105 - z) / 6));
+      return h + (-0.06 * (x - ESJ_LOT.west) - h) * weight;
+    },
+  });
+  if (world?.areas && !world.areas.includes(ESJ_LOT)) world.areas.push(ESJ_LOT);
+}
+
+export function applyGrades(height, terrain, world = null, specs = null) {
+  secuGrade(height, world);
+  // Leave the terrain intact if the custom buildings are disabled or failed to load.
+  const esj = specs?.byId.get(476961971);
+  if (!specs || (esj?.spec.features?.some(f => f.name === 'esjWest') && specs.customs[esj.zone]?.esjWest)) {
+    esjGrade(height, terrain, world);
+  }
+  if (!specs || (esj?.spec.features?.some(f => f.name === 'esjNorth') && specs.customs[esj.zone]?.esjNorth)) {
+    campusDriveGrade(height, terrain.core, world);
+  }
   const H = HERITAGE, g = terrain.core;
   // the 4 m terrain mesh can't step: keep the ground low until the first grid row past the stair head, and cover
   // the strip between the head and that row with the stair landing and the retaining blocks
@@ -142,10 +253,16 @@ export function applyGrades(height, terrain, world = null) {
       return h + (lv - h) * (1 - d / H.feather);
     },
   });
-}
-
-// the stair, its landing and the retaining blocks (students don't use it: their path graph can't climb a stair)
-export function inHeritageStair(x, z) {
-  const H = HERITAGE;
-  return x > H.x0 && x < H.x1 && z < H.zFoot + 0.5 && z > H.zCover - 0.5;
+  // The Stadium Drive floor of Yahentamitsi is one level. The coarse
+  // terrain previously rose through its glazing and the lower entrance.
+  // Blend the level back to the street and to the walk beside the west wall.
+  height.grades.push({
+    bb: [-267, -549, -201, -509],
+    at(x, z, h) {
+      const clamp = v => Math.max(0, Math.min(1, v));
+      const weight = Math.min(clamp((x + 267) / 4), clamp((-201 - x) / 8),
+        clamp((z + 549) / 8), clamp((-509 - z) / 8));
+      return h + (H.L1 - h) * weight;
+    },
+  });
 }

@@ -473,7 +473,7 @@ function bbOf(r) { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infin
 // walkable levels in a facade frame: [{ o0, o1, y }] across |s| <= hw
 function frameSurface(col, e, P, hw, levels) {
   const o0 = Math.min(...levels.map((l) => l.o0)), o1 = Math.max(...levels.map((l) => l.o1));
-  col.addSurface({ bb: bbOf(rectRing(e, P, -hw, hw, o0, o1)), at: (x, z) => {
+  col.addSurface({ stairs: true, bb: bbOf(rectRing(e, P, -hw, hw, o0, o1)), at: (x, z) => {
     const dx = x - P[0], dz = z - P[1], s = dx * e.rx + dz * e.rz, o = dx * e.nx + dz * e.nz;
     if (Math.abs(s) > hw) return null;
     for (const l of levels) if (o >= l.o0 && o <= l.o1) return l.y;
@@ -806,6 +806,7 @@ export function makeCtx(E, feature) {
   const S = E.S;
   return {
     THREE, Kit, mat, lin, PAL, signMaterial, waterMaterial, kit: E.kit, scene: S.scene, col: S.col, height: S.height,
+    get lawnKit() { return S.lawnMaterial ? (S.lawnKit ||= new Kit()) : E.kit; },
     addDoor: (x, z, nx, nz, y, w, interiorFloor) => noteDoor(E, { nx, nz }, [x, z], y, w, 'entrance', interiorFloor),
     addSolid: (s) => S.col.addSolid({ holes: [], bottomY: (s.base ?? 0) - 3, ...s }), addSurface: (s) => S.col.addSurface(s), addCircle: (...a) => S.col.addCircle(...a),
     block: (ring, o = {}) => { const blk = addBlock(S, E.key, { ring, base: o.base ?? E.base, low: o.low ?? (o.base ?? E.base) - 0.6, height: o.height ?? 6, minHeight: o.minHeight, wall: o.wall || E.wall, trim: o.trim || E.trim, roofHex: E.roofHex, windows: o.windows, roof: o.roof, gen: E.gen, id: E.id, name: E.name }); E.blocks.push(blk); return blk; },
@@ -942,6 +943,14 @@ export function specExtras(S) {
   for (const [key, kit] of S.kits) {
     const m = kit.mesh('bkit ' + key, !key.endsWith('f'));
     if (m) { S.scene.add(m); out.chunks.push(m); }
+  }
+  const lawns = S.lawnKit?.mesh('raised-lawns', false);
+  if (lawns) {
+    lawns.geometry.computeBoundingBox();
+    lawns.material = S.lawnMaterial(lawns.geometry.boundingBox);
+    lawns.renderOrder = 1;
+    S.scene.add(lawns);
+    out.chunks.push(lawns);
   }
   tick(S, 'merge', t0); t0 = performance.now();
   buildSigns(S);

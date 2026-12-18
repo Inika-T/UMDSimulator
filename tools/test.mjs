@@ -18,13 +18,15 @@ import { makeCollision, loadBuildingSolids } from '../src/collision.js';
 import { makeBumps } from '../src/bumps.js';
 import { llRing, pickEdge, specBuilding } from '../src/bldg/render.js';
 import { Batch, buildBuildings, pip } from '../src/buildings.js';
-import { makeHeight, parseTerrain } from '../src/data.js';
+import { makeHeight, parseTerrain, decodeRing } from '../src/data.js';
 import northEast from '../src/bldg/specs/north-campus-east.js';
 import northEastCustom from '../src/bldg/custom/north-campus-east.js';
 import westCampus from '../src/bldg/specs/west-campus.js';
 import westCustom from '../src/bldg/custom/west-campus.js';
 import stampZone from '../src/bldg/specs/stamp-hornbake.js';
 import mallZone from '../src/bldg/specs/mckeldin-mall.js';
+import mallCustom from '../src/bldg/custom/mckeldin-mall.js';
+import { applyGrades, ESJ_WEST, ESJ_NORTH } from '../src/grades.js';
 import { makeGame, hourAt, semTimeAt, rollChance, rubResult, questView, LUCK, SEMESTER_SECONDS } from '../src/game.js';
 import { ITEMS, itemId, LEGACY_OFFERINGS } from '../src/items.js';
 import { POOLS, CURSE_QUESTS, TRIVIA_QUEST, RIDDLES, TRIVIA, TRIVIA_N, TRIVIA_PASS, BONUS_PLAN, bonusOn } from '../src/quests.js';
@@ -381,20 +383,144 @@ for (const fps of [30, 60, 120]) {
   assert.equal(campus.collide.length, 1, 'distance culling preserves the collision footprint');
 }
 
-// From ESJ's lower court, only the glazed teaching block closes the recess beside the brick wing.
+// ESJ west: a level sidewalk, then two left turns from the upper doors to the lower ones.
+{
+  const bytes = gunzipSync(readFileSync(new URL('../data/terrain.bin.gz', import.meta.url)));
+  const terrain = parseTerrain(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length));
+  const height = makeHeight(terrain), col = makeCollision(height), doors = [];
+  const world = { stadiums: [], areas: [], ways: [{ c: 'f', p: [-532, -924, -464, -1120] }, { c: 'f', p: [-556, -855, -538, -901] }] };
+  applyGrades(height, terrain, world);
+  assert.deepEqual(world.ways.map(w => w.p), [[-556, -855, -538, -901]]);
+  const meshes = [];
+  const kit = { box() {}, sphere() {}, add(geometry, color, matrix) {
+    const mesh = new THREE.Mesh(geometry);
+    if (matrix) mesh.applyMatrix4(matrix);
+    mesh.updateMatrixWorld();
+    meshes.push(mesh);
+  } };
+  const lawns = [];
+  const lawnKit = { add(...args) { kit.add(...args); lawns.push(meshes.at(-1)); } };
+  mallCustom.esjWest({ ...col, THREE, mat, base: 2.36, kit, lawnKit,
+    addDoor(x, z, nx, nz, y, w, floor) { doors.push({ x, z, nx, nz, y, floor }); } });
+  const e = ESJ_WEST, lowerDoors = doors.filter(d => d.floor === 'esj-ground');
+  const exitZ = e.southEdge + e.stairDown1 * e.stairTread + e.stairWidth / 2;
+  assert.equal(lowerDoors.length, 2);
+  for (const door of lowerDoors) {
+    assert.ok(door.z < exitZ && door.z >= e.southEdge && door.nx === 0 && door.nz === 1);
+    assert.equal(col.groundAt(door.x, door.z + 1.8, e.lower), e.lower);
+  }
+  const door = lowerDoors[0];
+  const turnX = e.wallX + e.stairInset + e.stairWidth / 2;
+  // Sample the diagonal sidewalk and the grass on either side across
+  // the upper square. Rendering and walking must agree at every sample.
+  const ray = new THREE.Raycaster();
+  for (let i = -6; i <= 6; i++) {
+    for (const offset of [-1.3, -1.1, 0, 1.1, 1.3]) {
+      const x = -46.9 + i + offset * Math.SQRT1_2, z = -145.6 - i + offset * Math.SQRT1_2;
+      ray.set(new THREE.Vector3(x, e.upper + 1, z), new THREE.Vector3(0, -1, 0));
+      const hit = ray.intersectObjects(meshes)[0];
+      assert.ok(hit && Math.abs(hit.point.y - e.upper) < 1e-5, 'flush upper plaza');
+      assert.equal(col.groundAt(x, z, e.upper), e.upper);
+      assert.equal(lawns.includes(hit.object), Math.abs(offset) > 1.2, 'grass outside the 2.4 m walk');
+    }
+  }
+  ray.set(new THREE.Vector3(-43, e.lower + 1, -102), new THREE.Vector3(0, -1, 0));
+  assert.ok(lawns.includes(ray.intersectObjects(meshes)[0].object), 'lower court uses the campus lawn');
+  // The sloped bed narrows along the diagonal walk. Both ends of the
+  // walk align with the return flight, including at the bottom rail posts.
+  const hx = e.wallX + e.apronWidth / 2, hz = e.wallEnd - e.apronDepth;
+  const pathX = z => hx + (hz - z) * Math.tan(e.returnAngle);
+  const bedStart = exitZ + e.stairWidth / 2;
+  for (let z = bedStart + 0.05; z < e.courtEnd - 5; z += 0.5) {
+    const edge = pathX(z) - e.returnWidth / (2 * Math.cos(e.returnAngle));
+    let previous = e.upper;
+    for (let j = 1; j < 20; j++) {
+      const x = e.wallX + (edge - e.wallX) * j / 20;
+      const y = col.groundAt(x, z);
+      ray.set(new THREE.Vector3(x, e.upper, z), new THREE.Vector3(0, -1, 0));
+      const hit = ray.intersectObjects(meshes)[0];
+      assert.ok(hit && Math.abs(hit.point.y - y) < 1e-4, 'soil matches collision at ' + [x, z]);
+      assert.ok(y > e.lower && y < previous, 'bank falls toward path');
+      previous = y;
+    }
+    assert.equal(col.groundAt(pathX(z), z), e.lower);
+  }
+  for (let z = e.north; z <= e.wallEnd; z += 0.25) {
+    for (const x of [e.padWest, e.west - 0.01, e.west, e.west + 0.01, e.wallX - 0.5]) {
+      assert.equal(height(x, z), e.upper);
+      assert.equal(col.groundAt(x, z, e.upper), e.upper);
+    }
+  }
+  for (let x = e.wallX + 0.5; x <= e.east; x += 0.25) {
+    for (const dz of [-0.01, 0, 0.01]) assert.equal(height(x, e.courtEnd + dz), e.lower);
+  }
+  const player = makePlayer(new THREE.Scene(), col, height), pos = player.st.pos;
+  player.teleport(doors[1].x - 1.8, doors[1].z);
+  const walk = (axis, target, yaw, direction) => {
+    const sign = Math.sign(target - pos[axis]);
+    let steps = 0;
+    for (let i = 0; i < 900 && sign * (target - pos[axis]) > 0; i++) {
+      const y = pos.y;
+      player.update(1 / 60, { f: true }, yaw);
+      const dy = pos.y - y;
+      assert.ok(player.st.onGround && Math.abs(dy) < 0.17, 'no drop or blocked riser at ' + pos.toArray());
+      if (Math.abs(dy) > 1e-6) { assert.equal(Math.sign(dy), direction); steps++; }
+    }
+    assert.ok(Math.abs(pos[axis] - target) < 0.1, 'walk reaches ' + target + ' from ' + pos.toArray());
+    return steps;
+  };
+  walk('x', turnX, -Math.PI / 2, 0);
+  assert.equal(walk('z', exitZ, 0, -1), 12);
+  assert.equal(walk('x', door.x, Math.PI / 2, -1), 12);
+  walk('z', door.z + 1.8, Math.PI, 0);
+  assert.equal(pos.y, door.y);
+  walk('z', exitZ, 0, 0);
+  assert.equal(walk('x', turnX, -Math.PI / 2, 1), 12);
+  assert.equal(walk('z', doors[1].z, Math.PI, 1), 12);
+  walk('x', e.padWest, -Math.PI / 2, 0);
+  // Complete a circuit around the lawn via the return stair.
+  player.teleport(-37.6, exitZ);
+  const farPath = e.courtEnd - 5;
+  walk('z', farPath, 0, 0);
+  walk('x', pathX(farPath), -Math.PI / 2, 0);
+  assert.equal(walk('z', hz + 1, -e.returnAngle, 1), 24);
+  assert.ok(Math.abs(pos.x - pathX(pos.z)) < 0.15);
+  assert.equal(pos.y, e.upper);
+  assert.equal(walk('z', farPath, Math.PI - e.returnAngle, -1), 24);
+  assert.equal(pos.y, e.lower);
+  walk('z', exitZ, Math.PI - e.returnAngle, 0);
+  walk('x', -37.6, Math.PI / 2, 0);
+
+  // Campus Drive: both pairs must sit outside the recessed glass link.
+  // Walk the real collision surfaces in both directions from the sidewalk.
+  const north = [], link = llRing(mallZone[476961971].parts[2].ring);
+  mallCustom.esjNorth({ ...col, kit, edge: dir => pickEdge(link, dir),
+    addDoor(x, z, nx, nz, y, w, floor) { north.push({ x, z, nx, nz, y, floor }); } });
+  assert.equal(north.length, 2);
+  for (const d of north) {
+    assert.equal(d.floor, 'esj-ground');
+    assert.equal(d.nz, -1);
+    assert.ok(d.z < Math.min(...link.map(p => p[1])) && d.x > 22 && d.x < 31);
+    player.teleport(d.x, -164);
+    assert.equal(walk('z', d.z - 1.8, 0, -1), ESJ_NORTH.steps);
+    assert.equal(pos.y, d.y);
+    assert.equal(walk('z', -164, Math.PI, 1), ESJ_NORTH.steps);
+  }
+  assert.ok(world.areas.some(a => a.t === 'parking' && pip(68, -131, decodeRing(a.p))));
+}
+
+// The atrium and brick wing share one continuous west elevation.
 {
   const walls = mallZone[476961971].parts.flatMap(part => {
     const ring = llRing(part.ring);
     return ring.map((p, i) => [p, ring[(i + 1) % ring.length]]);
   });
-  for (const x of [-33, -30, -28]) {
-    const hits = walls.filter(([[ax, az], [bx, bz]]) => {
-      if ((ax > x) === (bx > x)) return false;
-      const z = az + (bz - az) * (x - ax) / (bx - ax);
-      return z > -124 && z < -118;
-    });
-    assert.equal(hits.length, 1, 'a single wall must face the ESJ lower court');
+  for (let z = -130; z < -90; z += 0.25) {
+    const xs = walls.filter(([[, az], [, bz]]) => (az > z) !== (bz > z))
+      .map(([[ax, az], [bx, bz]]) => ax + (bx - ax) * (z - az) / (bz - az));
+    assert.ok(Math.abs(Math.min(...xs) - ESJ_WEST.facade) < 0.01, 'west wall flush at ' + z);
   }
+  assert.ok(!mallZone[476961971].features.some(f => f.type === 'glassBox' && f.edge === 'W'));
 }
 
 // Check clearance with the real sloping ground, including custom columns and stair landings.
