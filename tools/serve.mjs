@@ -1,4 +1,4 @@
-// Tiny static dev server with no-cache headers. Usage: node tools/serve.mjs [port] [root]
+// Tiny static dev server with no-cache headers. Usage: node tools/serve.mjs [port] [root] [--review]
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,6 +15,11 @@ http.createServer((req, res) => {
   if (!file.startsWith(root)) { res.writeHead(403); return res.end(); }
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404); return res.end('not found'); }
+    if (process.argv.includes('--review') && p === '/index.html') {
+      res.writeHead(200, { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-store' });
+      res.end(fs.readFileSync(file, 'utf8').replace('</body>', '<script type="module" src="/tools/building-review.js"></script></body>'));
+      return;
+    }
     // React components are written in JSX, which a browser can't run: turn each .jsx into plain JS as it is asked for
     // (the production build bundles them with esbuild instead)
     if (file.endsWith('.jsx')) {
