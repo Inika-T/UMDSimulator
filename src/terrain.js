@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { litMaterial, PAL } from './gfx.js';
 import { decodeRing } from './data.js';
 import { walkways, crossings } from './paths.js';
+import { inMall, inArea, AREA, PIECES, SUNDIAL_R, paving } from './mall-plan.js';
+import { SUNDIAL } from './sundial.js';
 
 const AREA_COL = {
   grass: '#7f9a4c', wood: '#6b7c3e', pitch: '#5e9a45', court: '#4f7a6a', track: '#a6503c', parking: '#62666a',
@@ -44,7 +46,7 @@ function paintGround(layers, box, size, far, patches) {
 
 // Paints the ground for `box` (metres) into the whole of `cv`. The lawn underneath comes from `patches`, or is
 // copied from `lawn` ({cv, box}), a pre-painted patch layer, which is much cheaper for small tiles.
-function paintInto(cv, layers, box, far, patches, lawn) {
+function paintInto(cv, layers, box, far, patches, lawn, withMall = false) {
   const size = cv.width;
   const ctx = cv.getContext('2d');
   const sx = size / (box.x1 - box.x0), sz = size / (box.z1 - box.z0);
@@ -79,7 +81,7 @@ function paintInto(cv, layers, box, far, patches, lawn) {
   // building aprons: a little paving hugging every footprint so walls meet the ground cleanly
   ctx.fillStyle = '#bfb5a4';
   ctx.strokeStyle = '#bfb5a4'; ctx.lineWidth = 2.2 * sx; ctx.lineJoin = 'round';
-  for (const b of layers.buildings) { if (b.far && !far) continue; if (!far && b.t === 'house') continue; if (!hits(b.p)) continue; path(b.p); ctx.closePath(); ctx.stroke(); }
+  for (const b of layers.buildings) { if (b.far && !far) continue; if (!far && b.t === 'house') continue; if (!hits(b.p)) continue; if (!withMall && inArea(b.p[0] / 10, b.p[1] / 10)) continue; path(b.p); ctx.closePath(); ctx.stroke(); }
   // roads, widest first so footpaths draw over road shoulders
   const ways = layers.ways.filter((w) => (far || !w.far) && hits(w.p, m + w.w / 20));
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -88,36 +90,43 @@ function paintInto(cv, layers, box, far, patches, lawn) {
       ctx.strokeStyle = '#a9a297'; ctx.lineWidth = (w.w / 10 + 1.2) * sx; path(w.p); ctx.stroke();
     }
   }
+  // McKeldin Mall's walks are real geometry (mall.js), so no footway is painted in their area: roads only there.
+  // The map and footstep canvas (withMall) paints them from the plan instead.
+  let clipped = false;
+  const offMall = (on) => {
+    if (on === clipped || withMall) return;
+    if (on) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cv.width, cv.height); for (const r of AREA) { r.forEach(([x, z], i) => (i ? ctx.lineTo(X(x), Z(z)) : ctx.moveTo(X(x), Z(z)))); ctx.closePath(); } ctx.clip('evenodd'); }
+    else ctx.restore();
+    clipped = on;
+  };
   for (const w of ways) {
+    if (w.mall) continue;
+    offMall(w.c !== 'r' && w.c !== 's');
     ctx.strokeStyle = w.s === 'b' ? PAL.brickPave : WAY_COL[w.c] || '#cfc6b6';
     ctx.lineWidth = Math.max(far ? 1 : 1.5, (w.w / 10) * sx);
+    ctx.lineCap = w.clean ? 'square' : 'round'; ctx.lineJoin = w.clean ? 'miter' : 'round';
     path(w.p); ctx.stroke();
   }
-  // Stamp's south plaza has a broad brick center and pale concrete edges.
-  // Bounds follow the Esri aerial and the Campus Drive entrance photographs.
+  offMall(false);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (withMall) {
+    for (const [m, col] of [['cx', '#cfc6b6'], ['b', PAL.brickPave]]) {
+      ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 1;
+      for (const p of PIECES) if (m.includes(p.m)) { ctx.beginPath(); p.r.forEach(([x, z], i) => (i ? ctx.lineTo(X(x), Z(z)) : ctx.moveTo(X(x), Z(z)))); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    }
+    const disc = (x, z, r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(x), Z(z), r * sx, 0, 7); ctx.fill(); };
+    disc(SUNDIAL.x, SUNDIAL.z, SUNDIAL_R, PAL.brickPave);
+    for (const a of layers.areas) if (a.t === 'water' && inMall(...decodeRing(a.p)[0])) { ctx.fillStyle = AREA_COL.water; path(a.p); ctx.fill(); }
+  }
+  // Stamp's south plaza has a broad brick center and pale concrete edges, centered on the
+  // portico steps and doors. Bounds follow the Esri aerial and the Campus Drive photos.
   if (box.x0 < -254 && box.x1 > -269 && box.z0 < -173 && box.z1 > -190) {
     const rectangle = (x0, z0, x1, z1) => ctx.fillRect(X(x0), Z(z0), (x1 - x0) * sx, (z1 - z0) * sz);
+    const cx = -262.85;
     ctx.fillStyle = '#cfc6b6';
-    rectangle(-268, -188.5, -255.3, -173.4);
+    rectangle(cx - 6.35, -188.5, cx + 6.35, -173.4);
     ctx.fillStyle = PAL.brickPave;
-    rectangle(-266.5, -188.5, -256.8, -174.6);
-  }
-  // Brick walk with pale concrete borders on the Mall side of Testudo.
-  // The three branches follow the mapped footways leading to the two stairs.
-  const mckWalks = [
-    [-2213, 5, -2193, 6],
-    [-2193, 6, -2192, -49, -2192, -72, -2191, -105, -2175, -105],
-    [-2193, 6, -2194, 57, -2195, 77, -2196, 113, -2173, 114],
-  ];
-  if (box.x0 < -210 && box.x1 > -225 && box.z0 < 15 && box.z1 > -15) {
-    for (const p of mckWalks) {
-      ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#cfc6b6'; ctx.lineWidth = 4.2 * sx; path(p); ctx.stroke();
-    }
-    for (const p of mckWalks) {
-      ctx.strokeStyle = PAL.brickPave; ctx.lineWidth = 2.8 * sx; path(p); ctx.stroke();
-    }
-    ctx.lineCap = 'round';
+    rectangle(cx - 4.85, -188.5, cx + 4.85, -174.6);
   }
   if (!far) {
     // centre lines on through roads
@@ -268,6 +277,29 @@ function makeNear(layers, patches, coreBox) {
   return { uni, update, lawn };
 }
 
+// lawn at half-metre detail where the ground steps (McKeldin Mall's plaza). It sinks out of sight under the paving
+// and the fountain, and its rim matches the 4 m mesh around it exactly.
+function lawnPatch([x0, z0, x1, z1], grid, height, material) {
+  const S = 0.5, nx = Math.round((x1 - x0) / S) + 1, nz = Math.round((z1 - z0) / S) + 1, k = Math.round(grid.step / S);
+  const pos = [], nor = [], index = [];
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = x0 + i * S, z = z0 + j * S;
+    let y;
+    if (i === 0 || i === nx - 1) { const a = j - (j % k), t = (j - a) / k; y = t ? height(x, z0 + a * S) * (1 - t) + height(x, z0 + (a + k) * S) * t : height(x, z); }
+    else if (j === 0 || j === nz - 1) { const a = i - (i % k), t = (i - a) / k; y = t ? height(x0 + a * S, z) * (1 - t) + height(x0 + (a + k) * S, z) * t : height(x, z); }
+    else y = height(x, z) - (paving(x, z).d < -0.6 ? 0.6 : 0);
+    pos.push(x, y, z);
+    const gx = (height(x - 1, z) - height(x + 1, z)) / 2, gz = (height(x, z - 1) - height(x, z + 1)) / 2, l = Math.hypot(gx, 1, gz);
+    nor.push(gx / l, 1 / l, gz / l);
+  }
+  for (let j = 0; j + 1 < nz; j++) for (let i = 0; i + 1 < nx; i++) { const a = j * nx + i; index.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setIndex(index); geo.computeBoundingSphere();
+  const mesh = new THREE.Mesh(geo, material); mesh.receiveShadow = true; mesh.renderOrder = 1; mesh.name = 'ground-mall';
+  return mesh;
+}
+
 export function buildTerrain(world, terrain, height, scene) {
   const core = terrain.core, outer = terrain.outer;
   const coreBox = { x0: core.x0, z0: core.z0, x1: core.x0 + (core.nx - 1) * core.step, z1: core.z0 + (core.nz - 1) * core.step };
@@ -285,6 +317,9 @@ export function buildTerrain(world, terrain, height, scene) {
   };
   const coreTex = tex(coreCanvas), outerTex = tex(outerCanvas);
   const near = makeNear(layers, patches, coreBox);
+  // the map and the footstep sounds read the walks off a canvas, so they get a copy with the Mall's painted in
+  const mapCanvas = document.createElement('canvas'); mapCanvas.width = mapCanvas.height = 4096;
+  paintInto(mapCanvas, layers, coreBox, false, patches, null, true);
 
   // Surfaces are told apart by their painted colour (sRGB): lawn is green, asphalt dark grey, concrete pale and
   // unsaturated, brick paving terracotta. Each gets world-space detail that fades out once it is under a pixel.
@@ -430,10 +465,11 @@ export function buildTerrain(world, terrain, height, scene) {
   const coreMesh = gridTiles(core, groundMat(coreTex, coreBox, near.uni), null, 0, 'ground-core');
   const outerMesh = gridTiles(outer, groundMat(outerTex, outerBox), coreBox, 0.6, 'ground-outer');
   scene.add(coreMesh, outerMesh);
+  for (const patch of height.lawnPatches || []) scene.add(lawnPatch(patch, core, height, coreMesh.children[0].material));
   function updateDetail(position, renderer, allowUpload = true) {
     const { x, y, z } = position;
     const outside = x < coreBox.x0 || x > coreBox.x1 || z < coreBox.z0 || z > coreBox.z1;
     near.update(x, z, outside ? Infinity : y - height(x, z), renderer, allowUpload);
   }
-  return { coreMesh, outerMesh, coreBox, outerBox, coreCanvas, updateDetail, lawnMaterial };
+  return { coreMesh, outerMesh, coreBox, outerBox, coreCanvas: mapCanvas, updateDetail, lawnMaterial };
 }

@@ -10,6 +10,7 @@ import { buildTrees } from './trees.js';
 import { makeCollision, loadBuildingSolids } from './collision.js';
 import { buildLandmarks, SKIP_IDS } from './landmarks.js';
 import { buildProps } from './props.js';
+import { buildMall } from './mall.js';
 import { makePlayer, DEFAULT_LOOK } from './player.js';
 import { makeGame } from './game.js';
 import { makeQuestMarkers } from './quest-markers.js';
@@ -115,6 +116,7 @@ async function boot() {
   const lm = buildLandmarks({ world, height, col, scene, buildingsById, specs });
   placeDoors({ lm, doors: B.detail?.doors, col }); // the E spots move onto real doors
   const interiors = buildInteriors({ scene, col, lm }); // rooms behind some of those doors
+  const mall = buildMall({ height, col, scene }); // the Mall's raised walks and furniture
   const props = buildProps({ world, height, col, scene });
 
   setLoad(0.92, 'Waking up students…'); await frame();
@@ -862,7 +864,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
-    sound, soundscape, THREE, scene, camera, renderer, world, session, online, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, squirrels, purpleLine, steam,
+    sound, soundscape, THREE, scene, camera, renderer, world, session, online, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, mall, squirrels, purpleLine, steam,
     circleGuide, turfFriends, downtown,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => {

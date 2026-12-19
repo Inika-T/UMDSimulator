@@ -1,6 +1,6 @@
 // Students on the real campus footpaths: one pooled, instanced mesh, limbs animated in the vertex shader.
 // Busy around Stamp and McKeldin Mall, quiet at the edges. Walkers follow the OSM footway graph, sidestep each
-// other and the player; some sit on the grass, talk in small groups or stand on their phones.
+// other and the player; some sit on the grass or stand talking in twos and threes (a group comes and goes as one).
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { litMaterial, lin } from './gfx.js';
@@ -96,9 +96,17 @@ function npcMaterial() {
         // no elbows, so raising both straight out read as a zombie reach)
         if (aLimb == 4.0) { rx = -0.7; rz = -0.45; }
       } else if (pose == 3.0) { // talking with their hands
-        if (aLimb == 4.0) rx = -0.45 - 0.3 * sin(uTime * 2.3 + aAnim.x);
+        // (a group's phases are spread evenly, so they take turns)
+        float say = smoothstep(-0.1, 0.5, sin(uTime * 0.6 + aAnim.x));
+        if (aLimb == 4.0) rx = -0.15 - 0.1 * sin(uTime * 1.7 + aAnim.x) - say * (0.6 + 0.3 * sin(uTime * 4.1 + aAnim.x));
+        if (aLimb == 3.0) rx = -say * (0.2 + 0.2 * sin(uTime * 3.3 + aAnim.x));
       }
       if (aLimb > 0.5) { mat3 R = rotXZ(rx, rz); transformed = piv + R * (transformed - piv); objectNormal = R * objectNormal; }
+      if (pose > 0.5) { // nobody stands or sits stock still: the weight shifts over planted feet, the head nods
+        float up = pose == 1.0 ? clamp((transformed.y - 0.9) / 0.6, 0.0, 1.0) : clamp(transformed.y / 1.3, 0.0, 1.0);
+        transformed.x += 0.055 * sin(uTime * 0.9 + aAnim.x * 2.0) * up;
+        transformed.z += 0.04 * sin(uTime * 1.9 + aAnim.x) * smoothstep(1.4, 1.65, transformed.y);
+      }
       if (pose == 1.0) transformed.y -= 0.72;
       if (aSlot == 4.0) transformed *= aPack.w; // no backpack: collapse it
       vAlb = aSlot == 0.0 ? aSkin : aSlot == 1.0 ? aShirt : aSlot == 2.0 ? aPants : aSlot == 3.0 ? aHair : aSlot == 4.0 ? aPack.rgb : vec3(0.85);`,
@@ -172,37 +180,63 @@ export function makeNPCs({ world, height, col, scene }) {
     if (Math.hypot(x - px, z - pz) < minD) return 0;
     const dx = G.nx[e.b] - G.nx[e.a], dz = G.nz[e.b] - G.nz[e.a], len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len;
     const confined = G.confined(e.a, e.b);
-    const idle = !confined && rnd() < 0.3 * e.busy + 0.05;
+    const idle = !confined && rnd() < 0.21 * e.busy + 0.035;
     if (!idle) {
       const n = pool.pop(); if (!n) return 0;
       const fwd = rnd() < 0.5;
       Object.assign(n, { confined, stuck: 0, pass: 0, turning: false, pose: POSE.walk, a: fwd ? e.a : e.b, b: fwd ? e.b : e.a,
         t: fwd ? t * len : (1 - t) * len, lat: (rnd() - 0.5) * (e.w - 0.6), w: e.w,
-        speed: 1.15 + rnd() * 0.45, slow: 1, yaw: 0, off: rnd() * 6.3 });
+        speed: 1.15 + rnd() * 0.45, slow: 1, yaw: 0, off: rnd() * 6.3, ox: 0, oz: 0, group: null, life: undefined });
       dress(n); active.push(n); place(n); n.yaw = n.tyaw; return 1;
     }
-    // idle: a sitter on the grass, someone on their phone, or a small group talking at the path edge
+    // idle: a sitter on the grass, or a small group talking at the path edge
     const kind = rnd(), side = rnd() < 0.5 ? 1 : -1;
-    if (kind < 0.4 && e.busy > 0.45) {
+    if (kind < 0.57 && e.busy > 0.45) {
       const o = e.w / 2 + 2.5 + rnd() * 4, sx = x - uz * o * side, sz = z + ux * o * side;
       if (wall(sx, sz) || onPaved(sx, sz, 1.2)) return 0; // on the grass: never on a road or across a path
-      return idler(sx, sz, rnd() * 6.3, POSE.sit);
+      return room(sx, sz) && pool.length ? (idler(sx, sz, rnd() * 6.3, POSE.sit), 1) : 0;
     }
     const o = e.w / 2 + 0.5, gx = x - uz * o * side, gz = z + ux * o * side;
     if (wall(gx, gz) || onPaved(gx, gz, 0.8, true)) return 0; // a sidewalk's edge can be the road next to it
-    if (kind < 0.7) return idler(gx, gz, rnd() * 6.3, POSE.phone);
-    const k = 2 + (rnd() < 0.4 ? 1 : 0); let made = 0;
-    for (let i = 0; i < k; i++) {
-      const a = (i / k) * Math.PI * 2 + rnd() * 0.4, ix = gx + Math.sin(a) * 0.6, iz = gz + Math.cos(a) * 0.6;
-      made += idler(ix, iz, a + Math.PI, POSE.talk);
-    }
-    return made;
+    // the whole group or nobody: one student talking to thin air looks broken
+    const k = 2 + (rnd() < 0.4 ? 1 : 0), spots = [];
+    for (let i = 0; i < k; i++) { const a = (i / k) * Math.PI * 2 + rnd() * 0.4; spots.push([gx + Math.sin(a) * 0.6, gz + Math.cos(a) * 0.6, a + Math.PI]); }
+    if (pool.length < k || !spots.every(([sx, sz]) => room(sx, sz))) return 0;
+    const group = spots.map(([sx, sz, yaw]) => idler(sx, sz, yaw, POSE.talk)), phase = rnd() * 6.3;
+    group.forEach((n, i) => { n.group = group; n.off = phase + (i / k) * Math.PI * 2; });
+    return k;
   }
+  const room = (x, z) => !wall(x, z) && !active.some((o) => dist(x, z, o.x, o.z) < 0.68);
   function idler(x, z, yaw, pose) {
-    if (wall(x, z) || active.some(o => dist(x, z, o.x, o.z) < 0.68)) return 0;
-    const n = pool.pop(); if (!n) return 0;
-    Object.assign(n, { pose, a: -1, x, z, y: floorAt(x, z), yaw, tyaw: yaw, speed: 0, off: rnd() * 6.3, life: 40 + rnd() * 80 });
-    dress(n); active.push(n); return 1;
+    const n = pool.pop();
+    Object.assign(n, { pose, a: -1, x, z, y: floorAt(x, z), yaw, tyaw: yaw, speed: 0, off: rnd() * 6.3, group: null, life: 40 + rnd() * 80 });
+    dress(n); active.push(n); return n;
+  }
+  // someone left standing on their own walks on, easing over to the nearest path. False if there's none they can reach.
+  function walkOn(n) {
+    const cx = Math.floor(n.x / CELL), cz = Math.floor(n.z / CELL); let best = null, near = 10;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const e of cells.get(cx + i + ',' + (cz + j)) || []) {
+      if (G.confined(e.a, e.b)) continue;
+      const ux = (G.nx[e.b] - G.nx[e.a]) / (e.len || 1), uz = (G.nz[e.b] - G.nz[e.a]) / (e.len || 1), rx = n.x - G.nx[e.a], rz = n.z - G.nz[e.a];
+      const t = Math.max(0, Math.min(e.len, rx * ux + rz * uz)), d = Math.hypot(rx - ux * t, rz - uz * t);
+      if (d < near) { near = d; best = { e, t, lat: rz * ux - rx * uz }; }
+    }
+    if (!best) return false;
+    const { e, t } = best, side = Math.max(0, e.w / 2 - 0.3), lat = Math.max(-side, Math.min(side, best.lat)), fwd = rnd() < 0.5, { x, z } = n;
+    const to = { a: fwd ? e.a : e.b, b: fwd ? e.b : e.a, t: fwd ? t : e.len - t, lat: fwd ? lat : -lat, w: e.w, ox: 0, oz: 0, turning: false };
+    const probe = { ...to }; place(probe);
+    const ox = x - probe.x, oz = z - probe.z, steps = Math.ceil(Math.hypot(ox, oz) / 0.4);
+    for (let i = 0; i < steps; i++) if (wall(probe.x + (ox * i) / steps, probe.z + (oz * i) / steps)) return false;
+    Object.assign(n, to, { ox, oz, confined: false, stuck: 0, pass: 0, pose: POSE.walk, speed: 1.15 + rnd() * 0.45, slow: 0, group: null, life: undefined });
+    place(n);
+    return true;
+  }
+  // n has gone from its group: the others turn to face each other, and the last one walks on
+  function leaveGroup(n) {
+    const g = n.group; if (!g) return;
+    n.group = null; g.splice(g.indexOf(n), 1);
+    if (g.length === 2) g.forEach((m, i) => { const o = g[1 - i]; m.tyaw = Math.atan2(o.x - m.x, o.z - m.z); m.off = g[0].off + i * Math.PI; });
+    else if (g.length === 1 && !walkOn(g[0])) { g[0].group = null; g[0].pose = POSE.phone; }
   }
 
   function place(n) {
@@ -217,8 +251,10 @@ export function makeNPCs({ world, height, col, scene }) {
       n.z += (n.turnZ - n.ux * n.lat) * blend;
       n.turning = blend > 0;
     }
+    const o = Math.sqrt(n.ox * n.ox + n.oz * n.oz); // still easing over to their lane
+    n.x += n.ox; n.z += n.oz;
     n.y = floorAt(n.x, n.z);
-    n.tyaw = Math.atan2(n.ux, n.uz);
+    n.tyaw = o > 0.05 ? Math.atan2(n.ux * n.speed - n.ox / o, n.uz * n.speed - n.oz / o) : Math.atan2(n.ux, n.uz);
   }
   function advance(n) {
     const prev = n.a; n.a = n.b; n.t -= n.len;
@@ -230,11 +266,19 @@ export function makeNPCs({ world, height, col, scene }) {
     n.turnX = -n.uz * n.lat;
     n.turnZ = n.ux * n.lat;
     n.confined = G.confined(n.a, n.b);
+    const lat = n.lat;
     n.lat = Math.max(-(n.w / 2 - 0.3), Math.min(n.w / 2 - 0.3, n.lat));
+    // the lane is measured from the segment, so it swings round with a corner: ease across rather than jump
+    const dx = G.nx[n.b] - G.nx[n.a], dz = G.nz[n.b] - G.nz[n.a], len = Math.sqrt(dx * dx + dz * dz) || 1;
+    if (len < 1.25) n.turning = false; // too short to finish the blend below
+    if (!n.turning) {
+      n.ox += (dz / len) * n.lat - n.uz * lat;
+      n.oz += n.ux * lat - (dx / len) * n.lat;
+    }
   }
 
   // ---- knockdowns: a student hit by a ride, a crashing player or a jetpack boom leaves the crowd mesh and becomes a
-  // full character (pooled) that tumbles, lies on the ground, gets up and rejoins the crowd standing where they landed
+  // full character (pooled) that tumbles, lies on the ground, gets up and walks on from where they landed
   const RAGS = 8, rigs = [], ragdolls = [];
   const UPQ = new THREE.Quaternion(), _dq = new THREE.Quaternion(), _c = new THREE.Vector3(), _e = new THREE.Euler();
   for (let i = 0; i < RAGS; i++) { // built up front so the first knockdown doesn't hitch
@@ -244,6 +288,7 @@ export function makeNPCs({ world, height, col, scene }) {
   function knock(n, vx, vy, vz) {
     const i = active.indexOf(n); if (i < 0) return false;
     active[i] = active[active.length - 1]; active.pop();
+    leaveGroup(n);
     if (!rigs.length) finish(ragdolls[0]); // all in use: the oldest one gets up early
     const ch = rigs.pop(), m = ch.mats;
     m.top.uniforms.uCol.value.copy(n.shirt); m.bottom.uniforms.uCol.value.copy(n.pants); m.skin.uniforms.uCol.value.copy(n.skin);
@@ -257,9 +302,9 @@ export function makeNPCs({ world, height, col, scene }) {
   function finish(r) {
     ragdolls.splice(ragdolls.indexOf(r), 1);
     r.ch.root.visible = false; rigs.push(r.ch);
-    const n = r.n; // back into the crowd: standing, a bit dazed, on their phone
-    Object.assign(n, { pose: POSE.phone, a: -1, x: r.x, z: r.z, y: floorAt(r.x, r.z), yaw: r.yaw, tyaw: r.yaw, speed: 0, life: 20 + rnd() * 30, slot: -1 });
-    active.push(n);
+    const n = r.n; // back into the crowd: off to the nearest path, or on their phone if they landed somewhere shut in
+    Object.assign(n, { pose: POSE.phone, a: -1, x: r.x, z: r.z, y: floorAt(r.x, r.z), yaw: r.yaw, tyaw: r.yaw, speed: 0, group: null, life: 20 + rnd() * 30, slot: -1 });
+    walkOn(n); active.push(n);
   }
   function updateRagdolls(dt) {
     for (let k = ragdolls.length - 1; k >= 0; k--) {
@@ -317,10 +362,12 @@ export function makeNPCs({ world, height, col, scene }) {
     if (!want) { while (active.length) pool.push(active.pop()); } // crowds switched off
     // despawn far ones, or extras when density drops
     for (let i = active.length - 1; i >= 0; i--) {
-      const n = active[i];
+      const n = active[i], g = n.group;
+      if (g && g[0] !== n) continue; // the first of a group decides for all of it
       const d = dist(n.x, n.z, px, pz);
       if (d > R + 15 || (d > 60 && (active.length > want + 8 || (n.life !== undefined && (n.life -= dt) < 0)))) {
-        active[i] = active[active.length - 1]; active.pop(); delete n.life; pool.push(n);
+        for (const m of g || [n]) { active[active.indexOf(m)] = active[active.length - 1]; active.pop(); pool.push(m); }
+        i = Math.min(i, active.length);
       }
     }
     // fill: everywhere at first, later only out past 70 m so nobody pops in close
@@ -391,6 +438,7 @@ export function makeNPCs({ world, height, col, scene }) {
       n.lat = Math.max(-bound, Math.min(bound, n.lat + sidestep * step));
       if (!push && Math.abs(n.lat) > lim) n.lat -= Math.sign(n.lat) * step * 0.3;
       n.slow += (slow - n.slow) * Math.min(1, step * 5);
+      if (n.ox || n.oz) { const o = Math.sqrt(n.ox * n.ox + n.oz * n.oz), k = Math.max(0, 1 - (step * n.slow) / o); n.ox *= k; n.oz *= k; }
       n.t = Math.max(0, n.t + n.speed * (hurry > 1 ? hurry : n.slow) * step - Math.min(back, step * 1.5));
       let guard = 0; while (n.t > n.len && guard++ < 4) { advance(n); place(n); }
       place(n);

@@ -9,6 +9,11 @@ export function kitMaterial() {
   return _mat;
 }
 
+let _swept = null;
+export function sweptMaterial() { // the same, for paving that is kept clear of snow
+  return (_swept ||= litMaterial({ swept: true, vertexColors: true, albedo: 'vCol * (0.95 + 0.08 * noiseT(vWorld.xz * 2.0 + vWorld.y))' }));
+}
+
 export class Kit {
   constructor(decodeColor = lin, parts = []) { this.decodeColor = decodeColor; this.parts = parts; }
   add(geo, hex, m) {

@@ -1,10 +1,11 @@
 // Hand-built landmark detail on top of the extruded map: Testudos, the Mall fountain, McKeldin (see mckeldin.js), cupolas,
 // SECU Stadium's bowl, Ludwig Field's bleachers, the Circle of Failure, signs for buildings, bars and Greek houses.
+import { stepLevel, DROP } from './mall-plan.js';
 import * as THREE from 'three';
 import { Kit, mat, signMaterial } from './kit.js';
 import { decodeRing } from './data.js';
 import { pip } from './buildings.js';
-import { litMaterial, lin, PAL } from './gfx.js';
+import { litMaterial, lin, PAL, U } from './gfx.js';
 import { buildMcKeldin, plazaGeom } from './mckeldin.js';
 import { buildSundial } from './sundial.js';
 
@@ -255,8 +256,8 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
     for (let i = 0; i < N; i++) {
       const u0 = -len / 2 + i * tl, u1 = u0 + tl;
       // level water just above the highest ground in the basin so the lawn never shows through it
-      const top = Math.max(...[-1, 0, 1].map((s) => height(...at(u0 + 0.3, s * wid / 2))));
-      const low = Math.min(...[-1, 0, 1].map((s) => height(...at(u1, s * (wid / 2 + rim)))));
+      // each basin sits against its own level landing (mall-plan.js)
+      const top = stepLevel((u0 + u1) / 2), low = top - DROP;
       tiers.push({ u0, u1, waterY: top + 0.05, copeY: top + 0.35, floorY: top - 0.4, low: low - 0.15 });
     }
     // an uphill tier's water can't sit below the next one down
@@ -268,18 +269,21 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
       // granite side walls with a coping on top, down to the ground on the low end
       for (const s of [-1, 1]) box(rim, wallH, tl, GR, mid, t.low + wallH / 2, s * (wid / 2 + rim / 2));
       box(wid, 0.4, tl, TILE, mid, t.floorY - 0.2); // dark tiled floor
-      const water = new THREE.Mesh(new THREE.BoxGeometry(wid, 0.08, tl), waterMat);
-      const [wx, wz] = at(mid); water.position.set(wx, t.waterY - 0.04, wz); water.rotation.y = ry; water.name = 'fountain-water'; scene.add(water);
+      // the water's edges run a little way into the walls and over the lip, so no two faces share a plane (z-fighting)
+      const w0 = t.u0 + (i === 0 ? -0.02 : 0.02), w1 = t.u1 + (i === N - 1 ? 0.02 : 0.05);
+      const water = new THREE.Mesh(new THREE.BoxGeometry(wid + 0.04, 0.08, w1 - w0), waterMat);
+      const [wx, wz] = at((w0 + w1) / 2); water.position.set(wx, t.waterY - 0.04, wz); water.rotation.y = ry; water.name = 'fountain-water'; scene.add(water);
       if (i === 0) box(wid + rim * 2, t.copeY - t.floorY + 0.4, rim, GR, t.u0 - rim / 2, (t.copeY + t.floorY - 0.4) / 2); // top end wall
       if (i === N - 1) box(wid + rim * 2, t.copeY - t.low, rim, GR, t.u1 + rim / 2, (t.copeY + t.low) / 2); // bottom end wall
       if (i < N - 1) {
         // weir: this basin's lip at its water level, a dark tiled drop face, and a sheet of water spilling over it
         const n = tiers[i + 1], drop = t.waterY - n.waterY;
-        box(wid, t.waterY - n.floorY, 0.35, GR, t.u1 - 0.18, (t.waterY + n.floorY) / 2);
-        box(wid - 0.1, drop, 0.04, TILE, t.u1 + 0.02, n.waterY + drop / 2);
+        box(wid + 0.02, t.waterY - 0.04 - n.floorY, 0.35, GR, t.u1 - 0.18, (t.waterY - 0.04 + n.floorY) / 2); // just under the water
+        box(wid - 0.1, drop - 0.05, 0.04, TILE, t.u1 + 0.02, n.waterY + (drop - 0.05) / 2);
         const sheet = new THREE.PlaneGeometry(wid - 0.2, drop + 0.05).translate(0, -(drop + 0.05) / 2, 0); // pivot on the lip
         const f = new THREE.Mesh(sheet, fallMat); const [fx, fz] = at(t.u1 + 0.1);
         f.position.set(fx, t.waterY + 0.02, fz); f.rotation.y = ry; falls.add(f);
+        scene.add(fallFoam(at, t.u1 + 0.1, n.waterY, wid - 0.2, ry));
         // a square granite pier each side of the drop, with a cap
         for (const s of [-1, 1]) {
           const pTop = t.copeY + 0.75;
@@ -516,6 +520,53 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
 let _water = null;
 // the ODK fountain's basins are lined with dark tile: deeper navy water with less sky in it
 let _fwater = null;
+// where a fall lands: a band of churned foam on the lower basin and small bubbles that swell, bob up and pop
+function fallFoam(at, u, y, width, ry) {
+  const g = new THREE.Group(); g.name = 'fall-foam';
+  const uniforms = { uTime: U.uTime, uNight: U.uNight };
+  const foam = new THREE.Mesh(new THREE.PlaneGeometry(width, 0.7).rotateX(-Math.PI / 2).translate(0, 0, 0.3), new THREE.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: /* glsl */ `
+      uniform float uTime, uNight; varying vec2 vUv;
+      void main() {
+        float churn = sin(vUv.x * 61.0 + uTime * 7.0) * sin(vUv.y * 17.0 - uTime * 9.0) + sin(vUv.x * 23.0 - uTime * 4.0 + vUv.y * 11.0);
+        float a = smoothstep(0.0, 1.0, vUv.y) * (0.35 + 0.2 * churn); // strongest against the drop
+        gl_FragColor = vec4(vec3(0.86, 0.93, 0.95) * mix(1.0, 0.4, uNight), clamp(a, 0.0, 0.75));
+      }`,
+  }));
+  const [fx, fz] = at(u); foam.position.set(fx, y + 0.012, fz); foam.rotation.y = ry; g.add(foam);
+  const N = 70, pos = new Float32Array(N * 3), rnd = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const near = Math.random() ** 2, [x, z] = at(u + 0.05 + near * 0.75, (Math.random() - 0.5) * width);
+    pos.set([x, y + 0.02, z], i * 3);
+    rnd.set([Math.random(), 1.2 + Math.random() * 1.6, 0.05 + Math.random() * 0.07], i * 3); // phase, rate, size
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aRnd', new THREE.BufferAttribute(rnd, 3));
+  g.add(new THREE.Points(geo, new THREE.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false,
+    vertexShader: /* glsl */ `
+      uniform float uTime; attribute vec3 aRnd; varying float vAge;
+      void main() {
+        vAge = fract(uTime * aRnd.y + aRnd.x);
+        vec3 p = position; p.y += sin(vAge * 3.14159) * 0.07;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = aRnd.z * (0.4 + vAge) * 420.0 / max(-mv.z, 0.5);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uNight; varying float vAge;
+      void main() {
+        float r = length(gl_PointCoord - 0.5) * 2.0;
+        if (r > 1.0) discard;
+        float a = (0.35 + 0.55 * smoothstep(0.45, 0.85, r)) * (1.0 - vAge * vAge); // a bright-rimmed bubble that pops
+        gl_FragColor = vec4(vec3(0.93, 0.97, 1.0) * mix(1.0, 0.4, uNight), a);
+      }`,
+  })));
+  return g;
+}
+
 function fountainWater() {
   if (_fwater) return _fwater;
   _fwater = litMaterial({

@@ -32,11 +32,13 @@ function dropPoints() {
 
 function ripple() {
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uK: { value: 0 } },
-    vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    uniforms: { uK: { value: 0 }, uCentre: { value: new THREE.Vector2() }, uAxis: { value: new THREE.Vector2(1, 0) }, uHalf: { value: new THREE.Vector2(1e9, 1e9) } },
+    vertexShader: /* glsl */ `varying vec2 vUv, vXZ; void main() { vUv = uv; vXZ = (modelMatrix * vec4(position, 1.0)).xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform float uK; varying vec2 vUv;
+      uniform float uK; uniform vec2 uCentre, uAxis, uHalf; varying vec2 vUv, vXZ;
       void main() {
+        vec2 d = vXZ - uCentre; // stay on the water
+        if (abs(dot(d, uAxis)) > uHalf.x || abs(dot(d, vec2(-uAxis.y, uAxis.x))) > uHalf.y) discard;
         float r = length(vUv - 0.5) * 2.0;
         // a thin bright crest with a soft trough inside it, fading as it spreads
         float crest = smoothstep(0.07, 0.0, abs(r - 0.92)) + 0.35 * smoothstep(0.2, 0.0, abs(r - 0.75));
@@ -56,7 +58,8 @@ export function makeSplash({ scene }) {
   const vel = new Float32Array(DROPS * 3);
   let t = -1, water = 0;
 
-  // at: where you hit the water (x, z) and the surface height (y)
+  // at: where you hit the water (x, z), the surface height (y) and, optionally, the water's extent as a rectangle
+  // area: { x, z (centre), ax, az (unit long axis), hu, hv (half length and width) }
   function burst(at) {
     water = at.y;
     for (let i = 0; i < DROPS; i++) {
@@ -70,7 +73,12 @@ export function makeSplash({ scene }) {
       Z.setX(i, 0.03 + Math.random() * 0.05);
     }
     P.needsUpdate = L.needsUpdate = Z.needsUpdate = true;
-    for (const r of rings) r.position.set(at.x, water + 0.03, at.z);
+    const A = at.area;
+    for (const r of rings) {
+      r.position.set(at.x, water + 0.03, at.z);
+      const u = r.material.uniforms;
+      u.uCentre.value.set(A?.x ?? 0, A?.z ?? 0); u.uAxis.value.set(A?.ax ?? 1, A?.az ?? 0); u.uHalf.value.set(A?.hu ?? 1e9, A?.hv ?? 1e9);
+    }
     drops.visible = true; t = 0;
   }
 

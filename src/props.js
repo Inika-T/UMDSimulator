@@ -5,6 +5,8 @@ import { litMaterial } from './gfx.js';
 import { rideModel } from './rides.js';
 import { walkways } from './paths.js';
 import { ESJ_WEST, ESJ_LOT } from './grades.js';
+import { mckTerrace } from './mckeldin.js';
+import { inMall, paving } from './mall-plan.js';
 
 // Draw only the instances within R of the focus point; rebuilt every ~15 m of travel.
 function nearInstanced(geo, material, list, name, R, shadow) {
@@ -129,7 +131,7 @@ export function buildProps({ world, height, col, scene }) {
   // fits: off every path (by m; mall paving allowed when mall), off buildings and parking lots, clear of placed boxes
   function fits(x, z, ry, hx, hz, m, mall) {
     const P = pts(x, z, ry, hx, hz), box = [x, z, ry, hx, hz];
-    for (const [px, pz] of P) if (col.solidAt(px, pz) || onPath(px, pz, m, mall ? 'm' : '') || inLot(px, pz) || inFountain(px, pz, 0.3)) return false;
+    for (const [px, pz] of P) if (paving(px, pz).d < 0.2 || col.solidAt(px, pz) || onPath(px, pz, m, mall ? 'm' : '') || inLot(px, pz) || inFountain(px, pz, 0.3)) return false;
     for (const b of taken) if (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(b[3], b[4]) + Math.hypot(hx, hz) && (P.some(([px, pz]) => inBox(b, px, pz)) || pts(...b).some(([px, pz]) => inBox(box, px, pz)))) return false;
     return true;
   }
@@ -177,7 +179,9 @@ export function buildProps({ world, height, col, scene }) {
   const put = (list, [x, z, ry], [hx, hz]) => {
     if (list === racks) [x, z] = offCircle(x, z, hx); // (a rack is its long half-extent across)
     // The open center of Stamp's brick plaza is the route to the doors.
-    if (list === benches && x > -266.5 && x < -256.8 && z > -188.5 && z < -173.4) return;
+    if ((list === benches || list === bins) && inMall(x, z)) return;
+    if (list === benches && x > -267.7 && x < -258.0 && z > -188.5 && z < -173.4) return;
+    if (inChePorch(x, z) || onTerrace(x, z)) return;
     if (list === benches && (NO_BENCH.some(([bx, bz, r]) => (x - bx) ** 2 + (z - bz) ** 2 < r * r) || onFarRoad(x, z))) return;
     taken.push([x, z, ry, hx, hz]); list.push([x, height(x, z), z, ry]);
   };
@@ -196,7 +200,12 @@ export function buildProps({ world, height, col, scene }) {
     && !onRoad(x, z, 0.2, false) && !onPath(x, z, 0.1, 'm') && !inFountain(x, z, 0.5);
   const lamps = [], benches = [], racks = [], bins = [], scooters = [], bikes = [];
   const lampKey = new Set();
-  const addLamp = (x, z, ry) => { [x, z] = offCircle(x, z, 0.5); if (!lampOK(x, z)) return; const k = Math.floor(x / 24) + ',' + Math.floor(z / 24); if (lampKey.has(k)) return; lampKey.add(k); lamps.push([x, height(x, z), z, ry]); };
+  // the Chemical & Nuclear Engineering porch and its front beds are laid out by hand (bldg/custom/engineering-iribe.js)
+  // the McKeldin terrace (mckeldin.js) has its own two benches; nothing mapped stands on it
+  const mt = mckTerrace(height);
+  const onTerrace = (x, z) => !!mt && x > mt.xf - 0.5 && x < mt.xb + 6 && Math.abs(z - mt.zc) < mt.hw + 1;
+  const inChePorch = (x, z) => x > 219 && x < 247 && z > -482 && z < -466;
+  const addLamp = (x, z, ry) => { [x, z] = offCircle(x, z, 0.5); if (inMall(x, z) || paving(x, z).d < 0.3 || !lampOK(x, z) || inChePorch(x, z) || onTerrace(x, z)) return; /* the Mall's are placed by mall.js */ const k = Math.floor(x / 24) + ',' + Math.floor(z / 24); if (lampKey.has(k)) return; lampKey.add(k); lamps.push([x, height(x, z), z, ry]); };
   for (const p of world.points) {
     let x = p.x / 10, z = p.z / 10;
     if (p.k === 'lamp') {
@@ -204,14 +213,14 @@ export function buildProps({ world, height, col, scene }) {
       if (n && n.e < 0.1) { const d = n.sg.hw + 0.4, px = n.px - n.sg.uz * n.s * d, pz = n.pz + n.sg.ux * n.s * d; if (!col.solidAt(px, pz)) x = px, z = pz; }
       addLamp(x, z, 0);
     } else if (p.k === 'bench' && x > -268 && x < -255 && z > -188 && z < -178) {
-      // Two rows face the brick plaza. Shift the mapped seats away from the steps.
-      const side = x < -261.7 ? -1 : 1;
+      // Two rows face the brick plaza, centered on the steps and doors.
+      const side = x < -262.85 ? -1 : 1;
       const row = Math.max(0, Math.min(3, Math.round((-178.6 - z) / 2.8)));
-      const bx = side < 0 ? -267.15 : -256.15, bz = -175.5 - row * 2.9;
+      const bx = side < 0 ? -268.35 : -257.35, bz = -175.5 - row * 2.9;
       put(benches, [bx, bz, side < 0 ? Math.PI / 2 : -Math.PI / 2], BENCH);
     } else if (p.k === 'bench' && free(x, z, 0.6)) placeReal(benches, x, z, BENCH, [0.35, 0.6, 0.9, 0.2], benchRot);
     else if (p.k === 'rack' && free(x, z, 0.8)) placeReal(racks, x, z, RACK, [0.5, 0.35, 0.8, 1.0], rackRot);
-    else if (p.k === 'bin' && free(x, z, 0.3) && offRoad(x, z, 0.4)) bins.push([x, height(x, z), z, 0]);
+    else if (p.k === 'bin' && !inMall(x, z) && paving(x, z).d > 0.35 && free(x, z, 0.3) && offRoad(x, z, 0.4)) bins.push([x, height(x, z), z, 0]);
   }
   // lamps along footpaths and roads, benches along footpaths (beside the nearest path, facing it)
   for (const w of world.ways) {
@@ -234,6 +243,12 @@ export function buildProps({ world, height, col, scene }) {
     }
   }
 
+  // the porch's one lamp stands in the west junipers, in line with the left brick pier
+  lamps.push([229.4, height(229.4, -471.4), -471.4, 0]);
+
+  // two benches behind the terrace's front wall, facing the library
+  if (mt) for (const dz of [-3.2, 3.2]) benches.push([mt.xb - 1.0, mt.T, mt.zc + dz, -Math.PI / 2]);
+
   // ---- rideable bikes and e-scooters: one in each rack's empty slot, more lined up past its ends in the same row
   // (perpendicular to the path, like the racked ones); never on a path, building, lot or each other
   const BIKE = [0.31, 0.86], SCOOT = [0.31, 0.6];
@@ -250,6 +265,10 @@ export function buildProps({ world, height, col, scene }) {
       if (fits(px, pz, f, ...size, 0.15, paved(px, pz))) { park(list, px, pz, f, size); break; }
     }
   }
+
+  // Veo bikes and scooters in the two racks of the Chemical & Nuclear Engineering porch (the racks themselves are part
+  // of bldg/custom/engineering-iribe.js), front wheels to the wall. Added last so other rides keep their places.
+  for (const sd of [-1, 1]) [bikes, scooters, bikes, scooters, bikes, scooters].forEach((list, i) => park(list, 233 + sd * (4.9 + i * 0.95), -480.75, Math.PI));
 
   // ---- prototypes
   const lampK = new Kit();

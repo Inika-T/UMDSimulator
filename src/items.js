@@ -63,7 +63,7 @@ export function flower(k, kind, x, y, z, s, h, rnd) {
 export function flowerBed(kinds, rx, rz, seed = 1) {
   let t = seed * 9301 + 49297; const rnd = () => ((t = (t * 9301 + 49297) % 233280) / 233280);
   const k = new Kit();
-  k.add(new THREE.CylinderGeometry(1, 1, 0.04, 20).scale(rx + 0.4, 1, rz + 0.4), '#3f6a2e', _m.makeTranslation(0, 0.02, 0)); // a patch of slightly darker green
+  k.add(new THREE.CylinderGeometry(1, 1, 0.04, 20).scale(rx + 0.4, 1, rz + 0.4), '#718f44', _m.makeTranslation(0, 0.02, 0)); // a patch of slightly darker green
   const n = Math.round(rx * rz * 11);
   for (let i = 0; i < n; i++) {
     const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 0.92, x = Math.cos(a) * r * rx, z = Math.sin(a) * r * rz;

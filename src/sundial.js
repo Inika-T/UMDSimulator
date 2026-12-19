@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { Kit } from './kit.js';
 import { litMaterial } from './gfx.js';
+import { RAISE, SUNDIAL_R } from './mall-plan.js';
 
-export const SUNDIAL = { x: -59.1, z: 0.6, brickR: 8.1, lat: 38.986 };
+export const SUNDIAL = { x: -59.1, z: 0.6, brickR: SUNDIAL_R, lat: 38.986 };
 const CONCRETE = '#e9e6df', PLAQUE = '#3a3328', BRASS = '#b8933f', PATINA = '#517970';
 
 // angle of the solar-hour line from the noon line (north), afternoon positive toward east, for a horizontal dial
@@ -103,11 +104,11 @@ export function buildGnomon(k, col, dx, top, fz) {
 export function buildSundial({ height, col, scene }) {
   const { x: cx, z: cz, brickR: R } = SUNDIAL;
 
-  // brick disc as a polar grid that follows the ground
+  // brick disc as a polar grid, level with the concrete ring that meets its rim (mall-plan.js has the same 64 corners)
   const RINGS = 12, SEG = 64, pos = [], uv = [], idx = [];
   for (let i = 0; i <= RINGS; i++) for (let j = 0; j <= SEG; j++) {
     const r = (R * i) / RINGS, a = (j / SEG) * Math.PI * 2, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
-    pos.push(x, height(x, z) + 0.03, z); uv.push(0.5 + (x - cx) / (2 * R), 0.5 - (z - cz) / (2 * R));
+    pos.push(x, height(x, z) + RAISE, z); uv.push(0.5 + (x - cx) / (2 * R), 0.5 - (z - cz) / (2 * R));
   }
   for (let i = 0; i < RINGS; i++) for (let j = 0; j < SEG; j++) {
     const a = i * (SEG + 1) + j, b = a + SEG + 1;
@@ -118,6 +119,7 @@ export function buildSundial({ height, col, scene }) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx); geo.computeVertexNormals();
   const brickMat = litMaterial({
+    swept: true,
     uniforms: { uMap: { value: brickTexture(R) } },
     fPars: 'uniform sampler2D uMap; varying vec2 vUv;', vPars: 'varying vec2 vUv;', vMain: 'vUv = uv;',
     albedo: 'pow(texture2D(uMap, vUv).rgb, vec3(2.2))',
@@ -128,7 +130,7 @@ export function buildSundial({ height, col, scene }) {
 
   // white pedestal: round dial south of the plaza centre and an arm running north
   const k = new Kit();
-  const dx = cx, dz = cz + 0.6, y0 = height(dx, dz), H = 0.45, DR = 2.2, ARM_W = 1.5, armEnd = cz - 7.4;
+  const dx = cx, dz = cz + 0.6, y0 = height(dx, dz) + RAISE, H = 0.45, DR = 2.2, ARM_W = 1.5, armEnd = cz - 7.4;
   k.cyl(DR, DR + 0.04, H, 40, CONCRETE, dx, y0 + H / 2, dz);
   const armLen = dz - armEnd;
   k.box(ARM_W, H, armLen, CONCRETE, dx, y0 + H / 2, dz - armLen / 2);

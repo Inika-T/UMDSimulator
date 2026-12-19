@@ -3,6 +3,7 @@
 import { ESJ_WEST, ESJ_NORTH, ESJ_LOT } from '../../grades.js';
 import { addCar } from '../../traffic.js';
 import { PAL } from '../../gfx.js';
+import { stepFoot } from '../../mall-plan.js';
 
 // axis-aligned box from x0..x1, y0..y1, z0..z1 (game metres)
 const abox = (kit, x0, x1, y0, y1, z0, z1, hex) => kit.box(x1 - x0, y1 - y0, z1 - z0, hex, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0);
@@ -80,7 +81,7 @@ export default {
   porticoFront(ctx) {
     const f = ctx.feature, p = ctx.spec.features.find(v => v.type === 'portico' && v.edge === f.edge);
     const e = ctx.edge(p.edge, p.part), face = facade(ctx, e, p.at);
-    const frontGround = ctx.height(...face.point(0, p.depth + p.steps * 0.34 + (p.landing || 0) + 0.6));
+    const frontGround = stepFoot(ctx.height, (s) => face.point(s, p.depth + p.steps * 0.34 + (p.landing || 0) + 0.6), (Math.min(p.width, e.L + 2) + 0.8) / 2);
     const floor = Math.max(ctx.base, ctx.height(...face.point(0, 0.4)), frontGround) + p.steps * 0.17;
     const top = floor + p.height, depth = p.depth + 0.27;
     const width = Math.min(p.width, e.L + 2);
@@ -374,7 +375,8 @@ export default {
     const { facade: fx, west, east, north, portalNorth, southEdge, courtEnd, upper, lower, stairWidth } = ESJ_WEST;
     const stone = '#e6e2d9', paving = '#cfcac0', panel = '#a9adb0', steel = '#929a9d';
     const frame = '#ecebe6', glass = '#79939b', doorGlass = '#455c64';
-    const box = (...args) => abox(kit, ...args);
+    const walkKit = ctx.pavedKit ?? kit; // the paving is kept clear of snow, like the Mall's walks that meet it
+    const box = (...args) => abox(args.at(-1) === paving ? walkKit : kit, ...args);
     function solid(x0, x1, z0, z1, base, top) {
       addSolid({ ring: rect(x0, x1, z0, z1), base, bottomY: base, top });
     }
@@ -394,7 +396,7 @@ export default {
     box(x1, east, upper - 0.22, upper, z0, z1, paving);
     function patch(points, y, grass = false) {
       const outline = new ctx.THREE.Shape(points.map(([x, z]) => new ctx.THREE.Vector2(x, -z)));
-      const target = grass ? ctx.lawnKit : kit;
+      const target = grass ? ctx.lawnKit : walkKit;
       target.add(new ctx.THREE.ShapeGeometry(outline), grass ? PAL.lawn : paving, ctx.mat(0, y, 0, 0, -Math.PI / 2));
     }
     // A 2.4 m wide path runs from the northeast corner to the southwest.
@@ -547,7 +549,10 @@ export default {
     // retains the high ground all the way to the end of the lower lawn.
     box(west, wallX - wallWidth, footing, upper, southEdge, wallEnd, paving);
     box(wallX - wallWidth, wallX, footing, upper - 0.14, southEdge, wallEnd, '#bcb5a8');
-    box(wallX - wallWidth, wallX, upper - 0.14, upper, southEdge, wallEnd, stone);
+    // its coping ends where the stair landing meets the sidewalk; from there the paving runs across
+    const copingEnd = hz - apronWidth / 2 * dx / dz;
+    box(wallX - wallWidth, wallX, upper - 0.14, upper, southEdge, copingEnd, stone);
+    box(wallX - wallWidth, wallX, upper - 0.14, upper, copingEnd, wallEnd, paving);
     solid(west, wallX, southEdge, wallEnd, footing, upper);
 
     // Looking west from the first-floor doors, turn left (south), then left
@@ -622,7 +627,7 @@ export default {
     const apronZ = hz - apronWidth / 2 * dx / dz, apronX = wallX + apronWidth;
     const apron = [[wallX, apronZ], [apronX, hz + apronWidth / 2 * dx / dz], [apronX, wallEnd], [wallX, wallEnd]];
     const shape = new ctx.THREE.Shape(apron.map(([x, z]) => new ctx.THREE.Vector2(x, -z)));
-    kit.add(new ctx.THREE.ExtrudeGeometry(shape, { depth: upper - footing, bevelEnabled: false }),
+    walkKit.add(new ctx.THREE.ExtrudeGeometry(shape, { depth: upper - footing, bevelEnabled: false }),
       paving, ctx.mat(0, footing, 0, 0, -Math.PI / 2));
     addSolid({ ring: apron, base: footing, bottomY: footing, top: upper });
     addSurface({ stairs: true, bb: [wallX, apronZ, apronX, wallEnd],
@@ -631,9 +636,9 @@ export default {
     const mid = n1 * tread, second = mid + 1.85, end = second + n2 * tread;
     function diagonalStep(from, to, y) {
       const [x, z] = point((from + to) / 2, 0);
-      kit.box(to - from, y - footing, returnWidth, paving, x, (footing + y) / 2, z, Math.PI / 2 - returnAngle);
+      walkKit.box(to - from, y - footing, returnWidth, paving, x, (footing + y) / 2, z, Math.PI / 2 - returnAngle);
       const [nx, nz] = point(to - 0.02, 0);
-      kit.box(0.05, 0.04, returnWidth, stone, nx, y - 0.017, nz, Math.PI / 2 - returnAngle);
+      walkKit.box(0.05, 0.04, returnWidth, stone, nx, y - 0.017, nz, Math.PI / 2 - returnAngle);
     }
     for (let i = 0; i < n1; i++) diagonalStep(i * tread, (i + 1) * tread, upper - (i + 1) * rise);
     diagonalStep(mid, second, landY);

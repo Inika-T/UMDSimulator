@@ -381,6 +381,34 @@ for (const [mode, speed] of [['bike', 17], ['skate', 15]]) {
   assert.equal(campus.collide.length, 1, 'distance culling preserves the collision footprint');
 }
 
+// McKeldin Mall's walks: one connected network, level with the paving it meets, furniture clear of it.
+{
+  const plan = await import('../src/mall-plan.js');
+  const bytes = gunzipSync(readFileSync(new URL('../data/terrain.bin.gz', import.meta.url)));
+  const terrain = parseTerrain(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)), height = makeHeight(terrain);
+  const world = JSON.parse(gunzipSync(readFileSync(new URL('../data/world.json.gz', import.meta.url))));
+  applyGrades(height, terrain, world);
+  // the sidewalk and the stair landing at ESJ meet the front walk at one level, edges in line
+  for (let x = ESJ_WEST.west; x <= ESJ_WEST.wallX + ESJ_WEST.apronWidth + 0.01; x += 1) {
+    assert.ok(Math.abs(height(x, ESJ_WEST.wallEnd + 0.01) + plan.RAISE - ESJ_WEST.upper) < 1e-3, 'level with ESJ at ' + x);
+    assert.ok(plan.paving(x, ESJ_WEST.wallEnd + 0.01).d < 0, 'paved up to ESJ at ' + x);
+  }
+  for (const [x, inside] of [[ESJ_WEST.west - 0.05, false], [ESJ_WEST.west + 0.05, true], [ESJ_WEST.wallX - 0.05, true], [ESJ_WEST.wallX + 0.05, false]])
+    assert.equal(plan.paving(x, -70).d < 0, inside, 'the walk to the sundial keeps the sidewalk\'s edges');
+  // no lawn between the sundial's bricks, its ring, the planter and the walks
+  for (let a = 0; a < 360; a += 3) for (let r = 0; r < 11.4; r += 0.2) assert.ok(plan.paving(-59.1 + r * Math.cos(a * Math.PI / 180), 0.6 + r * Math.sin(a * Math.PI / 180)).d <= 0.001);
+  for (let u = plan.PLAZA.u0; u < plan.PLAZA.u1; u += 0.4) for (const v of [-4.6, -2.4, 0, 2.4, 4.6]) assert.ok(plan.paving(...plan.xzOf(u, v)).d < 0);
+  // the brick strip lies square on the fountain's axis
+  const strip = plan.PIECES.filter((p) => p.m === 'b' && p.bb[0] < 60).flatMap((p) => p.r.map((q) => plan.uvOf(...q)[1]));
+  assert.ok(Math.abs(Math.max(...strip) + Math.min(...strip)) < 1e-6);
+  // every walk can be reached from every other (two short lengths carry on past a drive)
+  const near = (a, b) => a.bb[0] <= b.bb[2] + 0.01 && b.bb[0] <= a.bb[2] + 0.01 && a.bb[1] <= b.bb[3] + 0.01 && b.bb[1] <= a.bb[3] + 0.01;
+  const meet = (a, b) => { let r = a.r; for (let i = 0; i < b.r.length && r.length; i++) r = plan.cutRing(r, b.r[i], b.r[(i + 1) % b.r.length]); return r.length > 0; };
+  const seen = new Set([0]), queue = [0];
+  while (queue.length) { const i = queue.pop(); plan.PIECES.forEach((p, j) => { if (!seen.has(j) && near(p, plan.PIECES[i]) && meet(p, plan.PIECES[i])) { seen.add(j); queue.push(j); } }); }
+  assert.ok(plan.PIECES.length - seen.size <= 3, plan.PIECES.filter((_, j) => !seen.has(j)).map((p) => p.bb.map(Math.round)).join(' / '));
+}
+
 // ESJ west: a level sidewalk, then two left turns from the upper doors to the lower ones.
 {
   const bytes = gunzipSync(readFileSync(new URL('../data/terrain.bin.gz', import.meta.url)));
@@ -666,6 +694,38 @@ for (let h = 7; h < 12; h++) assert.ok(Math.abs(hourAngle(h) + hourAngle(24 - h)
     const off = Math.min(Math.abs(p.x - Math.round(p.x / 20) * 20), Math.abs(p.z - Math.round(p.z / 20) * 20));
     assert.ok(off < 2.2, `walker on a path (${off.toFixed(2)} m off)`);
   }
+}
+
+// walkers ease round corners and dead ends without jumping sideways
+{
+  const ways = [{ c: 'f', w: 60, p: [0, 0, 300, 0, 300, 300, 306, 306, 0, 300] }];
+  const npcs = makeNPCs({ world: { ways }, height: () => 0, col: { solidAt: () => null, groundAt: () => 0 }, scene: new THREE.Scene() });
+  const was = new Map();
+  for (let i = 0; i < 60 * 60; i++) {
+    npcs.update(1 / 60, 15, 15);
+    for (const n of npcs.people) {
+      const p = was.get(n);
+      if (n.pose === 0 && p && p.off === n.off) assert.ok(Math.hypot(n.x - p.x, n.z - p.z) < 0.2, 'walker jumped');
+      was.set(n, { x: n.x, z: n.z, off: n.off });
+    }
+  }
+}
+
+// talkers always have someone to talk to: a group that doesn't fit isn't spawned, and one left alone walks on
+{
+  const ways = [];
+  for (let i = -10; i <= 10; i++) ways.push({ c: 'f', w: 25, p: [i * 200, -2000, i * 200, 0, i * 200, 2000] }, { c: 'f', w: 25, p: [-2000, i * 200, 0, i * 200, 2000, i * 200] });
+  const wall = (x, z) => ((z % 3) + 3) % 3 < 0.3; // strips that catch one of a pair and miss the other
+  const npcs = makeNPCs({ world: { ways }, height: () => 0, col: { solidAt: wall, groundAt: () => 0 }, scene: new THREE.Scene() });
+  npcs.setDensity('high');
+  const talkers = () => npcs.people.filter((n) => n.pose === 3);
+  const company = (when) => { for (const n of talkers()) assert.ok(talkers().some((o) => o !== n && Math.hypot(o.x - n.x, o.z - n.z) < 1.5), `${when}: talking to nobody`); };
+  for (let i = 0; i < 90; i++) npcs.update(1 / 30, 0, 0);
+  assert.ok(talkers().length > 1, 'some groups');
+  company('at spawn');
+  for (let k = 0; k < 40 && talkers().length; k++) { npcs.knock(talkers()[0], 1, 2, 1); for (let i = 0; i < 6; i++) npcs.update(1 / 30, 0, 0); company('after a knockdown'); }
+  for (let i = 0; i < 600; i++) npcs.update(1 / 30, 0, 0);
+  company('later');
 }
 
 // divided roads: a carriageway with its twin on its left runs as drawn

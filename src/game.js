@@ -1,5 +1,6 @@
 // Game rules: 4 years x 2 semesters, year-specific quests, Testudo, the fountain, game days,
 // the Circle of Failure, and the run timer that feeds the leaderboard.
+import { paving } from './mall-plan.js';
 import * as THREE from 'three';
 import { Kit } from './kit.js';
 import { decodeRing } from './data.js';
@@ -294,6 +295,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       let m = Infinity;
       for (const [ax, az, bx, bz, hw] of segs) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t) - hw); }
       for (const [ax, az, r] of avoid) m = Math.min(m, Math.hypot(x - ax, z - az) - r);
+      m = Math.min(m, paving(x, z).d); // the Mall's built walks
       return m;
     };
     const cands = [];
@@ -310,7 +312,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       const rx = Math.min(4, c - 1.2), rz = Math.min(2.2, rx * 0.6); // stays at least a metre off any path
       out.push({ item: 'flower', x, z, bed: { kinds: KINDS[out.length], rx, rz, ry } });
     }
-    return out;
+    return out.filter((b) => !lm.testudos.some((t) => Math.hypot(b.x - t.x, b.z - t.z) < 25)); // none beside the Testudo
   }
 
   // ------------------------------------------------------------------ luck rolls
@@ -1041,12 +1043,12 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       for (const w of GAUNTLET.W[i % 2]) {
         if (Math.abs(u) < M.fl && Math.abs(w) < 12) continue; // not in the fountain
         const [hx, hz] = M.xz(u, w); if (col.solidAt(hx, hz)) continue;
-        const y = height(hx, hz);
+        const y = col.groundAt(hx, hz, height(hx, hz) + 0.4); // on the walk where there is one
         part(hx, hz, y, 1.6, 0.06, 0.7, '#e21833', 0, 0.74, 0); part(hx, hz, y, 1.62, 0.5, 0.02, '#e21833', 0, 0.48, 0.35); part(hx, hz, y, 1.62, 0.5, 0.02, '#e21833', 0, 0.48, -0.35);
         part(hx, hz, y, 0.5, 0.36, 0.03, '#f4f1ea', 0, 1.1, 0);
         const sh = TABLE_SHIRTS[n++ % TABLE_SHIRTS.length];
         const m = avatar({ shirt: sh, trim: '#f4f1ea', pants: '#2f3d5c', skin: ['#c68a63', '#e3b48f', '#8a5a3c', '#f1c9a5'][n % 4], hair: '#1f1712', long: n % 3 === 0 });
-        const [px, pz] = M.xz(u + 1.2, w); m.position.set(px, height(px, pz), pz); group.add(m);
+        const [px, pz] = M.xz(u + 1.2, w); m.position.set(px, col.groundAt(px, pz, height(px, pz) + 0.4), pz); group.add(m);
         list.push({ hx: px, hz: pz, x: px, z: pz, m, got: false });
       }
     }
@@ -1080,7 +1082,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       const mx = tx - t.x, mz = tz - t.z, ml = Math.hypot(mx, mz);
       if (ml > 0.05) { const s = Math.min(ml, sp * dt); t.x += mx / ml * s; t.z += mz / ml * s; t.m.rotation.y = Math.atan2(mx, mz); }
       else if (d < 12) t.m.rotation.y = Math.atan2(p.x - t.x, p.z - t.z);
-      t.m.position.set(t.x, height(t.x, t.z), t.z);
+      t.m.position.set(t.x, col.groundAt(t.x, t.z, height(t.x, t.z) + 0.4), t.z);
       if (run && !t.got && d < GAUNTLET.TOUCH) {
         t.got = true; q.flyers = (q.flyers || 0) + 1;
         ui.toast(`📄 Flyer ${q.flyers}/${GAUNTLET.MAX}`, pickLine(FLYER_LINES), q.flyers >= GAUNTLET.MAX ? 'bad' : 'warn');
@@ -1588,7 +1590,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       const dx = p.x - f.cx, dz = p.z - f.cz, u = dx * f.lx + dz * f.lz, v = -dx * f.lz + dz * f.lx;
       const t = Math.abs(u) < f.len / 2 && Math.abs(v) < f.wid / 2 ? f.tierAt(u) : null; // which basin you're over
       const inPool = !!t && p.y < t.waterY + 0.4;
-      if (inPool && !player.st.inWater) { ui.splash({ x: p.x, y: t.waterY, z: p.z }); ui.toast('SPLASH', 'You jumped in the McKeldin fountain.', '', { key: 'splash-fountain' }); progress((q) => q.kind === 'fountain'); }
+      if (inPool && !player.st.inWater) { const m = (t.u0 + t.u1) / 2; ui.splash({ x: p.x, y: t.waterY, z: p.z, area: { x: f.cx + f.lx * m, z: f.cz + f.lz * m, ax: f.lx, az: f.lz, hu: (t.u1 - t.u0) / 2, hv: f.wid / 2 } }); ui.toast('SPLASH', 'You jumped in the McKeldin fountain.', '', { key: 'splash-fountain' }); progress((q) => q.kind === 'fountain'); }
       player.st.inWater = inPool;
     }
     // games: be in the stands or on the field while a game quest is active

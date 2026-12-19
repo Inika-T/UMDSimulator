@@ -1,5 +1,6 @@
 // Instanced trees: three species prototypes near the player, one cheap blob far away. Colours by season
 // (setSeason); mid-October by default.
+import { TREE_ROWS, paving, LAMPS, TALL_LAMPS } from './mall-plan.js';
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { litMaterial, lin } from './gfx.js';
@@ -120,7 +121,13 @@ function treeMaterial() {
 export function buildTrees(world, height, scene, col) {
   const T = world.trees;
   const eastLot = world.areas?.includes(ESJ_LOT);
-  const capacity = T.length / 4;
+  // on McKeldin Mall the oaks stand in the plan's rows, not where the map bake scattered them
+  const hasMall = !!world.areas?.some((a) => a.n === 'McKeldin Mall');
+  const onMall = (x, z) => hasMall && x > -233 && x < 138 && z > -73 && z < 73;
+  const list = [];
+  for (let j = 0; j < T.length; j += 4) list.push([T[j], T[j + 1], T[j + 2], T[j + 3], false]);
+  if (hasMall) TREE_ROWS.forEach(([x, z], i) => { if (paving(x, z).d > 1.1 && ![...LAMPS, ...TALL_LAMPS].some(([lx, lz]) => Math.hypot(x - lx, z - lz) < 2.5)) list.push([Math.round(x * 10), Math.round(z * 10), 0, 108 + ((i * 37) % 30), true]); });
+  const capacity = list.length;
   const mats = new Float32Array(capacity * 16);
   const cols = new Float32Array(capacity * 3);
   const kinds = new Uint8Array(capacity);
@@ -132,11 +139,11 @@ export function buildTrees(world, height, scene, col) {
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   const c = new THREE.Color();
   let count = 0;
-  for (let j = 0; j < T.length; j += 4) {
-    let x = T[j] / 10, z = T[j + 1] / 10;
-    const kind = T[j + 2], sc = T[j + 3] / 100, i = count;
+  for (const [tx, tz, kind, size, planned] of list) {
+    let x = tx / 10, z = tz / 10;
+    const sc = size / 100, i = count;
     // Move the tree beside Stamp's plaza into the lawn, clear of the seats.
-    if (T[j] === -2559 && T[j + 1] === -1802) { x = -250; z = -184; }
+    if (tx === -2559 && tz === -1802) { x = -250; z = -184; }
     xs[i] = x; zs[i] = z; kinds[i] = kind;
     p.set(x, height(x, z) - 0.2, z);
     q.setFromAxisAngle(up, rnd() * Math.PI * 2);
@@ -146,6 +153,7 @@ export function buildTrees(world, height, scene, col) {
     pickR[i] = rnd();
     if (kind === 2) ornR[i] = rnd();
     jitR[i] = rnd(); jitB[i] = rnd();
+    if (!planned && (onMall(x, z) || (hasMall && paving(x, z).d < 1))) continue;
     // Drop trunks inside ESJ's paved entrance after consuming their seeded
     // draws so trees across the rest of campus keep their shape and colour.
     if (x >= ESJ_WEST.padWest - 2 && x <= ESJ_WEST.facade && z >= ESJ_WEST.north && z <= ESJ_WEST.courtEnd) continue;

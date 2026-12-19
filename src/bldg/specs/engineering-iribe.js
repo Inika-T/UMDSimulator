@@ -3,6 +3,8 @@
 // Includes the Brendan Iribe Center (684949095) and its duplicate vestibule part (698370196), which the inventory
 // lists under east-campus but which belong to this zone by agreement.
 
+import { unproj } from '../../data.js';
+
 const HDR = 'https://hdrinc.com/node/2393';
 const IRIBE_SRC = [
   HDR,
@@ -90,7 +92,7 @@ export default {
       { type: 'band', y: 17.9, height: 0.55, color: IR_COPPER },
       { type: 'band', y: 22.3, height: 0.55, color: IR_COPPER },
       { type: 'band', y: 26.7, height: 0.55, color: IR_COPPER },
-      { type: 'band', y: 27.4, height: 2.6, color: IR_SILVER },
+      { type: 'band', y: 28.3, height: 2.6, color: IR_SILVER }, // starts above the top copper band: overlapping, the two flickered
       // main entrance on Campus Drive, glass doors under a canopy. At the OSM entrance node 6417808817 (38.9889573, -76.9360973):
       // the west end of the south run, where the curve begins (the run is 45.4 m, so 0.07 is 3.2 m in: the 6 m door starts flush there)
       { type: 'entrance', edge: 'S', at: 0.07, width: 6, height: 4.2, canopy: true, color: '#5d6d76' },
@@ -359,19 +361,35 @@ export default {
   },
   'r20447085_1738': {
     name: 'Chemical and Nuclear Engineering Building',
-    sources: [osm('r20447085_1738'), 'https://api.umd.io/v1/map/buildings', ESRI],
+    sources: [osm('r20447085_1738'), 'https://api.umd.io/v1/map/buildings', 'https://facilities.umd.edu/sites/default/files/UMDBuildings/090.jpg', ESRI],
+    // The OSM inner ring is the recessed entrance court; its front wall closes it off. Build the mass from its
+    // footprint with the court cut open to the south facade (a notch instead of a hole), so it reads as a deep open
+    // porch between the two brick piers under the lettered limestone beam. Features still measure from the OSM ring, so 'S'
+    // remains the full south frontage centred on the porch.
+    parts: [{
+      height: 12,
+      ring: [
+        [264.9,-528.6],[265.3,-482.4],[266,-482.4],[266,-474.8],
+        [243.8,-474.6],[243.8,-476.0],[243.7,-481.8],[222.2,-481.5],[222.3,-475.7],[222.3,-474.4],
+        [200,-474.2],[199.9,-481.9],[200.5,-481.9],[200.4,-502.8],[182.8,-502.7],[182.7,-510.9],
+        [184.9,-510.9],[184.9,-512.9],[182.7,-512.9],[182.5,-528.3],[196.3,-528.4],[196.2,-541.8],
+        [216.1,-542],[216.4,-504.2],[240.3,-504.4],[240.2,-511],[246.6,-511],[246.4,-504.4],
+        [252.2,-504.5],[252.1,-515.3],[250.1,-515.3],[250.1,-518.5],[252,-518.5],[251.9,-528.4],
+        [230.1,-528.2],[230,-546.8],[265.4,-547.1],[265.6,-528.6],
+      ].map(([x, z]) => unproj(x, z)),
+    }],
     wall: BRICK2, trim: TRIM, roofColor: FLAT, base: '#7d3a2a',
     height: 12,
     windows: { type: 'georgian', floors: 2, floorHeight: 5, width: 1.6, spacing: 2.9, frame: '#d6d6cc' },
     roof: { shape: 'flat', parapet: 0.8, rooftopUnits: 4 },
     features: [
-      { type: 'colonnade', edge: 'S', width: 19, height: 9.4, columns: 2, order: 'square', color: '#9c5a44', depth: 2.3 }, // two brick piers under a flat beam
-      { type: 'band', y: 10.4, height: 1.2, color: LIME },
-      { type: 'entrance', edge: 'S', width: 5, height: 8.5, ground: true, color: '#9db2b8' },
-      { type: 'sign', edge: 'S', text: 'CHEMICAL & NUCLEAR ENGINEERING BUILDING', y: 9.85, width: 17, offset: 2.55, panel: LIME, color: '#504b42' },
+      { type: 'band', y: 11.75, height: 0.22, color: '#8f9396' }, // thin metal coping
+      { type: 'sign', edge: 'S', text: 'CHEMICAL & NUCLEAR ENGINEERING BUILDING', y: 10.6, width: 13, offset: 0.18, color: '#2f2b26' },
+      { type: 'custom', name: 'chePortico' }, // the entrance: beam, piers, glass doors, walk and planting
     ],
     notes: 'Unnamed in OSM; identified as CHE from the UMD building list (38.99061,-76.93954). U-shaped around a ' +
-      'parking court open to the north; recessed entrance court on the south (OSM inner ring).',
+      'parking court open to the north. South entrance after the UMD Facilities photo (building 090): a deep ' +
+      'limestone beam with the name on two brick piers, glass doors on the west side wall, junipers to the sidewalk.',
   },
   23544624: {
     name: 'Regents Drive Parking Garage',

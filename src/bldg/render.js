@@ -3,11 +3,12 @@
 // and the `extra` things (pools, volleyball courts, new buildings, custom builders).
 // Coordinates: x east, z south, metres. "o" = outward from a facade, "s" = rightward along it (looking at it).
 import * as THREE from 'three';
-import { Kit, mat, signMaterial } from '../kit.js';
+import { Kit, mat, signMaterial, sweptMaterial } from '../kit.js';
 import { architecturalColor, lin, PAL, litMaterial } from '../gfx.js';
 import { proj, unproj, decodeRing } from '../data.js';
 import { pickStyle, pip, obb, insetRing, signedArea, OVERRIDES } from '../buildings.js';
 import { waterMaterial } from '../landmarks.js';
+import { stepFoot } from '../mall-plan.js';
 
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -483,7 +484,7 @@ function frameSurface(col, e, P, hw, levels) {
 // podium + steps in front of a facade; returns the floor y
 function podium(E, e, P, w, depth, steps, hex, landing = 0) {
   const { kit } = E, ry = Math.atan2(e.nx, e.nz);
-  const run = 0.34, gF = E.g(W(e, P, 0, depth + steps * run + landing + 0.6)), gW = E.g(W(e, P, 0, 0.4));
+  const run = 0.34, gF = stepFoot(E.S.height, (s) => W(e, P, s, depth + steps * run + landing + 0.6), w / 2), gW = E.g(W(e, P, 0, 0.4));
   const floorY = Math.max(E.base, gW, gF) + (steps ? steps * 0.17 : 0.05);
   const n = steps ? Math.max(steps, Math.ceil((floorY - gF) / 0.2)) : 0, rise = n ? (floorY - gF) / n : 0;
   const yLow = Math.min(gF, gW, E.base) - 0.6;
@@ -807,6 +808,7 @@ export function makeCtx(E, feature) {
   return {
     THREE, Kit, mat, lin, PAL, signMaterial, waterMaterial, kit: E.kit, scene: S.scene, col: S.col, height: S.height,
     get lawnKit() { return S.lawnMaterial ? (S.lawnKit ||= new Kit()) : E.kit; },
+    get pavedKit() { return (S.pavedKit ||= new Kit(E.kit.decodeColor)); }, // paving kept clear of snow
     addDoor: (x, z, nx, nz, y, w, interiorFloor) => noteDoor(E, { nx, nz }, [x, z], y, w, 'entrance', interiorFloor),
     addSolid: (s) => S.col.addSolid({ holes: [], bottomY: (s.base ?? 0) - 3, ...s }), addSurface: (s) => S.col.addSurface(s), addCircle: (...a) => S.col.addCircle(...a),
     block: (ring, o = {}) => { const blk = addBlock(S, E.key, { ring, base: o.base ?? E.base, low: o.low ?? (o.base ?? E.base) - 0.6, height: o.height ?? 6, minHeight: o.minHeight, wall: o.wall || E.wall, trim: o.trim || E.trim, roofHex: E.roofHex, windows: o.windows, roof: o.roof, gen: E.gen, id: E.id, name: E.name }); E.blocks.push(blk); return blk; },
@@ -944,6 +946,8 @@ export function specExtras(S) {
     const m = kit.mesh('bkit ' + key, !key.endsWith('f'));
     if (m) { S.scene.add(m); out.chunks.push(m); }
   }
+  const paved = S.pavedKit?.mesh('raised-paving');
+  if (paved) { paved.material = sweptMaterial(); S.scene.add(paved); out.chunks.push(paved); }
   const lawns = S.lawnKit?.mesh('raised-lawns', false);
   if (lawns) {
     lawns.geometry.computeBoundingBox();
@@ -961,7 +965,7 @@ export function specExtras(S) {
     const p = player.st.pos;
     for (const pl of out.pools) {
       const inside = p.x > pl.bb[0] && p.x < pl.bb[2] && p.z > pl.bb[1] && p.z < pl.bb[3] && pip(p.x, p.z, pl.ring) && p.y < pl.waterY + 0.4;
-      if (inside && !pl.inside) { ui.splash?.({ x: p.x, y: pl.waterY, z: p.z }); if (!toast.has(pl)) { toast.add(pl); ui.toast?.('SPLASH', `You jumped in the ${pl.name}.`); } }
+      if (inside && !pl.inside) { ui.splash?.({ x: p.x, y: pl.waterY, z: p.z, area: pl.area }); if (!toast.has(pl)) { toast.add(pl); ui.toast?.('SPLASH', `You jumped in the ${pl.name}.`); } }
       pl.inside = inside;
       if (inside) player.st.inWater = true;
     }
@@ -1017,7 +1021,8 @@ function pool(S, x) {
   const bb = bbOf(deck);
   S.col.addPit({ bb, at: (px, pz) => (pip(px, pz, ring) ? waterY - 0.85 : null) });
   S.col.addSurface({ bb, at: (px, pz) => (pip(px, pz, deck) && !pip(px, pz, ring) ? yd + (pip(px, pz, cop) ? 0.04 : 0) : null) });
-  return { name: x.name || 'pool', ring, bb, waterY, yd, inside: false };
+  const area = box && { x: (box.u0 + box.u1) / 2 * box.ux - (box.v0 + box.v1) / 2 * box.uz, z: (box.u0 + box.u1) / 2 * box.uz + (box.v0 + box.v1) / 2 * box.ux, ax: box.ux, az: box.uz, hu: (box.u1 - box.u0) / 2, hv: (box.v1 - box.v0) / 2 };
+  return { name: x.name || 'pool', ring, bb, waterY, yd, area, inside: false };
 }
 function volleyball(S, x) {
   const [cx, cz] = proj(...x.center), th = (x.rotation ?? 0) * D2R;

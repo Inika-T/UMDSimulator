@@ -41,7 +41,7 @@ export default {
     }
     // Bollards run alongside the seats at the edge of the brick paving.
     for (const side of [-1, 1]) for (const z of [-185.4, -182.5, -179.6, -176.7]) {
-      const x = side < 0 ? -266.5 : -256.8, y = ctx.height(x, z);
+      const x = side < 0 ? -267.7 : -258.0, y = ctx.height(x, z);
       ctx.kit.cyl(0.09, 0.11, 0.85, 10, '#202629', x, y + 0.425, z);
       ctx.kit.sphere(0.09, '#202629', x, y + 0.85, z);
       ctx.addCircle(x, z, 0.13, y + 0.94, y - 0.1);

@@ -55,32 +55,58 @@ function busInterior() {
 }
 function busKit() {
   const k = new Kit(), L = BUS.LEN, W = BUS.W, h = L / 2; // nose toward +z
-  k.box(W, 1.25, L, RED, 0, 0.95, 0); // lower body
-  k.box(W + 0.01, 1.3, L - 0.3, BLACK, 0, 2.2, -0.05); // window band
-  k.box(W, 0.5, L, WHITE, 0, 3.05, 0); // roof
-  k.box(W - 0.5, 0.45, L * 0.55, WHITE, 0, 3.5, -0.6); // battery pods
+  // Flush, non-overlapping blocks: stacked body slabs, then trim and panels mounted on their outer faces.
+  // Nothing cuts through another block or shares a visible plane, so there is no z-fighting.
+  const BW = W - 0.06, X = BW / 2, D = 0.025, GLASS = '#26343c';
+  const Y0 = 0.36, Y1 = 1.50, Y2 = 2.80, Y3 = 3.12; // lower red body, black window band, white roof
+  const zEnd = h - 0.06;
+  k.box(BW, Y1 - Y0, 2 * zEnd, RED, 0, (Y0 + Y1) / 2, 0);
+  k.box(BW, Y2 - Y1, 2 * zEnd, BLACK, 0, (Y1 + Y2) / 2, 0);
+  k.box(BW, Y3 - Y2, 2 * zEnd, WHITE, 0, (Y2 + Y3) / 2, 0);
+  k.box(BW, Y1 - Y0, 0.03, RED, 0, (Y0 + Y1) / 2, h - 0.045); // red lower front
+  k.box(BW, Y3 - Y1, 0.03, BLACK, 0, (Y1 + Y3) / 2, h - 0.045); // black front cap
+  k.box(BW, Y3 - Y0, 0.03, BLACK, 0, (Y0 + Y3) / 2, -h + 0.045); // black rear
+  for (const x of [-0.55, 0.55]) k.box(0.78, 0.18, 4.8, RED, x, 3.21, -0.6); // red roof battery pods
+  const sideX = X + D / 2;
   for (const sd of [-1, 1]) {
-    k.box(0.02, 0.36, 2.0, RED, sd * (W / 2 - 0.24), 3.5, 1.0); k.box(0.02, 0.36, 2.2, RED, sd * (W / 2 - 0.24), 3.5, -2.2); // pod panels
-    k.box(0.02, 0.12, L * 0.62, WHITE, sd * (W / 2 + 0.01), 1.6, 1.2); k.box(0.02, 0.1, L * 0.62, YELLOW, sd * (W / 2 + 0.012), 1.5, 1.2); // stripe
-    for (let i = 0; i < 6; i++) k.box(0.02, 0.12, 0.35, i % 2 ? YELLOW : WHITE, sd * (W / 2 + 0.013), 1.7 + i * 0.22, -1.9 - i * 0.32); // the sweep up at the back
-    k.box(0.02, 0.32, 1.9, WHITE, sd * (W / 2 + 0.012), 1.32, 2.6); // "Shuttle-UM electric" panel
-    k.box(0.03, 2.2, 1.0, BLACK, sd * (W / 2 + 0.005), 1.45, h - 1.4); // front door glass
+    const x = sd * sideX;
+    // dark side glazing sits on the black band, with black pillars between panes
+    for (const [z0, z1] of [[-3.10, -2.08], [-1.94, -0.92], [-0.78, 0.24], [0.38, 1.40], [1.54, 2.56], [2.70, 3.72]])
+      k.box(D, 1.0, z1 - z0, GLASS, x, 2.16, (z0 + z1) / 2);
+    if (sd < 0) k.box(D, 1.0, 0.96, GLASS, x, 2.16, 4.38); // driver window
+    else for (const [z0, z1] of [[3.86, 4.32], [4.38, 4.86]]) k.box(D, 2.08, z1 - z0, GLASS, x, 1.62, (z0 + z1) / 2); // front door
+    // white + yellow stripe under the windows, stopping before the door on the curb side
+    const zs = -3.35, ze = sd < 0 ? 4.86 : 3.78;
+    k.box(D, 0.08, ze - zs, WHITE, x, 1.42, (zs + ze) / 2);
+    k.box(D, 0.08, ze - zs, YELLOW, x, 1.34, (zs + ze) / 2);
+    // stair-step sweep up at the back, clear of the rear window panes
+    for (let i = 0; i < 6; i++) k.box(D, 0.24, 0.27, i % 2 ? YELLOW : WHITE, x, 1.42 + i * 0.24, -3.485 - i * 0.27);
   }
-  k.box(W, 2.0, 0.6, BLACK, 0, 2.1, -h + 0.3); // black rear
-  k.box(0.55, 0.65, 0.02, YELLOW, 0, 1.6, -h - 0.01); k.box(0.3, 0.42, 0.025, RED, 0, 1.6, -h - 0.015); // the M block
-  k.box(W - 0.1, 1.3, 0.06, '#1f2a33', 0, 2.05, h + 0.01); // windscreen
-  k.box(W, 0.55, 0.3, BLACK, 0, 3.0, h - 0.1); // front cap
-  k.box(W, 0.35, 0.35, BLACK, 0, 0.45, h + 0.05); // bumper
-  k.box(1.4, 0.06, 0.4, '#2a2a2a', 0, 0.85, h + 0.3); // bike rack
-  for (const z of [-h + 2.4, h - 2.2]) for (const x of [-1.15, 1.15]) { k.cyl(0.5, 0.5, 0.3, 12, '#1c1c1c', x, 0.5, z, 0, 0, Math.PI / 2); k.cyl(0.3, 0.3, 0.31, 10, '#c8ccd0', x, 0.5, z, 0, 0, Math.PI / 2); }
+  // front face: folded bike rack, bumper, headlights, windscreen and destination sign
+  k.box(1.4, 0.1, 0.025, '#2a2a2a', 0, 0.77, h - 0.0175);
+  k.box(BW, 0.34, 0.03, BLACK, 0, 0.55, h - 0.015);
+  for (const x of [-0.95, 0.95]) k.box(0.26, 0.16, 0.015, '#f7e3a2', x, 1.22, h - 0.0225);
+  k.box(2.24, 1.0, 0.02, '#1f2a33', 0, 2.20, h - 0.02);
+  // rear face: tail lights, rear window, bumper and the block M
+  const bz = -h + 0.03;
+  for (const x of [-1.02, 1.02]) k.box(0.18, 0.36, 0.02, '#c5282f', x, 1.26, bz - 0.01);
+  k.box(1.9, 0.6, 0.015, '#1f2a33', 0, 2.38, bz - 0.0075);
+  k.box(BW, 0.3, 0.025, '#101214', 0, 0.53, bz - 0.0125);
+  // wheels sit just proud of the body, with the hub a little prouder still (no shared face)
+  for (const z of [-h + 2.4, h - 2.2]) for (const x of [-1.15, 1.15]) {
+    k.cyl(0.5, 0.5, 0.28, 16, '#1c1c1c', x, 0.5, z, 0, 0, Math.PI / 2);
+    k.cyl(0.27, 0.27, 0.30, 14, '#c8ccd0', x, 0.5, z, 0, 0, Math.PI / 2);
+  }
   const g = new THREE.Group(); g.name = 'shuttle-um';
   g.add(k.mesh('shuttle-um-body'));
   const inside = busInterior(); inside.visible = false; g.add(inside); // shown only while you ride (see ride())
   const dest = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.3), signMaterial('CAMPUS LOOP', { bg: '#0b0b0b', fg: '#ffb23a', font: '700 96px "Courier New", monospace', glow: true }));
-  dest.position.set(0, 2.95, h + 0.06); g.add(dest);
+  dest.position.set(0, 2.92, h - 0.02); g.add(dest);
+  const mSign = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.64), signMaterial('M', { bg: BLACK, fg: YELLOW, font: '900 300px Arial Black, Impact, sans-serif', w: 512, h: 512 }));
+  mSign.position.set(0, 1.66, bz - 0.01); mSign.rotation.y = Math.PI; g.add(mSign);
   for (const sd of [-1, 1]) {
-    const t = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.3), signMaterial('Shuttle-UM electric', { bg: WHITE, fg: RED, font: 'italic 700 80px Georgia, serif' }));
-    t.position.set(sd * (W / 2 + 0.03), 1.32, 2.6); t.rotation.y = sd * Math.PI / 2; g.add(t);
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.28), signMaterial('Shuttle-UM electric', { bg: WHITE, fg: RED, font: 'italic 700 80px Georgia, serif' }));
+    t.position.set(sd * (X + 0.012), 1.12, 0.4); t.rotation.y = sd * Math.PI / 2; g.add(t);
   }
   return g;
 }
