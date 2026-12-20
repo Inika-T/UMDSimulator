@@ -19,7 +19,7 @@ const RULES = {
 const FOOT = new Set(['f', 'm', 't']);
 const KIND = (w) => (w.c === 't' ? 't' : w._t?.k === 'x' ? 'x' : w._t?.k === 's' ? 's' : 'f');
 
-export function buildNet({ world, roads, edits = [], blockedRings, doors = [] }) {
+export function buildNet({ world, roads, edits = [], blockedRings, doors = [], lots = [], served = () => false }) {
   const bgrid = new Grid(20); for (const r of blockedRings) bgrid.add(r, r.bb ||= bbox(r));
   const blocked = (x, z) => { for (const r of bgrid.near(x, z)) if (x > r.bb[0] && x < r.bb[2] && z > r.bb[1] && z < r.bb[3] && pip(x, z, r)) return true; return false; };
   const through = (a, b) => { const l = dist(a, b), n = Math.ceil(l / 0.8); let hit = 0; for (let i = 1; i < n; i++) { const p = lerp(a, b, i / n); if (blocked(p[0], p[1])) hit++; } return hit * 0.8; };
@@ -256,16 +256,19 @@ export function buildNet({ world, roads, edits = [], blockedRings, doors = [] })
   // ---- 10b. every door gets a walk: straight out from its middle to the first walk in front of it, else to the nearest
   log.spurs = 0; log.nodoor = [];
   for (const [x, z, nx, nz, dw = 2] of doors) {
-    if (onEdgeOfMall([x, z])) continue;
+    if (onEdgeOfMall([x, z]) || served(x, z)) continue;
     const step = [x + nx * 0.6, z + nz * 0.6], at = nearest(step, null, 4); if (at && at.d < at.s.w / 2 + 0.4) continue; // a walk is at the step already
     let hit = null;
-    for (const { s, i } of grid.near(x + nx * 12, z + nz * 12, 14)) { // straight ahead, the first walk across the way
-      if (s.dead) continue; const c = cross([x, z], [x + nx, z + nz], s.pts[i], s.pts[i + 1]); if (!c || c.t < 0.8 || c.t > 24 || c.u < 0 || c.u > 1 || (hit && c.t > hit.t)) continue; hit = { t: c.t, p: c.p };
+    for (const { s, i } of grid.near(x + nx * 18, z + nz * 18, 19)) { // straight ahead, the first walk across the way
+      if (s.dead) continue; const c = cross([x, z], [x + nx, z + nz], s.pts[i], s.pts[i + 1]); if (!c || c.t < 0.8 || c.t > 34 || c.u < 0 || c.u > 1 || (hit && c.t > hit.t)) continue; hit = { t: c.t, p: c.p };
     }
-    const n = nearest([x + nx * 3, z + nz * 3], null, 16); let pts = null;
+    const n = nearest([x + nx * 3, z + nz * 3], null, 26); let pts = null;
     const clearWay = (a, b) => through([a[0] + nx * 0.5, a[1] + nz * 0.5], b) < 0.5 && !crossesRoad(a, b);
     if (hit && clearWay([x, z], hit.p) && (!n || hit.t < n.d * 1.9 + 4)) pts = [[x - nx * 0.4, z - nz * 0.4], hit.p];
     else if (n) { const k = [x + nx * Math.max(1.8, Math.min(4, (n.q[0] - x) * nx + (n.q[1] - z) * nz)), z + nz * Math.max(1.8, Math.min(4, (n.q[0] - x) * nx + (n.q[1] - z) * nz))], e = nearest(k, null, 18); if (e && clearWay([x, z], k) && clearWay(k, e.q)) pts = dist(k, e.q) < 0.6 ? [[x - nx * 0.4, z - nz * 0.4], e.q] : [[x - nx * 0.4, z - nz * 0.4], k, e.q]; }
+    if (!pts || length(pts) > 12) { // a street or a parking lot right in front is as good as a walk
+      for (let t = 1; t <= (pts ? length(pts) * 0.7 : 34); t += 0.25) { const p = [x + nx * t, z + nz * t]; if (blocked(x + nx * (t + 0.5), z + nz * (t + 0.5))) break; if (roads.near(p[0], p[1], 14).some((r) => r.gap < 0) || lots.some((r) => pip(p[0], p[1], r))) { pts = [[x - nx * 0.4, z - nz * 0.4], [x + nx * (t + 0.6), z + nz * (t + 0.6)]]; break; } }
+    }
     if (!pts) { log.nodoor.push([x, z]); continue; }
     const s = { raw: pts, pts, ids: [], ms: [], w: Math.max(2, Math.min(4, dw + 0.6)), hand: true, marks: [], spur: true }; strokes.push(s); log.spurs++;
     for (let i = 0; i + 1 < pts.length; i++) grid.add({ s, i }, bbox([pts[i], pts[i + 1]]));

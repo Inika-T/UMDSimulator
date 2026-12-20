@@ -20,7 +20,7 @@ export const grow = traced('grow', (a, d, join = 'round', miter = 4) => { if (!a
 export const strip = (line, w, { join = 'miter', end = 'butt' } = {}) => { const o = new ClipperOffset(2.2, 0.022 * S), out = []; o.AddPath(toC(line), join === 'round' ? JoinType.jtRound : JoinType.jtMiter, end === 'round' ? EndType.etOpenRound : end === 'square' ? EndType.etOpenSquare : EndType.etOpenButt); o.Execute(out, (w / 2) * S); return out; };
 // fill narrow gaps and round inside corners / shave slivers thinner than 2d
 export const close = (a, d, join) => grow(grow(a, d, join), -d, join);
-export const open = (a, d, join) => grow(grow(a, -d, join), d, join);
+export const open = (a, d, join, limit) => grow(grow(a, -d, join), d, join, limit); // a low miter limit blunts needle tips instead of drawing them out again
 const pathArea = (p) => Clipper.Area(p) / (S * S);
 export const area = (a) => a.reduce((s, p) => s + pathArea(p), 0);
 export const clean = (a, d = 0.025) => Clipper.CleanPolygons(a, d * S).filter((p) => p.length > 2);
@@ -60,7 +60,7 @@ export function rings(p, box, cell, depth = 0) {
     const okX = cx > x0 + 1 && cx < x1 - 1, okZ = cz > z0 + 1 && cz < z1 - 1, hx = cx > Math.min(...h.map((q) => q.X)) && cx < Math.max(...h.map((q) => q.X)), hz = cz > Math.min(...h.map((q) => q.Y)) && cz < Math.max(...h.map((q) => q.Y));
     const useX = okX && (hx || !okZ || !hz), self = [k.outer, ...k.holes];
     if (depth > 8 || (!okX && !okZ)) { // a tiny hole inside one 4 m cell: cut straight through its middle
-      const c = Math.round(mid[0]); for (const b of [[x0 - g, c], [c, x1 + g]]) out.push(...islands(both(self, [[{ X: b[0], Y: z0 - g }, { X: b[1], Y: z0 - g }, { X: b[1], Y: z1 + g }, { X: b[0], Y: z1 + g }]])).map((q) => fromC(q.outer))); continue;
+      const c = Math.round(mid[0]); for (const b of [[x0 - g, c], [c, x1 + g]]) { const part = both(self, [[{ X: b[0], Y: z0 - g }, { X: b[1], Y: z0 - g }, { X: b[1], Y: z1 + g }, { X: b[0], Y: z1 + g }]]); out.push(...(depth < 40 ? rings(part, box, cell, depth + 1) : islands(part).map((q) => fromC(q.outer)))); } continue;
     }
     const halves = useX ? [[x0 - g, z0 - g, cx, z1 + g], [cx, z0 - g, x1 + g, z1 + g]] : [[x0 - g, z0 - g, x1 + g, cz], [x0 - g, cz, x1 + g, z1 + g]];
     for (const [a, b, c, d] of halves) out.push(...rings(both(self, [[{ X: a, Y: b }, { X: c, Y: b }, { X: c, Y: d }, { X: a, Y: d }]]), box, cell, depth + 1));

@@ -31,7 +31,8 @@ const g = latticeOf(height, terrain.core);
 
 const footprints = world.buildings.filter((b) => !b.far).map((b) => decodeRing(b.p)).filter((r) => r.length > 2);
 const roads = buildRoads(world, edits);
-const net = buildNet({ world, roads, edits, blockedRings: footprints, doors });
+const lots = world.areas.filter((a) => a.t === 'parking' && !a.far).map((a) => decodeRing(a.p)); lots.push(decodeRing(ESJ_LOT.p), ...edits.filter((e) => e.op === 'lot').map((e) => e.ring));
+const net = buildNet({ world, roads, edits, blockedRings: footprints, doors, lots, served: (x, z) => x > ESJ_WEST.west - 8 && x < ESJ_WEST.east + 3 && z > ESJ_WEST.north - 3 && z < ESJ_WEST.courtEnd + 3 });
 say(`${edits.length} edits; ${net.strokes.length} walks, ${(net.strokes.reduce((s, q) => s + q.len, 0) / 1000).toFixed(1)} km; on the curb ${(net.log.curbLen / 1000).toFixed(1)} km, verge ${(net.log.vergeLen / 1000).toFixed(1)} km; merged ${net.log.merged}, snapped ${net.log.snapped}, dropped ${net.log.dropped.length}, loose ends ${net.log.loose.length}, door spurs ${net.log.spurs}, doors with no way to a walk ${net.log.nodoor.length}`);
 if (net.missed.length) console.log('EDITS THAT MATCHED NOTHING:', net.missed.map((e) => e.file + ' ' + JSON.stringify(e).slice(0, 160)).join('\n  '));
 
@@ -46,7 +47,7 @@ const bag = (paths) => { const l = paths.map((p) => ({ p, b: boundsC(p) })); ret
 const ringsOf = (l) => bag(l.flatMap((r) => ring(r)));
 const ofKind = (kind, brick) => edits.filter((e) => e.op === kind && (brick === undefined || !!e.brick === brick)).map((e) => e.ring);
 const footC = ringsOf(footprints), mallC = ringsOf(AREA), mallP = ringsOf(PIECES.map((p) => p.r));
-const lots = world.areas.filter((a) => a.t === 'parking' && !a.far).map((a) => decodeRing(a.p)); lots.push(decodeRing(ESJ_LOT.p), ...ofKind('lot')); const lotC = ringsOf(lots);
+const lotC = ringsOf(lots);
 const brickC = ringsOf(ofKind('area', true)), lawnC = ringsOf(ofKind('lawn')), plazaC = ringsOf([...world.areas.filter((a) => a.t === 'plaza' && !a.far).map((a) => decodeRing(a.p)), ...ofKind('area')]);
 // ESJ's own paving and steps (src/bldg/custom/mckeldin-mall.js)
 const esj = [[ESJ_WEST.west, ESJ_WEST.north], [ESJ_WEST.east, ESJ_WEST.north], [ESJ_WEST.east, ESJ_WEST.courtEnd], [ESJ_WEST.west, ESJ_WEST.courtEnd]];
@@ -97,7 +98,8 @@ for (const q of squares) {
     if (gaps.length) { const nearWalk = grow(paving, 0.03), nearRoad = grow(asphalt, 0.03); gaps = gaps.filter((p) => both([p], nearWalk).length && both([p], nearRoad).length); }
   }
   asphalt = tidy(clean(asphalt), 6, 2, w);
-  walks = minus(clean(open(union(walks, gaps), 0.3, 'miter')), union(asphalt, walls, steps, mall)); walks = tidy(walks, 2.5, 3, w); walks = minus(walks, union(asphalt, mall));
+  const taken = union(asphalt, walls, steps, mall); walks = minus(clean(open(union(walks, gaps), 0.3, 'miter', 1.5)), taken);
+  walks = tidy(minus(open(walks, 0.22, 'miter', 1.5), taken), 2.5, 3, w); // (cutting the roads out leaves needles of its own)
   Object.assign(q, { walls, steps, mall });
   const h = rect(within(q, HOLD)); q.asphalt = both(asphalt, h); q.walks = both(walks, h); q.paving = union(q.walks, both(mall, h));
   store(q.asphalt, q, asphaltT); store(q.walks, q, walkT); store(q.paving, q, pavedT);

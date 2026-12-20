@@ -1,0 +1,4 @@
+[
+ {"op":"area","ring":[[-269.2,-188.5],[-256.5,-188.5],[-256.5,-173.4],[-269.2,-173.4]],"why":"Stamp's south plaza: pale edges round the brick, from the steps down to the sidewalk","sure":1},
+ {"op":"area","brick":true,"ring":[[-267.7,-188.5],[-258,-188.5],[-258,-174.6],[-267.7,-174.6]],"why":"Stamp's south plaza: the broad brick middle, centered on the doors","sure":1}
+]

@@ -55,9 +55,15 @@ function half(r, a, b, c) {
   }
   return out;
 }
-// cut a ring along the terrain's triangles and hand over every piece, with its cell and which half (0: the corner
-// nearest the origin, 1: the far one)
-function cells(r, then) {
+// cut a ring along the terrain's triangles and hand over every piece, with its cell, which half (0: the corner nearest
+// the origin, 1: the far one) and the triangles that fill it
+export function cells(r, out) {
+  const then = (p, i, j, far) => {
+    const tri = fill(p), A = Math.abs(areaOf(p)); let sum = 0;
+    for (let k = 0; k < tri.length; k += 3) { const a = tri[k] * 2, b = tri[k + 1] * 2, c = tri[k + 2] * 2; sum += Math.abs((p[b] - p[a]) * (p[c + 1] - p[a + 1]) - (p[b + 1] - p[a + 1]) * (p[c] - p[a])) / 2; }
+    if (Math.abs(sum - A) <= 2e-4 + A * 1e-3) { if (tri.length) out(p, i, j, far, tri); }
+    else for (const q of slabs(p)) { const t = fill(q); if (t.length) out(q, i, j, far, t); } // cutting a bent shape can leave edges on top of each other, which the triangulation gets wrong
+  };
   let x0 = Infinity, x1 = -Infinity; for (let i = 0; i < r.length; i += 2) { if (r[i] < x0) x0 = r[i]; if (r[i] > x1) x1 = r[i]; }
   let rest = r; const iE = Math.ceil(x1 / CELL - 1e-6);
   for (let i = Math.floor(x0 / CELL + 1e-6); i < iE && rest.length > 5; i++) {
@@ -72,6 +78,19 @@ function cells(r, then) {
       if (lo.length > 5) then(lo, i, j, 0); if (hi.length > 5) then(hi, i, j, 1);
     }
   }
+}
+const areaOf = (r) => { let a = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) a += r[j] * r[i + 1] - r[i] * r[j + 1]; return a / 2; };
+// a shape in upright strips, from corner to corner
+function slabs(r) {
+  const xs = []; for (let i = 0; i < r.length; i += 2) xs.push(r[i]); xs.sort((a, b) => a - b);
+  const out = [], at = (e, x) => e[1] + ((e[3] - e[1]) * (x - e[0])) / (e[2] - e[0]);
+  for (let k = 0; k + 1 < xs.length; k++) {
+    const a = xs[k], b = xs[k + 1], m = (a + b) / 2, E = []; if (b - a < 1e-5) continue;
+    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i] > m) !== (r[j] > m)) E.push([r[j], r[j + 1], r[i], r[i + 1]]);
+    E.sort((p, q) => at(p, m) - at(q, m));
+    for (let i = 0; i + 1 < E.length; i += 2) if (at(E[i + 1], m) - at(E[i], m) > 1e-5) out.push([a, at(E[i], a), b, at(E[i], b), b, at(E[i + 1], b), a, at(E[i + 1], a)]);
+  }
+  return out;
 }
 const V = (r) => { const out = []; for (let i = 0; i < r.length; i += 2) out.push(new THREE.Vector2(r[i], r[i + 1])); return out; };
 // corner numbers of the triangles that fill a ring, all wound the same way (seen from above, after the z flip)
@@ -141,14 +160,14 @@ export function groundPieces(S, core, normalAt, i0, j0, i1, j1, what) {
   const nA = [0, 0, 0], step = core.step, per = TILE / step;
   for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
     const t = S.at(i, j); if (!t?.cut) continue;
-    const layer = (r, dy) => cells(r, (q, ci, cj, far) => {
+    const layer = (r, dy) => cells(r, (q, ci, cj, far, tri) => {
       const I = i * per + ci, J = j * per + cj, a = normalAt(I + far, J + far), b = normalAt(I + 1 - far, J + far), c = normalAt(I + far, J + 1 - far), ids = [];
       for (let k = 0; k < q.length; k += 2) {
         let u = q[k] / CELL - ci, v = q[k + 1] / CELL - cj; if (far) { u = 1 - u; v = 1 - v; } const w = 1 - u - v;
         for (let m = 0; m < 3; m++) nA[m] = a[m] * w + b[m] * u + c[m] * v;
         ids.push(vert(t.x + q[k], t.z + q[k + 1], dy, nA));
       }
-      for (const k of fill(q)) idx.push(ids[k]);
+      for (const k of tri) idx.push(ids[k]);
     });
     if (what === 'g') for (const r of t.g) layer(r, 0);
     else for (const q of t.rings) if (q.kind === 'r') layer(q.r, -SINK);
@@ -166,7 +185,7 @@ export function roadPaint(S, world, scene, material) {
   const lay = (pts, col) => { // a convex shape, cut along the terrain's triangles
     const r = []; for (const [x, z] of pts) r.push(x - ox, z - oz);
     const key = Math.floor(r[0] / SPAN) + ',' + Math.floor(r[1] / SPAN); let c = chunks.get(key); if (!c) chunks.set(key, (c = { pos: [], nor: [], col: [], idx: [] }));
-    cells(r, (p) => { const at = c.pos.length / 3; for (let k = 0; k < p.length; k += 2) { const x = p[k] + ox, z = p[k + 1] + oz; c.pos.push(x, S.lattice(x, z) - SINK + 0.008, z); c.nor.push(0, 1, 0); c.col.push(...col); } for (const k of fill(p)) c.idx.push(at + k); });
+    cells(r, (p, i, j, far, tri) => { const at = c.pos.length / 3; for (let k = 0; k < p.length; k += 2) { const x = p[k] + ox, z = p[k + 1] + oz; c.pos.push(x, S.lattice(x, z) - SINK + 0.008, z); c.nor.push(0, 1, 0); c.col.push(...col); } for (const k of tri) c.idx.push(at + k); });
   };
   const road = (x, z) => 'ra'.includes(S.kind(x, z) || '-');
   for (const c of S.data.crossings) {
@@ -212,7 +231,7 @@ export function buildWalks({ S, scene, mats, kit, col }) {
       if (q.kind === 'r') continue;
       const c = chunk(t.x + 0.01, t.z + 0.01, q.kind === 'b'), r = q.r, top = (x, z) => S.lattice(x, z) + S.lift(q, x, z);
       let nrm = [0, 1, 0];
-      cells(r, (p) => { const ids = []; if (q.kind === 'p') { const [, , dx, dz] = q.ramp, s = (S.lift({ kind: 'c' }) - FOOT) / RAMP_LEN, l = Math.hypot(s, 1); nrm = [(-dx * s) / l, 1 / l, (-dz * s) / l]; } for (let k = 0; k < p.length; k += 2) { const x = t.x + p[k], z = t.z + p[k + 1]; ids.push(push(c, x, top(x, z), z, ...nrm)); } for (const k of fill(p)) c.idx.push(ids[k]); });
+      cells(r, (p, i, j, far, tri) => { const ids = []; if (q.kind === 'p') { const [, , dx, dz] = q.ramp, s = (S.lift({ kind: 'c' }) - FOOT) / RAMP_LEN, l = Math.hypot(s, 1); nrm = [(-dx * s) / l, 1 / l, (-dz * s) / l]; } for (let k = 0; k < p.length; k += 2) { const x = t.x + p[k], z = t.z + p[k + 1]; ids.push(push(c, x, top(x, z), z, ...nrm)); } for (const k of tri) c.idx.push(ids[k]); });
       // sides, wherever nothing at the same level carries on
       let A = 0; for (let i = 0; i < r.length; i += 2) { const m = (i + 2) % r.length; A += r[i] * r[m + 1] - r[m] * r[i + 1]; }
       for (let i = 0; i < r.length; i += 2) {
