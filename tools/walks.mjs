@@ -5,12 +5,14 @@
 import fs from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { parseTerrain, makeHeight, decodeRing } from '../src/data.js';
-import { applyGrades, ESJ_WEST, ESJ_LOT } from '../src/grades.js';
+import { applyGrades, ESJ_WEST, ESJ_NORTH, ESJ_LOT } from '../src/grades.js';
 import { AREA, PIECES, WALKS, RAISE } from '../src/mall-plan.js';
-import { SINK, KERB, RAMP_LEN, TILE, CELL, VERSION, latticeOf } from '../src/walks.js';
+import { SINK, KERB, STALL, TILE, CELL, VERSION, latticeOf } from '../src/walks.js';
 import { TRACKS, unpack } from '../src/purpleline.js';
 import { buildRoads } from './walks/roads.mjs';
 import { buildNet } from './walks/net.mjs';
+import { rampPieces, shape, square } from './walks/ramps.mjs';
+import { stallRows } from './walks/stalls.mjs';
 import { dist, dir, turn, lerp, length, pointAt, dirAt, slice, lineNear, segNear, pip, bbox, Grid, cross } from './walks/geom.mjs';
 import { union, minus, both, grow, strip, close, open, tidy, clean, ring, tiles, rings, roadParts, area, islands, fromC, boundsC } from './walks/poly.mjs';
 
@@ -29,8 +31,8 @@ const height = makeHeight(terrain), raw = { ...world, ways: world.ways.slice(), 
 applyGrades(height, terrain, raw);
 const g = latticeOf(height, terrain.core);
 
-// The map has some slip lanes and drives as footways, 6 m wide and more: they are asphalt. And its trail is too wide.
-const slips = world.ways.filter((w) => w.c === 'f' && !w.far && w.w >= 60 && !w.n);
+// The map has some slip lanes and drives as footways, 6 m wide and more or exactly one lane (4.3 m): they are asphalt. And its trail is too wide.
+const slips = world.ways.filter((w) => w.c === 'f' && !w.far && (w.w >= 60 || w.w === 43) && !w.n);
 world.ways = world.ways.filter((w) => !slips.includes(w)).map((w) => (w.n === 'Paint Branch Trail' && w.w > 40 ? { ...w, w: 32 } : w));
 const footprints = world.buildings.filter((b) => !b.far).map((b) => decodeRing(b.p)).filter((r) => r.length > 2);
 const roads = buildRoads(world, edits);
@@ -49,13 +51,14 @@ const rect = (b) => ring([[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]
 const bag = (paths) => { const l = paths.map((p) => ({ p, b: boundsC(p) })); return (w) => l.filter(({ b }) => b[0] < w[2] && b[2] > w[0] && b[1] < w[3] && b[3] > w[1]).map((q) => q.p); };
 const ringsOf = (l) => bag(l.flatMap((r) => ring(r)));
 const ofKind = (kind, brick) => edits.filter((e) => e.op === kind && (brick === undefined || !!e.brick === brick)).map((e) => e.ring);
-const footC = ringsOf(footprints), mallC = ringsOf(AREA), mallP = ringsOf(PIECES.map((p) => p.r));
+const footC = ringsOf(footprints), mallC = ringsOf(AREA), mallP = ringsOf(PIECES.map((p) => p.r)), mallS = ringsOf(PIECES.filter((p) => p.m !== 'x' && !p.plaza).map((p) => p.r)); // (mallS: the slabs cutRamps can open)
 const lotC = ringsOf(lots);
 const overC = ringsOf(edits.filter((e) => e.op === 'area' && e.over).map((e) => e.ring)), greyC = ringsOf([...ofKind('grey'), ...ofKind('paver')]), brickC = ringsOf(ofKind('area', true)), lawnC = ringsOf(ofKind('lawn')), plazaC = ringsOf([...world.areas.filter((a) => a.t === 'plaza' && !a.far).map((a) => decodeRing(a.p)), ...ofKind('area')]);
 // ESJ's own paving and steps (src/bldg/custom/mckeldin-mall.js)
 const esj = [[ESJ_WEST.west, ESJ_WEST.north], [ESJ_WEST.east, ESJ_WEST.north], [ESJ_WEST.east, ESJ_WEST.courtEnd], [ESJ_WEST.west, ESJ_WEST.courtEnd]];
+const esjN = [[ESJ_NORTH.x - ESJ_NORTH.width / 2 - 0.3, ESJ_NORTH.edge], [ESJ_NORTH.x + ESJ_NORTH.width / 2 + 0.3, ESJ_NORTH.edge], [ESJ_NORTH.x + ESJ_NORTH.width / 2 + 0.3, ESJ_NORTH.foot + 4], [ESJ_NORTH.x - ESJ_NORTH.width / 2 - 0.3, ESJ_NORTH.foot + 4]]; // and the steps at its north door
 const cutoutC = ringsOf((height.cutouts || []).map(([x0, z0, x1, z1]) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]));
-const keepC = ringsOf([...AREA, esj, ...ofKind('keepout')]), esjC = ringsOf([esj]), tracks = TRACKS.map((t) => unpack(t)), trackC = bag(tracks.flatMap((t) => strip(t, 3.5, { join: 'round' }))), roadC = bag([...roadParts(roads), ...slips.flatMap((w) => { const p = []; for (let k = 0; k < w.p.length; k += 2) p.push([w.p[k] / 10, w.p[k + 1] / 10]); return strip(p, 6, { join: 'round' }); })]), overS = bag(net.strokes.filter((s) => s.over).flatMap((s) => strip(s.pts, s.w)));
+const keepC = ringsOf([...AREA, esj, esjN, ...ofKind('keepout')]), esjC = ringsOf([esj, esjN]), tracks = TRACKS.map((t) => unpack(t)), trackC = bag(tracks.flatMap((t) => strip(t, 3.5, { join: 'round' }))), roadC = bag([...roadParts(roads), ...slips.flatMap((w) => { const p = []; for (let k = 0; k < w.p.length; k += 2) p.push([w.p[k] / 10, w.p[k + 1] / 10]); return strip(p, w.w === 43 ? 5 : 6, { join: 'round' }); })]), overS = bag(net.strokes.filter((s) => s.over).flatMap((s) => strip(s.pts, s.w)));
 
 // Steps: the 4 m terrain spreads a flight's drop into a slope, so the drop is gathered into groups of steps with level
 // landings between them. A flight with next to no drop becomes a plain slab.
@@ -125,17 +128,21 @@ for (const s of [...net.strokes, ...mallStrokes]) {
   if (was) spans.push([from, s.len]);
   for (const [a, b] of spans) {
     const len = b - a; if (len < 0.8) continue;
-    const mid = at((a + b) / 2), d = dir(at(a), at(b)); let road = null;
-    for (let k = 0; k <= 12 && road?.c !== 'r'; k++) { const p = at(a + (len * k) / 12); for (const r of roads.near(p[0], p[1], 3)) if (r.gap < 0 && r.d < Math.max(1, len / 10) && (!road || (r.ch.c === 'r' && road.c !== 'r'))) road = { c: r.ch.c, dir: r.dir, q: r.q }; }
-    const open0 = a < 0.3, open1 = b > s.len - 0.3, full = !open0 && !open1, tag = s.marks.find((m) => m.k === 'x' && m.s0 < b && m.s1 > a)?.m?.t?.m;
+    const d = dir(at(a), at(b)); let road = null, along = false;
+    for (let k = 0; k <= 12 && road?.c !== 'r'; k++) { const p = at(a + (len * k) / 12); for (const r of roads.near(p[0], p[1], 3)) if (r.gap < 0 && r.d < Math.max(1, len / 10)) { const t = turn(d, r.dir); if (Math.min(t, 180 - t) < 28) { along = true; continue; } if (!road || (r.ch.c === 'r' && road.c !== 'r')) road = { c: r.ch.c, dir: r.dir, q: r.q }; } }
+    // two walks may meet at a point just off the curb: the crossing then runs on to the slab ahead of it
+    const ahead = (e, sg) => { const p = at(e), u = dir(at(e - sg * Math.min(1.5, len / 2)), p); for (let k = 0.25; k <= 3.5; k += 0.25) { const q = [p[0] + u[0] * k, p[1] + u[1] * k]; if (!onAsphalt(...q)) return onWalk(q[0] + u[0] * 0.5, q[1] + u[1] * 0.5) ? { q, u } : null; } return null; };
+    const end0 = a < 0.3, end1 = b > s.len - 0.3, go0 = end0 && road && len > 2 ? ahead(a, -1) : null, go1 = end1 && road && len > 2 ? ahead(b, 1) : null, open0 = end0 && !go0, open1 = end1 && !go1, full = !open0 && !open1, P = go0 ? go0.q : at(a), Q = go1 ? go1.q : at(b), mid = go0 || go1 ? lerp(P, Q, 0.5) : at((a + b) / 2), span = len + (go0 ? dist(P, at(a)) : 0) + (go1 ? dist(Q, at(b)) : 0);
+    if (full) for (const g of [go0, go1]) if (g) ramps.push({ o: g.q, d: g.u, w: s.w });
+    const tag = s.marks.find((m) => m.k === 'x' && m.s0 < b && m.s1 > a)?.m?.t?.m;
     if (len > 46 || !dist(at(a), at(b))) { if (len > 46) oddCross.push({ p: mid, len }); continue; }
-    for (const [e, sg, skip] of [[a, -1, open0], [b, 1, open1]]) if (!skip) { const p = at(e), q = at(e + sg * 0.8); if (onWalk(...q)) ramps.push({ o: p, d: dir(p, at(e + sg * 1.2)), w: s.w }); }
-    if (!full && !road) continue;
+    for (const [e, sg, skip] of [[a, -1, end0], [b, 1, end1]]) if (!skip) { const p = at(e), q = at(e + sg * 0.8); if (onWalk(...q) || onWalk(...at(e + sg * 0.3))) ramps.push({ o: p, d: dir(p, at(e + sg * 1.2)), w: s.w }); } // (or 0.3: a narrow island)
+    if ((!full && !road) || (along && (!road || len > 16))) continue;
     const t = road ? turn(d, road.dir) : 90; if (Math.min(t, 180 - t) < 28) continue;
     if (!full) continue;
     const zebra = road?.c === 'r' ? tag !== 0 : tag === 1;
-    if (zebra) { const rd = road?.dir || [-d[1], d[0]]; crossings.push({ x: mid[0], z: mid[1], dirx: rd[0], dirz: rd[1], width: Math.max(2.6, s.w), length: len * Math.abs(d[0] * -rd[1] + d[1] * rd[0]), crx: d[0], crz: d[1], road: road?.c || 's' }); }
-    else aprons.push(...strip(slice(s.pts, a - 0.05, b + 0.05), s.w));
+    if (zebra) { const rd = road?.dir || [-d[1], d[0]]; crossings.push({ x: mid[0], z: mid[1], dirx: rd[0], dirz: rd[1], width: Math.max(2.6, s.w), length: span * Math.abs(d[0] * -rd[1] + d[1] * rd[0]), crx: d[0], crz: d[1], road: road?.c || 's' }); }
+    else { aprons.push(...strip(slice(s.pts, a - 0.05, b + 0.05), s.w)); for (const [g, e] of [[go0, a], [go1, b]]) if (g) aprons.push(...strip([at(e), g.q], s.w)); }
   }
 }
 // two ways over the same spot are one crossing
@@ -144,8 +151,8 @@ for (const c of crossings) if (c.crx * -c.dirz + c.crz * c.dirx < 0) { c.crx *= 
 say('crossings', crossings.length);
 
 // second round: curb ramps, aprons, brick, curb stones, and the openings in the lawn
-const rampC = ramps.map((r) => { const a = [r.o[0] - r.d[0] * 1.5, r.o[1] - r.d[1] * 1.5], b = [r.o[0] + r.d[0] * RAMP_LEN, r.o[1] + r.d[1] * RAMP_LEN], p = strip([a, b], r.w + 0.6); return { r, p, b: boundsC(p[0]) }; }); // (a little wider, so no sliver of slab is left standing beside it)
-const rampOut = [], rampAt = new Map(), apronC = bag(aprons), T = {}, cm = (v) => Math.round(v * 100); let lawnArea = 0;
+const rampS = []; for (const r of ramps.map((r) => square(r, onAsphalt)).sort((a, b) => b.w - a.w)) if (!rampS.some(({ r: q }) => Math.hypot(q.o[0] - r.o[0], q.o[1] - r.o[1]) < 0.5 && q.d[0] * r.d[0] + q.d[1] * r.d[1] > 0.94)) rampS.push(shape(r));
+const rampOut = [], rampAt = new Map(), noStallT = new Map(), apronC = bag(aprons), T = {}, cm = (v) => Math.round(v * 100); let lawnArea = 0;
 const zebraC = bag(crossings.flatMap((c) => { const h = [c.crx * c.length * 0.6, c.crz * c.length * 0.6]; return strip([[c.x - h[0], c.z - h[1]], [c.x + h[0], c.z + h[1]]], c.width + 0.4); }));
 const put = (name, region, q, extra) => { let t = 0; for (const [k, p] of tiles(region, o, TILE, q.ni, q.nj, q.i, q.j)) { const [i, j] = k.split(',').map(Number), b = [o[0] + i * TILE, o[1] + j * TILE]; t += putTile(name, k, p, b, extra); } return t; };
 function putTile(name, key, p, b, extra) {
@@ -157,12 +164,24 @@ function putTile(name, key, p, b, extra) {
   }
   return area(p);
 }
+const clip2 = (l, W) => (l.length ? both(union(l), W) : []);
 const sums = { c: 0, b: 0, k: 0, r: 0, a: 0, p: 0 }, dbgOut = { c: [], b: [], k: [], r: [], a: [], p: [] };
 for (const q of squares) {
-  const w = q.asphalt && within(q, HOLD); if (!w) continue; const W = rect(w), { asphalt, walls, steps, paving } = q; let { walks } = q, ramped = [];
-  for (const k of rampC) { if (k.b[0] > w[2] || k.b[2] < w[0] || k.b[1] > w[3] || k.b[3] < w[1]) continue; const p = minus(both(k.p, paving), union(ramped, asphalt)).filter((c) => Math.abs(area([c])) > 0.3); if (!p.length) continue; if (!rampAt.has(k)) { rampAt.set(k, rampOut.length); rampOut.push(k.r); } const n = put('p', p, q, rampAt.get(k)); sums.p += n; if (n) dbgOut.p.push(...p); ramped.push(...p); }
+  const w = q.asphalt && within(q, HOLD); if (!w) continue; const W = rect(w), { asphalt, walls, steps } = q; let { walks, paving } = q, ramped = [];
+  const here = rampS.filter(({ b }) => b[0] < w[2] && b[2] > w[0] && b[1] < w[3] && b[3] > w[1]), solid = union(walls, steps, esjC(w));
+  // a scrap of grass shut in between walks, ramps and the curb is paved too
+  if (here.length) {
+    const beside = minus(both(union(here.flatMap((s) => s.lawn)), W), union(solid, asphalt)), all = union(asphalt, paving, solid, beside), scraps = islands(all).flatMap((i) => i.holes).map((h) => [...h].reverse()).filter((h) => Math.abs(area([h])) < 5);
+    if (scraps.length) { const near = grow(scraps, 0.05); walks = union(walks, minus(union(scraps, islands(beside).filter((i) => both([i.outer], near).length && area([i.outer]) < 6).map((i) => i.outer)), union(asphalt, solid, both(union(mallP(w)), W)))); paving = union(paving, walks); }
+  }
+  const slabs = union(walks, both(union(mallS(w)), W));
+  for (const { shape: s, on, side, p } of rampPieces(here, { paving: slabs, asphalt, solid: union(solid, minus(paving, slabs)) })) {
+    if (!rampAt.has(on)) { rampAt.set(on, rampOut.length); rampOut.push({ o: on.p, d: on.u, w: side ? 0 : s.r.w }); }
+    const n = put('p', p, q, rampAt.get(on)); sums.p += n; if (n) dbgOut.p.push(...p); ramped.push(...p);
+  }
   ramped = union(ramped); walks = tidy(minus(walks, ramped), 0.4, 0.4, w);
   let apron = both(union(apronC(w)), asphalt); if (apron.length) apron = tidy(minus(apron, union(zebraC(w))), 1, 1, w);
+  store(both(grow(union(apron, clip2(zebraC(w), W), clip2(crossC(w), W), ramped), 0.35), W), q, noStallT);
   // brick: real brick walks and squares; a concrete walk that crosses one runs through it, so the two meet edge to edge
   let brick = minus(union(minus(union(brickS(w)), union(greyS(w))), brickC(w)), union(greyC(w))); if (brick.length) brick = tidy(open(both(brick, walks), 0.2, 'miter'), 1.2, 0.5, w);
   const concrete = tidy(minus(walks, brick), 0.25, 0.1, w);
@@ -175,6 +194,8 @@ for (const q of squares) {
     lawnArea += putTile('g', key, minus(rect(e), union(p, cutoutC(e))), b); (T[key] ||= {}).x = 1;
   }
 }
+const noStall = lookup(noStallT), stalls = stallRows({ lots: lots.filter((r) => Math.abs(r[0][0] - ESJ_LOT.west) > 0.2 || Math.abs(r[0][1] - ESJ_LOT.north) > 0.2), roads: roads.ways.map((w) => { const pts = []; for (let k = 0; k < w.p.length; k += 2) pts.push([w.p[k] / 10, w.p[k + 1] / 10]); return { pts, hw: w.w / 20 }; }), asphalt: onAsphalt, blocked: noStall }); // (ESJ's lot has its own)
+say(`parking: ${stalls.rows.reduce((s, r) => s + r[5], 0)} stalls in ${stalls.rows.length} rows; lots without one: ${stalls.bare.map((r) => r[0].map(Math.round).join(',')).join('  ') || 'none'}`);
 say('curbs, ramps', rampOut.length, 'steps', flights.length, 'tiles', Object.keys(T).length);
 
 // ---- doors: does a walk reach each one? (reported for review) ------------------------------------------------------
@@ -226,6 +247,7 @@ const out = {
   crossings: crossings.map((c) => ({ x: r2(c.x), z: r2(c.z), dirx: r4(c.dirx), dirz: r4(c.dirz), width: r2(c.width), length: r2(c.length), crx: r4(c.crx), crz: r4(c.crz), road: c.road })),
   ramps: rampOut.map((r) => [r2(r.o[0]), r2(r.o[1]), r4(r.d[0]), r4(r.d[1]), r2(r.w)]),
   flights: flights.map(({ s, m }) => ({ a: m.A.map(r2), b: m.B.map(r2), w: s.w, n: m.n, g: m.groups, ...(m.b ? { brick: 1 } : {}), ...(m.m?.t?.h || m.n >= 5 ? { rail: 1 } : {}) })),
+  stalls: stalls.rows.map(([x, z, ax, az, side, n, deep, wide]) => [r2(x), r2(z), r4(ax), r4(az), side, n, deep, ...(wide === STALL ? [] : [wide])]),
   open: [...world.areas.filter((q) => q.t === 'plaza' && !q.far).map((q) => q.p), ...ofKind('area').map((r) => r.flatMap(([x, z]) => [Math.round(x * 10), Math.round(z * 10)]))],
   tiles: T,
 };

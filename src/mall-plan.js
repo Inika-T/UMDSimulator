@@ -526,7 +526,8 @@ export function cutRoads(ways) {
 export function cutRamps(ramps, length) {
   let n = 0;
   for (const [x, z, dx, dz, w] of ramps) {
-    const h = w / 2, at = (s, v) => [x + dx * s - dz * v, z + dz * s + dx * v], hole = ccw([at(-1.5, -h), at(length, -h), at(length, h), at(-1.5, h)]), cx = x + dx * length / 2, cz = z + dz * length / 2;
+    if (!w) continue; // the sloped side of another one
+    const h = w / 2 + length, at = (s, v) => [x + dx * s - dz * v, z + dz * s + dx * v], hole = ccw([at(-2.5, -h), at(length, -h), at(length, h), at(-2.5, h)]), cx = x + dx * length / 2, cz = z + dz * length / 2;
     for (let i = PIECES.length - 1; i >= 0; i--) {
       const p = PIECES[i]; if (p.m === 'x' || p.plaza || cx < p.bb[0] - 4 || cx > p.bb[2] + 4 || cz < p.bb[1] - 4 || cz > p.bb[3] + 4) continue;
       const parts = lessRing(p.r, hole); if (parts.length === 1 && parts[0] === p.r) continue;

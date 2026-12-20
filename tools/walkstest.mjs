@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { decodeRing, makeHeight, parseTerrain } from '../src/data.js';
-import { applyGrades, ESJ_WEST } from '../src/grades.js';
+import { applyGrades, ESJ_NORTH, ESJ_WEST } from '../src/grades.js';
 import { inArea } from '../src/mall-plan.js';
 import { footGraph } from '../src/npcs.js';
-import { RAISE, SINK, TILE, VERSION, cells, installWalks, makeSurface } from '../src/walks.js';
+import { RAISE, RAMP_LEN, SINK, STALL, TILE, VERSION, cells, installWalks, makeSurface, stopAt } from '../src/walks.js';
 
 const read = (f) => fs.readFileSync(new URL('../data/' + f, import.meta.url)), json = (f) => JSON.parse(gunzipSync(read(f)));
 const world = json('world.json.gz'), data = json('walks.json.gz'), bytes = gunzipSync(read('terrain.bin.gz'));
@@ -66,6 +66,33 @@ assert.equal(JSON.parse(read('manifest.json')).files['walks.json.gz'], read('wal
 {
   const low = []; for (const w of data.walks) along(w, (x, z) => { if (!inCore(x, z) || inArea(x, z)) return; const k = S.kind(x, z); if ((k === 'c' || k === 'b') && Math.abs(S.ground(x, z) - S.lattice(x, z) - RAISE) > 1e-6) low.push([x, z]); });
   assert.equal(low.length, 0, `not level with the rest: ${show(low)}`);
+}
+
+// curb ramps: one even slope from the road up to the walk, with nothing left standing on it
+{
+  const bad = []; let n = 0;
+  for (const [x, z, dx, dz, w] of data.ramps) {
+    if (!w || !inCore(x, z)) continue; n++; // (no width: the sloped side of another one)
+    for (const v of [-0.3, 0, 0.3]) { let was = null; for (let s = 0.03; s <= RAMP_LEN + 0.2; s += 0.05) { const X = x + dx * s - dz * v * w, Z = z + dz * s + dx * v * w, k = S.kind(X, Z), y = 'pcb'.includes(k || '-') && !inArea(X, Z) ? S.ground(X, Z) - S.lattice(X, Z) : null; if (y !== null && was !== null && Math.abs(y - was) > 0.06) { bad.push([X, Z, y - was]); s = 9; v === 0 || (was = null); } was = y; } }
+  }
+  assert.ok(n > 500 && bad.length < n * 0.02, `${bad.length} upright edges on ${n} curb ramps: ${show(bad)}`);
+}
+
+// the walks meet ESJ's paving level
+{
+  const e = ESJ_WEST, off = []; let n = 0;
+  const look = (x, z) => { if (!'cb'.includes(S.kind(x, z) || '-')) return; n++; if (Math.abs(S.ground(x, z) - e.upper) > 0.03) off.push([x, z, S.ground(x, z) - e.upper]); };
+  for (let x = e.west + 0.3; x < e.facade; x += 0.5) look(x, e.north - 0.1); for (let z = e.north + 0.3; z < e.wallEnd; z += 0.5) look(e.west - 0.1, z);
+  assert.ok(n > 8 && !off.length, `${off.length} of ${n} spots are not level with ESJ's plaza: ${show(off)}`);
+  const d = ESJ_NORTH, step = S.ground(25.4, d.edge - 0.1) - d.walk; assert.ok('cb'.includes(S.kind(25.4, d.edge - 0.1) || '-') && Math.abs(step) < 0.03, `the walk to ESJ's north door is ${step.toFixed(2)} m off its landing`);
+}
+
+// parking: every lot has stalls with parking blocks, and they stand on the asphalt, clear of walks and crossings
+{
+  const blocks = data.stalls.flatMap(([x, z, ax, az, side, n, deep, wide = STALL]) => Array.from({ length: n }, (_, i) => [x + ax * (i + 0.5) * wide - az * side * stopAt(deep), z + az * (i + 0.5) * wide + ax * side * stopAt(deep)])), off = blocks.filter(([x, z]) => S.kind(x, z) !== 'r');
+  assert.equal(off.length, 0, `${off.length} of ${blocks.length} parking blocks are not on asphalt: ${show(off)}`);
+  const lots = world.areas.filter((a) => a.t === 'parking' && !a.far && !a.coverWays).map((a) => decodeRing(a.p)), bare = lots.filter((r) => !blocks.some(([x, z]) => pip(x, z, r)));
+  assert.equal(bare.length, 0, `${bare.length} of ${lots.length} lots have no parking blocks: ${show(bare.map((r) => r[0]))}`);
 }
 
 // steps: comfortable risers, level with the walks at both ends

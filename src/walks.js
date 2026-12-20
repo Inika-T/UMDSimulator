@@ -13,8 +13,10 @@ export const SINK = 0.1;                // roads lie this far below the lawn bes
 export const KERB = 0.24;               // width of the curb stone
 export const KERB_UP = 0.035;           // and how far it stands out of the grass
 export const RAMP_LEN = 1.6;            // a curb ramp comes down over this length
-export const APRON = -SINK + 0.03;      // a sidewalk carried across a driveway
-export const FOOT = -SINK + 0.015;      // the bottom of a curb ramp
+export const FOOT = -SINK + 0.02;       // the bottom of a curb ramp
+export const APRON = FOOT;              // a sidewalk carried across a driveway: level with the ramps at its ends
+export const STALL = 2.7;               // width of a parking stall
+export const stopAt = (deep) => (deep < 3 ? 0.35 : 0.75); // how far its parking block stands from its head
 const CHEEK = 0.25, CHEEK_UP = 0.1;     // the low walls beside a flight of steps
 export { RAISE };
 
@@ -145,7 +147,8 @@ export function makeSurface(data, height, core) {
   const LIFT = { c: RAISE, b: RAISE, a: APRON, k: KERB_UP, r: -SINK };
   const lift = (q, x, z) => (q.kind === 'p' ? rampUp(q.ramp, x, z) : LIFT[q.kind]);
   const tileAt = (x, z) => at(Math.floor((x - ox) / TILE), Math.floor((z - oz) / TILE));
-  const ground = (x, z) => { const t = tileAt(x, z); if (!t) return height(x, z); const y = onFlight(t, x, z); if (y !== null) return y; const q = find(t, x, z); return q ? lattice(x, z) + lift(q, x, z) : height(x, z); };
+  const SEAM = 0.012; // outlines are kept to the centimetre, which can leave a hair between two of them: nobody's foot drops in
+  const ground = (x, z) => { const t = tileAt(x, z); if (!t) return height(x, z); const y = onFlight(t, x, z); if (y !== null) return y; const q = find(t, x, z) || (t.rings.length ? find(t, x + SEAM, z) || find(t, x - SEAM, z) || find(t, x, z + SEAM) || find(t, x, z - SEAM) : null); return q ? lattice(x, z) + lift(q, x, z) : height(x, z); };
   const kind = (x, z) => { const t = tileAt(x, z); if (!t) return null; if (onFlight(t, x, z) !== null) return 't'; return find(t, x, z)?.kind ?? null; };
   // is there a top of one of these kinds at (x, z)? (for the sides: what stands next to an edge)
   const has = (kinds, x, z) => { const t = tileAt(x, z); if (!t) return false; const lx = x - t.x, lz = z - t.z; return t.rings.some((q) => kinds.includes(q.kind) && lx >= q.x0 && lx <= q.x1 && lz >= q.z0 && lz <= q.z1 && inside(q.r, lx, lz)); };
@@ -194,6 +197,10 @@ export function roadPaint(S, world, scene, material) {
     const n = Math.floor((c.length + 0.6) / 1.2 - 0.3), b0 = -(n * 1.2 - 0.6) / 2; for (let i = 0; i < n; i++) quad(-A, A, b0 + i * 1.2, b0 + i * 1.2 + 0.6, true);
     if (c.road === 'r' && c.length >= 6) { const ks = (fx * dx + fz * dz) * L, a0 = -A + Math.min(0, ks) - 1.2, a1 = A + Math.max(0, -ks) + 1.2; quad(a0 - 0.45, a0, 0.3, L - 0.35, false); quad(a1, a1 + 0.45, -L + 0.35, -0.3, false); } // traffic keeps right
   }
+  // the lines between parking stalls
+  for (const [x, z, ax, az, side, n, deep, wide = STALL] of S.data.stalls || []) for (let i = 0; i <= n; i++) {
+    const mx = -az * side, mz = ax * side, X = x + ax * i * wide, Z = z + az * i * wide, at = (a, b) => [X + ax * a + mx * b, Z + az * a + mz * b]; lay([at(-0.05, 0.1), at(0.05, 0.1), at(0.05, deep - 0.1), at(-0.05, deep - 0.1)], WHITE);
+  }
   // yellow dashes down the middle of two-lane roads, but not through crossings or junctions
   const deg = new Map(), ways = world.ways.filter((w) => !w.far && w.c === 'r'), key = (p, k) => p[k] + ',' + p[k + 1];
   for (const w of world.ways) if (!w.far && (w.c === 'r' || w.c === 's')) for (let k = 0; k < w.p.length; k += 2) deg.set(key(w.p, k), (deg.get(key(w.p, k)) || 0) + (k && k + 2 < w.p.length ? 2 : 1) * (w.c === 'r' ? 1 : 0.5));
@@ -231,7 +238,7 @@ export function buildWalks({ S, scene, mats, kit, col }) {
       if (q.kind === 'r') continue;
       const c = chunk(t.x + 0.01, t.z + 0.01, q.kind === 'b'), r = q.r, top = (x, z) => S.lattice(x, z) + S.lift(q, x, z);
       let nrm = [0, 1, 0];
-      cells(r, (p, i, j, far, tri) => { const ids = []; if (q.kind === 'p') { const [, , dx, dz] = q.ramp, s = (S.lift({ kind: 'c' }) - FOOT) / RAMP_LEN, l = Math.hypot(s, 1); nrm = [(-dx * s) / l, 1 / l, (-dz * s) / l]; } for (let k = 0; k < p.length; k += 2) { const x = t.x + p[k], z = t.z + p[k + 1]; ids.push(push(c, x, top(x, z), z, ...nrm)); } for (const k of tri) c.idx.push(ids[k]); });
+      cells(r, (p, i, j, far, tri) => { const ids = []; if (q.kind === 'p') { const [, , dx, dz] = q.ramp, s = (S.lift({ kind: 'c' }) - FOOT) / RAMP_LEN, l = Math.hypot(s, 1); nrm = [(-dx * s) / l, 1 / l, (-dz * s) / l]; let flat = true; for (let k = 0; k < r.length; k += 2) if (S.lift(q, t.x + r[k], t.z + r[k + 1]) > FOOT + 0.004) flat = false; if (flat) nrm = [0, 1, 0]; } for (let k = 0; k < p.length; k += 2) { const x = t.x + p[k], z = t.z + p[k + 1]; ids.push(push(c, x, top(x, z), z, ...nrm)); } for (const k of tri) c.idx.push(ids[k]); });
       // sides, wherever nothing at the same level carries on
       let A = 0; for (let i = 0; i < r.length; i += 2) { const m = (i + 2) % r.length; A += r[i] * r[m + 1] - r[m] * r[i + 1]; }
       for (let i = 0; i < r.length; i += 2) {
@@ -249,6 +256,17 @@ export function buildWalks({ S, scene, mats, kit, col }) {
           if (q.kind === 'p') { const gp = S.lattice(px, pz) + 0.01, gq = S.lattice(qx, qz) + 0.01; if ((gp > yp + 0.005 || gq > yq + 0.005) && S.kind(mx, mz) === null) wall(c, px, pz, qx, qz, Math.max(gp, yp), Math.max(gq, yq), yp, yq, -ox, -oz); } // the cut in the lawn beside the foot of a ramp
         }
       }
+    }
+  }
+  // a concrete parking block at the head of every stall, lying on the lot however it slopes
+  for (const r of S.data.stalls || []) {
+    const [x, z, ax, az, side, n, deep, wide = STALL] = r, mx = -az * side, mz = ax * side, stop = stopAt(deep); // m: into the stall
+    for (let i = 0; i < n; i++) {
+      const cx = x + ax * (i + 0.5) * wide + mx * stop, cz = z + az * (i + 0.5) * wide + mz * stop, c = chunk(cx, cz, false), P = (a, b, y) => { const X = cx + ax * a + mx * b, Z = cz + az * a + mz * b; return [X, S.lattice(X, Z) - SINK + y, Z]; };
+      const face = (nx, ny, nz, ...p) => { const id = p.map((v) => push(c, v[0], v[1], v[2], nx, ny, nz)), [u, v, w] = p, e = [v[0] - u[0], v[1] - u[1], v[2] - u[2]], f = [w[0] - u[0], w[1] - u[1], w[2] - u[2]], s = (e[1] * f[2] - e[2] * f[1]) * nx + (e[2] * f[0] - e[0] * f[2]) * ny + (e[0] * f[1] - e[1] * f[0]) * nz; for (let k = 1; k < 3; k++) s > 0 ? c.idx.push(id[0], id[k], id[k + 1]) : c.idx.push(id[0], id[k + 1], id[k]); };
+      const L = 0.88, l = 0.83, B = 0.12, b = 0.075, h = 0.13, o = -0.03;
+      face(0, 1, 0, P(-l, -b, h), P(l, -b, h), P(l, b, h), P(-l, b, h));
+      for (const g of [-1, 1]) { face(mx * g * 0.94, 0.33, mz * g * 0.94, P(-L, B * g, o), P(L, B * g, o), P(l, b * g, h), P(-l, b * g, h)); face(ax * g * 0.94, 0.33, az * g * 0.94, P(L * g, -B, o), P(L * g, B, o), P(l * g, b, h), P(l * g, -b, h)); }
     }
   }
   // steps, with low walls holding the lawn back on both sides

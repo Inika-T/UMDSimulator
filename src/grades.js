@@ -172,6 +172,8 @@ function esjGrade(height, terrain, world) {
   // The Campus Drive walk descends along the north wing. Taper the
   // plaza's lift across the facade, ending at the east walk in the lawn.
   const road = gridZ(-175), eastWalk = gridX(26), mall = hasMall(world);
+  // Walks stand RAISE above the lawn, so the lawn round the plaza lies that much lower than its paving: they meet level.
+  const sunk = mall ? RAISE : 0;
   const clamp = t => Math.max(0, Math.min(1, t));
   const ease = t => t * t * (3 - 2 * t);
   height.grades.push({
@@ -186,16 +188,13 @@ function esjGrade(height, terrain, world) {
         const inside = ease(clamp((z - e.north - 4) / 12));
         const pad = clamp((e.east + 8 - x) / 4);
         const weight = west * across * (along + (pad - along) * inside);
-        return weight === 1 ? e.upper : h + (e.upper - h) * weight;
+        const level = e.upper - sunk; return weight === 1 ? level : h + (level - h) * weight;
       }
       // The southern path meets the full width of the new upper landing.
       const rise = clamp((z - e.courtEnd - grid.step) / grid.step);
       // With the Mall's walks in, the front walk comes down from that landing at one even slope, to the lawn's own level.
       const out = x - e.wallX - e.apronWidth;
       const low = e.lower + (mall ? e.upper - (e.upper - FRONT_FOOT) * clamp(out / 20) - e.lower : (e.upper - e.lower) * clamp(1 - out / 16)) * rise;
-      // The Mall's walks stand RAISE above the lawn. South of the plaza the lawn drops by that much, so they come up
-      // level with this paving, which shows the same raised edge.
-      const sunk = mall ? RAISE * clamp((z - e.north - 8 * grid.step) / grid.step) : 0;
       const level = (x < e.wallX || z < e.southEdge ? e.upper : low) - sunk;
       // Only blend back into campus outside the level approaches.
       const weight = clamp(Math.min((x - e.padWest + 24) / 12, (e.east + 8 - x) / 4,
@@ -210,13 +209,14 @@ function campusDriveGrade(height, grid, world) {
   const n = ESJ_NORTH;
   n.edge = grid.z0 + Math.round((-162.6 - grid.z0) / grid.step) * grid.step;
   const clamp = t => Math.min(1, Math.max(0, t));
+  const sunk = hasMall(world) ? RAISE : 0; // the walk to the door stands that far above the lawn: they meet level
   // Keep both rows bracketing the sidewalk level. Drop the next row
   // below the treads so even the bottom riser clears the terrain mesh.
   height.grades.push({
     bb: [14, -172, 39, -148],
     at(x, z, h) {
       const weight = clamp(Math.min((x - 14) / 6, (39 - x) / 6, (z + 172) / 5, (-148 - z) / 6));
-      const bed = n.walk - (n.drop + 0.23) * clamp((z - n.edge) / grid.step);
+      const bed = n.walk - sunk - (n.drop + 0.23 - sunk) * clamp((z - n.edge) / grid.step);
       return h + (bed - h) * weight;
     },
   });

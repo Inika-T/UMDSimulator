@@ -208,8 +208,8 @@ export function buildNet({ world, roads, edits = [], blockedRings, doors = [], l
   // ---- 7. walks drawn by hand, as their own strokes
   const snapTo = new Set();
   for (const e of edits) if (e.op === 'add') {
-    const s = { raw: e.pts.map((p) => p.slice()), ids: [], ms: [], w: e.w || 2.4, hand: true, brick: !!e.brick, marks: [], loose: e.loose, curve: e.curve, free: e.free, over: !!e.over };
-    s.pts = e.curve ? fillet(e.pts, { dev: 3, maxT: 20, lo: 1 }) : s.raw; if (e.stairs) s.marks.push({ k: 't', b: false, m: { k: 't', t: { n: e.steps, h: e.rail } }, a: e.pts[0], z: e.pts.at(-1), len: length(e.pts) });
+    const s = { raw: e.pts.map((p) => p.slice()), ids: [], ms: [], w: e.w || 2.4, hand: true, brick: !!e.brick, marks: [], loose: e.loose, curve: e.curve, free: e.free, over: !!e.over, wfix: e.wfix };
+    s.pts = e.curve ? fillet(e.pts, { dev: 3, maxT: 20, lo: 1 }) : s.raw; if (e.stairs) s.marks.push({ k: 't', b: !!e.brick, m: { k: 't', t: { n: e.steps, h: e.rail } }, a: e.pts[0], z: e.pts.at(-1), len: length(e.pts) });
     strokes.push(s); snapTo.add(s);
   }
   for (const e of edits) if (e.op === 'width') { let hit = null; for (const s of strokes) { const n = lineNear(e.at, s.pts); if (n && n.d < 3.5 && (!hit || n.d < hit.d)) hit = { d: n.d, s }; } if (hit) { hit.s.w = e.w; hit.s.wfix = true; } else missed.push(e); }
