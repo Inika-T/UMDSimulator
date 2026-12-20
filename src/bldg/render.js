@@ -920,10 +920,11 @@ export function specBuilding(S, b, entry, ringOverride = null) {
 }
 
 // ------------------------------------------------------------------ extras, kits, signs (after every building)
-export function specExtras(S) {
+export function* specExtras(S) {
   S.signs ||= []; S.kitFor ||= (key) => { if (!S.kits.has(key)) S.kits.set(key, new Kit()); return S.kits.get(key); };
   const out = { pools: [], courts: [], doors: (S.doors ||= []), arches: (S.arches ||= []), notes: (S.notes ||= {}), chunks: [], tick: null };
-  S.specs.extras.forEach((x, i) => {
+  for (const [i, x] of S.specs.extras.entries()) {
+    yield;
     try {
       if (x.kind === 'building') {
         const ring = llRing(x.ring); let g = Infinity; for (const [px, pz] of ring) g = Math.min(g, S.height(px, pz));
@@ -940,11 +941,12 @@ export function specExtras(S) {
         callCustom(S, x.zone, x.fn || x.name, makeCtx(E, x));
       }
     } catch (e) { console.error(`[bldg] extra ${x.name} (${x.kind}) failed:`, e); }
-  });
+  }
   let t0 = performance.now();
   for (const [key, kit] of S.kits) {
     const m = kit.mesh('bkit ' + key, !key.endsWith('f'));
     if (m) { S.scene.add(m); out.chunks.push(m); }
+    yield;
   }
   const paved = S.pavedKit?.mesh('raised-paving');
   if (paved) { paved.material = sweptMaterial(); S.scene.add(paved); out.chunks.push(paved); }
@@ -957,7 +959,7 @@ export function specExtras(S) {
     out.chunks.push(lawns);
   }
   tick(S, 'merge', t0); t0 = performance.now();
-  buildSigns(S);
+  yield* buildSigns(S);
   tick(S, 'signs', t0);
   console.info('[bldg] ' + S.specs.byId.size + ' specs; ms ' + Object.entries(S.T || {}).map(([k, v]) => k + ' ' + v.toFixed(0)).join(', '));
   const toast = new Set();
@@ -1043,10 +1045,11 @@ function volleyball(S, x) {
 }
 
 // all facade signs in canvas atlases (32 per 2048 page): one draw call per page
-function buildSigns(S) {
+function* buildSigns(S) {
   const list = S.signs; if (!list.length) return;
   const PW = 2048, SWd = 1024, SH = 128, PER = 32;
   for (let p0 = 0; p0 < list.length; p0 += PER) {
+    yield;
     const page = list.slice(p0, p0 + PER);
     const cv = document.createElement('canvas'); cv.width = PW; cv.height = PW;
     const g = cv.getContext('2d');
@@ -1055,8 +1058,15 @@ function buildSigns(S) {
       const col = i % 2, row = Math.floor(i / 2), x0 = col * SWd, y0 = row * SH;
       let size = 92; const fam = s.font === 'sans' ? 'Helvetica, Arial, sans-serif' : 'Georgia, "Times New Roman", serif';
       g.font = `700 ${size}px ${fam}`;
-      while (g.measureText(s.text).width > SWd - 40 && size > 20) { size -= 4; g.font = `700 ${size}px ${fam}`; }
-      const tw = Math.min(SWd, g.measureText(s.text).width + 40);
+      // Estimate the next size from the measured width. Measuring at every
+      // four-pixel step creates dozens of font layouts for long names.
+      let width = g.measureText(s.text).width;
+      while (width > SWd - 40 && size > 20) {
+        size = Math.max(20, Math.min(size - 4, 4 * Math.ceil(size * (SWd - 40) / (4 * width))));
+        g.font = `700 ${size}px ${fam}`;
+        width = g.measureText(s.text).width;
+      }
+      const tw = Math.min(SWd, width + 40);
       if (s.panel) { g.fillStyle = s.panel; g.fillRect(x0 + (SWd - tw) / 2, y0 + 4, tw, SH - 8); }
       g.fillStyle = s.color; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(s.text, x0 + SWd / 2, y0 + SH / 2 + 4);

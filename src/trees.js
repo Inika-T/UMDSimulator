@@ -2,6 +2,7 @@
 // (setSeason); mid-October by default.
 import { TREE_ROWS, paving, LAMPS, TALL_LAMPS } from './mall-plan.js';
 import * as THREE from 'three';
+import { finish } from './steps.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { litMaterial, lin } from './gfx.js';
 import { ESJ_WEST, ESJ_LOT } from './grades.js';
@@ -118,7 +119,8 @@ function treeMaterial() {
   });
 }
 
-export function buildTrees(world, height, scene, col, surface = null) {
+export const buildTrees = (...a) => finish(treeSteps(...a));
+export function* treeSteps(world, height, scene, col, surface = null) {
   // a trunk on a walk or in a road moves to the nearest grass; with none close by it goes
   const onGrass = (x, z, r = 0.75) => { for (let k = 0; k < 8; k++) if (surface.kind(x + Math.cos(k * Math.PI / 4) * r, z + Math.sin(k * Math.PI / 4) * r)) return false; return !surface.kind(x, z); };
   const toGrass = (x, z) => { if (onGrass(x, z)) return [x, z]; for (let d = 0.5; d <= 3; d += 0.5) for (let k = 0; k < 12; k++) { const px = x + Math.cos(k * Math.PI / 6) * d, pz = z + Math.sin(k * Math.PI / 6) * d; if (onGrass(px, pz) && !col?.solidAt(px, pz)) return [px, pz]; } return null; };
@@ -145,6 +147,7 @@ export function buildTrees(world, height, scene, col, surface = null) {
   for (const [tx, tz, kind, size, planned] of list) {
     let x = tx / 10, z = tz / 10;
     const sc = size / 100, i = count;
+    if (i % 200 === 0) yield;
     // Move the tree beside Stamp's plaza into the lawn, clear of the seats.
     if (tx === -2559 && tz === -1802) { x = -250; z = -184; }
     const spot = surface && !planned ? toGrass(x, z) : [x, z]; if (spot) [x, z] = spot;

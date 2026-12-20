@@ -52,7 +52,7 @@ export function footGraph(ways, keep = () => true) {
 
 // Pose one skeleton over and over, copying the joint matrices into batches. A
 // hundred students wearing the same shoes still cost one draw for those shoes.
-export function students(capacity) {
+export function students(capacity, shadows = false) {
   const ch = studentRig(), group = new THREE.Group(), batches = new Map();
   const material = litMaterial({ vertexColors: true, noSnow: true, albedo: 'vCol', ...dyeShader });
   function begin() {
@@ -62,7 +62,9 @@ export function students(capacity) {
     const t = time+n.off;
     ch.root.position.set(n.x,n.y,n.z);
     ch.root.rotation.set(rx,n.yaw,0,'YXZ');
-    poseWalk(ch,n.phase,n.pose === POSE.walk ? n.speed*n.slow : 0,t);
+    ch.shoulderWidth = n.model.shoulderWidth;
+    poseWalk(ch,n.phase,(n.pose ?? POSE.walk) === POSE.walk ? n.speed*n.slow : 0,t);
+    if (n.holdingFlyer) ch.elbowR.rotation.x = -1.55;
     if (n.pose === POSE.sit) poseSit(ch);
     else if (n.pose === POSE.phone) {
       ch.armR.rotation.x = -.35; ch.elbowR.rotation.x = -1.75;
@@ -83,6 +85,7 @@ export function students(capacity) {
       let batch = batches.get(geo);
       if (!batch) {
         batch = studentBatch(geo,capacity*2,material);
+        batch.mesh.castShadow = shadows;
         batches.set(geo,batch); group.add(batch.mesh);
       }
       batch.set(batch.mesh.count++,ch[joint].matrixWorld,n.model.colors);
@@ -91,7 +94,11 @@ export function students(capacity) {
   function end() {
     for (const batch of batches.values()) batch.upload();
   }
-  return { group, begin, draw, end };
+  function dispose() {
+    for (const {mesh} of batches.values()) { mesh.dispose(); mesh.geometry.dispose(); }
+    material.dispose();
+  }
+  return { group, begin, draw, end, dispose };
 }
 
 export function makeNPCs({ world, height, col, scene }) {

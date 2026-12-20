@@ -38,7 +38,7 @@ function nearInstanced(geo, material, list, name, R, shadow) {
   return im;
 }
 
-export function buildProps({ world, height, col, scene }) {
+export function* buildProps({ world, height, col, scene }) {
   let seed = 4242;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   const free = (x, z, r = 1.2) => !col.solidAt(x, z) && !col.solidAt(x + r, z) && !col.solidAt(x - r, z) && !col.solidAt(x, z + r) && !col.solidAt(x, z - r);
@@ -211,6 +211,7 @@ export function buildProps({ world, height, col, scene }) {
   const addLamp = (x, z, ry) => { [x, z] = offCircle(x, z, 0.5); if (inMall(x, z) || paving(x, z).d < 0.3 || !lampOK(x, z) || inChePorch(x, z) || onTerrace(x, z)) return; /* the Mall's are placed by mall.js */ const k = Math.floor(x / 24) + ',' + Math.floor(z / 24); if (lampKey.has(k)) return; lampKey.add(k); lamps.push([x, height(x, z), z, ry]); };
   for (const p of world.points) {
     let x = p.x / 10, z = p.z / 10;
+    yield;
     if (p.k === 'lamp') {
       const n = nearPath(x, z, 'm');
       if (n && n.e < 0.1) { const d = n.sg.hw + 0.4, px = n.px - n.sg.uz * n.s * d, pz = n.pz + n.sg.ux * n.s * d; if (!col.solidAt(px, pz)) x = px, z = pz; }
@@ -229,6 +230,7 @@ export function buildProps({ world, height, col, scene }) {
   // lamps along footpaths and roads, benches along footpaths (beside the nearest path, facing it)
   for (const w of world.ways) {
     if (w.far || !['f', 'm', 'r', 's'].includes(w.c)) continue;
+    yield;
     let acc = rnd() * 20;
     for (let i = 0; i + 3 < w.p.length; i += 2) {
       const ax = w.p[i] / 10, az = w.p[i + 1] / 10, bx = w.p[i + 2] / 10, bz = w.p[i + 3] / 10;
@@ -258,6 +260,7 @@ export function buildProps({ world, height, col, scene }) {
   const BIKE = [0.31, 0.86], SCOOT = [0.31, 0.6];
   const park = (list, x, z, ry, size) => { if (onCircle(x, z, 1)) return false; if (size) taken.push([x, z, ry, ...size]); list.push([x, height(x, z), z, ry]); return true; };
   for (const [x, , z, ry] of racks) {
+    yield;
     const c = Math.cos(ry), s = Math.sin(ry), at = (lx) => [x + c * lx, z - s * lx]; // a spot along the rack's row
     // the empty slot (local x = -0.8), facing along the rack's local +z
     if (rnd() < 0.75) { const [bx, bz] = at(-0.8); if (free(bx, bz, 0.3)) park(bikes, bx, bz, ry); }
@@ -274,6 +277,7 @@ export function buildProps({ world, height, col, scene }) {
   // of bldg/custom/engineering-iribe.js), front wheels to the wall. Added last so other rides keep their places.
   for (const sd of [-1, 1]) [bikes, scooters, bikes, scooters, bikes, scooters].forEach((list, i) => park(list, 233 + sd * (4.9 + i * 0.95), -480.75, Math.PI));
 
+  yield;
   // ---- prototypes
   const lampK = new Kit();
   lampK.cyl(0.07, 0.1, 4.2, 8, '#2a2d30', 0, 2.1, 0);

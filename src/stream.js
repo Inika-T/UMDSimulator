@@ -37,8 +37,12 @@ export function makeStream() {
       const t = performance.now();
       while (queue.length && (queue.at(-1).d < URGENT || performance.now() - t < budget)) work(queue.at(-1));
     },
-    // the camera is about to jump here: build it in the time that is left over
-    ahead(x, z, up) { if (next && next[0] === x && next[1] === z) return; next = [x, z, up]; at = null; },
+    // the camera is about to jump here: build it in the time that is left over (nothing: it isn't after all)
+    ahead(x, z, up) {
+      if (x === next?.[0] && z === next?.[1] && up === next?.[2]) return;
+      next = x === undefined ? null : [x, z, up];
+      at = null;
+    },
     all() { for (const b of blocks) while (!b.done) { b.jobs[b.step++](); if (b.step === b.jobs.length) { b.done = true; b.jobs = null; } } at = null; }, // (for checks)
   };
 }

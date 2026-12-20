@@ -4,6 +4,7 @@ import { litMaterial, architecturalColor, lin, PAL } from './gfx.js';
 import { decodeRing } from './data.js';
 import { MCK_ID, MCK, mckeldinShape } from './mckeldin.js';
 import { specBuilding, specExtras } from './bldg/render.js';
+import { finish } from './steps.js';
 
 // window types: 0 none (roof), 1 Georgian punched windows w/ white frames, 2 modern ribbon, 3 curtain wall, 4 house,
 // 5 garage openings, 6 storefront (glass ground floor + punched above), 7 McKeldin (stone bands, tall piano nobile),
@@ -251,7 +252,8 @@ function addBuilding(B, b, ring, holes, s, collide, extra = null) {
 }
 
 // specs (src/bldg/index.js loadSpecs) + col + height are optional: without them every building is generic
-export function buildBuildings(world, scene, skipIds, { specs = null, col = null, height = null, lawnMaterial = null } = {}) {
+export const buildBuildings = (...a) => finish(buildingSteps(...a));
+export function* buildingSteps(world, scene, skipIds, { specs = null, col = null, height = null, lawnMaterial = null } = {}) {
   const CH = 250;
   const batches = new Map();
   const collide = [];
@@ -265,6 +267,7 @@ export function buildBuildings(world, scene, skipIds, { specs = null, col = null
   const S = specs && col && height ? { specs, col, height, lawnMaterial, scene, world, batches, chunkOf, collide, kits: new Map() } : null;
   for (const b of world.buildings) {
     if (skipIds.has(b.id) || dupParts.has(b.id)) continue;
+    yield;
     if (S && b.id !== MCK_ID && specs.byId.has(b.id)) { try { specBuilding(S, b, specs.byId.get(b.id)); continue; } catch (e) { console.error('[bldg] spec for', b.id, 'failed, generic fallback:', e); } }
     let ring = decodeRing(b.p);
     const holes = (b.hl || []).map(decodeRing);
@@ -279,7 +282,7 @@ export function buildBuildings(world, scene, skipIds, { specs = null, col = null
     if (!batches.has(key)) batches.set(key, new Batch());
     addBuilding(batches.get(key), b, ring, holes, s, collide, extra);
   }
-  const detail = S ? specExtras(S) : null; // extra buildings, pools, courts, features' kits, signs
+  const detail = S ? yield* specExtras(S) : null; // extra buildings, pools, courts, features' kits, signs
   const mat = facadeMaterial();
   const group = new THREE.Group(); group.name = 'buildings';
   let tris = 0;
@@ -289,6 +292,7 @@ export function buildBuildings(world, scene, skipIds, { specs = null, col = null
     m.name = 'bchunk ' + key;
     tris += B.pos.length / 9;
     group.add(m);
+    yield;
   }
   scene.add(group);
   const detailChunks = detail?.chunks || [];

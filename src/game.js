@@ -9,6 +9,8 @@ import { friendMesh } from './henson.js';
 import { avatar } from './friends.js';
 import { LOOKS, randomLook } from './looks.js';
 import { makeCharacter, poseWalk } from './student.js';
+import { students } from './npcs.js';
+import { studentParts } from './student-model.js';
 import { DARE_IN, DARE_OUT } from './circle-guide.js';
 import { seasonFor } from './seasons.js';
 import { BRAWL } from './squirrels.js';
@@ -1033,7 +1035,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props, vis
       uw: (x, z) => { const dx = x - f.cx, dz = z - f.cz; return [dx * ax + dz * az, -dx * az + dz * ax]; },
       xz: (u, w) => [f.cx + u * ax - w * az, f.cz + u * az + w * ax] };
   })();
-  let tablers = null; // { group, list: [{ hx, hz, x, z, m, got }] } while the quest is open
+  let tablers = null; // The fair and the gauntlet share a set of tables and a batched crowd.
   const TABLE_SHIRTS = ['#e21833', '#ffd200', '#2d5a8a', '#3f6a3c', '#7a4a8a', '#d4702a', '#f4f1ea', '#111111'];
   function buildTablers() {
     const M = mallFrame; if (!M) return null;
@@ -1050,18 +1052,20 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props, vis
         part(hx, hz, y, 1.6, 0.06, 0.7, '#e21833', 0, 0.74, 0); part(hx, hz, y, 1.62, 0.5, 0.02, '#e21833', 0, 0.48, 0.35); part(hx, hz, y, 1.62, 0.5, 0.02, '#e21833', 0, 0.48, -0.35);
         part(hx, hz, y, 0.5, 0.36, 0.03, '#f4f1ea', 0, 1.1, 0);
         const sh = TABLE_SHIRTS[n++ % TABLE_SHIRTS.length];
-        const ch = makeCharacter(undefined,randomLook(),{top:sh}), m = ch.root;
-        const [px, pz] = M.xz(u + 1.2, w); m.position.set(px, col.groundAt(px, pz, height(px, pz) + 0.4), pz); group.add(m);
-        list.push({ hx: px, hz: pz, x: px, z: pz, m, ch, phase:n, got: false });
+        const look = randomLook(), [px, pz] = M.xz(u + 1.2, w);
+        list.push({ hx: px, hz: pz, x: px, y: col.groundAt(px, pz, height(px, pz) + 0.4), z: pz,
+          look, model: studentParts(look, { top: sh }), phase: n, yaw: 0, off: px, slow: 1, speed: 0, got: false });
       }
     }
-    group.add(tk.mesh('tables'));
+    const crowd = students(list.length, true), tables = tk.mesh('tables');
+    group.add(crowd.group, tables);
     scene.add(group);
-    return { group, list, speaker: null, speechTime: 0, nextLine: 0 };
+    return { group, list, crowd, tables, speaker: null, speechTime: 0, nextLine: 0 };
   }
   function clearTablers() {
     if (!tablers) return;
-    for (const t of tablers.list) t.ch.dispose();
+    tablers.crowd.dispose();
+    tablers.tables.geometry.dispose();
     scene.remove(tablers.group); tablers = null;
   }
   // every frame while the quest is open (cheap: a couple of dozen tablers)
@@ -1087,12 +1091,13 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props, vis
         }
       } else t.called = false;
       const mx = tx - t.x, mz = tz - t.z, ml = Math.hypot(mx, mz);
-      if (ml > 0.05) { const s = Math.min(ml, sp * dt); t.x += mx / ml * s; t.z += mz / ml * s; t.m.rotation.y = Math.atan2(mx, mz); }
-      else if (d < 12) t.m.rotation.y = Math.atan2(p.x - t.x, p.z - t.z);
-      if (ml > .05) t.phase += Math.min(ml,sp*dt)*Math.PI/.85;
-      poseWalk(t.ch,t.phase,ml > .05 ? sp : 0,S.semTime+t.hx);
-      if (tablers.speaker === t) t.ch.elbowR.rotation.x = -1.55;
-      t.m.position.set(t.x, col.groundAt(t.x, t.z, height(t.x, t.z) + 0.4), t.z);
+      t.speed = ml > 0.05 ? sp : 0;
+      if (t.speed) {
+        const s = Math.min(ml, sp * dt);
+        t.x += mx / ml * s; t.z += mz / ml * s; t.yaw = Math.atan2(mx, mz);
+        t.phase += s * Math.PI / 0.85;
+        t.y = col.groundAt(t.x, t.z, height(t.x, t.z) + 0.4);
+      } else if (d < 12) t.yaw = Math.atan2(p.x - t.x, p.z - t.z);
       if (run && !t.got && d < GAUNTLET.TOUCH) {
         t.got = true; q.flyers = (q.flyers || 0) + 1;
         ui.toast(`📄 Flyer ${q.flyers}/${GAUNTLET.MAX}`, pickLine(FLYER_LINES), q.flyers >= GAUNTLET.MAX ? 'bad' : 'warn');
@@ -1100,6 +1105,12 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props, vis
         save();
       }
     }
+    tablers.crowd.begin();
+    for (const t of tablers.list) {
+      t.holdingFlyer = tablers.speaker === t;
+      tablers.crowd.draw(t, S.semTime, 0, p.distanceToSquared(t) > 38 * 38);
+    }
+    tablers.crowd.end();
     if (q.kind === 'fair') return; // nobody chases you at the fair
     if (!run) { if (pu < M.u0 + GAUNTLET.END && Math.abs(pw) < M.w1 && player.st.mode === 'walk' && player.st.onGround) { /* the start counts on foot only */ q.flyers = 0; for (const t of tablers.list) t.got = false; ui.toast('Flyer Gauntlet', 'The Mall is lined with club tables. Cross to the far end on foot. Avoid eye contact.', 'warn'); progress((v) => v.id === q.id && v.kind === 'gauntlet'); } return; }
     if (player.st.mode !== 'walk') { gauntletReset(q, 'No wheels in the gauntlet. Back to the library end, on foot.'); return; }
@@ -2036,7 +2047,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props, vis
   const game = {
     get S() { return S; }, get dareOpen() { return !!openQ('dare'); }, update, interact, takeRide, rideNearest, park, hint, punchFriend, questTargets, semName, yearOf, reset, save, showGraduation, debug,
     get flyerCall() {
-      return tablers?.speaker && { position: tablers.speaker.m.position, text: tablers.line };
+      return tablers?.speaker && { position: tablers.speaker, text: tablers.line };
     },
     roll, give, has, takeItem, eat, refresh, addStep, progress, pickups, onScore,
     attach(o) { Object.assign(ext, o); },

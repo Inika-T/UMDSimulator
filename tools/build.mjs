@@ -29,11 +29,12 @@ fs.writeFileSync(path.join(DIST, cssName), css);
 
 // 3. data pack (hashed names so it can be cached forever; the manifest maps them)
 const manifest = JSON.parse(fs.readFileSync('data/manifest.json', 'utf8'));
-const outManifest = { files: {} };
+const outManifest = { files: {} }, packs = {};
 for (const f of Object.keys(manifest.files)) {
   const buf = fs.readFileSync(path.join('data', f));
-  fs.writeFileSync(path.join(DIST, 'data', f), buf);
-  outManifest.files[f] = buf.length;
+  packs[f] = f.replace('.', `-${hash(buf)}.`);
+  fs.writeFileSync(path.join(DIST, 'data', packs[f]), buf);
+  outManifest.files[packs[f]] = buf.length;
 }
 fs.writeFileSync(path.join(DIST, 'data', 'manifest.json'), JSON.stringify(outManifest));
 
@@ -46,13 +47,19 @@ html = html.replace('src/activity.js', activityName);
 html = html.replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '');
 html = html.replace('<link rel="stylesheet" href="src/style.css">', `<link rel="stylesheet" href="${cssName}">`);
 html = html.replace('<script type="module" src="src/main.js"></script>', `<script type="module" src="${jsName}"></script>`);
+const still = fs.readFileSync('src/title.webp'), stillName = `assets/title-${hash(still)}.webp`;
+fs.writeFileSync(path.join(DIST, stillName), still);
+for (const [a, b] of [['url(src/title.webp)', `url(${stillName})`], ...Object.entries(packs).map(([f, name]) => [`href="data/${f}"`, `href="data/${name}"`])]) {
+  if (!html.includes(a)) { console.error('Build refused: index.html has no', a); process.exit(1); }
+  html = html.replace(a, b);
+}
 fs.writeFileSync(path.join(DIST, 'index.html'), html);
 
 // 5. licences and headers (Netlify / Cloudflare Pages format; ignored elsewhere)
 for (const f of ['LICENSE', 'NOTICE.md', 'privacy.html', 'analytics.html']) if (fs.existsSync(f)) fs.copyFileSync(f, path.join(DIST, f));
 fs.writeFileSync(path.join(DIST, '_headers'), [
   '/assets/*', '  Cache-Control: public, max-age=31536000, immutable', '',
-  '/data/*', '  Cache-Control: public, max-age=3600', '',
+  '/data/*', '  Cache-Control: public, max-age=31536000, immutable', '', '/data/manifest.json', '  ! Cache-Control', '  Cache-Control: no-cache', '',
   '/index.html', '  Cache-Control: no-cache', '',
 ].join('\n'));
 
@@ -63,7 +70,7 @@ if (/from ["']\.\.\/tools|labs\//.test(js.toString())) bad.push('bundle referenc
 if (bad.length) { console.error('Build refused, local-only files leaked:', bad); process.exit(1); }
 
 const size = (p) => fs.statSync(path.join(DIST, p)).size;
-const total = [jsName, cssName, 'index.html', ...Object.keys(manifest.files).map((f) => 'data/' + f)].reduce((a, p) => a + size(p), 0);
+const total = [jsName, cssName, 'index.html', ...Object.values(packs).map((f) => 'data/' + f)].reduce((a, p) => a + size(p), 0);
 console.log(`dist/ ready: ${jsName} ${(size(jsName) / 1024).toFixed(0)} KB, data ${(Object.values(outManifest.files).reduce((a, b) => a + b, 0) / 1e6).toFixed(2)} MB, total ${(total / 1e6).toFixed(2)} MB`);
 
 // 7. Closure switch (server/closed.js): when CLOSED is true, ship only the "paused" page (no game bundle, no data

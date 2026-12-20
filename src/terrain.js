@@ -338,7 +338,7 @@ function lawnPatch([x0, z0, x1, z1], grid, height, material) {
 // surface: the baked walks and roads (walks.js). The core is drawn in squares of 256 m: far away each is the plain ground
 // with its walks and roads painted on; `stream` builds the real ones when the camera comes within DETAIL metres.
 const DETAIL = 450;
-export function buildTerrain(world, terrain, height, scene, surface = null, stream = null, mats = null) {
+export function* buildTerrain(world, terrain, height, scene, surface = null, stream = null, mats = null) {
   const core = terrain.core, outer = terrain.outer;
   const coreBox = { x0: core.x0, z0: core.z0, x1: core.x0 + (core.nx - 1) * core.step, z1: core.z0 + (core.nz - 1) * core.step };
   const outerBox = { x0: outer.x0, z0: outer.z0, x1: outer.x0 + (outer.nx - 1) * outer.step, z1: outer.z0 + (outer.nz - 1) * outer.step };
@@ -350,19 +350,21 @@ export function buildTerrain(world, terrain, height, scene, surface = null, stre
     layers.lines = layers.ways.filter((w) => !w.far && w.c === 'r');
     layers.ways = layers.ways.filter((w) => w.far || !'fmtrs'.includes(w.c));
   }
-  const coreCanvas = paintGround(layers, coreBox, 4096, false, patches);
-  const outerCanvas = paintGround(layers, outerBox, 2048, true, makePatches(outerBox, 900, 77));
+  yield;
+  const coreCanvas = paintGround(layers, coreBox, 4096, false, patches); yield;
+  const outerCanvas = paintGround(layers, outerBox, 2048, true, makePatches(outerBox, 900, 77)); yield;
   const tex = (cv) => {
     const t = new THREE.CanvasTexture(cv);
     t.flipY = false; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     return t;
   };
   const coreTex = tex(coreCanvas), outerTex = tex(outerCanvas);
-  const near = makeNear(layers, patches, coreBox);
+  const near = makeNear(layers, patches, coreBox); yield;
   let mapCanvas = coreCanvas;
   if (surface) {
     mapCanvas = document.createElement('canvas'); mapCanvas.width = mapCanvas.height = coreCanvas.width;
     mapCanvas.getContext('2d').drawImage(coreCanvas, 0, 0); paintWalks(mapCanvas, layers, coreBox);
+    yield;
   }
 
   // Surfaces are told apart by their painted colour (sRGB): lawn is green, asphalt dark grey, concrete pale and
@@ -460,10 +462,11 @@ export function buildTerrain(world, terrain, height, scene, surface = null, stre
   const paintMat = surface && litMaterial({ vertexColors: true, noSnow: true, albedo: 'vCol * (0.9 + 0.12 * noiseT(vWorld.xz * 7.0))' });
   if (paintMat) { paintMat.polygonOffset = true; paintMat.polygonOffsetFactor = -2; paintMat.polygonOffsetUnits = -8; }
 
-  function gridTiles(g, mat, skipInside, sink, name) {
+  function* gridTiles(g, mat, skipInside, sink, name) {
     const nx = g.nx, nz = g.nz;
     const pos = new Float32Array(nx * nz * 3);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      if (!i) yield;
       const x = g.x0 + i * g.step, z = g.z0 + j * g.step, k = (j * nx + i) * 3;
       let y = height(x, z);
       if (skipInside && x > skipInside.x0 && x < skipInside.x1 && z > skipInside.z0 && z < skipInside.z1) y -= sink;
@@ -475,6 +478,7 @@ export function buildTerrain(world, terrain, height, scene, surface = null, stre
     const tileCells = 64, bounds = new THREE.Box3(), vertex = new THREE.Vector3();
     for (let row = 0; row < nz - 1; row += tileCells) for (let col = 0; col < nx - 1; col += tileCells) {
       const indices = [];
+      yield;
       bounds.makeEmpty();
       const endRow = Math.min(nz - 1, row + tileCells), endCol = Math.min(nx - 1, col + tileCells);
       const cuts = skipInside ? [] : (height.cutouts || []).filter(([x0, z0, x1, z1]) =>
@@ -514,14 +518,14 @@ export function buildTerrain(world, terrain, height, scene, surface = null, stre
       indices.set(tile.geometry.index.array, offset);
       offset += tile.geometry.index.count;
     }
-    smooth.setIndex(new THREE.BufferAttribute(indices, 1));
+    smooth.setIndex(new THREE.BufferAttribute(indices, 1)); yield;
     smooth.computeVertexNormals();
     for (const tile of group.children) tile.geometry.setAttribute('normal', smooth.attributes.normal);
     return group;
   }
   const nearMat = groundMat(coreTex, coreBox, near.uni);
-  const coreMesh = gridTiles(core, surface ? groundMat(tex(mapCanvas), coreBox) : nearMat, null, 0, 'ground-core');
-  const outerMesh = gridTiles(outer, groundMat(outerTex, outerBox), coreBox, 0.6, 'ground-outer');
+  const coreMesh = yield* gridTiles(core, surface ? groundMat(tex(mapCanvas), coreBox) : nearMat, null, 0, 'ground-core');
+  const outerMesh = yield* gridTiles(outer, groundMat(outerTex, outerBox), coreBox, 0.6, 'ground-outer');
   scene.add(coreMesh, outerMesh);
   if (surface) {
     const paint = roadPaint(surface, world);
@@ -553,5 +557,7 @@ export function buildTerrain(world, terrain, height, scene, surface = null, stre
     const outside = x < coreBox.x0 || x > coreBox.x1 || z < coreBox.z0 || z > coreBox.z1;
     near.update(x, z, outside ? Infinity : y - height(x, z), renderer, allowUpload);
   }
-  return { coreMesh, outerMesh, coreBox, outerBox, coreCanvas: mapCanvas, updateDetail, lawnMaterial };
+  // Upload the actual material textures (litMaterial clones its uniforms).
+  const maps = new Set([nearMat, coreMesh.children[0]?.material, outerMesh.children[0]?.material].filter(Boolean).map(m => m.uniforms.uMap.value));
+  return { coreMesh, outerMesh, coreBox, outerBox, coreCanvas: mapCanvas, updateDetail, lawnMaterial, maps };
 }

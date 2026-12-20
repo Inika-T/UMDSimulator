@@ -1,6 +1,7 @@
 // Unit checks for pure game logic (no browser). Usage: node tools/test.mjs
 import assert from 'node:assert/strict';
 import { paintedRect } from '../src/terrain.js';
+import { makeStream } from '../src/stream.js';
 import { buildGnomon, hourAngle } from '../src/sundial.js';
 import { rubPose } from '../src/noserub.js';
 import * as THREE from 'three';
@@ -40,6 +41,29 @@ import { SURFACE, STEP_OF, floorOf, makeSurfaceMap } from '../src/audio/surface.
 import { LEVEL } from '../src/audio/levels.js';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
+
+// The current view wins over the next flyover stop, even when both need
+// work. Prefetching must neither show distant detail nor build it twice.
+{
+  const stream = makeStream(), events = [];
+  for (const x of [1000, 0]) stream.add({
+    x0: x, x1: x + 50, z0: 0, z1: 50, reach: 220,
+    jobs: [() => events.push(`build ${x}`)], show: on => events.push(`${on ? 'show' : 'hide'} ${x}`),
+  });
+  stream.ahead(1000, 0, 55);
+  stream.update(0, 0, 0, 0);
+  assert.deepEqual(events, ['build 0', 'show 0']);
+  assert.equal(stream.waiting, 1);
+  stream.ahead();
+  stream.update(0, 0, 0, Infinity);
+  assert.equal(stream.waiting, 0);
+  assert.equal(events.length, 2);
+  stream.ahead(1000, 0, 55);
+  stream.update(0, 0, 0, Infinity);
+  assert.deepEqual(events.slice(2), ['build 1000']);
+  stream.update(1000, 0, 55, 0);
+  assert.deepEqual(events.slice(3), ['show 1000', 'hide 0']);
+}
 
 // Old profiles fill new slots with defaults. Every style can be equipped,
 // including after a shuffle, without orphaning a joint or accumulating pieces.
