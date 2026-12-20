@@ -95,6 +95,8 @@ for (const q of squares) {
   walks = tidy(close(walks, 0.85), 0, 4); // (also the strip of grass between two walks side by side)
   walks = both(minus(walks, union(carriage, walls, clip(keepC(w)), steps, lawn)), W);
   let asphalt = union(carriage, lot.length ? open(minus(lot, walks), 0.4, 'miter') : []);
+  // no needles where two roads part or a drive meets a lot: the asphalt's outline bends gently both ways
+  if (asphalt.length) asphalt = minus(union(carriage.length ? open(carriage, 0.9) : [], close(open(asphalt, 1.1), 0.5)), union(walls, steps, mall));
   // slivers between a walk and the curb belong to the walk (the Mall's walks too)
   const paving = union(walks, mall); let gaps = [];
   if (paving.length && asphalt.length) {
@@ -142,7 +144,7 @@ for (const c of crossings) if (c.crx * -c.dirz + c.crz * c.dirx < 0) { c.crx *= 
 say('crossings', crossings.length);
 
 // second round: curb ramps, aprons, brick, curb stones, and the openings in the lawn
-const rampC = ramps.map((r) => { const a = [r.o[0] - r.d[0] * 1.5, r.o[1] - r.d[1] * 1.5], b = [r.o[0] + r.d[0] * RAMP_LEN, r.o[1] + r.d[1] * RAMP_LEN], p = strip([a, b], r.w); return { r, p, b: boundsC(p[0]) }; });
+const rampC = ramps.map((r) => { const a = [r.o[0] - r.d[0] * 1.5, r.o[1] - r.d[1] * 1.5], b = [r.o[0] + r.d[0] * RAMP_LEN, r.o[1] + r.d[1] * RAMP_LEN], p = strip([a, b], r.w + 0.6); return { r, p, b: boundsC(p[0]) }; }); // (a little wider, so no sliver of slab is left standing beside it)
 const rampOut = [], rampAt = new Map(), apronC = bag(aprons), T = {}, cm = (v) => Math.round(v * 100); let lawnArea = 0;
 const zebraC = bag(crossings.flatMap((c) => { const h = [c.crx * c.length * 0.6, c.crz * c.length * 0.6]; return strip([[c.x - h[0], c.z - h[1]], [c.x + h[0], c.z + h[1]]], c.width + 0.4); }));
 const put = (name, region, q, extra) => { let t = 0; for (const [k, p] of tiles(region, o, TILE, q.ni, q.nj, q.i, q.j)) { const [i, j] = k.split(',').map(Number), b = [o[0] + i * TILE, o[1] + j * TILE]; t += putTile(name, k, p, b, extra); } return t; };

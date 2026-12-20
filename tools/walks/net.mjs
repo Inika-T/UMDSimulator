@@ -160,15 +160,16 @@ export function buildNet({ world, roads, edits = [], blockedRings, doors = [], l
       const at = (L * k) / n, p = pointAt(s.raw, at), a = pointAt(s.raw, Math.max(0, at - 3)), b = pointAt(s.raw, Math.min(L, at + 3)), d = dir(a, b); let best = null;
       for (const r of roads.near(p[0], p[1], 16)) {
         const t = turn(d, r.dir); if (Math.min(t, 180 - t) > RULES.BESIDE) continue;
-        const g = r.gap - s.w / 2, main = r.ch.c === 'r'; if (g > (main ? RULES.REACH : 1.4) || g < (main ? -3.2 : -1.8)) continue;
+        const g = r.gap - s.w / 2, main = r.ch.c === 'r'; if (g > (main ? RULES.REACH : 1.4) || g < (main ? -4.4 : -1.8)) continue;
         const score = Math.abs(g) + (main ? 0 : 2.5); if (best && score > best.score) continue;
         const sd = Math.sign((p[0] - r.q[0]) * -r.dir[1] + (p[1] - r.q[1]) * r.dir[0]) * (t > 90 ? -1 : 1);
         best = { score, r, g, sd, name: r.ch.n || r.ch };
       }
       smp.push({ at, p, road: best });
     }
+    const over = (g) => Math.max(0, g); // a walk the road lies over (the map has some roads wider than they are) sits on its curb
     const runs = []; let cur = null;
-    for (const q of smp) { if (q.road && cur && cur.sd === q.road.sd && cur.c === q.road.r.ch.c && Math.abs(q.road.g - cur.last) < 1.6) { cur.list.push(q); cur.last = q.road.g; } else if (q.road) runs.push(cur = { list: [q], sd: q.road.sd, c: q.road.r.ch.c, last: q.road.g }); else cur = null; }
+    for (const q of smp) { if (q.road && cur && cur.sd === q.road.sd && cur.c === q.road.r.ch.c && Math.abs(over(q.road.g) - over(cur.last)) < 1.6) { cur.list.push(q); cur.last = q.road.g; } else if (q.road) runs.push(cur = { list: [q], sd: q.road.sd, c: q.road.r.ch.c, last: q.road.g }); else cur = null; }
     // small breaks (a side street, a bus bay) don't end a run
     for (let i = 0; i + 1 < runs.length;) { const a = runs[i], b = runs[i + 1]; if (a.sd === b.sd && a.c === b.c && b.list[0].at - a.list.at(-1).at < 22 && Math.abs(a.last - b.list[0].road.g) < 1.6) { a.list.push(...b.list); a.last = b.last; runs.splice(i + 1, 1); } else i++; }
     const good = runs.filter((r) => r.list.at(-1).at - r.list[0].at >= RULES.RUN);
@@ -180,10 +181,12 @@ export function buildNet({ world, roads, edits = [], blockedRings, doors = [], l
     };
     const through2 = (p, a, b) => { let t = 0; const i = p.indexOf(a), j = p.indexOf(b); for (let k = i; k < j; k++) t += through(p[k], p[k + 1]); return t; };
     for (const r of good) {
-      const s0 = r.list[0].at, s1 = r.list.at(-1).at, gs = r.list.map((q) => q.road.g).sort((a, b) => a - b), med = gs[gs.length >> 1], spread = gs[Math.floor(gs.length * 0.9)] - gs[Math.floor(gs.length * 0.1)];
-      const curb = med < RULES.CURB; if (spread > 3.4) continue; // it drifts away: not a sidewalk here
+      const s0 = r.list[0].at, s1 = r.list.at(-1).at, gs = r.list.map((q) => over(q.road.g)).sort((a, b) => a - b), med = gs[gs.length >> 1], spread = gs[Math.floor(gs.length * 0.9)] - gs[Math.floor(gs.length * 0.1)];
+      const vary = spread > 3.4; if (vary && (spread > 6 || s1 - s0 < 60)) continue; // it drifts away: not a sidewalk here
+      const curb = !vary && med < RULES.CURB, mean = (l, i, n) => { let t = 0, c = 0; for (let k = -n; k <= n; k++) if (l[i + k] !== undefined) { t += l[i + k]; c++; } return t / c; };
+      const wide = r.list.map((q) => over(q.road.g)), gap = vary ? wide.map((_, i) => mean(wide, i, 10)).map((g) => (g < RULES.CURB ? 0 : g)) : wide.map(() => (curb ? 0 : med)); // (a long one may leave the curb and come back)
       const trim = 1.5; free(at, Math.max(at, s0 === 0 ? 0 : s0 - trim));
-      const off = r.list.map((q) => q.road.r.half + s.w / 2 + (curb ? 0 : med)), sm = off.map((_, i) => { let t = 0, c = 0; for (let k = -4; k <= 4; k++) if (off[i + k] !== undefined) { t += off[i + k]; c++; } return t / c; });
+      const off = r.list.map((q, i) => q.road.r.half + s.w / 2 + gap[i]), sm = off.map((_, i) => mean(off, i, vary ? 7 : 4));
       const line = r.list.map((q, i) => { const { q: c } = q.road.r, d = dir(c, q.p); return [c[0] + d[0] * sm[i], c[1] + d[1] * sm[i]]; });
       const clean = []; for (const p of line) { const k = clean.length; if (k > 1 && turn(dir(clean[k - 2], clean[k - 1]), dir(clean[k - 1], p)) > 100) continue; clean.push(p); } // folds on the inside of a bend
       out.push(...simplify(dedupe(clean, 0.05), 0.07).map((v) => ({ v, road: true })));

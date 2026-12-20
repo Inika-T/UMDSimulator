@@ -998,5 +998,595 @@
 ],
 "why": "the courtyard entrance is 6 m wide",
 "sure": 0.9
+},
+{
+"op": "cut",
+"from": [
+-1016.5,
+-64
+],
+"to": [
+-1015,
+-49.6
+],
+"why": "walk runs on into the gap between two buildings",
+"sure": 0.8
+},
+{
+"op": "clear",
+"ring": [
+[
+49.4,
+315.5
+],
+[
+58,
+315.5
+],
+[
+58,
+322.5
+],
+[
+49.4,
+322.5
+]
+],
+"why": "stub that ends in the trees",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+48.8,
+353.4
+],
+"to": [
+48.8,
+347
+],
+"why": "stub that ends on the lawn",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+240.5,
+-78.3
+],
+"to": [
+251.5,
+-78
+],
+"why": "led to a parking lot the Purple Line has replaced",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+247,
+-64
+],
+"to": [
+252,
+-69
+],
+"why": "led to a parking lot the Purple Line has replaced",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+287,
+-64
+],
+"to": [
+288,
+-74
+],
+"why": "led to a parking lot the Purple Line has replaced",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+-24.5,
+-262
+],
+"to": [
+-24,
+-252
+],
+"why": "runs into a walled garden with no way through",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+-10.5,
+-212.6
+],
+"to": [
+-23.2,
+-222
+],
+"why": "runs into a walled garden with no way through",
+"sure": 0.8
+},
+{
+"op": "clear",
+"ring": [
+[
+-576,
+-684
+],
+[
+-531,
+-684
+],
+[
+-531,
+-654.5
+],
+[
+-576,
+-654.5
+]
+],
+"why": "zigzag of paths in the trees with three dead ends; the photo shows none",
+"sure": 0.6
+},
+{
+"op": "clear",
+"ring": [
+[
+188.6,
+-176.6
+],
+[
+195,
+-176.6
+],
+[
+195,
+-168
+],
+[
+189,
+-168
+]
+],
+"why": "stub beyond the crossing that ends on the grass",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+-322.4,
+-443.6
+],
+[
+-321.5,
+-449.2
+]
+],
+"w": 2.4,
+"why": "joins the patio steps to the walk behind",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+-346.8,
+-454.4
+],
+[
+-341.2,
+-451.6
+]
+],
+"w": 2.4,
+"why": "joins two walks that stop 5 m apart",
+"sure": 0.7
+},
+{
+"op": "cut",
+"from": [
+-642,
+-143
+],
+"to": [
+-557,
+-144.2
+],
+"why": "walk lay in the roadway of Campus Drive",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+-608.4,
+-140.5
+],
+[
+-608.4,
+-146
+],
+[
+-608.4,
+-176
+]
+],
+"w": 3,
+"why": "wide walk from the crossing up the side of the parking lot",
+"sure": 0.85
+},
+{
+"op": "add",
+"pts": [
+[
+-608.4,
+-145.8
+],
+[
+-584,
+-145.4
+],
+[
+-556,
+-145.2
+]
+],
+"w": 2,
+"why": "sidewalk along the north side of Campus Drive",
+"sure": 0.6
+},
+{
+"op": "clear",
+"ring": [
+[
+-964.6,
+-14
+],
+[
+-944.9,
+-14
+],
+[
+-944.9,
+7.5
+],
+[
+-964.6,
+7.5
+]
+],
+"why": "kinked ring round the planting bed, drawn again below",
+"sure": 0.9
+},
+{
+"op": "add",
+"pts": [
+[
+-966,
+-4.2
+],
+[
+-963,
+-4.2
+],
+[
+-961.4,
+-8
+],
+[
+-957.5,
+-10.6
+],
+[
+-952.5,
+-10.8
+],
+[
+-947.5,
+-9.2
+],
+[
+-945.8,
+-6
+],
+[
+-944,
+-3.2
+]
+],
+"w": 2.4,
+"why": "north half of the ring round the planting bed",
+"sure": 0.9,
+"curve": true
+},
+{
+"op": "add",
+"pts": [
+[
+-963,
+-4.2
+],
+[
+-961.4,
+0
+],
+[
+-957,
+2.9
+],
+[
+-952,
+3.1
+],
+[
+-947.5,
+1.6
+],
+[
+-945.8,
+-0.8
+],
+[
+-944,
+-3.2
+]
+],
+"w": 2.4,
+"why": "south half of the ring round the planting bed",
+"sure": 0.9,
+"curve": true
+},
+{
+"op": "area",
+"ring": [
+[
+-966,
+-9
+],
+[
+-963,
+-10.4
+],
+[
+-960,
+-11.9
+],
+[
+-956,
+-12.3
+],
+[
+-951,
+-12.3
+],
+[
+-948,
+-11.5
+],
+[
+-946,
+-9.5
+],
+[
+-944.5,
+-6.3
+],
+[
+-944.5,
+0
+],
+[
+-946.5,
+2.5
+],
+[
+-949,
+4
+],
+[
+-953,
+4.5
+],
+[
+-957,
+3.9
+],
+[
+-960,
+2.4
+],
+[
+-962,
+0.5
+],
+[
+-966,
+0.5
+]
+],
+"why": "paved ground round the planting bed, from the photo",
+"sure": 0.9
+},
+{
+"op": "cut",
+"from": [
+480,
+67
+],
+"to": [
+688.7,
+93.5
+],
+"why": "sidewalk lay on the Purple Line tracks",
+"sure": 0.85
+},
+{
+"op": "add",
+"pts": [
+[
+567.8,
+75.4
+],
+[
+605,
+78.2
+],
+[
+645,
+81.4
+],
+[
+665,
+82.9
+],
+[
+677,
+84
+],
+[
+689,
+83
+]
+],
+"w": 2.4,
+"why": "the same sidewalk, moved to the north side of the tracks",
+"sure": 0.75
+},
+{
+"op": "add",
+"pts": [
+[
+336,
+-459.5
+],
+[
+336.4,
+-468.5
+]
+],
+"w": 2.4,
+"why": "carries the crossing on to the far walk: the newer map has no street here",
+"sure": 0.7
+},
+{
+"op": "add",
+"pts": [
+[
+-213,
+-117.9
+],
+[
+-208.8,
+-120.6
+],
+[
+-207.2,
+-124.8
+],
+[
+-199,
+-124.2
+]
+],
+"w": 3,
+"why": "closes a gap between three walks at the corner of the building",
+"sure": 0.85
+},
+{
+"op": "cut",
+"from": [
+-237.5,
+-153.5
+],
+"to": [
+-229.5,
+-153.7
+],
+"why": "stub beside the entrance that ends on the lawn",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+-162,
+-288.2
+],
+[
+-155,
+-290.8
+]
+],
+"w": 2.4,
+"why": "takes the walk from the drive to the wall of the building",
+"sure": 0.6
+},
+{
+"op": "area",
+"ring": [
+[
+591.5,
+-234.5
+],
+[
+594.5,
+-241.5
+],
+[
+598,
+-249
+],
+[
+608.5,
+-244
+],
+[
+607,
+-238.5
+],
+[
+612,
+-233.5
+],
+[
+622.5,
+-229.5
+],
+[
+622.5,
+-220
+]
+],
+"why": "concrete yard beside the parking lot, where a walk ended on grass",
+"sure": 0.7
+},
+{
+"op": "add",
+"pts": [
+[
+-553.9,
+-100.5
+],
+[
+-552.4,
+-103.5
+],
+[
+-552.4,
+-108
+]
+],
+"w": 2,
+"why": "joins the two entrance walks along the building",
+"sure": 0.7
 }
 ]
