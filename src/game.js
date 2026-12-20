@@ -7,8 +7,9 @@ import { decodeRing } from './data.js';
 import { ITEMS, itemId, itemMesh, makePickups } from './items.js';
 import { friendMesh } from './henson.js';
 import { avatar } from './friends.js';
+import { LOOKS, randomLook } from './looks.js';
+import { makeCharacter, poseWalk } from './student.js';
 import { DARE_IN, DARE_OUT } from './circle-guide.js';
-import { lin } from './gfx.js';
 import { seasonFor } from './seasons.js';
 import { BRAWL } from './squirrels.js';
 import { addScore } from './leaderboard.js';
@@ -761,11 +762,12 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   }
 
   // ------------------------------------------------------------------ bonus quests: only while their moment lasts
-  const PJ = { top: lin('#a9c8e8'), bottom: lin('#6d86b8') }; // pajamas (8 AM Survival)
   function pajamas(on) {
-    const m = player.ch.mats;
-    if (on && !pjWas) { pjWas = { top: m.top.uniforms.uCol.value.clone(), bottom: m.bottom.uniforms.uCol.value.clone() }; m.top.uniforms.uCol.value.copy(PJ.top); m.bottom.uniforms.uCol.value.copy(PJ.bottom); }
-    if (!on && pjWas) { m.top.uniforms.uCol.value.copy(pjWas.top); m.bottom.uniforms.uCol.value.copy(pjWas.bottom); pjWas = null; }
+    if (on && !pjWas) {
+      pjWas = player.ch.look;
+      player.ch.applyLook({ ...pjWas, topStyle: 5, bottomStyle: 1, bag: 1, preset: 0 }, { top: '#a9c8e8', bottom: '#6d86b8' });
+    }
+    if (!on && pjWas) { player.ch.applyLook(pjWas); pjWas = null; }
   }
   function meter(text, f) { evMeter = text != null; ui.setMeter(text, f); }
   function dropEvent(q) { const i = S.quests.indexOf(q); if (i >= 0) S.quests.splice(i, 1); save(); }
@@ -1047,16 +1049,20 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
         part(hx, hz, y, 1.6, 0.06, 0.7, '#e21833', 0, 0.74, 0); part(hx, hz, y, 1.62, 0.5, 0.02, '#e21833', 0, 0.48, 0.35); part(hx, hz, y, 1.62, 0.5, 0.02, '#e21833', 0, 0.48, -0.35);
         part(hx, hz, y, 0.5, 0.36, 0.03, '#f4f1ea', 0, 1.1, 0);
         const sh = TABLE_SHIRTS[n++ % TABLE_SHIRTS.length];
-        const m = avatar({ shirt: sh, trim: '#f4f1ea', pants: '#2f3d5c', skin: ['#c68a63', '#e3b48f', '#8a5a3c', '#f1c9a5'][n % 4], hair: '#1f1712', long: n % 3 === 0 });
+        const ch = makeCharacter(undefined,randomLook(),{top:sh}), m = ch.root;
         const [px, pz] = M.xz(u + 1.2, w); m.position.set(px, col.groundAt(px, pz, height(px, pz) + 0.4), pz); group.add(m);
-        list.push({ hx: px, hz: pz, x: px, z: pz, m, got: false });
+        list.push({ hx: px, hz: pz, x: px, z: pz, m, ch, phase:n, got: false });
       }
     }
     group.add(tk.mesh('tables'));
     scene.add(group);
     return { group, list, speaker: null, speechTime: 0, nextLine: 0 };
   }
-  function clearTablers() { if (tablers) { scene.remove(tablers.group); tablers = null; } }
+  function clearTablers() {
+    if (!tablers) return;
+    for (const t of tablers.list) t.ch.dispose();
+    scene.remove(tablers.group); tablers = null;
+  }
   // every frame while the quest is open (cheap: a couple of dozen tablers)
   function gauntletTick(dt) {
     const q = S.quests.find((x) => !x.done && x.kind === 'gauntlet') || openQ('fair'); // the First Look Fair uses the same tables
@@ -1082,6 +1088,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       const mx = tx - t.x, mz = tz - t.z, ml = Math.hypot(mx, mz);
       if (ml > 0.05) { const s = Math.min(ml, sp * dt); t.x += mx / ml * s; t.z += mz / ml * s; t.m.rotation.y = Math.atan2(mx, mz); }
       else if (d < 12) t.m.rotation.y = Math.atan2(p.x - t.x, p.z - t.z);
+      if (ml > .05) t.phase += Math.min(ml,sp*dt)*Math.PI/.85;
+      poseWalk(t.ch,t.phase,ml > .05 ? sp : 0,S.semTime+t.hx);
+      if (tablers.speaker === t) t.ch.elbowR.rotation.x = -1.55;
       t.m.position.set(t.x, col.groundAt(t.x, t.z, height(t.x, t.z) + 0.4), t.z);
       if (run && !t.got && d < GAUNTLET.TOUCH) {
         t.got = true; q.flyers = (q.flyers || 0) + 1;
@@ -1196,16 +1205,22 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     ball.visible = false; group.add(ball);
     const ring = new THREE.Mesh(new THREE.RingGeometry(VOLLEY.REACH - 0.2, VOLLEY.REACH, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd200, transparent: true, opacity: 0.55, depthWrite: false }));
     ring.visible = false; ring.renderOrder = 5; group.add(ring);
-    const person = (o, hx, hz) => { const m = avatar(o); m.position.set(hx, c.top, hz); group.add(m); return { m, hx, hz, x: hx, z: hz }; };
-    const opp = [
-      person({ shirt: '#e21833', trim: '#f4f1ea', pants: '#2b3442', skin: '#c68a63', hair: '#1f1712' }, c.cx - 2, c.cz - 4),
-      person({ shirt: '#e21833', trim: '#f4f1ea', pants: '#2b3442', skin: '#e3b48f', hair: '#6b4a2e' }, c.cx + 2, c.cz - 4),
-    ];
-    const mate = person({ shirt: '#7fb0d8', trim: '#f4f1ea', pants: '#2f4f7a', skin: '#8a5a3c', hair: '#1d1611', long: true }, c.cx + 2.5, c.cz + 5);
+    const person = (top,hx,hz) => {
+      const look = {...randomLook(),top,topStyle:LOOKS.topStyle.indexOf('Jersey'),bottomStyle:LOOKS.bottomStyle.indexOf('Gym shorts'),bag:1};
+      const ch = makeCharacter(undefined,look), m = ch.root;
+      m.position.set(hx,c.top,hz); group.add(m);
+      return {m,ch,hx,hz,x:hx,z:hz,phase:0};
+    };
+    const opp = [person(0,c.cx-2,c.cz-4), person(0,c.cx+2,c.cz-4)];
+    const mate = person(8,c.cx+2.5,c.cz+5);
     scene.add(group);
     return { group, ball, ring, opp, mate, c, playing: false, us: 0, them: 0, phase: 'pause', t: 0, T: 1, from: new THREE.Vector3(), to: new THREE.Vector3(), hitter: null };
   }
-  function clearVolley() { if (vb) { scene.remove(vb.group); if (vb.playing) meter(null); vb = null; } }
+  function clearVolley() {
+    if (!vb) return;
+    for (const o of [...vb.opp,vb.mate]) o.ch.dispose();
+    scene.remove(vb.group); if (vb.playing) meter(null); vb = null;
+  }
   function startVolley(q) {
     if (!vb) return;
     if (player.st.mode !== 'walk') { ui.toast('Pickup volleyball', 'Not on wheels. In the sand, on foot.', 'warn'); return; }
@@ -1243,6 +1258,14 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       const mx = o.tx ?? o.hx, mz = o.tz ?? o.hz, ex = mx - o.x, ez = mz - o.z, el = Math.hypot(ex, ez);
       if (el > 0.05) { const st = Math.min(el, 4.5 * dt); o.x += ex / el * st; o.z += ez / el * st; }
       o.m.position.set(o.x, c.top, o.z);
+      if (el > .05) o.phase += Math.min(el,4.5*dt)*Math.PI/1.45;
+      poseWalk(o.ch,o.phase,el > .05 ? 4.5 : 0,S.semTime+o.hx);
+      if (vb.playing && vb.hitter === o && vb.phase === 'in' && vb.t < .36) {
+        const swing = 1-vb.t/.36;
+        o.ch.armR.rotation.x = -2.92*swing;
+        o.ch.elbowR.rotation.x = -.22;
+        o.m.position.y += (vb.spike ? .94 : .29)*swing;
+      }
       const lx = vb.ball.visible ? b.x : p.x, lz = vb.ball.visible ? b.z : p.z; o.m.rotation.y = Math.atan2(lx - o.x, lz - o.z);
     }
     if (!vb.playing) return;

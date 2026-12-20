@@ -2,7 +2,8 @@
 // brick roundel (DARE_IN). The campus crowds the Circle (South Campus Dining Hall, LeFrak, the dorms), so the lap is
 // found on the real map: the shortest closed walk around it, on open ground, between MIN_R and the band's outer edge.
 import * as THREE from 'three';
-import { avatar } from './friends.js';
+import { friend } from './friends.js';
+import { poseWalk } from './student.js';
 
 // m from the middle: a lap counts between these (game.js). DARE_IN is the brick roundel's edge (5.2 m, landmarks.js) plus
 // a foot, so stepping on the bricks you can see is what fails it
@@ -43,8 +44,8 @@ export function findLap(c, col, height) {
 export function buildCircleGuide({ scene, col, height, lm, tags }) {
   const c = lm.circle; if (!c) return null;
   const root = new THREE.Group(); root.name = 'circle-guide'; root.visible = false; scene.add(root);
-  const body = avatar({ shirt: '#ffd84a', trim: '#fff3b0', top: 'stripe', pants: '#f4f1ea', skin: '#ecc9a4', hair: '#f4f1ea', eyes: '#2a1c12', grin: true });
-  root.add(body);
+  const guide = friend({ shirt: '#ffd84a', trim: '#fff3b0', top: 'stripe', pants: '#f4f1ea', skin: '#ecc9a4', hair: '#f4f1ea', eyes: '#2a1c12', grin: true });
+  root.add(guide.root);
   // the glow: a soft additive column around them, a halo on the ground, both pulsing
   const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false };
   const aura = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.5, 2.1, 14, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe27a', opacity: 0.32, side: THREE.DoubleSide, ...add }));
@@ -82,13 +83,13 @@ export function buildCircleGuide({ scene, col, height, lm, tags }) {
     // it waits for you if you fall behind, then carries on around
     pos(s, P);
     const gap = Math.hypot(P[0] - p.x, P[1] - p.z);
-    if (gap < WAIT || gap < START_AT && !t) s += SPEED * dt;
+    const walking = gap < WAIT || gap < START_AT && !t;
+    if (walking) s += SPEED * dt;
     t += dt;
     pos(s, P); pos(s + 0.6, Q);
     root.position.set(P[0], col.groundAt(P[0], P[1], height(P[0], P[1]) + 0.5), P[1]);
     root.rotation.y = Math.atan2(Q[0] - P[0], Q[1] - P[1]);
-    const w = Math.sin(t * 7); // a walking sway
-    body.position.y = Math.abs(w) * 0.04;
+    poseWalk(guide,s*Math.PI/.88,walking ? SPEED : 0,t);
     const pulse = 1 + 0.1 * Math.sin(t * 3);
     aura.scale.set(pulse, 1, pulse); halo.scale.setScalar(pulse * 1.1); glow.scale.setScalar(pulse);
     root.visible = true;

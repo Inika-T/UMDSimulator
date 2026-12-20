@@ -111,7 +111,7 @@ export function makeUI() {
   };
   const TIPS = {
     huss: ['Press R to huss', ['Hold <b>R</b> while moving to keep speeding up.'], 'Tip'],
-    skate: ['Skateboard', ['Hold <b>R</b> to keep pushing, or tap for one push. Release to coast.', '<b>S</b> brakes, <b>Space</b> ollies.', '<b>E</b> or <b>1</b> picks your board back up.']],
+    skate: ['Skateboard', ['Hold <b>R</b> to keep pushing, or tap for one push. Release to coast.', '<b>S</b> brakes. Press <b>Space</b> for a random trick.', '<b>E</b> or <b>1</b> picks your board back up.']],
     scooter: ['E-scooter', ['Hold <b>R</b> to throttle, let go to slow down.', '<b>S</b> brakes.', '<b>E</b> or <b>1</b> parks it. <b>E</b> or <b>3</b> next to a parked one hops on.', '<b>I</b> shows these controls again.']],
     bike: ['Bike', ['Hold <b>R</b> to keep pedaling, or tap for one stroke. Release to coast.', '<b>S</b> brakes.', '<b>E</b> or <b>1</b> gets off. <b>E</b> or <b>4</b> next to a parked one hops on.']],
     jetpack: ['Jetpack', ['<b>J</b> or <b>5</b> switches to the jetpack. Hold <b>Space</b> or <b>J</b> to take off and thrust, let go to drop.', 'Tap <b>R</b> to boom forward once, or hold it to repeat.', 'Unlimited fuel. Land and you are back on foot, or press <b>5</b> or <b>1</b> to take it off.']],
@@ -352,7 +352,10 @@ export function makeUI() {
   };
   ui.controls = (close) => showControls(ui.openModal('', close));
   ui.settings = (settings, apply, close) => showSettings(ui.openModal('', close), settings, apply);
-  ui.customize = (look, applyLook, close) => showCustomize(ui.openModal('', close), look, LOOKS, applyLook, () => ui.closeModal());
+  ui.customize = (look, portrait, save, close) => showCustomize(ui.openModal('', close), look, portrait, draft => {
+    if (draft) save(draft);
+    ui.closeModal();
+  });
 
   // Two leaderboards: Global (each player's best per semester, top 10, plus your own place) and This computer (every
   // semester passed in this browser). One semester per tab. highlight: { slot, id } of a local row to mark (yours, just now)

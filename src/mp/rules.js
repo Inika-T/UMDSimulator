@@ -100,6 +100,8 @@ QUEST_BY_ID.set('j-clark', { id: 'j-clark', filler: true, title: 'Group project 
 // player state on the wire: ['s', t, x, y, z, facing, mode, speed, lean, push, heat, flags, (ragdoll: qx, qy, qz, qw, cy, phase)]
 export const MODES = ['walk', 'scooter', 'bike', 'skate', 'jetpack'];
 export const F = { GROUND: 1, THRUST: 2, BOOM: 4, BUS: 8, RAG: 16, WATER: 32, CARRIED: 64 };
+// While doing a trick the unused push field carries its 0..1 progress.
+export const TRICK_SHIFT = 7;
 export const STATE_LEN = 12, RAG_LEN = 18;
 export const SEND_HZ = 15, IDLE_HZ = 3;
 
@@ -111,13 +113,7 @@ export function cleanName(s) {
 export function cleanChat(s) {
   return String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
 }
-export const LOOK_KEYS = ['skin', 'hair', 'hairStyle', 'top', 'bottom'];
-export function cleanLook(look) {
-  if (!look || typeof look !== 'object') return null;
-  const out = {};
-  for (const k of LOOK_KEYS) { const v = look[k]; if (!Number.isInteger(v) || v < 0 || v > 31) return null; out[k] = v; }
-  return out;
-}
+export { cleanLook } from '../looks.js';
 // Player interactions, just for fun (src/mp/acts.js, the room's act / carry / drop): R m to reach someone you're facing
 // (within FACE rad of where you or your camera point; the room allows SERVER_R for lag), cooldowns in ms, KO_HITS
 // punches inside KO_MS knock you down, a throw leaves at THROW m/s (UP up). DROPS: why a passenger comes off.

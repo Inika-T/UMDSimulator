@@ -17,7 +17,7 @@ export function rubPose(t) {
 function glintMesh(testudos) {
   const pos = [], ids = [], idx = [];
   testudos.forEach((t, i) => {
-    const g = new THREE.SphereGeometry(0.082, 12, 8), p = g.attributes.position, base = pos.length / 3;
+    const g = new THREE.SphereGeometry(t.name === 'McKeldin' ? .055 : .082, 12, 8), p = g.attributes.position, base = pos.length / 3;
     for (let v = 0; v < p.count; v++) { pos.push(t.nose.x + p.getX(v), t.nose.y + p.getY(v), t.nose.z + p.getZ(v)); ids.push(i); }
     for (const k of g.index.array) idx.push(base + k);
     g.dispose();
@@ -120,9 +120,11 @@ export function makeNoseRub({ scene, lm, player, col }) {
     ch.root.position.copy(st.pos); ch.root.rotation.y = st.facing;
     let dy = cur.goal + 0.9 - cur.yaw0; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     player.cam.yaw = cur.yaw0 + dy * span(cur.t, 0.1, 0.9); // swing round to a three-quarter view
-    ch.body.rotation.x = 0.16 * k.reach;
-    ch.armR.rotation.set(-1.05 * k.reach, 0, -0.08 - 0.32 * k.reach + 0.12 * k.wiggle);
-    ch.armR.rotation.x += 0.08 * k.wiggle;
+    // The bronze at McKeldin holds its nose higher and closer to the plinth.
+    const raised = t.name === 'McKeldin', wiggle = k.wiggle * (raised ? .42 : 1);
+    ch.body.rotation.x = (raised ? .065 : .16) * k.reach;
+    ch.armR.rotation.set((raised ? -1.5 : -1.05) * k.reach + .08 * wiggle, 0, -.08 - (raised ? .34 : .32) * k.reach + .12 * wiggle);
+    ch.elbowR.rotation.x = -.2 - .28*k.reach + .1*wiggle;
     glint.material.uniforms.uBoost.value = k.boost;
     if (!cur.burst && cur.t >= 0.95) { cur.burst = true; burst(t.nose); }
     if (k.done) stop();

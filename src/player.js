@@ -4,75 +4,13 @@ import { litMaterial, lin, PAL } from './gfx.js';
 import { CRASH_SPEED, FOOT_CRASH_SPEED } from './collision.js';
 import { riddenVehicle } from './rides.js';
 
-export const LOOKS = {
-  skin: ['#f1c9a5', '#e0ac85', '#c68863', '#9a6345', '#6e452e', '#4a2e1f'],
-  hair: ['#1d1611', '#3b2a1e', '#6b4a2e', '#a8783e', '#d9b46a', '#b8452a', '#e8e1d3', '#3a3f8f'],
-  top: ['#e21833', '#ffd200', '#111111', '#f4f1ea', '#2d5a8a', '#3f6a3c', '#7a4a8a', '#d4702a'],
-  bottom: ['#2b3442', '#4a5568', '#1c1c1c', '#7a6a55', '#3a4f6a'],
-  hairStyle: ['short', 'long', 'bun', 'cap'],
-};
-export const DEFAULT_LOOK = { skin: 1, hair: 0, top: 0, bottom: 0, hairStyle: 0 };
-
-export function poseFootJump(ch) {
-  ch.legL.rotation.x = 0.5;
-  ch.legR.rotation.x = -0.3;
-  ch.armL.rotation.set(-0.25, 0, -0.75);
-  ch.armR.rotation.set(-0.25, 0, 0.75);
-}
+import { makeCharacter, poseWalk, poseJump, poseBike, poseScooter, poseSkate, poseFlight, poseFall, recover, TRICKS, advanceKick } from './student.js';
+export { makeCharacter } from './student.js';
+export { DEFAULT_LOOK, LOOKS } from './looks.js';
 
 function partMat(hex) {
   return litMaterial({ uniforms: { uCol: { value: lin(hex) } }, fPars: 'uniform vec3 uCol;', albedo: 'uCol' });
 }
-const setCol = (m, hex) => m.uniforms.uCol.value.copy(lin(hex));
-
-function pivot(geo, mat, x, y, z) {
-  const g = new THREE.Group(); g.position.set(x, y, z);
-  const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m);
-  g.mesh = m;
-  return g;
-}
-
-export function makeCharacter() {
-  const mats = { skin: partMat('#e0ac85'), hair: partMat('#1d1611'), top: partMat(PAL.red), bottom: partMat('#2b3442'), shoe: partMat('#f2f2f2'), pack: partMat('#2a2a2a') };
-  const root = new THREE.Group(); root.name = 'player';
-  const body = new THREE.Group(); root.add(body);
-  // torso + hips
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.36, 3, 8), mats.top); torso.position.y = 1.2; torso.scale.set(1.05, 1, 0.75); torso.castShadow = true;
-  const hips = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.1, 3, 8), mats.bottom); hips.position.y = 0.92; hips.scale.set(1.1, 1, 0.8); hips.castShadow = true;
-  body.add(torso, hips);
-  // backpack (it is college)
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.4, 0.16), mats.pack); pack.position.set(0, 1.22, -0.2); pack.castShadow = true; body.add(pack);
-  // head
-  const head = new THREE.Group(); head.position.y = 1.62; body.add(head);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), mats.skin); skull.scale.set(1, 1.1, 1); skull.castShadow = true; head.add(skull);
-  const hairs = {
-    short: (() => { const g = new THREE.SphereGeometry(0.158, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55); const m = new THREE.Mesh(g, mats.hair); m.position.y = 0.02; m.rotation.x = -0.25; return m; })(),
-    long: (() => { const grp = new THREE.Group(); const a = new THREE.Mesh(new THREE.SphereGeometry(0.162, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), mats.hair); a.position.y = 0.02; a.rotation.x = -0.3; const b = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, 0.12), mats.hair); b.position.set(0, -0.14, -0.08); grp.add(a, b); return grp; })(),
-    bun: (() => { const grp = new THREE.Group(); const a = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), mats.hair); a.position.y = 0.02; a.rotation.x = -0.25; const b = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), mats.hair); b.position.set(0, 0.16, -0.08); grp.add(a, b); return grp; })(),
-    cap: (() => { const grp = new THREE.Group(); const a = new THREE.Mesh(new THREE.SphereGeometry(0.165, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), mats.top); a.position.y = 0.03; const b = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 0.14), mats.top); b.position.set(0, 0.04, 0.17); grp.add(a, b); return grp; })(),
-  };
-  for (const h of Object.values(hairs)) { h.visible = false; h.traverse((o) => (o.castShadow = true)); head.add(h); }
-  // eyes (tiny, dark)
-  const eyeM = partMat('#1a1a1a');
-  for (const sx of [-0.05, 0.05]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), eyeM); e.position.set(sx, 0.02, 0.138); head.add(e); }
-  // limbs
-  const legGeo = new THREE.CapsuleGeometry(0.075, 0.62, 3, 8); legGeo.translate(0, -0.38, 0);
-  const armGeo = new THREE.CapsuleGeometry(0.06, 0.5, 3, 8); armGeo.translate(0, -0.3, 0);
-  const shoeGeo = new THREE.BoxGeometry(0.12, 0.08, 0.24); shoeGeo.translate(0, -0.8, 0.04);
-  const legL = pivot(legGeo, mats.bottom, -0.1, 0.9, 0), legR = pivot(legGeo, mats.bottom, 0.1, 0.9, 0);
-  for (const l of [legL, legR]) { const s = new THREE.Mesh(shoeGeo, mats.shoe); s.castShadow = true; l.add(s); }
-  const armL = pivot(armGeo, mats.top, -0.27, 1.42, 0), armR = pivot(armGeo, mats.top, 0.27, 1.42, 0);
-  for (const a of [armL, armR]) { const hand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 5), mats.skin); hand.position.y = -0.62; a.add(hand); }
-  body.add(legL, legR, armL, armR);
-
-  function applyLook(look) {
-    setCol(mats.skin, LOOKS.skin[look.skin]); setCol(mats.hair, LOOKS.hair[look.hair]);
-    setCol(mats.top, LOOKS.top[look.top]); setCol(mats.bottom, LOOKS.bottom[look.bottom]);
-    for (const [k, h] of Object.entries(hairs)) h.visible = k === LOOKS.hairStyle[look.hairStyle];
-  }
-  return { root, body, head, legL, legR, armL, armR, applyLook, mats };
-}
-
 // ------------------------------------------------------------------ vehicles (simple low-poly props)
 // wheel fire for hustling: an orange cone around a yellow core, 1 m long, trailing toward -z; scaled by heat
 const fireGeo = new THREE.ConeGeometry(1, 1, 8, 1, true).translate(0, 0.5, 0).rotateX(-Math.PI / 2);
@@ -83,34 +21,6 @@ function wheelFire(x, y, z) {
   const o = new THREE.Mesh(fireGeo, fireOuter), i = new THREE.Mesh(fireGeo, fireInner); i.scale.set(0.5, 0.5, 0.75);
   g.add(o, i);
   return g;
-}
-
-export function poseScooter(ch) {
-  ch.body.position.set(0, 0.105, -0.105);
-  ch.legL.rotation.set(-0.16, 0, 0.05);
-  ch.legR.rotation.set(0.13, 0, -0.05);
-  ch.armL.rotation.set(-1.04, 0, 0.055);
-  ch.armR.rotation.set(-1.04, 0, -0.055);
-}
-
-// Pivot about the saddle and follow the pedal centers with the single-piece legs.
-export function poseBike(ch, bike, phase, push, heat, moved) {
-  const tilt = 0.22 + 0.10 * heat + 0.07 * push;
-  const hipY = 1.015 + 0.055 * push, hipZ = -0.18;
-  ch.body.rotation.x = tilt;
-  ch.body.position.set(0, hipY - 0.9 * Math.cos(tilt), hipZ - 0.9 * Math.sin(tilt));
-  const reach = Math.atan2(0.37 - hipZ - 0.52 * Math.sin(tilt), hipY + 0.52 * Math.cos(tilt) - 1.09);
-  ch.armL.rotation.set(-reach - tilt, 0, 0.055);
-  ch.armR.rotation.set(-reach - tilt, 0, -0.055);
-  bike.cranks.rotation.x = phase;
-  for (const side of [-1, 1]) {
-    const leg = side < 0 ? ch.legL : ch.legR;
-    const down = hipY - 0.375 + side * 0.135 * Math.sin(phase);
-    const forward = -0.045 - hipZ + side * 0.135 * Math.cos(phase);
-    leg.rotation.set(-Math.atan2(forward, down) - tilt, 0, side * 0.05);
-    leg.scale.y = Math.hypot(down, forward) / 0.8;
-  }
-  for (const wheel of bike.wheels) wheel.rotation.x += moved / 0.34;
 }
 
 export function vehicleMeshes() {
@@ -131,6 +41,9 @@ export function vehicleMeshes() {
     g.add(mk(new THREE.BoxGeometry(0.2, 0.005, 0.7), black, 0, 0.118, 0));
     for (const z of [-0.28, 0.28]) for (const x of [-0.08, 0.08]) g.add(mk(wheel(0.035, 0.03), white, x, 0.04, z));
     g.fires = [wheelFire(-0.08, 0.04, -0.3), wheelFire(0.08, 0.04, -0.3)]; g.add(...g.fires);
+    // Flip about the centre of the deck.
+    for (const part of g.children) part.position.y -= .1;
+    g.position.y = .1;
     V.skate = g;
   }
   // jetpack (on the back)
@@ -177,7 +90,7 @@ export function makePlayer(scene, col, height) {
 
   const st = {
     pos: new THREE.Vector3(0, 0, 0), vel: new THREE.Vector3(), yaw: 0, facing: 0, onGround: true, mode: 'walk',
-    phase: 0, speed: 0, fuel: 1, splash: 0, frozen: false, lean: 0, airTime: 0, inWater: false, swim: false,
+    phase: 0, speed: 0, fuel: 1, splash: 0, frozen: false, lean: 0, airTime: 0, trick: 0, trickT: 0, kick: 0, inWater: false, swim: false,
     // hustle builds with every R press and cools off; heat 0..1 drives wheel fire; shake = camera kick
     hustle: 0, pushT: 0, pushN: 0, heat: 0, shake: 0, time: 0, runBoost: 0,
     // jetpack boom (R): horizontal dash velocity that decays, cooldown, and a 1 -> 0 flare timer
@@ -187,11 +100,16 @@ export function makePlayer(scene, col, height) {
     caffeine: 0, // seconds of Footnotes coffee left: faster on foot
   };
   function setMode(m) {
-    if (m !== 'bike') ch.legL.scale.y = ch.legR.scale.y = 1;
-    if (st.mode !== m) { st.autoT = 0; st.runBoost = 0; st.pushT = 0; }
+    ch.bag.visible = m !== 'jetpack';
+    if (st.mode !== m) { cancelTrick(); st.autoT = 0; st.runBoost = 0; st.pushT = 0; st.kick = 0; }
     if (MODES[m].push && st.mode !== m) { st.hustle = 0; st.heat = 0; }
     st.mode = m;
     for (const [k, v] of Object.entries(V)) v.visible = k === m;
+  }
+  function cancelTrick() {
+    st.trick = st.trickT = 0;
+    V.skate.rotation.set(0,0,0);
+    V.skate.position.y = .1;
   }
   // switching the jetpack on: a hop so you're airborne (it takes itself off once you're back on the ground)
   // thrown off your ride or bounced off something: tumble, land, lie there stunned for `stun` seconds, get up
@@ -207,7 +125,9 @@ export function makePlayer(scene, col, height) {
   }
   function liftoff() { st.vel.y = Math.max(st.vel.y, 7); st.onGround = false; st.jetGround = 0; }
   function teleport(x, z, yaw = st.facing) {
-    st.pos.set(x, col.groundAt(x, z, height(x, z) + 0.3), z); st.vel.set(0, 0, 0); st.facing = yaw; st.speed = 0; st.dashX = st.dashZ = 0; st.knockX = st.knockZ = 0;
+    cancelTrick();
+    // Exterior stair landings can be well above the terrain under them.
+    st.pos.set(x, col.groundAt(x, z, height(x, z) + 0.3, true), z); st.vel.set(0, 0, 0); st.facing = yaw; st.speed = 0; st.dashX = st.dashZ = 0; st.knockX = st.knockZ = 0;
   }
 
   // Each stroke adds less speed as you approach the cap.
@@ -261,44 +181,35 @@ export function makePlayer(scene, col, height) {
   const UPQ = new THREE.Quaternion(), LIEQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
   const _dq = new THREE.Quaternion(), _c = new THREE.Vector3();
   function ragdoll(dt) {
-    const r = st.rag, b = ch.body, L = ch.legL.rotation, R = ch.legR.rotation, AL = ch.armL.rotation, AR = ch.armR.rotation;
+    const r = st.rag, b = ch.body;
     r.t += dt;
-    let cy = 0.95, flail = 0;
+    let cy = 0.95;
     if (r.phase === 'fly') {
-      r.q.premultiply(_dq.setFromAxisAngle(r.w, r.spin * dt)); flail = 1;
+      r.q.premultiply(_dq.setFromAxisAngle(r.w, r.spin * dt));
       if (st.onGround && r.t > 0.15) { r.phase = 'lie'; r.t = 0; st.shake += 0.35; }
     } else if (r.phase === 'lie') {
-      r.q.slerp(LIEQ, Math.min(1, dt * 12)); cy = 0.2; flail = Math.max(0, 0.4 - r.t);
+      r.q.slerp(LIEQ, Math.min(1, dt * 12)); cy = 0.24;
       if (r.t > r.stun) { r.phase = 'up'; r.t = 0; }
     } else {
-      const k = Math.min(1, r.t / 0.6); r.q.slerp(UPQ, Math.min(1, dt * 8)); cy = 0.2 + 0.75 * k;
+      const k = Math.min(1, r.t / 0.6); cy = recover(r.q,LIEQ,UPQ,k);
       if (k >= 1) { st.rag = null; b.quaternion.identity(); b.position.set(0, 0, 0); return; }
     }
     b.quaternion.copy(r.q);
     _c.set(0, 0.95, 0).applyQuaternion(r.q); b.position.set(-_c.x, cy - _c.y, -_c.z);
-    const T = st.time * 15;
-    L.set(-0.3 + Math.sin(T) * 0.9 * flail, 0, -0.15); R.set(-0.3 - Math.sin(T + 1) * 0.9 * flail, 0, 0.15);
-    AL.set(-1.2 + Math.sin(T * 1.3) * flail, 0, -0.9); AR.set(-1.2 - Math.sin(T * 1.1) * flail, 0, 0.9);
-    if (r.phase === 'lie') { L.set(-0.1, 0, -0.3); R.set(-0.1, 0, 0.3); AL.set(-0.2, 0, -1.4); AR.set(-0.2, 0, 1.4); } // splayed out
-    else if (r.phase === 'up') { L.set(0, 0, 0); R.set(0, 0, 0); AL.set(0, 0, 0.08); AR.set(0, 0, -0.08); }
+    poseFall(ch,r.phase,st.time,r.phase === 'up' ? r.t/.6 : 0);
   }
 
-  function walkAnim(moved, realSpeed, L, R, AL, AR, running = false) {
-    // step phase advances by distance, so feet never slide
+  function walkAnim(moved, realSpeed, running = false) {
+    // Footfall audio and animation use the same distance-based phase.
     const stride = realSpeed > 3.5 ? 1.7 : 1.25;
     if (st.onGround) {
       const previous = st.phase;
       st.phase += moved / stride * Math.PI;
-      // Alternating feet land at the low points of the animated body's bob.
+      // Count each full stride extension once.
       if (running && Math.floor(st.phase / Math.PI + 0.5) > Math.floor(previous / Math.PI + 0.5)) st.pushN++;
     }
-    const amp = Math.min(1, realSpeed / 2.3) * (realSpeed > 3.5 ? 0.95 : 0.6);
-    const s = Math.sin(st.phase);
-    if (st.onGround) {
-      L.x = s * amp; R.x = -s * amp; AL.x = -s * amp * 0.8; AR.x = s * amp * 0.8;
-      ch.body.position.y = Math.abs(Math.cos(st.phase)) * 0.05 * amp;
-      ch.body.rotation.x = realSpeed > 3.5 ? 0.12 + Math.min(0.16, (realSpeed - 5.4) * 0.035) : 0.03; // lean into a huss sprint
-    } else poseFootJump(ch);
+    if (st.onGround) poseWalk(ch,st.phase,realSpeed,st.time);
+    else poseJump(ch,st.vel.y);
   }
 
   // input: {f, b, l, r, run, jump, push (R pressed this frame), throttle (R held)}, camYaw: radians
@@ -420,7 +331,11 @@ export function makePlayer(scene, col, height) {
       }
       if (st.onGround) st.fuel = Math.min(1, st.fuel + dt * 0.25);
     } else {
-      if (input.jump && st.onGround && (st.mode === 'walk' || st.mode === 'skate')) { st.vel.y = st.mode === 'skate' ? 5.2 : 6.0; st.onGround = false; input.jump = false; }
+      if (input.jump && st.onGround && (st.mode === 'walk' || st.mode === 'skate')) {
+        if (st.mode === 'skate') st.trick = 1 + Math.floor(Math.random()*TRICKS.length);
+        st.vel.y = st.mode === 'skate' ? 5.2 : 6.0;
+        st.onGround = false; input.jump = false;
+      }
       st.vel.y -= 9.8 * 1.8 * dt;
       if (st.onGround) st.fuel = Math.min(1, st.fuel + dt * 0.25);
     }
@@ -437,7 +352,7 @@ export function makePlayer(scene, col, height) {
     const ceil = col.ceilingAt(st.pos.x, st.pos.z, st.pos.y - st.vel.y * dt);
     if (ceil != null && st.pos.y > ceil - 1.9) { st.pos.y = ceil - 1.9; if (st.vel.y > 0) st.vel.y = 0; }
     // step up small ledges (curbs, stairs) when grounded; otherwise land
-    if (st.pos.y <= ground + 0.02) {
+    if (st.pos.y <= ground + (st.vel.y > 0 ? 0 : .02)) {
       if (ground - st.pos.y > 0.7 && st.onGround) { // wall-like step: undo horizontal move
         st.pos.x = prevX; st.pos.z = prevZ;
       }
@@ -468,36 +383,31 @@ export function makePlayer(scene, col, height) {
     const lean = st.mode === 'walk' ? 0 : Math.max(-0.35, Math.min(0.35, (len > 0 ? Math.atan2(Math.sin(st.facing - (st._lastFacing ?? st.facing)), 1) : 0) * 12));
     st._lastFacing = st.facing;
     st.lean += (lean - st.lean) * Math.min(1, dt * 6);
-    ch.body.rotation.z = -st.lean * 0.6;
-    const L = ch.legL.rotation, R = ch.legR.rotation, AL = ch.armL.rotation, AR = ch.armR.rotation;
-    AL.set(0, 0, 0.08); AR.set(0, 0, -0.08); L.set(0, 0, 0); R.set(0, 0, 0);
-    ch.body.position.set(0, 0, 0); ch.body.rotation.x = 0; ch.body.rotation.y = 0;
     // push stroke: 0 -> 1 -> 0 over half a second
     const ps = st.pushT > 0 ? Math.sin(Math.PI * (1 - st.pushT)) : 0;
     if (st.mode === 'walk') {
-      walkAnim(moved, realSpeed, L, R, AL, AR, len > 0 && realSpeed > 3.5 && (input.run || st.runBoost > 0));
+      walkAnim(moved, realSpeed, len > 0 && realSpeed > 3.5 && (input.run || st.runBoost > 0));
     } else if (st.mode === 'scooter') {
-      poseScooter(ch);
+      poseScooter(ch,V.scooter,realSpeed,st.time,moved);
     } else if (st.mode === 'bike') {
       if (stroke) st.pushN++;
       st.phase += moved / 2.1 * Math.PI * 2 + ps * dt * 6; // a push spins the cranks a bit faster
       poseBike(ch, V.bike, st.phase, ps, st.heat, moved);
-      ch.body.rotation.z += Math.sin(Math.PI * 2 * (1 - st.pushT)) * ps * 0.14;
+      ch.head.rotation.z = Math.sin(st.phase)*ps*.065;
     } else if (st.mode === 'skate') {
       // front foot planted on the deck, back foot kicks off the ground behind
       if (st.onGround && previousKick > 0.5 && st.pushT <= 0.5) st.pushN++;
-      ch.body.position.y = 0.12 - ps * 0.1;
-      ch.body.rotation.x = 0.06 + ps * 0.22 + st.heat * 0.18;
-      L.x = -0.3 * ps; R.x = 0.85 * ps - 0.05;
-      AL.set(-0.25 * ps, 0, -0.2);
-      AR.set(0.25 * ps, 0, 0.2);
-      if (!st.onGround) { L.x = -0.4; R.x = -0.4; ch.body.position.y = 0.05; }
+      if (st.onGround && st.trick) cancelTrick();
+      // Catch the deck just before the normal .59 second jump lands.
+      if (st.trick) st.trickT = clamp01(st.airTime/.53);
+      // The boost timer can outlast R. Only the key keeps the rider pushing.
+      st.kick = st.onGround ? advanceKick(st.kick, dt, canHuss && wantsBoost) : 0;
+      poseSkate(ch,st.kick,st.heat,st.onGround,st.time,V.skate,st.trick,st.trickT);
     } else if (st.mode === 'jetpack') {
       const fly = !st.onGround;
-      if (fly) {
-        L.x = 0.15; R.x = 0.05; AL.z = 0.35; AR.z = -0.35;
-        ch.body.rotation.x = Math.min(0.8, st.speed * 0.04 + Math.hypot(st.dashX, st.dashZ) * 0.02);
-      } else walkAnim(moved, realSpeed, L, R, AL, AR);
+      if (fly) poseFlight(ch,st.time,st.speed,st.boomT,st.vel.y);
+      else walkAnim(moved,realSpeed);
+      ch.bag.visible = false;
       const on = input.jump && st.fuel > 0;
       for (const f of V.jetpack.flames) {
         f.visible = on || st.boomT > 0 || (fly && st.fuel > 0);
@@ -505,6 +415,7 @@ export function makePlayer(scene, col, height) {
         f.scale.x = f.scale.z = 1 + st.boomT * 0.8;
       }
     }
+    ch.body.rotation.z -= st.lean * .45;
     // wheel fire
     if (P) {
       const show = st.heat > 0.04 && st.onGround;

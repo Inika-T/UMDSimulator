@@ -8,6 +8,9 @@ import * as THREE from 'three';
 import { Kit, mat, signMaterial } from './kit.js';
 import { architecturalColor, litMaterial, PAL } from './gfx.js';
 import { pip } from './buildings.js';
+import { avatar } from './friends.js';
+import { randomLook } from './looks.js';
+import { LIBRARY, PLANTERS, TERRACE } from './mall-plan.js';
 
 export const MCK_ID = 23408799;
 // heights in metres above the footprint's base: floor 1 sits UP above it; walls stop at EAVE; CEIL is floor 1's
@@ -37,26 +40,17 @@ export function mckeldinShape(ring, base) {
 
 // The brick plaza in front of the pavilion (UMD Facilities photo, Commons photos): three low steps down from the doors,
 // a brick-paved plaza with the Testudo on it, and a wide flight down to the Mall where the ground falls away.
-// Returns null until the footprint has been split (MCK.shape). Pz is the paving level, above the highest ground under it.
-export function plazaGeom(height) {
+// The sidewalks, brickwork and terrain share a level defined in mall-plan.js.
+export function plazaGeom() {
   const S = MCK.shape; if (!S) return null;
   const pav = S.pav, xE = (pav[1][0] + pav[2][0]) / 2, zC = ((pav[0][1] + pav[1][1]) / 2 + (pav[2][1] + pav[3][1]) / 2) / 2;
-  const land = xE + 1.6, steps = 3, sd = 0.45, x0 = land + steps * sd, x1 = x0 + 12.4, hw = 19, sw = 6; // plaza x0..x1, half-width hw; stairs half-width sw
-  let g = -Infinity;
-  for (let x = x0; x <= x1 + 0.1; x += 1.5) for (let z = zC - hw; z <= zC + hw + 0.1; z += 3) g = Math.max(g, height(x, z));
-  return { xE, zC, land, steps, sd, x0, x1, hw, sw, Pz: Math.round((g + 0.06) * 100) / 100 };
+  const { x0, x1, level: Pz } = LIBRARY, land = xE + 1.6, steps = 3;
+  return { xE, zC, land, steps, sd: (x0 - land) / steps, x0, x1, hw: 16.5, Pz };
 }
 
-// The raised brick terrace at the foot of the plaza's flight (Kerry, 2026-12-18; UMD Facilities photo of the Mall front):
-// centred on the Testudo, level with the foot of the flight, a short stem widening to a cross walk with brick retaining
-// walls, a flight down to the lawn at each end of its Mall face, piers between, and two benches facing the library.
-export function mckTerrace(height) {
-  const PG = plazaGeom(height); if (!PG) return null;
-  const { x1, zC: zc, sw } = PG, xf = x1 + 5 * 0.42; // the foot of the plaza flight (buildPlaza)
-  // level: just clear of the highest ground under its inner end, so no grass shows through
-  let T = -Infinity;
-  for (let x = xf - 0.9; x <= xf + 3.6; x += 0.45) for (let z = zc - sw - 0.6; z <= zc + sw + 0.6; z += 1.2) T = Math.max(T, height(x, z) + 0.04);
-  return { zc, xf, xm: xf + 3.6, xb: xf + 8.2, T, stem: 6.6, hw: 13.7, front: 9.2 };
+export function mckTerrace() {
+  const plaza = plazaGeom();
+  return plaza && { ...TERRACE, zc: plaza.zC };
 }
 
 // pull any vertex that lies outside every ring back to just inside the nearest edge, so nothing shows through a facade
@@ -91,7 +85,7 @@ function pavingTexture() {
   g.fillStyle = '#7b6a5e'; g.fillRect(0, 0, S, S); // mortar
   let sd = 5; const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
   const B = 0.2 * u, nb = Math.round(S / B); // 200 x 100 mm pavers in 200 mm blocks: pairs laid across, then along
-  const brick = (x, y, w, h) => { const v = 0.82 + rnd() * 0.36; g.fillStyle = `rgb(${(160 * v) | 0},${(84 * v) | 0},${(66 * v) | 0})`; g.fillRect(x + 0.7, y + 0.7, w - 1.4, h - 1.4); };
+  const brick = (x, y, w, h) => { const v = 0.82 + rnd() * 0.36; g.fillStyle = `rgb(${(142 * v) | 0},${(68 * v) | 0},${(58 * v) | 0})`; g.fillRect(x + 0.7, y + 0.7, w - 1.4, h - 1.4); };
   for (let j = 0; j < nb; j++) for (let i = 0; i < nb; i++) {
     const x = i * B, y = j * B;
     if ((i + j) % 2 === 0) { brick(x, y, B, B / 2); brick(x, y + B / 2, B, B / 2); } else { brick(x, y, B / 2, B); brick(x + B / 2, y, B / 2, B); }
@@ -100,7 +94,7 @@ function pavingTexture() {
   return tex;
 }
 
-export function buildMcKeldin({ scene, col, height, testudo }) {
+export function buildMcKeldin({ scene, col, height }) {
   const S = MCK.shape; if (!S) return null;
   const { main, pav, F, H, base } = S;
   const CEIL = F + MCK.CEIL, PAVTOP = F + MCK.PAV;
@@ -109,6 +103,7 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
   const xW = (pav[0][0] + pav[3][0]) / 2, xE = (pav[1][0] + pav[2][0]) / 2; // pavilion back (main facade) and front
   const zPN = (pav[0][1] + pav[1][1]) / 2, zPS = (pav[2][1] + pav[3][1]) / 2;   // pavilion north / south sides
   const zC = (zPN + zPS) / 2, pW = zPS - zPN;
+  const wallDepth = 0.6, sill = xE - wallDepth; // inside face of all three arches
 
   // floor-plan pixels -> world (map: x 370..1030 spans the front wing south->north, y 670..65 runs east->west)
   const PX = (mx) => zS - (mx - 370) / 660 * (zS - zN);
@@ -132,120 +127,154 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
     return m;
   }
   const rand = rng(1923);
-  let plazaMesh = null;
-
-  // brick plaza between the doors' steps and the Mall: paved slab, front wall with a wide flight down to the lawn,
-  // and a brick-bordered octagonal planter with bushes on each side of the Testudo
-  function buildPlaza(PG, yLow) {
-    const { x0, x1, zC: pz, hw, sw, Pz } = PG, WALL_C = '#a4523c', CAP = '#e5dfd2';
-    const gMin = Math.min(...[x0, x1, x1 + 2.2].flatMap((x) => [-hw, 0, hw].map((v) => height(x, pz + v)))) - 0.4;
-    // slab: brick sides, textured paving on top
-    ext.box(x1 - x0, Pz - gMin, 2 * hw, WALL_C, (x0 + x1) / 2, (Pz + gMin) / 2, pz);
-    const top = new THREE.PlaneGeometry(x1 - x0, 2 * hw); top.rotateX(-Math.PI / 2);
-    const uv = top.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / 4, uv.getY(i) * 2 * hw / 4);
+  // mall.js builds the upper paving as part of the continuous sidewalk mesh.
+  // Only the retaining wall, benches, planters and steps are separate.
+  function buildPlaza(PG) {
+    const { Pz } = PG;
     const pm = litMaterial({ uniforms: { uMap: { value: pavingTexture() } }, fPars: 'uniform sampler2D uMap; varying vec2 vUv;', vPars: 'varying vec2 vUv;', vMain: 'vUv = uv;', albedo: 'pow(texture2D(uMap, vUv).rgb, vec3(2.2))' });
-    const paving = new THREE.Mesh(top, pm); paving.position.set((x0 + x1) / 2, Pz + 0.01, pz); paving.receiveShadow = true; paving.name = 'mckeldin-plaza';
-    plazaMesh = paving;
-    buildTerrace(mckTerrace(height), pm);
-    // a pale concrete strip along the building end of the plaza, like the walk in the photos
-    ext.box(0.9, 0.02, 2 * hw, '#cfc8ba', x0 + 0.45, Pz + 0.015, pz);
-    col.addSurface({ bb: [x0 - 0.05, pz - hw, x1 + 0.05, pz + hw], at: (x, z) => (x < x0 - 0.05 || x > x1 + 0.05 || Math.abs(z - pz) > hw ? null : Pz) });
-    // flight down to the Mall: ground at its foot sets the riser height
-    const n = 5, td = 0.42, xf = x1 + n * td;
-    const gF = mckTerrace(height).T, rs = (Pz - gF) / n;
-    for (let i = 0; i < n; i++) {
-      const t = Pz - rs * (i + 1);
-      ext.box(td, t - gMin, 2 * sw, '#d2cabb', x1 + td * (i + 0.5), (t + gMin) / 2, pz);
-    }
-    col.addSurface({ stairs: true, bb: [x1, pz - sw, xf, pz + sw], at: (x, z) => {
-      if (x < x1 || Math.abs(z - pz) > sw) return null;
-      const i = Math.floor((x - x1) / td); return i >= n ? null : Pz - rs * (i + 1);
-    } });
-    // brick cheek walls beside the flight with a granite cap and a rail, stepping down with it
-    for (const sd of [-1, 1]) {
-      const z = pz + sd * (sw + 0.3);
-      for (let i = 0; i < n; i++) { const t = Pz - rs * (i + 1) + 0.5; ext.box(td, t - gMin, 0.6, WALL_C, x1 + td * (i + 0.5), (t + gMin) / 2, z); ext.box(td + 0.02, 0.07, 0.72, CAP, x1 + td * (i + 0.5), t + 0.035, z); }
-      const run = n * td, drop = rs * n, ang = Math.atan2(drop, run);
-      ext.box(Math.hypot(run, drop), 0.05, 0.05, '#23272b', x1 + run / 2, Pz - drop / 2 + 1.05 - rs * 0.5 + rs * 0.5, pz + sd * (sw - 0.05), 0, 0, -ang);
-      for (let i = 0; i <= n; i += 1) ext.box(0.04, 0.95, 0.04, '#23272b', x1 + i * td * (n - 0.2) / n, Pz - rs * i + 0.5, pz + sd * (sw - 0.05));
-      // low brick wall along the plaza's Mall edge on each side of the flight, ending in a granite-capped pier
-      const wz0 = sd > 0 ? pz + sw + 0.6 : pz - hw, wz1 = sd > 0 ? pz + hw : pz - sw - 0.6;
-      // upper tier (as tall as the cheek-wall piers' shoulders) and a lower tier stepping down toward the Mall
-      ext.box(0.6, 1.0, wz1 - wz0, WALL_C, x1 - 0.3, Pz + 0.5, (wz0 + wz1) / 2);
-      ext.box(0.78, 0.07, wz1 - wz0, CAP, x1 - 0.3, Pz + 1.035, (wz0 + wz1) / 2);
-      ext.box(0.6, Pz + 0.45 - gMin, wz1 - wz0, WALL_C, x1 + 0.3, (Pz + 0.45 + gMin) / 2, (wz0 + wz1) / 2);
-      ext.box(0.78, 0.07, wz1 - wz0, CAP, x1 + 0.3, Pz + 0.485, (wz0 + wz1) / 2);
-      col.addSolid({ ring: [[x1 - 0.6, wz0], [x1, wz0], [x1, wz1], [x1 - 0.6, wz1]], holes: [], base: Pz - 1, top: Pz + 1.05, bottomY: gMin });
-      col.addSolid({ ring: [[x1, wz0], [x1 + 0.6, wz0], [x1 + 0.6, wz1], [x1, wz1]], holes: [], base: gMin, top: Pz + 0.5, bottomY: gMin - 1 });
-      col.addSolid({ ring: [[x1 - 0.1, z - 0.3], [xf, z - 0.3], [xf, z + 0.3], [x1 - 0.1, z + 0.3]], holes: [], base: gMin, top: Pz + 1.1, bottomY: gMin - 1 });
-      const pzp = pz + sd * (sw + 0.3);
-      ext.box(0.85, 1.25, 0.85, WALL_C, x1 - 0.3, Pz + 0.62, pzp); ext.box(1.0, 0.1, 1.0, CAP, x1 - 0.3, Pz + 1.3, pzp);
-      // a long granite bench at the plaza edge, as in the photo
-      ext.box(0.45, 0.07, 2.2, '#cfc9bd', x1 - 1.2, Pz + 0.44, pz + sd * (sw + 3.3));
-      for (const dz of [-0.8, 0.8]) ext.box(0.35, 0.4, 0.14, '#b9b3a6', x1 - 1.2, Pz + 0.2, pz + sd * (sw + 3.3) + dz);
-      col.addSolid({ ring: [[x1 - 1.45, pz + sd * (sw + 3.3) - 1.1], [x1 - 0.95, pz + sd * (sw + 3.3) - 1.1], [x1 - 0.95, pz + sd * (sw + 3.3) + 1.1], [x1 - 1.45, pz + sd * (sw + 3.3) + 1.1]], holes: [], base: Pz - 0.2, top: Pz + 0.45, bottomY: Pz - 1 });
-    }
-    // octagonal brick planters with granite caps and bushes, one each side of the Testudo
-    const tz = pz, tx = testudo ? testudo.x : (x0 + x1) / 2;
-    for (const sd of [-1, 1]) {
-      const px = tx, pzz = tz + sd * 7.2, R = 1.75, H = 0.55;
-      ext.cyl(R, R, H, 8, WALL_C, px, Pz + H / 2, pzz, Math.PI / 8);
-      ext.cyl(R + 0.08, R + 0.08, 0.07, 8, CAP, px, Pz + H + 0.035, pzz, Math.PI / 8);
-      ext.cyl(R - 0.38, R - 0.38, 0.04, 8, '#4a3a2c', px, Pz + H + 0.03, pzz, Math.PI / 8);
-      const bushes = [[0, 0, 0.8, '#3f6a38'], [-0.55, 0.35, 0.6, '#4a7a40'], [0.5, -0.4, 0.62, '#365e32'], [0.35, 0.6, 0.45, '#527f44'], [-0.45, -0.55, 0.45, '#3b6535']];
-      for (const [dx, dz, r, hx] of bushes) ext.sphere(r, hx, px + dx, Pz + H + 0.1 + r * 0.7, pzz + dz, 1, 0.8, 1, 7, 5);
-      col.addCircle(px, pzz, R + 0.05, Pz + H + 0.3);
+    buildTerrace(mckTerrace(), pm);
+    // a low octagonal stone planter of ornamental grass in the brick bay on each side of the Testudo (photos, satellite)
+    for (const bay of PLANTERS) {
+      const tx = (bay.x0 + bay.x1) / 2, zp = (bay.z0 + bay.z1) / 2, R = 1.55, H = 0.45, a = Math.PI / 8;
+      ext.cyl(R, R + 0.06, H, 8, '#aaa398', tx, Pz + H / 2, zp, a);
+      ext.cyl(R + 0.1, R + 0.1, 0.1, 8, '#c4beb2', tx, Pz + H + 0.02, zp, a);
+      ext.cyl(R - 0.42, R - 0.42, 0.04, 8, '#3f3328', tx, Pz + H + 0.08, zp, a);
+      grass(tx, Pz + H + 0.08, zp, 1.0, 150);
+      col.addCircle(tx, zp, R + 0.1, Pz + H + 0.1);
     }
   }
 
+  // a clipped boxwood hedge: a dense body, a bevelled top and leaf clumps to break the edges
+  function hedge(xa, xb, za, zb, y, h) {
+    const lo = Math.min(za, zb), hi = Math.max(za, zb), w = xb - xa, cx = (xa + xb) / 2;
+    ext.box(w, h - 0.12, hi - lo, '#2f4a25', cx, y + (h - 0.12) / 2, (lo + hi) / 2);
+    ext.box(w - 0.2, 0.14, hi - lo - 0.2, '#3d5c2e', cx, y + h - 0.06, (lo + hi) / 2);
+    for (let z = lo + 0.2; z < hi - 0.1; z += 0.34) for (const dx of [-w / 2 + 0.14, 0, w / 2 - 0.14]) {
+      const r = 0.15 + rand() * 0.07;
+      ext.sphere(r, ['#35522a', '#416231', '#2c4623'][(rand() * 3) | 0], cx + dx, y + h - 0.1 + rand() * 0.06, z + (rand() - 0.5) * 0.15, 1, 0.7, 1, 6, 4);
+    }
+    col.addSolid({ ring: [[xa, lo], [xb, lo], [xb, hi], [xa, hi]], holes: [], base: y - 0.2, top: y + h, bottomY: y - 1 });
+  }
+  // a loose, low shrub made of a few overlapping clumps
+  function shrub(x, y, z, r) {
+    const tone = [['#3c5c2c', '#4a6d34', '#35522a'], ['#47652f', '#557538', '#3c5928'], ['#2e4a2c', '#395a34', '#284027']][(rand() * 3) | 0];
+    ext.sphere(r, tone[0], x, y + r * 0.55, z, 1, 0.75, 1, 8, 6);
+    for (let i = 0; i < 5; i++) { const a = i * 1.26 + rand(), q = r * (0.45 + rand() * 0.2); ext.sphere(q, tone[1 + (i & 1)], x + Math.cos(a) * r * 0.65, y + q * 0.7 + rand() * r * 0.45, z + Math.sin(a) * r * 0.65, 1, 0.8, 1, 6, 5); }
+  }
+  // fountain grass: thin blades leaning out from a clump
+  function grass(x, y, z, r, n) {
+    for (let i = 0; i < n; i++) {
+      const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * r * 0.65, len = 0.55 + rand() * 0.45, lean = 0.1 + (d / r) * 0.8 + rand() * 0.2;
+      ext.cone(0.035, len, 3, ['#8f8a4a', '#a39a58', '#6f7a3a', '#b3a366'][(rand() * 4) | 0], x + Math.cos(a) * (d + Math.sin(lean) * len / 2), y + Math.cos(lean) * len / 2, z + Math.sin(a) * (d + Math.sin(lean) * len / 2), Math.PI / 2 - a, lean);
+    }
+  }
+  // a small weeping Japanese maple
+  function maple(x, y, z) {
+    ext.cyl(0.09, 0.15, 1.3, 6, '#4f3b30', x, y + 0.65, z);
+    for (let i = 0; i < 14; i++) { const a = i * 2.4, d = Math.sqrt((i + 0.5) / 14) * 1.25; ext.sphere(0.5 + rand() * 0.2, ['#6e2a2c', '#82333a', '#5a2227'][i % 3], x + Math.cos(a) * d, y + 1.85 - d * d * 0.4 + rand() * 0.15, z + Math.sin(a) * d, 1, 0.6, 1, 7, 5); }
+    col.addCircle(x, z, 0.3, y + 1.6);
+  }
+
   function buildTerrace(M, pm) {
-    const { zc, xf, xm, xb, T, stem, hw, front } = M, WALL_C = '#a4523c', CAP = '#e5dfd2', PAVE = '#cfc8ba';
-    const gMin = Math.min(...[xf, xm, xb, xb + 6].flatMap((x) => [-hw, 0, hw].map((v) => height(x, zc + v)))) - 0.4;
-    const rect = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-    const wallSolid = (x0, x1, z0, z1, top) => col.addSolid({ ring: rect(x0, x1, z0, z1), holes: [], base: top, top, bottomY: gMin - 1 });
-    const block = (x0, x1, z0, z1, top, color) => ext.box(x1 - x0, top - gMin, z1 - z0, color, (x0 + x1) / 2, (top + gMin) / 2, (z0 + z1) / 2);
-    // deck: brick walls, concrete top with a brick field set into it
-    for (const [x0, x1, w] of [[xf, xm, stem], [xm, xb, hw]]) {
-      block(x0, x1, zc - w, zc + w, T - 0.04, WALL_C);
-      ext.box(x1 - x0, 0.05, 2 * w, PAVE, (x0 + x1) / 2, T - 0.02, zc);
-      col.addSurface({ stairs: true, bb: [x0, zc - w, x1, zc + w], at: (x, z) => (x >= x0 && x <= x1 && Math.abs(z - zc) <= w ? T : null) });
+    const { zc, head, landing, face, foot, half, wing, outer, middle, lower, lawn, rise } = M;
+    const { x1: edge, level } = LIBRARY, bottom = lawn - 0.5;
+    const concrete = '#d2cabb', cap = '#e5dfd2', iron = '#23272b';
+    // z coordinates may run either way, so the two wings share one plan.
+    const block = (x0, x1, a, b, y, color, base = bottom) =>
+      ext.box(x1 - x0, y - base, Math.abs(b - a), color, (x0 + x1) / 2, (base + y) / 2, (a + b) / 2);
+    function barrier(x0, x1, a, b, top) {
+      const lo = Math.min(a, b), hi = Math.max(a, b);
+      col.addSolid({ ring: [[x0, lo], [x1, lo], [x1, hi], [x0, hi]], holes: [], base: bottom, top, bottomY: bottom });
     }
-    for (const [x0, x1, w] of [[xf, xm + 0.8, stem - 0.8], [xm + 0.8, xb - 1.0, hw - 0.8]]) {
-      const top = new THREE.PlaneGeometry(x1 - x0, 2 * w); top.rotateX(-Math.PI / 2);
-      const uv = top.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / 4, uv.getY(i) * w / 2);
-      const m = new THREE.Mesh(top, pm); m.position.set((x0 + x1) / 2, T + 0.015, zc); m.receiveShadow = true; m.name = 'mckeldin-terrace'; scene.add(m);
+    function wall(x0, x1, a, b, top, color = BRICK) {
+      block(x0, x1, a, b, top - 0.1, color);
+      block(x0 - 0.05, x1 + 0.05, Math.min(a, b) - 0.05, Math.max(a, b) + 0.05, top, cap, top - 0.1);
+      barrier(x0, x1, a, b, top);
     }
-    // low front wall between the flights, granite capped
-    ext.box(0.45, 0.4, 2 * front, WALL_C, xb - 0.22, T + 0.2, zc);
-    ext.box(0.6, 0.08, 2 * front, CAP, xb - 0.22, T + 0.44, zc);
-    wallSolid(xb - 0.45, xb, zc - front, zc + front, T + 0.45);
-    for (const sd of [-1, 1]) {
-      const za = zc + sd * front, zb = zc + sd * hw, lo = Math.min(za, zb), hi = Math.max(za, zb);
-      // the end wall of the cross walk
-      ext.box(xb - xm, 0.08, 0.5, CAP, (xm + xb) / 2, T + 0.04, zb - sd * 0.25);
-      // flight down to the lawn, facing the Mall
-      const td = 0.36; let n = 4;
-      while (n < 20 && (T - height(xb + n * td, (za + zb) / 2)) / n > 0.17) n++;
-      const rs = (T - height(xb + n * td, (za + zb) / 2)) / n;
+    function bench(x, z, y, length) {
+      const r = length / 2;
+      block(x - 0.25, x + 0.25, z - r, z + r, y + 0.46, cap, y + 0.37);
+      for (const d of [0.3 - r, r - 0.3]) block(x - 0.2, x + 0.2, z + d - 0.09, z + d + 0.09, y + 0.37, PAVSTONE, y);
+      barrier(x - 0.25, x + 0.25, z - r, z + r, y + 0.46);
+    }
+    function surface(x0, x1, a, b, y) {
+      col.addSurface({ stairs: true, bb: [x0, Math.min(a, b), x1, Math.max(a, b)], at: () => y });
+    }
+    function brickLanding(a, b, y) {
+      const x0 = landing, x1 = face;
+      const lo = Math.min(a, b), hi = Math.max(a, b);
+      surface(x0, x1, lo, hi, y);
+      // Inset the herringbone field flush with its stone border.
+      const rim = 0.28, w = x1 - x0 - 2 * rim, d = hi - lo - 2 * rim;
+      block(x0, x1, lo, hi, y - 0.1, BRICK);
+      for (const x of [x0, x1 - rim]) block(x, x + rim, lo, hi, y, concrete, y - 0.1);
+      for (const z of [lo, hi - rim]) block(x0 + rim, x1 - rim, z, z + rim, y, concrete, y - 0.1);
+      const top = new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), uv = top.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / 4, uv.getY(i) * d / 4);
+      const m = new THREE.Mesh(top, pm);
+      m.position.set((x0 + x1) / 2, y, (lo + hi) / 2);
+      m.receiveShadow = true; m.name = 'mckeldin-terrace'; scene.add(m);
+    }
+    function flight(x0, x1, a, b, high, low, sideways = false) {
+      const run = sideways ? Math.abs(b - a) : x1 - x0, drop = high - low;
+      const n = Math.round(drop / rise);
+      const x = t => x0 + (x1 - x0) * t, z = t => a + (b - a) * t;
+      const span = (u, v) => sideways ? [x0, x1, z(u), z(v)] : [x(u), x(v), a, b];
       for (let i = 0; i < n; i++) {
-        const t = T - rs * (i + 1);
-        block(xb + td * i, xb + td * (i + 1), lo + 0.5, hi - 0.5, t, '#d2cabb');
-        for (const z of [lo + 0.25, hi - 0.25]) { // brick cheek walls stepping down with it
-          block(xb + td * i, xb + td * (i + 1), z - 0.25, z + 0.25, t + 0.4, WALL_C);
-          ext.box(td + 0.02, 0.07, 0.62, CAP, xb + td * (i + 0.5), t + 0.435, z);
-          wallSolid(xb + td * i, xb + td * (i + 1), z - 0.25, z + 0.25, t + 0.47);
+        const y = high - (i + 1) * rise, start = i / n, end = (i + 1) / n;
+        surface(...span(start, end), y);
+        // Slightly darker stone at the nosing makes each drop visible from above.
+        const lip = end - 0.045 / run;
+        block(...span(start, lip), y, concrete);
+        block(...span(lip, end), y, '#b8b1a4');
+      }
+      const angle = Math.atan2(drop, run), posts = Math.ceil(run / 1.4);
+      for (const side of [-1, 1]) {
+        const rx = t => sideways ? x(0.5) + side * ((x1 - x0) / 2 - 0.14) : x(t);
+        const rz = t => sideways ? z(t) : z(0.5) + side * (Math.abs(b - a) / 2 - 0.14);
+        const yaw = sideways ? -Math.sign(b - a) * Math.PI / 2 : 0;
+        ext.box(Math.hypot(run, drop), 0.05, 0.05, iron, rx(0.5), high + 0.92 - drop / 2, rz(0.5), yaw, 0, -angle);
+        for (let i = 0; i <= posts; i++) {
+          const t = i / posts;
+          ext.box(0.04, 1.07, 0.04, iron, rx(t), high + 0.385 - drop * t, rz(t));
         }
       }
-      col.addSurface({ stairs: true, bb: [xb, lo + 0.5, xb + n * td, hi - 0.5], at: (x, z) => {
-        if (x < xb || z < lo + 0.5 || z > hi - 0.5) return null;
-        const i = Math.floor((x - xb) / td); return i >= n ? null : T - rs * (i + 1);
-      } });
-      // square brick piers either side of the flight, proud of the wall as in the photo
-      for (const z of [za, zb - sd * 0.1]) {
-        block(xb - 0.6, xb + 0.6, z - 0.6, z + 0.6, T + 0.75, WALL_C);
-        ext.box(1.4, 0.12, 1.4, CAP, xb, T + 0.81, z);
-        wallSolid(xb - 0.6, xb + 0.6, z - 0.6, z + 0.6, T + 0.87);
+    }
+
+    surface(edge, head, zc - half, zc + half, level);
+    block(edge, head, zc - half, zc + half, level, concrete);
+    flight(head, landing, zc - half, zc + half, level, middle);
+    brickLanding(zc - half, zc + half, middle);
+    wall(face, face + 0.65, zc - half, zc + half, middle + 0.48);
+    for (const side of [-1, 1]) {
+      const z = d => zc + side * d;
+      // The upper benches stay on the plaza. Each bed spans the space
+      // between the brick wall at its back and the one above the lower bench.
+      bench(edge - 1.1, z(half + 1.9), level, 2.4);
+      const inner = z(half + 0.65), end = z(outer + 0.65), border = level + 0.25; // one height all round the bed
+      wall(edge, landing, z(half), inner, border);
+      wall(edge, edge + 0.55, inner, end, border);
+      wall(landing - 0.6, landing, inner, end, border);
+      wall(edge + 0.55, landing - 0.6, z(outer), end, border);
+      block(edge + 0.55, landing - 0.6, inner, z(outer), level - 0.12, '#523b2a');
+      surface(edge + 0.55, landing - 0.6, inner, z(outer), level - 0.12);
+      hedge(landing - 1.72, landing - 0.72, z(half + 0.82), z(outer - 0.17), level - 0.12, 0.86);
+      for (let d = half + 1.55; d < outer - 0.6; d += 1.29) {
+        shrub(edge + 1.48, level - 0.12, z(d), 0.66 + rand() * 0.16);
+        shrub(landing - 2.47, level - 0.12, z(d + 0.23), 0.58 + rand() * 0.2);
       }
+
+      // Turn at the concrete returns, descend to a second brick landing,
+      // then turn back towards the Mall between the capped brick piers.
+      flight(landing, face, z(half), z(wing), middle, lower, true);
+      wall(face, face + 0.65, z(half), z(wing), middle + 0.41, PAVSTONE);
+      brickLanding(z(wing), z(outer), lower);
+      bench(landing + 0.54, z((wing + outer) / 2), lower, 3.4);
+      flight(face, foot, z(wing), z(outer), lower, lawn);
+      wall(landing, foot, z(outer), end, lower + 0.52);
+      wall(face + 0.65, foot, z(wing - 0.65), z(wing), lower + 0.52);
+      for (const d of [wing - 0.325, outer + 0.325])
+        wall(foot - 0.78, foot + 0.18, z(d - 0.48), z(d + 0.48), lower + 0.68);
     }
   }
 
@@ -253,9 +282,9 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
   {
     // ---- entrance pavilion: rusticated stone with three arched doorways
     const yLow = Math.min(height(xE + 1, zC), base) - 1.2;
-    const t = 0.6;
-    ext.box(xE - xW, PAVTOP - yLow, t, PAVSTONE, (xW + xE) / 2, (yLow + PAVTOP) / 2, zPN + t / 2);
-    ext.box(xE - xW, PAVTOP - yLow, t, PAVSTONE, (xW + xE) / 2, (yLow + PAVTOP) / 2, zPS - t / 2);
+    const t = wallDepth;
+    ext.box(sill - xW, PAVTOP - yLow, t, PAVSTONE, (xW + sill) / 2, (yLow + PAVTOP) / 2, zPN + t / 2);
+    ext.box(sill - xW, PAVTOP - yLow, t, PAVSTONE, (xW + sill) / 2, (yLow + PAVTOP) / 2, zPS - t / 2);
     const shape = new THREE.Shape();
     shape.moveTo(-zPS, yLow); shape.lineTo(-zPN, yLow); shape.lineTo(-zPN, PAVTOP - 0.35); shape.lineTo(-zPS, PAVTOP - 0.35); shape.closePath();
     const doors = [-3.6, 0, 3.6], dHalf = 1.1, spring = F + 3.0;
@@ -358,7 +387,7 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
     for (const [x, z] of main) if (x > xW - 2 && Math.abs(z - zC) > pW / 2 + 1) ext.box(0.25, 14.4, 0.9, '#efe8da', x + 0.1, base + 7.0, z - Math.sign(z - zC) * 0.45);
 
     // ---- terrace: landing and three steps down from the doors to the brick plaza, brick cheek walls with piers
-    const PG = plazaGeom(height), { land, steps, sd, Pz } = PG, rise = (F - Pz) / steps;
+    const PG = plazaGeom(), { land, steps, sd, Pz } = PG, rise = (F - Pz) / steps;
     const tz0 = zPN - 1.2, tz1 = zPS + 1.2;
     ext.box(land - xE, F - yLow, tz1 - tz0, '#d9d1c2', (xE + land) / 2, (yLow + F) / 2, zC);
     for (let s = 0; s < steps; s++) { const top = F - rise * (s + 1); ext.box(sd, top - yLow, tz1 - tz0, '#d2cabb', land + sd * (s + 0.5), (yLow + top) / 2, zC); }
@@ -371,33 +400,42 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
     } });
     for (const zw of [tz0 - 0.3, tz1 + 0.3]) {
       const g = Pz;
-      ext.box(stepEnd + 0.5 - xW, F + 1.1 - yLow, 0.55, BRICK, (xW + stepEnd + 0.5) / 2, (yLow + F + 1.1) / 2, zw);
-      ext.box(stepEnd + 0.6 - xW, 0.12, 0.7, '#e5dfd2', (xW + stepEnd + 0.6) / 2, F + 1.16, zw);
-      ext.box(0.95, F + 1.5 - g + 0.4, 0.95, BRICK, stepEnd + 0.3, (g - 0.4 + F + 1.5) / 2, zw);
-      ext.box(1.1, 0.14, 1.1, '#e5dfd2', stepEnd + 0.3, F + 1.57, zw);
-      col.addSolid({ ring: [[xW, zw - 0.3], [stepEnd + 0.8, zw - 0.3], [stepEnd + 0.8, zw + 0.3], [xW, zw + 0.3]], holes: [], base: yLow, top: F + 1.15, bottomY: yLow - 2 });
+      ext.box(stepEnd - xW, F + 1.1 - yLow, 0.55, BRICK, (xW + stepEnd) / 2, (yLow + F + 1.1) / 2, zw);
+      ext.box(stepEnd - xW, 0.12, 0.7, '#e5dfd2', (xW + stepEnd) / 2, F + 1.16, zw);
+      ext.box(0.95, F + 1.5 - g + 0.4, 0.95, BRICK, stepEnd - 0.3, (g - 0.4 + F + 1.5) / 2, zw);
+      ext.box(1.1, 0.14, 1.1, '#e5dfd2', stepEnd - 0.3, F + 1.57, zw);
+      col.addSolid({ ring: [[xW, zw - 0.3], [stepEnd + 0.18, zw - 0.3], [stepEnd + 0.18, zw + 0.3], [xW, zw + 0.3]], holes: [], base: yLow, top: F + 1.15, bottomY: yLow - 2 });
     }
-    buildPlaza(PG, yLow);
-    for (const [z0, z1] of [[zN + 1.5, tz0 - 0.7], [tz1 + 0.7, zS - 1.5]]) {
-      const g = height(xW + 2.2, (z0 + z1) / 2);
-      ext.box(1.6, 1.25 + (F - g), z1 - z0, '#3f5e2c', xW + 2.5, g + (1.25 + F - g) / 2 - 0.2, (z0 + z1) / 2);
-      for (let z = z0 + 0.6; z < z1; z += 1.3) ext.sphere(0.75, Math.abs(z) % 2.6 < 1.3 ? '#476a33' : '#3b5a2a', xW + 2.5, F + 0.95, z, 1, 0.6, 1, 7, 5);
-      col.addSolid({ ring: [[xW + 1.7, z0], [xW + 3.3, z0], [xW + 3.3, z1], [xW + 1.7, z1]], holes: [], base: g, top: F + 1.05, bottomY: g - 2 });
+    buildPlaza(PG);
+    // foundation planting along the facade: spaced shrubs below the basement windows, a Japanese maple by the pavilion
+    for (const [z0, z1] of [[zN + 1.5, tz0 - 0.9], [tz1 + 0.9, zS - 1.5]]) {
+      for (let z = z0 + 0.8; z < z1 - 0.4; z += 2.1) {
+        const x = xW + 1.9 + rand() * 0.5, g = height(x, z), r = 0.6 + rand() * 0.25;
+        ext.box(2.4, 0.1, 2.15, '#4a3a2b', xW + 2.0, g, z);
+        shrub(x, g, z, r);
+        col.addCircle(x, z, r, g + r * 1.2);
+      }
     }
-    void testudo;
+    for (const sd of [-1, 1]) {
+      const x = xE - 0.6, z = zC + sd * (pW / 2 + 3.9);
+      maple(x, height(x, z), z);
+      shrub(x + 1.4, height(x + 1.4, z), z, 0.5);
+    }
   }
 
   // ================================================================== INTERIOR (floor 1)
-  // floor and ceiling over the whole footprint (main block + vestibule)
+  // The extruded arch openings already have a horizontal stone sill at F,
+  // from sill to xE. End the floor at the inner face so there is one surface
+  // per threshold, even where the mapped pavilion edge is slightly angled.
+  const vestibuleFloor = pav.map(([x, z]) => [Math.min(x, sill), z]);
   for (const r of [main, pav]) {
-    const sh = new THREE.Shape(r.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const sh = new THREE.Shape((r === pav ? vestibuleFloor : r).map(([x, z]) => new THREE.Vector2(x, -z)));
     const fl = new THREE.ShapeGeometry(sh); fl.rotateX(-Math.PI / 2); fl.translate(0, F, 0);
     k.add(fl, '#8b8d90');
     const sh2 = new THREE.Shape(r.map(([x, z]) => new THREE.Vector2(x, z)));
     const ce = new THREE.ShapeGeometry(sh2); ce.rotateX(Math.PI / 2); ce.translate(0, CEIL, 0);
     k.add(ce, '#f1eee8');
   }
-  k.box(0.6, 0.3, 0.6, '#8b8d90', xE - 0.3, F - 0.155, zC); // tidy the sill under the doors
   col.addHollow(H);
   col.addSurface({ bb: [xBack - 1, zN - 1, xE + 1, zS + 1], at: (x, z) => (H.contains(x, z) ? F : null) });
   // the vestibule: its own solid so the doorways can be cut out of its front wall
@@ -408,11 +446,11 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
     col.addSolid({ ring: pav, holes: [], base: F, top: PAVTOP, bottomY: F - 3, name: 'Theodore R. McKeldin Library', id: MCK_ID, hollow: H, cuts });
   }
   // floor finishes: dark grey carpet in the vestibule, tiles in the cafe, a lighter carpet in the back wing
-  box(k, { x0: xW + 0.05, x1: xE - 0.6, z0: zPN + 0.6, z1: zPS - 0.6 }, F, F + 0.012, '#6a6c70');
+  box(k, { x0: xW + 0.05, x1: sill, z0: zPN + 0.6, z1: zPS - 0.6 }, F, F + 0.012, '#6a6c70');
   box(k, R(755, 590, 920, 668), F, F + 0.012, '#d6cfc2');
   box(k, R(460, 65, 940, 372), F, F + 0.008, '#868a90');
   // walk-off mat inside the doors
-  box(k, { x0: xE - 3.2, x1: xE - 0.6, z0: zPN + 1.2, z1: zPS - 1.2 }, F, F + 0.02, '#3f4144');
+  box(k, { x0: xE - 3.2, x1: sill, z0: zPN + 1.2, z1: zPS - 1.2 }, F, F + 0.02, '#3f4144');
 
   // lining on the inside of every outer wall, with the floor-1 windows cut as bright panes
   const lining = (r, skip) => {
@@ -553,13 +591,8 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
   function armchair(x, z, ry, hex = '#8a3a2a') { k.box(0.9, 0.45, 0.85, hex, x, F + 0.225, z, ry); k.box(0.9, 0.5, 0.2, hex, x - Math.sin(ry) * 0.33, F + 0.7, z - Math.cos(ry) * 0.33, ry); for (const s of [-1, 1]) k.box(0.15, 0.25, 0.85, hex, x + Math.cos(ry) * s * 0.38, F + 0.55, z - Math.sin(ry) * s * 0.38, ry); col.addCircle(x, z, 0.45, F + 0.45); }
   function sofa(x, z, ry, len = 2.0, hex = '#3f5e6a') { const c = Math.cos(ry), s = Math.sin(ry); k.box(len, 0.45, 0.9, hex, x, F + 0.225, z, ry); k.box(len, 0.5, 0.22, hex, x - s * 0.34, F + 0.7, z - c * 0.34, ry); for (const sd of [-1, 1]) k.box(0.2, 0.25, 0.9, hex, x + c * sd * (len / 2 - 0.1), F + 0.55, z - s * sd * (len / 2 - 0.1), ry); const r = Math.max(len, 0.9) / 2; col.addCircle(x + c * (len / 4), z - s * (len / 4), 0.5, F + 0.45); col.addCircle(x - c * (len / 4), z + s * (len / 4), 0.5, F + 0.45); void r; }
   function person(x, z, ry, shirt, seated = false) {
-    const y = F + (seated ? 0.45 : 0);
-    if (!seated) for (const s of [-1, 1]) k.box(0.13, 0.85, 0.15, '#2b3440', x + Math.cos(ry) * s * 0.1, F + 0.425, z - Math.sin(ry) * s * 0.1, ry);
-    else for (const s of [-1, 1]) k.box(0.13, 0.13, 0.45, '#2b3440', x + Math.cos(ry) * s * 0.1 + Math.sin(ry) * 0.2, y + 0.05, z - Math.sin(ry) * s * 0.1 + Math.cos(ry) * 0.2, ry);
-    const by = seated ? y + 0.1 : F + 0.85;
-    k.box(0.4, 0.6, 0.24, shirt, x, by + 0.3, z, ry);
-    k.sphere(0.13, ['#e0b48c', '#8d5a3b', '#c68e62', '#f1c9a5', '#5b3a26'][Math.floor(rand() * 5)], x, by + 0.75, z);
-    k.sphere(0.135, ['#2b1d14', '#1a1a1a', '#6b4a2a', '#c9a064'][Math.floor(rand() * 4)], x - Math.sin(ry) * 0.02, by + 0.8, z - Math.cos(ry) * 0.02, 1, 0.75, 1);
+    const m = avatar({look:randomLook(),shirt:seated ? undefined : shirt},seated);
+    k.parts.push(m.geometry.rotateY(ry).translate(x,F-(seated ? .34 : 0),z));
     if (!seated) col.addCircle(x, z, 0.3, F + 1.7);
   }
   table(PY(600), PX(672), 1.6, 1.0, '#c4a57c', 0.8);
@@ -706,7 +739,6 @@ export function buildMcKeldin({ scene, col, height, testudo }) {
   const paneMesh = panes.mesh('mckeldin-panes', false); paneMesh.material = paneMat; paneMesh.receiveShadow = false;
   const group = new THREE.Group(); group.name = 'mckeldin';
   group.add(extMesh, inMesh, paneMesh, ...signs);
-  if (plazaMesh) group.add(plazaMesh);
   scene.add(group);
 
   // ---- things to do inside

@@ -49,7 +49,10 @@
     <label id="namebox"><span>Your name <em id="namewhat">(for the leaderboard)</em></span><input id="pname" type="text" maxlength="24" placeholder="Anonymous Terp" autocomplete="off" spellcheck="false"></label>
     <small id="namehint" hidden></small>
     <button data-act="play" class="primary">Play</button>
-    <button data-act="customize">Customize student</button>
+    <div id="student-title">
+      <div class="student-portrait"></div>
+      <button data-act="customize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg>Customize</button>
+    </div>
     <button data-act="leaderboard">Leaderboard</button>
     <button data-act="settings">Settings</button>
     <button data-act="controls">Controls</button>

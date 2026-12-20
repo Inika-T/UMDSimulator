@@ -5,7 +5,7 @@ const KEYS = [
   ['Shift', 'Sprint / go faster'],
   ['Hold R', 'Huss while moving on foot, push a skateboard, pedal a bike, throttle an e-scooter, or repeatedly boom forward with the jetpack. Release to stop boosting.'],
   ['S', 'Skateboard, e-scooter or bike: brake'],
-  ['Space', 'Jump · ollie · jetpack thrust'],
+  ['Space', 'Jump · random skateboard trick · jetpack thrust'],
   ['E', 'Use the nearby action shown on screen. In open space, ride your skateboard or pick it up.'],
   ['J', 'Jetpack on, hold to thrust (it comes off by itself when you land)'],
   ['1 – 5', "Walk · skateboard (anywhere) · e-scooter · bike (both: stand next to a parked one) · jetpack. The key of the mode you're in puts you back on foot"],

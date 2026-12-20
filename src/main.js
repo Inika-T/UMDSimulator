@@ -11,7 +11,10 @@ import { makeCollision, loadBuildingSolids } from './collision.js';
 import { buildLandmarks, SKIP_IDS } from './landmarks.js';
 import { buildProps } from './props.js';
 import { buildMall } from './mall.js';
-import { makePlayer, DEFAULT_LOOK } from './player.js';
+import { SPAWN } from './mall-plan.js';
+import { makePlayer } from './player.js';
+import { DEFAULT_LOOK, cleanLook, storedLook } from './looks.js';
+import { makePortrait } from './portrait.js';
 import { makeGame } from './game.js';
 import { makeQuestMarkers } from './quest-markers.js';
 import { placeDoors } from './doors.js';
@@ -66,7 +69,8 @@ const slowTimer = setTimeout(() => { if (!booted) loadMsg.textContent += ' Still
 const SETTINGS_KEY = 'umdsim.settings';
 const settings = Object.assign({ quality: 'auto', timeMode: 'cycle', sens: 1, invert: false, fov: 55, crowd: 'normal', season: 'auto' }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
 const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-const look = Object.assign({}, DEFAULT_LOOK, JSON.parse(localStorage.getItem('umdsim.look') || '{}'));
+const look = { ...DEFAULT_LOOK };
+try { Object.assign(look, storedLook(JSON.parse(localStorage.getItem('umdsim.look')))); } catch { /* local storage unavailable */ }
 
 const MODE_KEYS = { Digit1: 'walk', Digit2: 'skate', Digit3: 'scooter', Digit4: 'bike', Digit5: 'jetpack' };
 
@@ -154,7 +158,7 @@ async function boot() {
   seasons.update(settings.season, game, SEMESTER_SECONDS);
   const squirrels = makeSquirrels({ scene, trees, height, col, game, ui });
   game.onOffer = squirrels.raid;
-  const tourGroup = makeTour({ world, scene, height });
+  const tourGroup = makeTour({ world, scene, height:npcs.floorAt, crowd:npcs });
   const huey = buildHuey({ scene, col, height, world });
   const stopAt = (key, name) => { const l = world.landmarks[key]; return l ? { key, name, x: l.x / 10, z: l.z / 10 } : null; };
   const shuttle = makeShuttle({ world, scene, height, stops: [stopAt('stamp', 'Stamp Student Union'), stopAt('iribe', 'Iribe Center')].filter(Boolean), count: 3 }); // a short loop: a bus about every minute
@@ -222,10 +226,11 @@ async function boot() {
   const input = { f: false, b: false, l: false, r: false, run: false, jump: false, push: false, throttle: false };
   let mode = 'title', hour = 9.0, mapOpen = false;
   // the clock is the game's: one day per semester (8 AM to 2 AM), unless the settings hold it at morning
-  const spawn = () => { player.teleport(42, -6, -Math.PI / 2); player.cam.yaw = -Math.PI / 2; player.cam.pitch = 0.18; };
+  const startAt = ([x, z]) => { player.teleport(x, z, SPAWN.yaw); player.cam.yaw = SPAWN.yaw; player.cam.pitch = 0.18; };
+  const spawn = () => startAt(SPAWN.solo);
   spawn();
   // lobby players line up across the Mall in rows of four (n: their number in the lobby)
-  const spawnAt = (n) => { const k = (n - 1) % 8; player.teleport(42 + Math.floor(k / 4) * 2.5, -6 + ((k % 4) - 1.5) * 2.2, -Math.PI / 2); player.cam.yaw = -Math.PI / 2; player.cam.pitch = 0.18; };
+  const spawnAt = (n) => startAt(SPAWN.friends[(n - 1) % SPAWN.friends.length]);
   // multiplayer: your lobby, once you're in one (src/mp/session.js). Made below, once the title screen exists.
   let session = null;
   // every session starts on McKeldin Mall, the middle of campus (quest progress is kept)
@@ -492,6 +497,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ title screen
   const title = $('#title'), menu = $('#menu');
+  const portrait = makePortrait($('#student-title .student-portrait'),look);
   // Your account on the title screen: signed in with Google (a username on the global leaderboard), or signed out
   // with a guest name kept in this browser for its own leaderboard. With no server (the plain dev server) it's the guest
   // name only, as before.
@@ -516,13 +522,19 @@ async function boot() {
     if (askedName || mode !== 'title' || menu.hidden || ui.modalOpen() || !online.me || online.me.username) return;
     askedName = true; ui.pickUsername(() => {});
   }
+  let savedAppearance = false;
   online.onChange(showAccount);
   online.init().then(() => {
     // back from Google's sign-in page
     const auth = new URLSearchParams(location.search).get('auth');
     if (auth) { history.replaceState(null, '', location.pathname); if (auth === 'failed') tell("Sign-in didn't work. Try again, or play as a guest."); }
     // your look follows your account (for your profile now, and other players later)
-    if (online.me?.look) { Object.assign(look, online.me.look); player.ch.applyLook(look); try { localStorage.setItem('umdsim.look', JSON.stringify(look)); } catch { /* private mode */ } }
+    if (online.me?.look && !savedAppearance) {
+      Object.assign(look, DEFAULT_LOOK, cleanLook(online.me.look));
+      player.ch.applyLook(look);
+      if (mode !== 'customize') portrait.dress(look);
+      try { localStorage.setItem('umdsim.look', JSON.stringify(look)); } catch { /* private mode */ }
+    }
     else if (online.me) online.saveLook({ ...look });
     maybeAskName();
     if (joinCode && online.rooms && mode === 'title') {
@@ -601,9 +613,22 @@ async function boot() {
     }
   }
   menu.addEventListener('click', (e) => {
-    const a = e.target.dataset.act; if (!a) return;
+    const a = e.target.closest('button')?.dataset.act; if (!a) return;
     if (a === 'play') openPlay();
-    if (a === 'customize') { mode = 'customize'; title.classList.add('out'); ui.customize(look, () => { player.ch.applyLook(look); localStorage.setItem('umdsim.look', JSON.stringify(look)); }, () => { online.saveLook({ ...look }); toTitle(); }); }
+    if (a === 'customize') {
+      mode = 'customize'; title.classList.add('out');
+      ui.customize(look, portrait, draft => {
+        savedAppearance = true;
+        Object.assign(look,draft);
+        player.ch.applyLook(look);
+        try { localStorage.setItem('umdsim.look', JSON.stringify(look)); } catch { /* private mode */ }
+        online.saveLook({ ...look });
+      }, () => {
+        portrait.attach(null); portrait.dress(look);
+        mode = 'title'; title.classList.remove('out');
+        menu.querySelector('[data-act=customize]').focus({preventScroll:true});
+      });
+    }
     if (a === 'leaderboard') ui.leaderboard(null, loadName); // the board has its own name box: keep the two in step
     if (a === 'signin') online.signIn();
     if (a === 'signout') online.signOut();
@@ -647,6 +672,8 @@ async function boot() {
 
   let activityMode = 'menu';
   function step(dt) {
+    if (mode === 'title' || mode === 'customize') portrait.update(dt);
+    if (mode === 'customize') return;
     simTime += dt;
     U.uTime.value = simTime;
     const run = running();
@@ -674,6 +701,7 @@ async function boot() {
         game.update(dt, true);
       } else if (run) {
         const { propHit } = player.update(dt, input, camYawFor());
+        if (player.st.mode === 'skate') keys.Space = false; // one trick per press
         const busHit = shuttle?.pushOut(player.st.pos); // no walking through a bus
         if (busHit?.front && busHit.v > 6) game.busHit(busHit); // you got in front of one too late for it to stop
         bumps.update(propHit);
@@ -706,12 +734,6 @@ async function boot() {
       camera.position.set(t.x + Math.cos(a) * R, y + 55 - f * 12, t.z + Math.sin(a) * R);
       camera.lookAt(t.x, y + 12, t.z);
       camera.fov = 50; camera.updateProjectionMatrix();
-    } else if (mode === 'customize') {
-      // turn the camera to face the student
-      const p = player.st.pos, fwd = player.st.facing;
-      camera.position.set(p.x + Math.sin(fwd) * 3.2, p.y + 1.5, p.z + Math.cos(fwd) * 3.2);
-      camera.lookAt(p.x + Math.cos(fwd) * 0.6, p.y + 1.15, p.z - Math.sin(fwd) * 0.6);
-      camera.fov = 45; camera.updateProjectionMatrix();
     }
     if (camOverride) { const c = camOverride; camera.position.set(c[0], c[1], c[2]); camera.lookAt(c[3], c[4], c[5]); camera.fov = c[6]; camera.updateProjectionMatrix(); } // sim.camAt (screenshots)
 
@@ -724,19 +746,19 @@ async function boot() {
     events.setRate('ludwig', turtle ? 1 / 22 : 0.02, turtle ? 0.75 : 0.62);
     huey?.setTailgate(events.events.secu?.on);
     huey?.update(dt);
-    tourGroup?.update(run || mode === 'title' ? dt : 0, simTime);
+    tourGroup?.update(run || mode === 'title' ? dt : 0, mode === 'play' ? player.st.pos : null);
     if (shuttle) { // the buses brake for students and for you in their lane
       shuttle.focus(player.st.pos.x, player.st.pos.z);
       shuttle.update(run || mode === 'title' ? dt : 0, (x, z) => { busPeople.length = 0; return npcs.near(x, z, 30, busPeople); }, mode === 'play' && !game.onBus ? player.st.pos : null, traffic.cars);
     }
-    events.update(dt);
+    events.update(dt,camera.position);
     if (lm.fountain) lm.fountain.jets.children.forEach((j, k) => { j.scale.y = 1 + 0.06 * Math.sin(simTime * 5 + k * 1.7); }); // falls shimmer over the weirs
 
-    const focus = mode === 'play' || mode === 'customize' ? player.st.pos : camera.position;
+    const focus = mode === 'play' ? player.st.pos : camera.position;
     trees.update(focus.x, focus.z);
     props.update(focus.x, focus.z);
     const liveDt = run || mode === 'title' ? dt : 0; // crowds and cars hold still while paused
-    npcs.update(liveDt, focus.x, focus.z, shuttle?.buses);
+    npcs.update(liveDt, focus.x, focus.z, shuttle?.buses, camera);
     npcs.near(focus.x, focus.z, 45, carStops); // cars stop for students near you...
     for (let i = 0; i < shuttle.buses.length; i++) { // ...and give way to the Shuttle-UM: its nose, middle and tail
       const s = shuttle.buses[i].st, fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);

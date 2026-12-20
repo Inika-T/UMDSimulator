@@ -21,15 +21,6 @@ const inMat = () => (_inMat ||= litMaterial({ vertexColors: true, unlit: true, n
   albedo: 'vCol * (0.84 + 0.16 * max(n.y, 0.0) + 0.05 * n.x - 0.03 * n.z) * (0.97 + 0.05 * noiseT(vWorld.xz * 3.0))' }));
 const glassMat = () => (_glass ||= new THREE.MeshBasicMaterial({ color: 0xbfd6e2, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }));
 
-const PEOPLE = [
-  { shirt: '#e21833', trim: '#ffd200', pants: '#2b3442', skin: '#c68f6a', hair: '#2a1d14' },
-  { shirt: '#2d4a6a', trim: '#f4f1ea', pants: '#3a3a3a', skin: '#8a5a3c', hair: '#141110', long: true },
-  { shirt: '#f4f1ea', trim: '#e21833', pants: '#51586a', skin: '#e8c3a0', hair: '#7a4a22' },
-  { shirt: '#3f5e3a', trim: '#f4f1ea', pants: '#22262e', skin: '#a9714c', hair: '#1d1611', long: true },
-  { shirt: '#ffd200', trim: '#1c1c1c', pants: '#2b3442', skin: '#f0cfae', hair: '#3a2a1c' },
-  { shirt: '#5a3f6a', trim: '#f4f1ea', pants: '#3b3530', skin: '#6f4630', hair: '#0f0d0c' },
-];
-
 function makeRoom(def, cx, cz, scene, col) {
   const { w, d, h = 4, entryU = 0 } = def, y0 = ROOM_Y + (def.elevation || 0);
   const X = (u) => cx + u, Z = (v) => cz - d / 2 + v;
@@ -72,9 +63,9 @@ function makeRoom(def, cx, cz, scene, col) {
       group.add(m); return R;
     },
     // a person standing (or sitting: lowered into a chair) at (u,v), turned to face (fu,fv)
-    // i: an index into PEOPLE, or a look of its own ({ shirt, trim, pants, skin, hair })
+    // Ambient students draw from the campus wardrobe. Named people keep their outfits.
     person(u, v, fu, fv, i = 0, sit = false) {
-      const m = avatar(typeof i === 'object' ? i : PEOPLE[i % PEOPLE.length]); m.material = m.material; m.castShadow = false;
+      const m = avatar(typeof i === 'object' ? i : null, sit);
       m.position.set(X(u), y0 - (sit ? 0.32 : 0), Z(v)); m.rotation.y = Math.atan2(fu - u, fv - v); group.add(m);
       if (!sit) R.block(u - 0.25, v - 0.25, u + 0.25, v + 0.25);
       return m;

@@ -7,6 +7,7 @@ import { decodeRing } from './data.js';
 import { pip } from './buildings.js';
 import { litMaterial, lin, PAL, U } from './gfx.js';
 import { buildMcKeldin, plazaGeom } from './mckeldin.js';
+import { libraryStatue, NOSE as libraryNose } from './terrapin.js';
 import { buildSundial } from './sundial.js';
 
 // SECU Stadium stands mapped as one solid block (980371045): replaced by the bowl. Three small unnamed outbuildings (980371039,
@@ -35,16 +36,10 @@ function edgesByFacing(r, tx, tz) {
   return out.sort((a, b) => b.score - a.score);
 }
 
-function testudoKit(k, tan = false) {
-  if (tan) { // the McKeldin Testudo: tan stone pedestal, stepped (wide footing, narrower die), as in the photos
-    k.box(2.0, 0.2, 2.6, '#b8a88a', 0, 0.1, 0);
-    k.box(1.5, 0.62, 2.1, '#c2b293', 0, 0.51, 0);
-    k.box(1.62, 0.08, 2.22, '#b3a384', 0, 0.86, 0);
-  } else {
+function testudoKit(k) {
   // granite plinth
   k.box(1.5, 0.9, 2.1, GRANITE, 0, 0.45, 0);
   k.box(1.7, 0.12, 2.3, '#7a7672', 0, 0.06, 0);
-  }
   // shell with scute ridges
   k.sphere(0.72, BRONZE, 0, 1.0, 0, 1, 0.5, 1.28, 14, 10);
   k.sphere(0.5, PATINA, 0, 1.18, -0.05, 1, 0.42, 1.25, 10, 8);
@@ -220,20 +215,19 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
   const baseOf = (id) => { const b = buildingsById.get(id); return b ? b.b / 100 : 0; };
 
   // ---- Testudos
-  const tMesh = testudoKit(new Kit()).mesh('testudo'), tMeshTan = testudoKit(new Kit(), true).mesh('testudo');
+  const tMesh = testudoKit(new Kit()).mesh('testudo');
   for (const t of world.testudos) {
-    const plaza = /McKeldin/.test(t.n) ? plazaGeom(height) : null; // the McKeldin Testudo stands on the brick plaza
+    const plaza = /McKeldin/.test(t.n) ? plazaGeom() : null; // the McKeldin Testudo stands on the brick plaza
     const x = t.x / 10, z = plaza ? plaza.zC : t.z / 10;
     const y = plaza && x > plaza.x0 && x < plaza.x1 && Math.abs(z - plaza.zC) < plaza.hw ? plaza.Pz : height(x, z);
     const ry = plaza ? Math.PI / 2 : Math.atan2(-x, -z); // face the Mall
-    const tm = /McKeldin/.test(t.n) ? tMeshTan : tMesh;
-    const m = new THREE.Mesh(tm.geometry, tm.material);
+    const m = plaza ? libraryStatue() : new THREE.Mesh(tMesh.geometry, tMesh.material);
     m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; m.name = t.n;
     scene.add(m);
     col.addCircle(x, z, 1.1, y + 0.9);
     const off = new THREE.Group(); off.position.set(x, y, z); off.rotation.y = ry; scene.add(off);
     const name = t.n.replace(/^Testudo \((.*)\)$/, '$1');
-    const nose = new THREE.Vector3(Math.sin(ry) * 1.22, 1.1, Math.cos(ry) * 1.22).add(new THREE.Vector3(x, y, z));
+    const nose = (plaza ? libraryNose.clone() : new THREE.Vector3(0, 1.1, 1.22)).applyQuaternion(m.quaternion).add(m.position);
     out.testudos.push({ name, x, z, y, ry, offerings: off, nose });
   }
 
@@ -315,7 +309,7 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
   }
 
   // ---- McKeldin Library: facade, portico, terrace and the walkable first floor
-  out.mck = buildMcKeldin({ scene, col, height, testudo: out.testudos.find((t) => t.name === 'McKeldin') });
+  out.mck = buildMcKeldin({ scene, col, height });
   if (out.mck) out.mckeldinDoor = out.mck.door;
   // ---- cupolas on Georgian landmarks
   for (const [key, s] of [['south', 1.1], ['vanmunching', 1.2], ['stamp', 0.9]]) {

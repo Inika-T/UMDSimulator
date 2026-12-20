@@ -5,7 +5,8 @@
 //
 // Env: DB (D1), ROOMS (Durable Object namespace), GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (secret), DEV_LOGIN='1' only
 // in .dev.vars for local testing.
-import { CODE_RE, makeCode, normCode } from '../src/mp/rules.js';
+import { CODE_RE, makeCode, normCode, cleanLook } from '../src/mp/rules.js';
+import { storedLook } from '../src/looks.js';
 import { mpBoard } from './mpdb.js';
 import { analytics, recordActivity } from './analytics.js';
 import { storeFeedback, listFeedback, feedbackScreenshot } from './feedback.js';
@@ -21,7 +22,6 @@ export const SESSION_LIFE = 60 * 86400;
 export const RENAME_EVERY = 86400;
 export const NAME_RE = /^[A-Za-z0-9_-]{3,20}$/;
 const RESERVED = new Set(['admin', 'administrator', 'moderator', 'guest', 'anonymous', 'anonymous-terp', 'system', 'umd', 'testudo']);
-const LOOK_KEYS = ['skin', 'hair', 'hairStyle', 'top', 'bottom'];
 const MAX_BODY = 4096;
 // Lobbies: each account may create CREATE_BURST in CREATE_WINDOW s, and have OPEN_LOBBIES open at once (a lobby nobody
 // is in closes within 5 to 30 minutes, server/room.js lifeFor, so this frees up by itself)
@@ -64,13 +64,7 @@ async function body(req) {
 class HttpError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
 
 const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
-function cleanLook(look) {
-  if (!look || typeof look !== 'object') return null;
-  const out = {};
-  for (const k of LOOK_KEYS) { if (!intIn(look[k], 0, 31)) return null; out[k] = look[k]; }
-  return out;
-}
-const parseLook = (s) => { try { return cleanLook(JSON.parse(s)); } catch { return null; } };
+const parseLook = (s) => { try { return storedLook(JSON.parse(s)); } catch { return null; } };
 
 // ------------------------------------------------------------------ sessions
 async function currentUser(req, env) {

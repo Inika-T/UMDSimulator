@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { Kit, signMaterial } from './kit.js';
 import { roadGraph } from './traffic.js';
+import { avatar } from './friends.js';
 
 const SPEED = 11, DWELL = 10, LANE = 1.9, ACCEL = 2.2, BRAKE = 7; // 11 m/s is the 25 mph campus limit
 const HOLD = 1.5, PASS = 5; // it waits HOLD s behind students in its lane, then rolls on for PASS s
@@ -47,9 +48,13 @@ function busInterior() {
   k.box(0.9, 1.5, 0.04, '#4a4e55', -0.76, FL + 0.95, h - 1.95); // partition behind the driver
   k.box(0.22, 0.95, 0.22, '#8a8f96', -0.1, FL + 0.48, h - 1.15); k.box(0.24, 0.08, 0.24, RED, -0.1, FL + 0.98, h - 1.15); // fare box
   // people: the driver, and a few riders in their seats
-  const person = (x, z, shirt, skin, hair) => { k.box(0.4, 0.5, 0.24, shirt, x, FL + 0.77, z - 0.05); k.box(0.34, 0.14, 0.4, '#2b3442', x, FL + 0.52, z + 0.14); k.sphere(0.14, skin, x, FL + 1.2, z - 0.03); k.sphere(0.15, hair, x, FL + 1.26, z - 0.06, 1, 0.7, 1); };
-  person(-0.72, h - 1.5, '#1c2b4a', '#c68a63', '#1d1611');
-  const z0 = -h + 1.25; person(-0.99, z0 + 0.86 * 2, RED, '#e0ac85', '#3b2a1e'); person(0.61, z0 + 0.86, '#f4f1ea', '#a8734f', '#17110d'); person(1.0, z0 + 0.86 * 4, '#ffd200', '#ecc9a4', '#0e0e10'); person(-0.6, z0 + 0.86 * 6, '#3b3b44', '#f0c9a8', '#6b4a2e');
+  const person = (x, z, outfit) => {
+    const m = avatar(outfit,true);
+    k.parts.push(m.geometry.translate(x,FL-.32,z));
+  };
+  person(-.72,h-1.5,{shirt:'#1c2b4a',skin:'#c68a63',hair:'#1d1611'});
+  const z0 = -h + 1.25;
+  for (const [x,row] of [[-.82,2],[.8,1],[.8,4],[-.8,6]]) person(x,z0+.86*row);
   const m = k.mesh('shuttle-um-inside', false); m.name = 'shuttle-um-inside';
   return m;
 }

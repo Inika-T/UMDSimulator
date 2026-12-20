@@ -13,7 +13,7 @@ function openSheet(el, node) { closeSheet(); sheet = createRoot(el); sheet.rende
 
 export const showControls = (el) => openSheet(el, <Controls />);
 export const showSettings = (el, settings, apply) => openSheet(el, <Settings settings={settings} apply={apply} />);
-export const showCustomize = (el, look, looks, applyLook, onDone) => openSheet(el, <Customize look={look} looks={looks} applyLook={applyLook} onDone={onDone} />);
+export const showCustomize = (el, look, portrait, onDone) => openSheet(el, <Customize look={look} portrait={portrait} onDone={onDone} />);
 export const showQuiz = (el, questions, onScore, onDone) => openSheet(el, <Quiz questions={questions} onScore={onScore} onDone={onDone} />);
 
 // the quest list lives for the whole session

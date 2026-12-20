@@ -5,6 +5,7 @@
 // A passenger is let go at a door, on the bus, when the carrier is knocked down, or when either of them leaves.
 import * as THREE from 'three';
 import { ACT } from './rules.js';
+import { resetPose } from '../student.js';
 
 const SEAT = -0.72; // head centre -> the passenger's feet (their hips rest on top of the head)
 const SPARE_MS = 2500; // after a throw, the two of them can't knock each other down
@@ -36,9 +37,9 @@ let spare = null, spareUntil = 0; // the other half of a throw: the flying one c
   // sitting on someone's head: legs out front, arms down at their sides
   function sit(ch, pos, yaw) {
     ch.root.position.copy(pos); ch.root.rotation.y = yaw;
-    ch.body.quaternion.identity(); ch.body.position.set(0, 0, 0);
+    resetPose(ch);
     ch.legL.rotation.set(-1.45, 0, -0.15); ch.legR.rotation.set(-1.45, 0, 0.15);
-    ch.armL.rotation.set(0, 0, 0.08); ch.armR.rotation.set(0, 0, -0.08);
+    ch.kneeL.rotation.x = ch.kneeR.rotation.x = .65;
   }
 
   // ------------------------------------------------------------------ who you'd act on
@@ -234,7 +235,12 @@ let spare = null, spareUntil = 0; // the other half of a throw: the flying one c
     for (const [n, a] of anim) {
       const ch = chOf(n);
       if (!ch) { anim.delete(n); continue; }
-      if (a.punch > 0) { a.punch = Math.max(0, a.punch - dt); ch.armR.rotation.set(-1.55 * Math.sin(Math.PI * (1 - a.punch / 0.3)), 0, -0.1); }
+      if (a.punch > 0) {
+        a.punch = Math.max(0, a.punch - dt);
+        const extend = Math.sin(Math.PI * (1 - a.punch / .3));
+        ch.armR.rotation.set(-1.55*extend,0,.09*(1-extend));
+        ch.elbowR.rotation.x = -(1-extend)*(.2+2*extend);
+      }
       if (a.blush > 0 || ch.cheeks?.visible) { a.blush = Math.max(0, a.blush - dt); cheeks(ch).visible = a.blush > 0; }
       if (a.punch <= 0 && a.blush <= 0) anim.delete(n);
     }

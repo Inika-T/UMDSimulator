@@ -5,7 +5,7 @@ import { makeNet } from './net.js';
 import { makeRemotes, colorOf } from './remotes.js';
 import { makeMPUI } from './ui.js';
 import { makeActs } from './acts.js';
-import { MODES, F, SEND_HZ, IDLE_HZ, POINTS, MIN_CLAIM, semName, questPoints, QUEST_BY_ID } from './rules.js';
+import { MODES, F, TRICK_SHIFT, SEND_HZ, IDLE_HZ, POINTS, MIN_CLAIM, semName, questPoints, QUEST_BY_ID } from './rules.js';
 import { SEMESTER_SECONDS, fmt } from '../game.js';
 import { ITEMS } from '../items.js';
 import { online } from '../online.js';
@@ -336,7 +336,8 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
     const p = player.st, t = performance.now();
     const mode = Math.max(0, MODES.indexOf(p.mode));
     let flags = (p.onGround ? F.GROUND : 0) | (p.mode === 'jetpack' && input.jump ? F.THRUST : 0) | (p.boomT > 0 ? F.BOOM : 0) | (game.onBus ? F.BUS : 0) | (p.rag ? F.RAG : 0) | (p.inWater || p.swim ? F.WATER : 0) | (acts.carriedBy != null ? F.CARRIED : 0);
-    const a = ['s', Math.round(net.now()), r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r3(p.facing), mode, r2(p.speed), r3(p.lean), r2(p.pushT > 0 ? Math.sin(Math.PI * (1 - p.pushT)) : 0), r2(p.heat), flags];
+    const a = ['s', Math.round(net.now()), r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r3(p.facing), mode, r2(p.speed), r3(p.lean), r2(p.mode === 'skate' ? p.kick : p.pushT > 0 ? Math.sin(Math.PI * (1 - p.pushT)) : 0), r2(p.heat), flags];
+    if (p.trick) { a[11] |= p.trick << TRICK_SHIFT; a[9] = r2(p.trickT); }
     if (p.rag) {
       const q = player.ch.body.quaternion, cy = player.ch.body.position.y + 0.95 * (1 - 2 * (q.x * q.x + q.z * q.z)); // body centre height
       a.push(r3(q.x), r3(q.y), r3(q.z), r3(q.w), r2(cy), p.rag.phase === 'fly' ? 0 : p.rag.phase === 'lie' ? 1 : 2);

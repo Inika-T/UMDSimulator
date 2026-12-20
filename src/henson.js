@@ -1,7 +1,7 @@
 // Small figures for quests: the Jim Henson memorial by Stamp (Henson in bronze sitting on a bench, Kermit beside
 // him, placed where OpenStreetMap has "Jim Henson and Kermit Statue"), and the friend waiting for your ice cream.
-import * as THREE from 'three';
 import { Kit } from './kit.js';
+import { makeCharacter, resetPose } from './student.js';
 
 const BRONZE = '#6e5a3c', DARK = '#4a3c28', GRANITE = '#874b46';
 
@@ -47,11 +47,9 @@ export function buildHenson({ world, scene, col, height }) {
 
 // a friend in a Terps shirt, waving, for the ice cream delivery
 export function friendMesh() {
-  const k = new Kit();
-  k.box(0.3, 0.8, 0.2, '#2b3442', 0, 0.4, 0); k.box(0.42, 0.6, 0.26, '#e21833', 0, 1.1, 0); k.box(0.3, 0.12, 0.27, '#ffd200', 0, 1.2, 0.001);
-  k.sphere(0.15, '#d8a27a', 0, 1.58, 0); k.sphere(0.16, '#2a1c14', 0, 1.65, -0.03, 1, 0.7, 1);
-  k.box(0.1, 0.55, 0.1, '#d8a27a', 0.32, 1.65, 0, 0, 0, -0.35); // waving arm
-  const m = k.mesh('friend'); m.visible = false;
-  return m;
+  const ch = makeCharacter();
+  resetPose(ch);
+  ch.armR.rotation.z = 2.56;
+  ch.root.name = 'friend'; ch.root.visible = false;
+  return ch.root;
 }
-void THREE;

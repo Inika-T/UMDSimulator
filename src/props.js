@@ -201,9 +201,9 @@ export function buildProps({ world, height, col, scene }) {
   const lamps = [], benches = [], racks = [], bins = [], scooters = [], bikes = [];
   const lampKey = new Set();
   // the Chemical & Nuclear Engineering porch and its front beds are laid out by hand (bldg/custom/engineering-iribe.js)
-  // the McKeldin terrace (mckeldin.js) has its own two benches; nothing mapped stands on it
-  const mt = mckTerrace(height);
-  const onTerrace = (x, z) => !!mt && x > mt.xf - 0.5 && x < mt.xb + 6 && Math.abs(z - mt.zc) < mt.hw + 1;
+  // McKeldin's terrace has its own benches, walls and planting beds.
+  const mt = mckTerrace();
+  const onTerrace = (x, z) => !!mt && x > mt.head - 1 && x < mt.foot + 1 && Math.abs(z - mt.zc) < mt.outer + 1;
   const inChePorch = (x, z) => x > 219 && x < 247 && z > -482 && z < -466;
   const addLamp = (x, z, ry) => { [x, z] = offCircle(x, z, 0.5); if (inMall(x, z) || paving(x, z).d < 0.3 || !lampOK(x, z) || inChePorch(x, z) || onTerrace(x, z)) return; /* the Mall's are placed by mall.js */ const k = Math.floor(x / 24) + ',' + Math.floor(z / 24); if (lampKey.has(k)) return; lampKey.add(k); lamps.push([x, height(x, z), z, ry]); };
   for (const p of world.points) {
@@ -247,7 +247,7 @@ export function buildProps({ world, height, col, scene }) {
   lamps.push([229.4, height(229.4, -471.4), -471.4, 0]);
 
   // two benches behind the terrace's front wall, facing the library
-  if (mt) for (const dz of [-3.2, 3.2]) benches.push([mt.xb - 1.0, mt.T, mt.zc + dz, -Math.PI / 2]);
+  if (mt) for (const dz of [-2.7, 2.7]) benches.push([mt.face - 0.55, mt.middle, mt.zc + dz, -Math.PI / 2]);
 
   // ---- rideable bikes and e-scooters: one in each rack's empty slot, more lined up past its ends in the same row
   // (perpendicular to the path, like the racked ones); never on a path, building, lot or each other

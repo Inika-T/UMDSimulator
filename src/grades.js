@@ -1,5 +1,5 @@
 import { secuBowl, SECU_DROP } from './landmarks.js';
-import { GRADE, mallGrade, RAISE, planWays, walkWays, cutRoads, inArea } from './mall-plan.js';
+import { GRADE, mallGrade, RAISE, LIBRARY, TERRACE, BEDS, planWays, walkWays, cutRoads, inArea } from './mall-plan.js';
 import { decodeRing } from './data.js';
 import { cleanFootways } from './pathclean.js';
 
@@ -237,6 +237,27 @@ function campusDriveGrade(height, grid, world) {
 function mallPlazaGrade(height, grid) {
   const snapX = (x, f) => grid.x0 + f((x - grid.x0) / grid.step) * grid.step, snapZ = (z, f) => grid.z0 + f((z - grid.z0) / grid.step) * grid.step;
   height.grades.push({ bb: GRADE.bb, at: mallGrade });
+  // The two library walks share the plaza's level all the way to the corner
+  // crossings. Include the terrain vertices bracketing both walks: the slabs
+  // follow the 4 m mesh. Keep the drop to the lower terrace behind its wall.
+  const clamp = t => Math.max(0, Math.min(1, t)), edge = snapX(LIBRARY.x1, Math.ceil);
+  const zN = snapZ(BEDS[0].z0, Math.floor), zS = snapZ(BEDS.at(-1).z1, Math.ceil);
+  height.grades.push({
+    bb: [-260, -66, -205, 69],
+    at(x, z, h) {
+      const eastRun = 4 + 12 * clamp((Math.abs(z - 2.5) - 13) / 15);
+      const across = clamp(Math.min((x + 260) / 8, 1 - (x - edge) / eastRun));
+      const north = Math.max(0, zN - z), south = Math.max(0, z - zS);
+      const target = LIBRARY.level - RAISE + 0.125 * north + 0.08 * south;
+      const level = h + (target - h) * across * clamp(Math.min(z + 66, 69 - z) / 4);
+      // Cut the bank behind the retaining walls. Leave a full mesh cell of
+      // flat turf at the foot of both flights before blending into the Mall.
+      if (x <= edge) return level;
+      const bank = Math.max(TERRACE.lawn - 0.035, LIBRARY.level - RAISE - 0.4 * (x - edge));
+      const acrossBank = clamp((TERRACE.outer + 10 - Math.abs(z - 2.5)) / 7);
+      return level + (bank - level) * acrossBank * clamp((TERRACE.foot + 9 - x) / 5);
+    },
+  });
   const patch = [snapX(-76, Math.floor), snapZ(-18, Math.floor), snapX(64, Math.ceil), snapZ(18, Math.ceil)];
   height.cutouts = [...(height.cutouts || []), patch];
   height.lawnPatches = [patch];
@@ -259,13 +280,17 @@ function joinMallPaths(world) {
   const keep = (x, z) => x > -650 && x < -300 && z > -1720 && z < -700;
   const raw = world.pedestrianWays ?? world.ways;
   world.ways = [...planWays(cleanFootways(world.ways, blocked, keep), blocked), ...walkWays().walks];
-  // people walk the same walks, ESJ's own routes, and the mapped paths over the library's brick plaza
-  const plaza = raw.filter((w) => !w.far && (w.c === 'f' || w.c === 't') && w.p.every((v, k) => (k % 2 ? v > -165 && v < 215 : v > -2490 && v < -2130)));
-  const links = [[-231.2, -16.4, -231, -12.3], [-238, -16.4, -237.2, -12.1], [-231.2, 21.45, -230.9, 16.7], [-238, 21.45, -236.9, 6.7],
-    [-231, -12.3, -230.8, 0.4, -230.7, 6.7, -230.9, 16.7], [-236.9, 2.8, -236.9, 6.7]] // and down the length of the plaza
-    .map((p) => ({ c: 'f', w: 24, guided: true, p: p.map((v) => Math.round(v * 10)) }));
-  const { walks, extra } = walkWays(raw.filter((w) => w.guided));
-  world.pedestrianWays = [...planWays(cleanFootways(raw, blocked, keep), blocked).filter((w) => !w.guided), ...walks, ...extra, ...plaza, ...links];
+  // Split both through walks at the doors and the route to the lower terrace.
+  // The old mapped connectors cut diagonally through the new planting beds.
+  const { landing, face, foot, wing, outer } = TERRACE, turn = (landing + face) / 2;
+  const links = [[-242.8, 2.5, LIBRARY.west, 2.5], [LIBRARY.east, 2.5, turn, 2.5],
+    ...[-1, 1].map(side => {
+      const z = 2.5 + side * (wing + outer) / 2;
+      return [turn, 2.5, turn, z, foot + 0.5, z];
+    })]
+    .map(p => ({ c: 'f', w: 24, guided: true, p: p.map(v => Math.round(v * 10)) }));
+  const { walks, extra } = walkWays([...raw.filter(w => w.guided), ...links]);
+  world.pedestrianWays = [...planWays(cleanFootways(raw, blocked, keep), blocked).filter((w) => !w.guided), ...walks, ...extra];
   cutRoads(world.ways);
   // the map's plaza areas there are walks now
   world.areas = world.areas.filter((a) => !(a.t === 'plaza' && inArea(a.p[0] / 10, a.p[1] / 10)));

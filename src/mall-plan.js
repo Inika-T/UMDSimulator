@@ -73,20 +73,46 @@ const FN = (x) => on(FRONT_N, x), FS = (x) => on(FRONT_S, x);
 const HUB = xzOf(50, 0); // where the star of walks meets, on the fountain's axis
 const HUB_END = xzOf(PLAZA.u1, 0), TILT = (Math.atan2(FOUNTAIN.lz, FOUNTAIN.lx) * 180) / Math.PI;
 const SIDEWALK = [[137.8, -116], [140.2, -97], [140.3, -50], [144.2, 116]]; // along Regents Drive, at the kerb
+
+// Library front, north up in Esri World Imagery. The two walks continue across
+// Testudo's brick square. Between them are two brick planter bays and six beds.
+// The short crossings line up with the diagonals and the walks around the library.
+export const LIBRARY = { level: 9.25, west: -238, east: -231.2, x0: -239.8, x1: -227.6 };
+// Esri World Imagery and the mapped stair runs: east off Testudo's square,
+// north/south off the brick landing, then east again onto the lawn. Widths
+// along z are distances from the library axis. All three flights use 14 cm rises.
+const head = LIBRARY.x1 + 0.8, landing = head + 10 * 0.44, face = landing + 4.6;
+const half = 5.4, wing = half + 5 * 0.4, rise = 0.14;
+export const TERRACE = {
+  head, landing, face, foot: face + 9 * 0.36, half, wing, outer: wing + 7, rise,
+  middle: LIBRARY.level - 10 * rise, lower: LIBRARY.level - 15 * rise, lawn: LIBRARY.level - 24 * rise,
+};
+const west = LIBRARY.west, east = LIBRARY.east, bedW = west + 1.5, bedE = east - 1.3;
+const frontWalks = [c(3, N(west), S(west)), c(2.6, N(east), S(east))];
+const crossings = [
+  [-50.6, -47.4], [-31.3, -28.7], [-13.6, -11.6], [-3.5, -2],
+  [7.1, 8.6], [15.9, 17.9], [31.2, 33.8], [52, 55.2],
+];
+const median = (z0, z1) => ({ x0: bedW, x1: bedE, z0, z1 });
+const between = i => median(crossings[i][1], crossings[i + 1][0]);
+export const BEDS = [median(-53.3, crossings[0][0]), between(0), between(1),
+  between(5), between(6), median(crossings[7][1], 57.4)];
+export const PLANTERS = [between(2), between(4)];
+
 export const WALKS = [
   // the two long tree-lined walks, ruled straight, out to the crossings of Regents Drive
-  c(4.4, N(-233), N(141.6)),
-  c(4.4, S(-233), S(143.8)),
+  c(4.4, N(west), N(141.6)),
+  c(4.4, S(west), S(143.8)),
   c(4, ...FRONT_N),
   c(3.4, ...FRONT_S),
   c(3.6, ...SIDEWALK),
 
   // ---- the lawn
   // the long diagonal from the library's north-west corner, and the straight walk west of the Y
-  c(3.3, [-231.2, -54.6], S(-153.6)),
+  c(3.3, N(east), S(-153.6)),
   c(3.2, N(-154.6), S(-152.4)),
-  c(2.8, N(-207.7), [-231.2, -27]),
-  c(2.8, [-231.2, 30], S(-205)),
+  c(2.8, N(-207.7), [east, -30]),
+  c(2.8, [east, 32.5], S(-205)),
   // the Y-shaped crossing: two curving arms north and south of a short stem
   curve(3.3, N(-153.4), [-150, -50], [-143, -41.7], [-132, -26], [-125, -16], [-122.6, -9], [-122.3, 0], [-122.6, 12], [-128, 25], [-136, 36], [-143, 46], S(-151.4)),
   curve(3.3, N(-95.5), [-97, -52.8], [-104, -38.9], [-113, -27.8], [-119, -18], [-122, -10], [-122.3, 0], [-121, 14], [-112.5, 28], [-104, 37.5], [-97, 48.6], S(-89)),
@@ -107,17 +133,24 @@ export const WALKS = [
   c(3.0, HUB, S(91.4)),
 
   // ---- round the library: walks either side of the planting beds, and the corners
-  c(3.0, [-238, -50], [-238, -16.45]), c(3.0, [-238, 21.45], [-238, 56]),
-  c(2.6, [-231.2, -50], [-231.2, -16.45]), c(2.6, [-231.2, 21.45], [-231.2, 56]),
-  c(2.6, [-238, -21], [-231.2, -21]), c(2.6, [-238, 26], [-231.2, 26]),
-  c(3.2, [-284.4, -49], [-236, -49]),
+  ...frontWalks,
+  ...crossings.map(([a, b]) => c(b - a, [west, (a + b) / 2], [east, (a + b) / 2])),
+  // Shortcuts around the lawn corners and the branches beside the pavilion.
+  c(2.4, [-249.6, -49], N(west)),
+  curve(2.4, [-249.6, -49], [-242.9, -43.1], [west, -37.2]),
+  c(2.4, [west, -26.8], [-245.3, -12.6], [-246, -10], [-246, -6.65]),
+  c(2, [-245.3, -12.6], [west, -12.6]),
+  c(2, [-246, 11.7], [-246, 16.9], [west, 16.9]),
+  curve(2.6, [west, 39.2], [-241.9, 46.5], [-248.6, 53.6]),
+  c(2.6, [-248.6, 53.6], S(west)),
+  c(3.2, [-284.4, -49], [west, -49]),
   c(2.6, [-263, -49], [-279, -42.2]),
-  c(3.2, [-290, 53.6], [-236, 53.6]),
-  c(2.6, [-231.2, 58], FS(-231.2)), // up to Chincoteague Hall's steps
+  c(3.2, [-290, 53.6], [west, 53.6]),
+  c(2.6, S(east), FS(east)), // up to Chincoteague Hall's steps
   c(2.6, [-273, 69], [-253, 53.6]),
   // Jimenez Hall
   c(3.4, [-279.4, -65.8], [-207.7, -65.8]),
-  c(4.4, [-234.7, -65.8], [-234.7, -52]),
+  c(4.4, [-234.7, -65.8], N(-234.7)),
   c(2.8, [-206.2, -126], [-206.2, -124.4], [-207.7, -116], N(-207.7)),
   c(2.6, [-206.2, -124.4], [-200, -124.4]), c(2.6, [-211.9, -118.1], [-207.3, -118.1]),
   c(2.6, [-263, -65.8], [-250.5, -49]),
@@ -181,19 +214,29 @@ export const DISCS = [
 ];
 const box = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 export const STRIP = { u0: 40, u1: 51.4, v: 1.9 }; // the brick strip off the fountain's foot, centred on its axis
+// The brick strip is the starting platform: you start alone in its middle, or with friends round its sides and end,
+// everyone facing up the fountain.
+const MID = (STRIP.u0 + STRIP.u1) / 2;
+export const SPAWN = {
+  yaw: Math.atan2(-FOUNTAIN.lx, -FOUNTAIN.lz),
+  solo: xzOf(MID, 0),
+  friends: [...[-3.5, 0, 3.5].flatMap((u) => [-3.1, 3.1].map((v) => xzOf(MID + u, v))), xzOf(STRIP.u1 + 1.6, -1.1), xzOf(STRIP.u1 + 1.6, 1.1)],
+};
+const square = box(LIBRARY.x0, LIBRARY.x1, crossings[3][1], crossings[4][0]);
 export const SLABS = [
   { m: 'b', r: [xzOf(STRIP.u0, -STRIP.v), xzOf(STRIP.u1, -STRIP.v), xzOf(STRIP.u1, STRIP.v), xzOf(STRIP.u0, STRIP.v)] },
   // the paved corners at the library end, their edges in line with the walks that leave them
-  { m: 'c', r: box(-239.5, -229.9, north(-229.9) - 2.2, -47.4) },
-  { m: 'c', r: box(-239.5, -229.9, 52, south(-229.9) + 2.2) },
+  { m: 'c', r: box(-239.5, -229.9, north(-229.9) - 2.2, BEDS[0].z0) },
+  { m: 'c', r: box(-239.5, -229.9, BEDS.at(-1).z1, south(-229.9) + 2.2) },
+  { m: 'b', r: square },
+  ...PLANTERS.map(({ x0, x1, z0, z1 }) => ({ m: 'b', r: box(x0, x1, z0, z1) })),
+  ...[3, 4].map(i => ({ m: 'c', r: box(LIBRARY.x0, LIBRARY.x1, ...crossings[i]) })),
+  // Aprons along the door steps and under the two granite benches.
+  ...[[-6.6, -3.5], [8.6, 11.6]].map(([a, b]) => ({ m: 'c', r: box(LIBRARY.x0, west - 1.5, a, b) })),
+  ...[[-14, -3.5], [8.6, 19]].map(([a, b]) => ({ m: 'c', r: box(east + 1.3, LIBRARY.x1, a, b) })),
   { m: 'c', r: box(134.2, 140.6, -14.5, 11.5) }, // from the overlook's walls to the Regents Drive sidewalk
   { m: 'c', r: box(-274, -258, 43.5, 52.2) }, // the court by the library's south side
   { m: 'c', r: box(55, 65, -109.5, -86) }, { m: 'c', r: box(37.2, 55.1, -88.8, -83.4) }, // beside ESJ and Symons
-];
-// planting beds, filling the space between the library's two front walks
-export const BEDS = [
-  { x0: -236.5, x1: -232.5, z0: -47.4, z1: -22.3 }, { x0: -236.5, x1: -232.5, z0: -19.7, z1: -16.5 },
-  { x0: -236.5, x1: -232.5, z0: 21.5, z1: 24.7 }, { x0: -236.5, x1: -232.5, z0: 27.3, z1: 52 },
 ];
 // low concrete seat walls round the sundial ring, between the three walks into it: [from, to] degrees, 0 = east,
 // 90 = south
@@ -224,7 +267,7 @@ export const TREE_ROWS = [
 const LAMP_X = [-214, -184, -136, -108, -80, -44, 16, 34, 66, 104], LAMP_XS = [-214, -184, -136, -112, -78, -46, -18, 24, 68, 108];
 export const LAMPS = [
   ...LAMP_X.map((x) => [x, north(x) + 2.85]), ...LAMP_XS.map((x) => [x, south(x) + 2.85]),
-  [-240.4, -38], [-240.4, -20.5], [-240.4, 27], [-240.4, 42],
+  [-242.4, -38], [-243.8, -20.5], [-240.4, 27], [-242.6, 42],
   [-66.6, -30], [-66, 26], [-44, -8.2], [-14, -8.2], [20, 7.4], [44, -8.6],
   [137.6, -40], [137.8, -22], [138.6, 20], [139, 40],
 ];
@@ -320,7 +363,12 @@ export const PIECES = [];
 {
   const strip = ccw(SLABS[0].r);
   const add = (m, r, opt) => { for (const q of m === 'c' ? lessRing(ccw(r), strip) : [ccw(r)]) PIECES.push({ m, r: q, ...opt }); };
-  for (const w of WALKS) for (const r of walkRings(w)) add(w.m, r);
+  for (const w of WALKS) for (const r of walkRings(w)) {
+    // Cut the two through sidewalks at the brickwork, keeping continuous routes for walkers.
+    if (frontWalks.includes(w)) {
+      for (const q of lessRing(ccw(r), square)) add(w.m, q);
+    } else add(w.m, r);
+  }
   for (const s of SLABS) add(s.m, s.r);
   for (const d of DISCS) {
     const out = discRing(d.x, d.z, d.r, d.n, d.from, d.to);

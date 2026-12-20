@@ -170,6 +170,11 @@ assert.equal((await anon.get('/api/users/%3Cx%3E')).status, 404);
 assert.equal((await alice.post('/api/me/look', { look: { skin: 1, hair: 2, hairStyle: 0, top: 3, bottom: 4 } })).status, 200);
 assert.equal((await alice.post('/api/me/look', { look: { skin: 99 } })).status, 400);
 assert.deepEqual((await anon.get('/api/users/alice')).data.look, { skin: 1, hair: 2, hairStyle: 0, top: 3, bottom: 4 });
+const outfit = { skin:10, hair:10, hairStyle:12, top:15, bottom:10, eyes:5, glasses:2, face:1, topStyle:8, bottomStyle:4, shoes:10, shoeStyle:3, bag:1, pack:10, preset:3 };
+assert.equal((await alice.post('/api/me/look', {look:outfit})).status,200);
+assert.equal((await alice.post('/api/me/look', {look:{...outfit,bag:-1}})).status,400);
+assert.equal((await alice.post('/api/me/look', {look:{...outfit,preset:99}})).status,400);
+assert.deepEqual((await anon.get('/api/users/alice')).data.look,outfit);
 
 // --- old tickets get dropped
 for (let i = 0; i < 25; i++) await alice.post('/api/runs/start', { slot: 1 });

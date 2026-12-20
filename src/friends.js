@@ -3,26 +3,14 @@
 import * as THREE from 'three';
 import { Kit } from './kit.js';
 
-// a standing student, facing +z.
-// o: { shirt, trim, pants, skin, hair, eyes (iris colour), style ('short' | 'curly' | 'long'), tips (colour of the ends of long hair),
-//      top ('stripe' | 'hoodie' | 'merch' | 'henley' | 'tee': short sleeves), glasses, fringe (hair swept over the forehead), blush (rosy cheeks),
-//      grin (a smile showing teeth; everyone smiles a little), cup (holding a drink),
-//      can (holding a can of light beer) }
-const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
-// one arm, hanging from the shoulder at the origin (so it can swing up to wave): s = -1 left, 1 right
-function arm(k, o, s, x = 0, y = 0) {
-  if (o.top !== 'tee') { k.box(0.1, 0.56, 0.12, o.shirt, x, y - 0.28, 0); return; }
-  k.box(0.115, 0.2, 0.135, o.shirt, x, y - 0.1, 0); k.box(0.085, 0.37, 0.105, o.skin, x, y - 0.395, 0); // bare below a short sleeve
-}
-const SHOULDER = [0.248, 1.378], HANG = 0.08; // where an arm joins the body, and how far it hangs out from it
-// A friend who waves: the avatar without one arm, and that arm on its own so it can move. The arm without the drink waves.
+import { makeCharacter, fixedStudent, resetPose, poseFall, poseWalk, recover } from './student.js';
+import { LOOKS, randomLook } from './looks.js';
+
+// Quest characters keep their identifying colours, hair and props.
+const HANG = .09;
 export function wavingAvatar(o) {
-  const s = o.cup || o.can ? -1 : 1, g = new THREE.Group();
-  g.add(avatar(o, s));
-  const k = new Kit(); arm(k, o, s);
-  const a = k.mesh('friend-arm'); a.position.set(s * SHOULDER[0], SHOULDER[1], 0); a.rotation.z = s * HANG;
-  g.add(a);
-  return { g, arm: a, side: s, wave: 0, t: 0, near: false };
+  const s = o.cup || o.can ? -1 : 1, ch = friend(o);
+  return { ch, g: ch.root, arm: s < 0 ? ch.armL : ch.armR, side: s, wave: 0, t: 0 };
 }
 // call every frame: w waves for a few seconds each time you walk up (d = how far away you are)
 const WAVE_AT = 6, WAVE_OFF = 9, WAVE_S = 2.6;
@@ -33,63 +21,32 @@ export function waveUpdate(w, dt, d, can = true) {
   w.wave += (want - w.wave) * Math.min(1, dt * 7);
   w.arm.rotation.z = w.side * (HANG + w.wave * (2.55 + 0.28 * Math.sin(performance.now() / 1000 * 9)));
 }
-// noArm: leave out the left (-1) or right (1) arm (wavingAvatar adds it back as its own mesh)
-export function avatar(o, noArm = 0) {
-  const k = new Kit(), Z = 0.128; // Z: the front of the torso
-  for (const x of [-0.09, 0.09]) { k.box(0.13, 0.8, 0.16, o.pants, x, 0.4, 0); k.box(0.14, 0.08, 0.24, '#f2f2ec', x, 0.04, 0.03); } // legs, sneakers
-  k.box(0.42, 0.6, 0.25, o.shirt, 0, 1.1, 0); // torso
-  for (const s of [-1, 1]) { // arms (bare below a short sleeve on a tee)
-    if (s === noArm) continue;
-    if (o.top !== 'tee') { k.box(0.1, 0.56, 0.12, o.shirt, s * 0.27, 1.1, 0, 0, 0, s * 0.08); continue; }
-    k.box(0.115, 0.2, 0.135, o.shirt, s * (0.27 - 0.0144), 1.28, 0, 0, 0, s * 0.08); k.box(0.085, 0.37, 0.105, o.skin, s * (0.27 + 0.0092), 0.985, 0, 0, 0, s * 0.08);
+export function friend(o) {
+  const top = { tee:'Tee', stripe:'Striped tee', hoodie:'Hoodie', merch:'Maryland', henley:'Henley' }[o.top] || 'Tee';
+  const ch = makeCharacter(undefined, o.look || {
+    hairStyle: o.long || o.style === 'long' ? 1 : o.style === 'curly' ? 4 : o.fringe ? 12 : 0,
+    topStyle: LOOKS.topStyle.indexOf(top), bag: 1, glasses: o.glasses ? 2 : 0, face: o.grin ? 2 : o.blush ? 1 : 0,
+  }, { skin:o.skin, top:o.shirt, bottom:o.pants, trim:o.trim, hair:o.hair, eyes:o.eyes, tips:o.tips });
+  resetPose(ch);
+  if (o.cup || o.can) {
+    const k = new Kit();
+    k.cyl(.044,.036,.139,10,o.cup ? '#e21833' : '#e3e3df',0,0,0);
+    k.cyl(.046,.046,.018,10,'#f4f1ea',0,.072,0);
+    if (o.can) k.cyl(.044,.042,.044,10,'#245392',0,.008,0);
+    const drink = k.mesh('drink');
+    drink.position.set(.04,-.323,.064); drink.rotation.x = .21; ch.elbowR.add(drink);
   }
-  if (o.top === 'hoodie') {
-    k.sphere(0.14, o.shirt, 0, 1.41, -0.12, 1.1, 0.75, 0.7); // the hood, down
-    k.box(0.26, 0.13, 0.02, o.trim, 0, 0.95, Z); // front pocket
-    for (const x of [-0.045, 0.045]) k.box(0.012, 0.15, 0.012, '#f4f1ea', x, 1.29, Z); // drawstrings
-  } else if (o.top === 'merch') { // a Maryland shirt: a big M on the chest, black and gold at the hem
-    for (const x of [-0.09, 0.09]) k.box(0.032, 0.2, 0.012, '#f4f1ea', x, 1.18, Z);
-    for (const s of [-1, 1]) k.box(0.032, 0.15, 0.012, '#f4f1ea', s * 0.043, 1.2, Z, 0, 0, -s * 0.62);
-    k.box(0.43, 0.05, 0.26, '#1c1c1c', 0, 0.88, 0.001); k.box(0.43, 0.04, 0.26, '#ffd200', 0, 0.835, 0.001);
-  } else if (o.top === 'henley') { // a plain shirt with an open collar and a short row of buttons
-    k.box(0.1, 0.07, 0.012, o.skin, 0, 1.37, Z); k.box(0.05, 0.2, 0.012, o.trim, 0, 1.24, Z);
-    for (const y of [1.3, 1.24, 1.18]) k.box(0.022, 0.022, 0.012, '#5a5a5e', 0, y, Z + 0.006);
-  } else if (o.top === 'tee') k.box(0.16, 0.035, 0.012, o.trim, 0, 1.385, Z); // a plain tee: just the collar
-  else k.box(0.43, 0.1, 0.26, o.trim, 0, 1.0, 0.001); // a stripe across the shirt
-  k.sphere(0.15, o.skin, 0, 1.58, 0); // head
-  // face, like your own student: two eyes, here with a coloured iris
-  for (const x of [-0.055, 0.055]) { k.sphere(0.027, '#f7f5ef', x, 1.6, 0.126, 1, 1, 0.6); k.sphere(0.016, o.eyes || '#2a1c12', x, 1.6, 0.14, 1, 1, 0.6); }
-  // a smile: a flat middle with both corners turned up (teeth showing on a grin)
-  k.box(0.056, o.grin ? 0.026 : 0.013, 0.012, o.grin ? '#f7f5ef' : '#7a2e2e', 0, 1.512, 0.137);
-  if (o.grin) k.box(0.06, 0.008, 0.012, '#7a2e2e', 0, 1.497, 0.136);
-  for (const s of [-1, 1]) k.box(0.03, 0.013, 0.012, '#7a2e2e', s * 0.039, 1.522, 0.131, 0, 0, s * 0.6);
-  if (o.blush) for (const s of [-1, 1]) k.sphere(0.026, '#e59a8c', s * 0.088, 1.545, 0.102, 1, 0.8, 0.5);
-  if (o.fringe) { k.box(0.2, 0.05, 0.05, o.hair, 0.01, 1.682, 0.118, 0, 0, -0.1); k.box(0.1, 0.04, 0.05, o.hair, -0.06, 1.66, 0.12, 0, 0, 0.25); }
-  if (o.glasses) {
-    const G = '#141414', z = 0.158;
-    for (const x of [-0.055, 0.055]) { for (const y of [1.565, 1.635]) k.box(0.085, 0.012, 0.012, G, x, y, z); for (const sx of [-0.0425, 0.0425]) k.box(0.012, 0.082, 0.012, G, x + sx, 1.6, z); }
-    k.box(0.03, 0.012, 0.012, G, 0, 1.61, z); // bridge
-    for (const s of [-1, 1]) k.box(0.012, 0.012, 0.14, G, s * 0.1, 1.61, 0.09); // arms back to the ears
+  return ch;
+}
+export function avatar(o, sit = false) {
+  const ch = friend(o || {look: randomLook()});
+  if (sit) {
+    ch.bag.visible = false;
+    ch.legL.rotation.x = ch.legR.rotation.x = -1.49;
+    ch.kneeL.rotation.x = ch.kneeR.rotation.x = 1.49;
+    ch.elbowL.rotation.x = ch.elbowR.rotation.x = -1.28;
   }
-  if (o.style === 'curly') { // a mop of curls
-    for (const [x, y, z, r] of [[0, 1.74, 0, 0.075], [-0.08, 1.71, 0.03, 0.065], [0.08, 1.71, 0.03, 0.065], [-0.11, 1.66, -0.04, 0.062], [0.11, 1.66, -0.04, 0.062], [0, 1.72, -0.08, 0.075],
-      [-0.07, 1.65, -0.11, 0.065], [0.07, 1.65, -0.11, 0.065], [0, 1.72, 0.08, 0.06], [-0.05, 1.7, 0.1, 0.045], [0.05, 1.7, 0.1, 0.045], [0, 1.6, -0.13, 0.06]]) k.sphere(r, o.hair, x, y, z, 1, 1, 1, 7, 5);
-  } else k.sphere(0.16, o.hair, 0, 1.65, -0.03, 1, 0.7, 1);
-  if (o.style === 'long' || o.long) { // down the back and over the shoulders, the ends in another colour if you like
-    const tip = o.tips || o.hair, N = o.tips ? 5 : 1;
-    // the ends fade from the hair colour into the tip colour over N short bands (y0 down to y1)
-    const fade = (w, d, x, z, y0, y1) => { const h = (y0 - y1) / N; for (let i = 0; i < N; i++) k.box(w, h + 0.002, d, mix(o.hair, tip, N > 1 ? (i + 1) / N : 1), x, y0 - h * (i + 0.5), z); };
-    k.box(0.29, 0.3, 0.08, o.hair, 0, 1.49, -0.125); fade(0.29, 0.08, 0, -0.125, 1.34, 1.08); // down the back
-    for (const s of [-1, 1]) { // beside the face, then forward over each shoulder and down the chest
-      k.box(0.05, 0.26, 0.2, o.hair, s * 0.16, 1.52, 0.0); k.box(0.09, 0.08, 0.05, o.hair, s * 0.14, 1.38, Z + 0.02); fade(0.09, 0.05, s * 0.14, Z + 0.02, 1.34, 1.09);
-    }
-  }
-  if (o.cup) { k.cyl(0.045, 0.035, 0.14, 8, '#e21833', 0.3, 0.86, 0.1); k.cyl(0.046, 0.046, 0.02, 8, '#f4f1ea', 0.3, 0.94, 0.1); }
-  if (o.can) { // a light beer can: white with a blue band, silver top and bottom
-    k.cyl(0.036, 0.036, 0.13, 10, '#f1f3f5', 0.3, 0.865, 0.1); k.cyl(0.0365, 0.0365, 0.045, 10, '#1f4f9a', 0.3, 0.87, 0.1);
-    k.cyl(0.03, 0.036, 0.012, 10, '#c3c8cc', 0.3, 0.936, 0.1); k.cyl(0.036, 0.031, 0.01, 10, '#c3c8cc', 0.3, 0.795, 0.1);
-  }
-  return k.mesh('friend');
+  return fixedStudent(ch);
 }
 
 // James and Leeann stand on the grass by the street out front of the Turf, off to one side of its door, facing the street.
@@ -171,22 +128,24 @@ export function buildTurfFriends({ scene, col, height, lm, tags }) {
           m.lieQ.setFromEuler(_e.set(-Math.PI / 2, yaw, 0, 'YXZ')); m.upQ.setFromAxisAngle(_up, yaw);
         }
       }
-      m.w.arm.rotation.z = m.w.side * (HANG + 1.6 + 0.9 * Math.sin(m.t * 19)); // the free arm flails
+      poseFall(m.w.ch,'fly',m.t);
     } else if (m.state === 'down') {
       const ground = groundAt(m.x, m.z);
-      m.q.slerp(m.lieQ, Math.min(1, dt * 12)); m.cy += (ground + 0.2 - m.cy) * Math.min(1, dt * 14);
-      m.w.arm.rotation.z = m.w.side * (HANG + 1.3);
+      m.q.slerp(m.lieQ, Math.min(1, dt * 12)); m.cy += (ground + 0.24 - m.cy) * Math.min(1, dt * 14);
+      poseFall(m.w.ch,'lie',m.t);
       if (m.t >= DOWN_S) { m.state = 'rise'; m.t = 0; }
     } else if (m.state === 'rise') {
       const ground = groundAt(m.x, m.z), k = Math.min(1, m.t / RISE_S);
-      m.q.slerp(m.upQ, Math.min(1, dt * 8)); m.cy = ground + 0.2 + 0.75 * k;
+      m.cy = ground + recover(m.q,m.lieQ,m.upQ,k);
+      poseFall(m.w.ch,'up',m.t,k);
       if (k >= 1) { m.state = 'back'; m.t = 0; }
     } else { // walk back to their spot, then turn to face the street again
       const ex = m.hx - m.x, ez = m.hz - m.z, d = Math.hypot(ex, ez);
       if (d > 0.04) { const st = Math.min(d, WALK * dt); m.x += ex / d * st; m.z += ez / d * st; _yaw.setFromAxisAngle(_up, Math.atan2(ex, ez)); }
       else { m.x = m.hx; m.z = m.hz; _yaw.setFromAxisAngle(_up, m.yaw); }
       m.q.slerp(_yaw, Math.min(1, dt * 8));
-      m.cy = groundAt(m.x, m.z) + 0.95 + (d > 0.04 ? Math.abs(Math.sin(m.t * 9)) * 0.04 : 0);
+      poseWalk(m.w.ch,m.t*WALK*Math.PI/.74,d > .04 ? WALK : 0,m.t);
+      m.cy = groundAt(m.x, m.z) + 0.95;
       if (d <= 0.04 && m.q.angleTo(_yaw) < 0.02) { m.state = 'stand'; m.tilt = 0; pose(m); m.g.position.set(m.x, groundAt(m.x, m.z), m.z); return; }
     }
     place(m);

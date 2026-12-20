@@ -76,8 +76,11 @@ test('shuttle: without a clock it still runs and brakes for people', () => {
   A.setClock(() => 10); A.setClock(null); A.update(1 / 60); // back to local: no crash
 });
 
+// the tour's people come from the crowd (src/npcs.js): a stand-in with nobody else about
+const crowd = { near: (x, z, r, out) => { out.length = 0; return out; }, squad: (n) => ({ mesh: new THREE.Group(), members: Array.from({ length: n }, () => ({})), set() {} }) };
+
 test('tour: the same place for everyone; another player\'s hit scatters it', () => {
-  const A = makeTour({ world, scene: new THREE.Scene(), height }), B = makeTour({ world, scene: new THREE.Scene(), height });
+  const A = makeTour({ world, scene: new THREE.Scene(), height, crowd }), B = makeTour({ world, scene: new THREE.Scene(), height, crowd });
   assert.ok(A && B, 'the tour builds');
   const ca = { t: 0 }, cb = { t: 0 };
   A.setClock(() => ca.t); B.setClock(() => cb.t);
@@ -97,7 +100,7 @@ test('tour: the same place for everyone; another player\'s hit scatters it', () 
   assert.ok(A.people.every((p) => p.state === 'walk'), 'back in the tour by now');
   assert.ok(Math.abs(A.guide.x - B.guide.x) < 1e-6 && Math.abs(A.guide.z - B.guide.z) < 1e-6, 'and in step again');
   // without a clock: the local tour pauses while scattered
-  const C = makeTour({ world, scene: new THREE.Scene(), height });
+  const C = makeTour({ world, scene: new THREE.Scene(), height, crowd });
   C.update(1, 1); const c0 = C.guide.x; C.scatterAt(C.guide.x, C.guide.z + 0.5); C.update(1, 2);
   assert.equal(C.people[1].state === 'fly' || C.people[1].state === 'dazed', true); void c0;
 });
@@ -107,6 +110,17 @@ function fields() {
   const stand = (cx) => ({ cx, cz: 0, lx: 1, lz: 0, len: 100, wid: 60, base: 0, scoreboard: { x: cx, z: 40, ry: 0 }, st: { seats: (n) => Array.from({ length: Math.min(n, 20) }, () => [cx, 2, 30, 0]) } });
   return { stands: { secu: stand(0), ludwig: stand(500) } };
 }
+test('game day keeps every fan and player when the camera moves between detail levels', () => {
+  const E = makeEvents({lm:fields(),scene:new THREE.Scene()});
+  E.setOn('secu',true);
+  const {crowd,team} = E.events.secu;
+  const count = group => group.children.reduce((sum,m) => sum+m.count,0);
+  for (const z of [31,120,31]) {
+    E.update(.016,new THREE.Vector3(0,2,z));
+    assert.equal(count(crowd),20);
+    assert.ok(count(team) >= 22*12);
+  }
+});
 function goalsOf(seed, frame, until = 600, rate = 1 / 22) {
   const E = makeEvents({ lm: fields(), scene: new THREE.Scene() }), c = { t: 0 }, out = [];
   E.onScore = (k, team) => out.push([k, Math.floor(c.t), team, E.events[k].score.join('-')]);

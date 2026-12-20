@@ -4,8 +4,7 @@
 import * as THREE from 'three';
 import { Kit } from './kit.js';
 import { litMaterial, architecturalColor } from './gfx.js';
-import { plazaGeom } from './mckeldin.js';
-import { AREA, FOUNTAIN, BAND, PLAZA, RISERS, STRIP, stepLevel, uvOf, xzOf, WALKS, PIECES, piecesNear, cutRing, raiseAt, BEDS, SEAT_WALL, EAST, GATE_PIERS, LAMPS, TALL_LAMPS, BENCHES, BINS, paving } from './mall-plan.js';
+import { AREA, FOUNTAIN, BAND, PLAZA, RISERS, STRIP, stepLevel, uvOf, xzOf, PIECES, piecesNear, cutRing, raiseAt, BEDS, SEAT_WALL, EAST, GATE_PIERS, LAMPS, TALL_LAMPS, BENCHES, BINS, paving } from './mall-plan.js';
 
 // paving: brick in a herringbone, or plain smooth concrete
 function pavingMaterial(brick) {
@@ -13,9 +12,8 @@ function pavingMaterial(brick) {
     noSnow: true,
     fPre: /* glsl */ `
       vec2 wp = vWorld.xz;
-      float fw = length(fwidth(wp));
-      float aa = 1.0 - smoothstep(0.35, 0.9, fw / ${brick ? '0.18' : '0.05'});
       ${brick ? `
+      float aa = 1.0 - smoothstep(0.35, 0.9, length(fwidth(wp)) / 0.18);
       vec2 q = vec2(wp.x + wp.y, wp.y - wp.x) * (0.70710678 / 0.1);
       vec2 cell = floor(q), f = fract(q);
       float k = mod(cell.x - cell.y, 4.0);
@@ -149,24 +147,6 @@ function buildPaving({ height, col, scene }) {
     }
   }
 
-  // steps where the library's two front walks come up to its brick plaza
-  const P = plazaGeom(height), flights = [];
-  if (P) for (const w of WALKS) for (const [x, z] of [w.pts[0], w.pts[w.pts.length - 1]]) {
-    const out = Math.sign(z - P.zC), edge = P.zC + out * P.hw;
-    if (Math.abs(z - edge) > 0.3 || x < P.x0 - 1 || x > P.x1 + 1) continue;
-    const tread = 0.34; let n = 0, foot = 0;
-    for (let k = 0; k < 4; k++) { foot = topAt(x, edge + out * n * tread); n = Math.max(0, Math.ceil((P.Pz - foot) / 0.18) - 1); }
-    const rise = (P.Pz - foot) / (n + 1), x0 = x - w.w / 2, x1 = x + w.w / 2;
-    for (let k = 0; k < n; k++) {
-      const y = P.Pz - rise * (k + 1), a = edge + out * k * tread, b = edge + out * (k + 1) * tread, down = y - foot + SIDE;
-      face(false, [[x0, y, a], [x1, y, a], [x1, y, b], [x0, y, b]], [0, 1, 0]);
-      side(false, [x0, b], [x1, b], 0, out, y, y, down);
-      side(false, [x0, a], [x0, b], -1, 0, y, y, down); side(false, [x1, a], [x1, b], 1, 0, y, y, down);
-      col.addSurface({ stairs: true, bb: [x0, Math.min(a, b), x1, Math.max(a, b)], at: () => y });
-    }
-    flights.push([x, edge, n, rise]);
-  }
-
   const mats = [pavingMaterial(false), pavingMaterial(true)];
   // the lawn is only centimetres under the walks: bias them forward so it never shows through from high up
   for (const m of mats) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }
@@ -187,7 +167,7 @@ function buildPaving({ height, col, scene }) {
     if (Math.abs(v) <= BAND && u > PLAZA.u0 && u < PLAZA.u1) return stepLevel(u);
     return topAt(x, z);
   } });
-  return { group, topAt, flights };
+  return { group, topAt };
 }
 
 // Furniture stands on the grass: a footprint that touches a walk is slid straight off it, or left out if there's no
@@ -205,7 +185,7 @@ function offWalks(x, z, ry, hx, hz, col) {
 export function buildMall({ height, col, scene }) {
   const walks = buildPaving({ height, col, scene });
   const k = new Kit(architecturalColor), glow = new Kit();
-  const IRON = '#1f2326', STONE = '#d8d2c5', BRICK = '#9b4a34', CAP = '#e4ded0', MULCH = '#6b4634', SHRUB = '#5d7d43';
+  const IRON = '#1f2326', STONE = '#d8d2c5', BRICK = '#9b4a34', CAP = '#e4ded0', MULCH = '#513b2c';
   const on = (x, z) => (paving(x, z).d < 0 ? walks.topAt(x, z) : height(x, z)), left = []; // left: furniture with no room
   const stand = (list, hx, hz) => list.flatMap(([x, z, ry = 0]) => { const p = offWalks(x, z, ry, hx, hz, col); if (!p) left.push([x, z]); return p ? [[...p, ry]] : []; });
   const rot = (x, z, ry, lx, lz) => [x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry)];
@@ -266,14 +246,26 @@ export function buildMall({ height, col, scene }) {
     for (let i = 0; i < n; i++) wall(...at(i), ...at(i + 1), 0.48, 0.42, '#cbc5b8', '#dcd6c9');
   }
 
-  // planting beds: mulch and a row of clipped shrubs
+  // Mulch sits just below the concrete lip. Keep even the outer leaf clumps
+  // inside the median and leave the paved breaks clear at both ends.
+  const greens = ['#39572b', '#456431', '#506f36', '#36582f'];
   for (const r of BEDS) {
     const x = (r.x0 + r.x1) / 2, z0 = (r.z0 + r.z1) / 2, w = r.x1 - r.x0, len = r.z1 - r.z0;
-    const g = new THREE.PlaneGeometry(w + 0.04, len + 0.04, 4, Math.ceil(len)).rotateX(-Math.PI / 2), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setY(i, height(x + p.getX(i), z0 + p.getZ(i)) + 0.06); // one smooth sheet over the lawn
+    const g = new THREE.PlaneGeometry(w, len, 4, Math.ceil(len)).rotateX(-Math.PI / 2), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, walks.topAt(x + p.getX(i), z0 + p.getZ(i)) - 0.075);
     g.computeVertexNormals();
     k.geo(g, MULCH, x, 0, z0);
-    for (let z = r.z0 + 0.7; z < r.z1 - 0.4; z += 1.25) k.sphere(0.55, SHRUB, x, height(x, z) + 0.28, z, 1, 0.75, 1, 8, 6);
+    const n = Math.max(1, Math.round(len / 1.55));
+    for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+      const a = i * 2.4 + s, px = x + s * 0.84 + 0.12 * Math.cos(a);
+      const z = r.z0 + 0.98 + i * (len - 1.96) / Math.max(1, n - 1) + s * 0.11;
+      const y = walks.topAt(px, z) - 0.075, size = 0.7 + 0.07 * Math.sin(a);
+      k.sphere(size, greens[i % 4], px, y + 0.28, z, 1, 0.77, 1, 8, 5);
+      for (let j = 0; j < 4; j++) {
+        const angle = a + j * Math.PI / 2;
+        k.sphere(size * 0.55, greens[(i + j) % 4], px + 0.42 * Math.cos(angle), y + 0.4 + 0.09 * Math.sin(angle * 3), z + 0.42 * Math.sin(angle), 1, 0.84, 1, 6, 4);
+      }
+    }
   }
 
   // east end: low brick walls round the overlook (its paving is in the plan), and bollards at the Regents Drive crossing
@@ -298,5 +290,5 @@ export function buildMall({ height, col, scene }) {
   const lit = glow.mesh('mall-lamp-glow', false);
   lit.material = litMaterial({ unlit: true, noShadow: true, albedo: 'mix(vec3(0.8, 0.8, 0.76), vec3(1.7, 1.35, 0.8), uNight)' });
   scene.add(lit);
-  return { walks: walks.group, flights: walks.flights, topAt: walks.topAt, left };
+  return { walks: walks.group, topAt: walks.topAt, left };
 }

@@ -14,6 +14,8 @@ import { makeSquirrels, SQ } from '../src/squirrels.js';
 import { TRACKS, STATIONS, ZONES, GAUGE, PLATFORM, unpack, sample, nearest, buildPurpleLine } from '../src/purpleline.js';
 import { makeSteam, VENTS } from '../src/steam.js';
 import { makePlayer, MODES } from '../src/player.js';
+import { DEFAULT_LOOK, LOOKS, SKIN_ORDER, SWATCH_ORDER, cleanLook, randomLook, storedLook } from '../src/looks.js';
+import { makeCharacter, poseBike, poseFlight, poseSkate, poseScooter, poseWalk, poseFall, TRICKS, interpolateKick } from '../src/student.js';
 import { makeCollision, loadBuildingSolids } from '../src/collision.js';
 import { makeBumps } from '../src/bumps.js';
 import { llRing, pickEdge, specBuilding } from '../src/bldg/render.js';
@@ -37,6 +39,170 @@ import { SURFACE, STEP_OF, floorOf, makeSurfaceMap } from '../src/audio/surface.
 import { LEVEL } from '../src/audio/levels.js';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
+
+// Old profiles fill new slots with defaults. Every style can be equipped,
+// including after a shuffle, without orphaning a joint or accumulating pieces.
+{
+  const old = { skin:3, hair:1, hairStyle:2, top:4, bottom:0 };
+  const ch = makeCharacter();
+  ch.applyLook(cleanLook(old));
+  assert.deepEqual(ch.look,{...DEFAULT_LOOK,...old});
+  const last = randomLook(() => .9999);
+  for (const [key,options] of Object.entries(LOOKS)) {
+    assert.equal(last[key],key === 'preset' ? 0 : options.length-1);
+    assert.equal(cleanLook({...old,[key]:options.length}),null);
+    for (let i=0;i<options.length;i++) ch.applyLook({...last,[key]:i});
+  }
+  assert.equal(storedLook({...old,bag:3,skin:11}).bag,1);
+  assert.equal(LOOKS.skin[storedLook({...old,bag:1,skin:11}).skin],'#58362d');
+  assert.equal(storedLook({...old,bag:1,preset:0}).bag,1);
+  assert.equal(SKIN_ORDER.length,11);
+  for (const key of ['top','bottom','shoes','pack']) {
+    assert.equal(LOOKS[key].length,24,'two rows of '+key);
+    assert.deepEqual([...SWATCH_ORDER[key]].sort((a,b)=>a-b),[...LOOKS[key].keys()],'every colour shown once');
+  }
+  let prev = Infinity;
+  for (const i of SKIN_ORDER) {
+    const {r,g,b} = new THREE.Color(LOOKS.skin[i]);
+    const y = r*.2126+g*.7152+b*.0722;
+    assert.ok(y<prev,'skin swatches go from light to dark');
+    prev = y;
+  }
+  ch.applyLook({...DEFAULT_LOOK,hairStyle:LOOKS.hairStyle.indexOf('Buzz cut')});
+  ch.root.updateMatrixWorld();
+  const ray = new THREE.Raycaster(), dir = new THREE.Vector3();
+  for (let i=0;i<32;i++) {
+    const a = Math.PI*i/16;
+    dir.set(Math.cos(a),0,Math.sin(a));
+    for (const h of [.092,.12,.146,.159]) {
+      ray.set(new THREE.Vector3(dir.x,1.62+h,dir.z),dir.clone().negate());
+      assert.equal(ray.intersectObjects(ch.head.children)[0].object,ch.head.children[1],'buzz cut covers scalp');
+    }
+  }
+  ch.applyLook(DEFAULT_LOOK);
+  assert.equal(ch.head.children.length,2);
+  assert.equal(ch.kneeL.children.length,2);
+  ch.dispose();
+  assert.equal(ch.head.children.length,0);
+}
+{
+  const h = () => 0, {ch,V} = makePlayer(new THREE.Scene(),makeCollision(h),h);
+  const p = new THREE.Vector3();
+  const grip = (y,z) => {
+    for (const {s,elbow} of ch.limbs) {
+      elbow.localToWorld(p.set(0,-.30,0));
+      assert.ok(p.distanceTo(new THREE.Vector3(s*.244,y,z)) < .015,'hand on grip');
+    }
+  };
+  poseScooter(ch,V.scooter,8,1,.12);
+  grip(1.21,.425);
+  for (const {foot} of ch.limbs) assert.ok(Math.abs(foot.getWorldPosition(p).y-.253)<.01);
+  for (let i=0;i<16;i++) {
+    const phase = i*Math.PI/8;
+    poseBike(ch,V.bike,phase,.75,.5,.05);
+    grip(1.09,.37);
+    for (const {s,foot} of ch.limbs) {
+      const pedal = V.bike.cranks.localToWorld(new THREE.Vector3(s*.135,.0,s*.135));
+      foot.localToWorld(p.set(0,-.09,.048));
+      assert.ok(p.distanceTo(pedal)<.04,'shoe follows the crank');
+    }
+  }
+  poseSkate(ch,.36,.5,true,1);
+  assert.ok(ch.footR.getWorldPosition(p).x>.18,'pushing foot clears board');
+  assert.ok(Math.abs(ch.footL.getWorldPosition(p).y-.21)<.01,'front foot stays on board');
+  // one push: smooth, never through the pavement, planted while it drives, and back where it began
+  {
+    const at = u => { poseSkate(ch,u,0,true,0); ch.root.updateMatrixWorld(); return ch.limbs.map(l => l.foot.getWorldPosition(new THREE.Vector3())); };
+    const rest = at(0); let prev = rest;
+    for (let i=1;i<=100;i++) {
+      const now = at(i/100);
+      assert.ok(now[1].distanceTo(prev[1])<.06,'push is continuous at '+i);
+      assert.ok(now[1].y>.08,'foot stays above the pavement at '+i);
+      assert.ok(Math.abs(now[0].y-.21)<.015,'front foot rides the deck at '+i);
+      if (i>=21 && i<=28) assert.ok(now[1].y<.11,'heel down for the drive at '+i);
+      prev = now;
+    }
+    assert.ok(prev[1].distanceTo(rest[1])<.001);
+    // Same backward sweep in half the phase span, then a longer airborne recovery.
+    for (const [phase,z] of [[.205,.12],[.28,-.1],[.345,-.34],[.4,-.45]])
+      assert.ok(Math.abs(at(phase)[1].z-z)<.001, 'double-speed ground stroke at '+phase);
+    assert.ok(at(.59)[1].y>.34,'heel rises after the drive');
+  }
+  // mid-trick the knees stick out sideways, where the camera behind can see them
+  poseSkate(ch,0,0,false,0,V.skate,1,.5);
+  ch.root.updateMatrixWorld();
+  for (const {knee,leg,foot} of ch.limbs) {
+    const hip = leg.getWorldPosition(new THREE.Vector3()), ankle = foot.getWorldPosition(new THREE.Vector3());
+    assert.ok(knee.getWorldPosition(p).x-(hip.x+ankle.x)/2>.2,'bent knee visible from behind');
+    assert.ok(Math.abs(ankle.x)<.01 && ankle.y>.4,'feet tucked over the board');
+    const toes = new THREE.Vector3(0,0,1).applyQuaternion(foot.getWorldQuaternion(new THREE.Quaternion()));
+    const bent = knee.getWorldPosition(new THREE.Vector3()).sub(hip.add(ankle).multiplyScalar(.5));
+    assert.ok((toes.x*bent.x+toes.z*bent.z)/Math.hypot(toes.x,toes.z)/Math.hypot(bent.x,bent.z)>.85,'toes follow the knees');
+  }
+  poseFlight(ch,1,12,1,6);
+  assert.equal(ch.bag.visible,false);
+  poseFall(ch,'fly',1);
+  assert.ok(ch.kneeR.rotation.x>0 && ch.bag.visible);
+  poseWalk(ch,1,0,0);
+  assert.ok(Math.abs(ch.footR.getWorldPosition(p).y-.09)<.001,'feet return to ground');
+  for (const speed of [1.4,3,5.4]) for (let i=0;i<32;i++) {
+    poseWalk(ch,Math.PI*i/16,speed,i/32);
+    assert.ok(Math.abs(ch.body.rotation.y)<.05 && Math.abs(ch.body.rotation.z)<.01,'steady walking and running');
+  }
+  for (let i=1;i<=TRICKS.length;i++) {
+    poseSkate(ch,0,0,false,0,V.skate,i,.3);
+    assert.ok(Math.abs(V.skate.rotation.y)+Math.abs(V.skate.rotation.z)>1);
+    poseSkate(ch,0,0,false,0,V.skate,i,1);
+    assert.ok(p.set(0,1,0).applyQuaternion(V.skate.quaternion).y>.999,'deck upright at catch');
+  }
+}
+{
+  const h = () => 0, player = makePlayer(new THREE.Scene(),makeCollision(h),h);
+  player.setMode('skate');
+  const { ch, st } = player;
+  const foot = joint => joint.getWorldPosition(new THREE.Vector3()).sub(st.pos);
+  let last, down = false;
+  const contacts = [], heel = new THREE.Vector3(), toe = new THREE.Vector3();
+  for (let i = 0; i < 180; i++) {
+    player.update(1/60,{push:i===0, throttle:true},0);
+    const back = foot(ch.footR);
+    if (i > 10) {
+      assert.ok(Math.abs(ch.body.rotation.y) < .01 && back.x > .19, 'face ahead with the pushing leg outside the board');
+      assert.ok(Math.abs(foot(ch.footL).y - .21) < .005, 'support foot stays on the board');
+      assert.ok(last.distanceTo(back) < .08, 'smooth swing through the loop');
+    }
+    const sole = Math.min(ch.footR.localToWorld(heel.set(0,-.09,-.095)).y, ch.footR.localToWorld(toe.set(0,-.09,.191)).y);
+    const planted = sole - st.pos.y < .00001;
+    if (planted && !down) contacts.push(i);
+    if (!planted && down) assert.ok(Math.abs((i - contacts.at(-1))/60 - .211) < 1/60, 'ground contact lasts half as long');
+    down = planted;
+    last = back;
+  }
+  assert.equal(contacts.length,4);
+  for (let i = 1; i < contacts.length; i++)
+    assert.ok(Math.abs((contacts[i] - contacts[i-1])/60 - .72) < 1/60, 'push cadence stays at 0.72 seconds');
+  for (let i = 0; i < 50; i++) player.update(1/60,{},0);
+  assert.ok(!st.kick && ch.body.rotation.y > 1 && foot(ch.footR).distanceTo(new THREE.Vector3(.02,.21,-.228)) < .005, 'release returns to sideways coasting');
+  assert.equal(interpolateKick(0,0,.5),0,'remote coasting stays still');
+  const mid = interpolateKick(.79,.18,.5);
+  assert.ok(mid > .78 || mid < .19, 'remote push wraps through the swing, not backwards through the drive');
+  assert.ok(interpolateKick(.9,0,.5) > .9, 'remote release finishes turning');
+}
+{
+  const h = () => 0, player = makePlayer(new THREE.Scene(),makeCollision(h),h);
+  player.setMode('skate');
+  player.update(1/60,{jump:true},0);
+  const {st,V} = player, id = st.trick;
+  assert.ok(TRICKS[id-1]);
+  for (let i=0;i<12;i++) player.update(1/60,{jump:true},0);
+  assert.equal(st.trick,id,'same trick throughout jump');
+  assert.ok(st.trickT>0 && st.trickT<1);
+  for (let i=0;i<30;i++) player.update(1/60,{},0);
+  assert.ok(st.onGround && !st.trick && V.skate.quaternion.w===1,'land level');
+  player.update(1/60,{jump:true},0);
+  player.setMode('walk');
+  assert.equal(st.trick,0,'dismount cancels trick');
+}
 
 // Fresh games deal the first semester during construction, after all event state is ready.
 {
@@ -388,6 +554,68 @@ for (const [mode, speed] of [['bike', 17], ['skate', 15]]) {
   const terrain = parseTerrain(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)), height = makeHeight(terrain);
   const world = JSON.parse(gunzipSync(readFileSync(new URL('../data/world.json.gz', import.meta.url))));
   applyGrades(height, terrain, world);
+  // McKeldin: both through walks and all eight breaks in the planting strip
+  // stay at the same elevation, including where concrete changes to brick.
+  const { buildMall } = await import('../src/mall.js');
+  const { LIBRARY: lib, BEDS, PLANTERS, paving, RAISE } = plan;
+  const col = makeCollision(height), mall = buildMall({ height, col, scene: new THREE.Scene() });
+  const clear = (x, z) => {
+    assert.ok(paving(x, z).d <= 1e-6, `gap at ${x}, ${z}`);
+    assert.ok(Math.abs(height(x, z) + RAISE - lib.level) < 1e-5, 'level ground under the paving');
+    assert.ok(Math.abs(mall.topAt(x, z) - lib.level) < 1e-5, 'level mesh');
+    const pos = new THREE.Vector3(x, col.groundAt(x, z, lib.level), z);
+    col.resolve(pos, .32);
+    assert.ok(Math.abs(pos.y - lib.level) + Math.abs(pos.x - x) + Math.abs(pos.z - z) < 1e-5, `obstruction at ${x}, ${z}`);
+  };
+  for (const x of [lib.west, lib.east]) for (const offset of [-.9, 0, .9])
+    for (let z = BEDS[0].z0; z <= BEDS.at(-1).z1; z += .2) clear(x + offset, z);
+  for (const z of [-49, -30, -12.6, -2.75, 7.85, 16.9, 32.5, 53.6])
+    for (let x = lib.west; x <= lib.east; x += .2) clear(x, z);
+  assert.equal(BEDS.length, 6);
+  assert.equal(PLANTERS.length, 2);
+  for (const bed of [...BEDS, ...PLANTERS]) {
+    for (let i = 0; i <= 10; i++) for (let j = 0; j <= 40; j++) {
+      const x = bed.x0 + .01 + (bed.x1 - bed.x0 - .02) * i / 10;
+      const z = bed.z0 + .01 + (bed.z1 - bed.z0 - .02) * j / 40;
+      const p = paving(x, z);
+      assert.ok(BEDS.includes(bed) ? p.d > 0 : p.brick < 0, `library planting strip at ${x}, ${z}`);
+    }
+  }
+  const { MCK_ID, mckeldinShape, mckTerrace, buildMcKeldin } = await import('../src/mckeldin.js');
+  const library = world.buildings.find(b => b.id === MCK_ID);
+  mckeldinShape(decodeRing(library.p), library.b / 100);
+  const { zc, head, landing, face, foot, half, wing, outer, middle, lower, lawn, rise } = mckTerrace();
+  // Pavers and signs draw on a canvas: a stand-in is enough here.
+  globalThis.document ??= { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {}, measureText: () => ({ width: 10 }) }) }) };
+  buildMcKeldin({ height, col, scene: new THREE.Scene() });
+  const walker = makePlayer(new THREE.Scene(), col, height);
+  walker.teleport((landing + face) / 2, zc);
+  assert.equal(walker.st.pos.y, middle, 'spawn on the landing, above the cut bank');
+  // Follow the three flights in order, checking every riser across its width.
+  function flight(x0, x1, z0, z1, high, low, n, sideways = false) {
+    for (let i = 0; i < n; i++) for (let j = 1; j < 20; j++) {
+      const t = (i + .01) / n, x = x0 + (x1 - x0) * (sideways ? j/20 : t);
+      const z = z0 + (z1 - z0) * (sideways ? t : j/20), y = high - (i + 1) * rise;
+      assert.ok(mall.topAt(x, z) - RAISE < y - .01, 'lawn stays below every tread');
+      assert.ok(Math.abs(col.groundAt(x, z, y) - y) < .001, `stair height at ${x},${z}`);
+      const p = new THREE.Vector3(x, y, z);
+      col.resolve(p, .32);
+      if (j >= 3 && j <= 17) assert.ok(Math.hypot(p.x - x, p.z - z) < .001, 'clear stairway');
+    }
+    assert.ok(Math.abs(high - n * rise - low) < .001);
+  }
+  flight(head, landing, zc - half, zc + half, lib.level, middle, 10);
+  for (const s of [-1, 1]) {
+    const z = d => zc + s * d;
+    flight(landing, face, z(half), z(wing), middle, lower, 5, true);
+    flight(face, foot, z(wing), z(outer), lower, lawn, 9);
+    const mid = z((wing + outer) / 2);
+    assert.ok(col.solidAt(face + .3, z((half + wing)/2)), 'wall beside the side flight');
+    assert.ok(!col.solidAt(lib.x1 - .5, z(half + 1.9)), 'no hedge behind the upper bench');
+    assert.ok(col.solidAt(landing - 1, mid).top > lib.level, 'hedge inside the pair of retaining walls');
+    assert.equal(col.groundAt((landing + face)/2, mid), lower);
+    assert.ok(Math.abs(height(foot + .01, mid) - lawn) < .05, 'lower stairs meet the grass');
+  }
   // the sidewalk and the stair landing at ESJ meet the front walk at one level, edges in line
   for (let x = ESJ_WEST.west; x <= ESJ_WEST.wallX + ESJ_WEST.apronWidth + 0.01; x += 1) {
     assert.ok(Math.abs(height(x, ESJ_WEST.wallEnd + 0.01) + plan.RAISE - ESJ_WEST.upper) < 1e-3, 'level with ESJ at ' + x);
@@ -398,8 +626,16 @@ for (const [mode, speed] of [['bike', 17], ['skate', 15]]) {
   // no lawn between the sundial's bricks, its ring, the planter and the walks
   for (let a = 0; a < 360; a += 3) for (let r = 0; r < 11.4; r += 0.2) assert.ok(plan.paving(-59.1 + r * Math.cos(a * Math.PI / 180), 0.6 + r * Math.sin(a * Math.PI / 180)).d <= 0.001);
   for (let u = plan.PLAZA.u0; u < plan.PLAZA.u1; u += 0.4) for (const v of [-4.6, -2.4, 0, 2.4, 4.6]) assert.ok(plan.paving(...plan.xzOf(u, v)).d < 0);
+  // everyone starts on paving round the brick strip, mirrored across the fountain's axis and clear of each other
+  assert.ok(Math.abs(plan.uvOf(...plan.SPAWN.solo)[1]) < 1e-6, 'solo start on the axis');
+  assert.equal(plan.SPAWN.friends.length, 8);
+  for (const [i, p] of plan.SPAWN.friends.entries()) {
+    assert.ok(plan.paving(...p).d < -.4, 'start on paving');
+    for (const q of plan.SPAWN.friends.slice(i + 1)) assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) > 1.5, 'room between players');
+  }
+  assert.ok(Math.abs(plan.SPAWN.friends.reduce((n, p) => n + plan.uvOf(...p)[1], 0)) < 1e-6, 'centred on the axis');
   // the brick strip lies square on the fountain's axis
-  const strip = plan.PIECES.filter((p) => p.m === 'b' && p.bb[0] < 60).flatMap((p) => p.r.map((q) => plan.uvOf(...q)[1]));
+  const strip = plan.PIECES.filter((p) => p.m === 'b' && p.bb[0] > 0 && p.bb[0] < 60).flatMap((p) => p.r.map((q) => plan.uvOf(...q)[1]));
   assert.ok(Math.abs(Math.max(...strip) + Math.min(...strip)) < 1e-6);
   // every walk can be reached from every other (two short lengths carry on past a drive)
   const near = (a, b) => a.bb[0] <= b.bb[2] + 0.01 && b.bb[0] <= a.bb[2] + 0.01 && a.bb[1] <= b.bb[3] + 0.01 && b.bb[1] <= a.bb[3] + 0.01;
@@ -687,10 +923,21 @@ for (let h = 7; h < 12; h++) assert.ok(Math.abs(hourAngle(h) + hourAngle(24 - h)
   npcs.setDensity('high'); for (let i = 0; i < 300; i++) npcs.update(1 / 30, 0, 0);
   assert.ok(npcs.count <= 360, 'never more than the pool');
   // walkers stay within a step of their path
-  const M = new THREE.Matrix4(), p = new THREE.Vector3();
-  for (let i = 0; i < npcs.mesh.count; i++) {
-    npcs.mesh.getMatrixAt(i, M); p.setFromMatrixPosition(M);
-    if (npcs.mesh.geometry.attributes.aAnim.getZ(i) !== 0) continue;
+  const instances = npcs.mesh.children.reduce((sum, batch) => sum + batch.count, 0);
+  assert.equal(instances, npcs.people.reduce((sum, n) => sum + n.model.pieces.length, 0), 'all outfit pieces drawn');
+  assert.ok(new Set(npcs.people.map(n => n.look.hairStyle)).size > 5, 'varied hairstyles');
+  assert.ok(new Set(npcs.people.map(n => n.look.topStyle)).size > 5, 'varied tops');
+  for (const n of npcs.people) assert.deepEqual(cleanLook(n.look),n.look);
+  const squad = npcs.squad(2,['#e21833']);
+  squad.set(0,0,0,0,0,0,1,.02);
+  squad.set(1,0,0,2,0,0,1,.02);
+  const guide = squad.members[0];
+  assert.equal(LOOKS.topStyle[guide.look.topStyle],'Polo');
+  assert.equal(LOOKS.top[guide.look.top],'#e21833');
+  assert.ok(npcs.knock(guide,1,3,0));
+  assert.deepEqual(npcs.near(0,0,3).find(n=>n.n===guide).ch.look,guide.look,'knockdowns keep the outfit');
+  for (const p of npcs.people) {
+    if (p.pose !== 0) continue;
     const off = Math.min(Math.abs(p.x - Math.round(p.x / 20) * 20), Math.abs(p.z - Math.round(p.z / 20) * 20));
     assert.ok(off < 2.2, `walker on a path (${off.toFixed(2)} m off)`);
   }
@@ -908,8 +1155,6 @@ for (let h = 7; h < 12; h++) assert.ok(Math.abs(hourAngle(h) + hourAngle(24 - h)
   for (const name of Object.keys(SEASONS)) assert.ok(SEASONS[name].steam >= 0, `${name}.steam`);
 }
 { // students stay out of work zones; squirrels snatch an offering only while the player is setting it down
-  // signs draw text on a canvas: a stand-in is enough here
-  globalThis.document ??= { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {}, measureText: () => ({ width: 10 }) }) }) };
   const PL = buildPurpleLine({ scene: new THREE.Scene(), height: () => 0, col: null });
   const z0 = ZONES[0], q = sample(z0.path, 1)[5];
   assert.ok(PL.closedAt(q.x + q.nx * (z0.off + 0.7), q.z + q.nz * (z0.off + 0.7)), 'between the wall and the fence is closed');

@@ -2,14 +2,15 @@
 // Each remote is drawn DELAY ms in the past, between two real states (so what you see is where they actually were,
 // smoothly); a late packet is bridged by extrapolating up to EXTRAP ms, then holding.
 import * as THREE from 'three';
-import { makeCharacter, poseFootJump, poseBike, poseScooter, vehicleMeshes, DEFAULT_LOOK } from '../player.js';
-import { MODES, F, RAG_LEN } from './rules.js';
+import { vehicleMeshes, DEFAULT_LOOK } from '../player.js';
+import { makeCharacter, poseWalk, poseJump, poseBike, poseScooter, poseSkate, poseFlight, poseFall, interpolateKick } from '../student.js';
+import { MODES, F, RAG_LEN, TRICK_SHIFT } from './rules.js';
 
 export const DELAY = 110; // ms: covers one lost or late packet at 15 Hz
 const EXTRAP = 250, KEEP_MS = 1500, SNAP = 25; // a jump this far between two states is a teleport, not a dash
 export const COLORS = ['#e21833', '#ffd200', '#3b7dd8', '#3f9a4c', '#e0782a', '#9a5ac8', '#18a6a6', '#f4f1ea', '#d84a8a', '#8a6a3a'];
 export const colorOf = (n) => COLORS[(n - 1) % COLORS.length];
-const UP = new THREE.Quaternion(), _q = new THREE.Quaternion(), _c = new THREE.Vector3(), _v = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _c = new THREE.Vector3(), _v = new THREE.Vector3();
 const lerpA = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
 // Name tags and the action line under them are DOM text (like chat and the HUD), not sprites in the 3D picture: the
@@ -75,7 +76,7 @@ export function makeRemotes({ scene, now }) {
     const r = list.get(n); if (!r) return;
     discardBar(r.bar);
     if (r.actionBar) discardBar(r.actionBar);
-    scene.remove(r.ch.root); r.bubble.remove(); // (geometry is left to the GC: the wheel-fire pieces are shared with yours)
+    r.ch.dispose(); scene.remove(r.ch.root); r.bubble.remove(); // (geometry is left to the GC: the wheel-fire pieces are shared with yours)
     list.delete(n);
   }
   function clear() { for (const n of [...list.keys()]) remove(n); }
@@ -100,7 +101,10 @@ export function makeRemotes({ scene, now }) {
       if (t >= a.t && t < c.t) {
         if (c.snap) return a;
         const k = (t - a.t) / (c.t - a.t);
-        return { ...c, x: a.x + (c.x - a.x) * k, y: a.y + (c.y - a.y) * k, z: a.z + (c.z - a.z) * k, f: lerpA(a.f, c.f, k), lean: a.lean + (c.lean - a.lean) * k, heat: a.heat + (c.heat - a.heat) * k, ps: a.ps + (c.ps - a.ps) * k, rag: c.rag && a.rag ? lerpRag(a.rag, c.rag, k) : c.rag };
+        const sameTrick = (a.flags >> TRICK_SHIFT) === (c.flags >> TRICK_SHIFT);
+        const skating = a.mode === 'skate' && c.mode === 'skate' && !(c.flags >> TRICK_SHIFT);
+        const ps = !sameTrick ? c.ps*k : skating ? interpolateKick(a.ps, c.ps, k) : a.ps + (c.ps - a.ps)*k;
+        return { ...c, x: a.x + (c.x - a.x) * k, y: a.y + (c.y - a.y) * k, z: a.z + (c.z - a.z) * k, f: lerpA(a.f, c.f, k), lean: a.lean + (c.lean - a.lean) * k, heat: a.heat + (c.heat - a.heat) * k, ps, rag: c.rag && a.rag ? lerpRag(a.rag, c.rag, k) : c.rag };
       }
     }
     // past the newest: carry on at its velocity for a moment, then hold
@@ -117,52 +121,46 @@ export function makeRemotes({ scene, now }) {
 
   // pose the student and their ride, like player.js does for you
   function pose(r, s, dt) {
-    const { ch, V } = r, b = ch.body, L = ch.legL.rotation, R = ch.legR.rotation, AL = ch.armL.rotation, AR = ch.armR.rotation;
+    const { ch, V } = r, b = ch.body;
     const moved = Math.hypot(s.x - r.px, s.z - r.pz), realSpeed = dt > 0 ? Math.min(60, moved / dt) : 0;
+    const vertical = dt > 0 && r.py != null ? (s.y-r.py)/dt : 0;
+    r.py = s.y;
     r.px = s.x; r.pz = s.z; r.speed += (realSpeed - r.speed) * Math.min(1, dt * 8); r.time += dt;
     const ground = !!(s.flags & F.GROUND), mode = s.rag ? 'walk' : s.mode;
-    if (mode !== 'bike') ch.legL.scale.y = ch.legR.scale.y = 1;
     for (const [k, v] of Object.entries(V)) v.visible = k === mode;
     ch.root.position.set(s.x, s.y, s.z); ch.root.rotation.y = s.f;
     if (s.rag) {
       const q = s.rag.q; b.quaternion.set(q[0], q[1], q[2], q[3]);
       _c.set(0, 0.95, 0).applyQuaternion(b.quaternion); b.position.set(-_c.x, s.rag.cy - _c.y, -_c.z);
-      const T = r.time * 15, flail = s.rag.phase === 0 ? 1 : 0;
-      L.set(-0.3 + Math.sin(T) * 0.9 * flail, 0, -0.15); R.set(-0.3 - Math.sin(T + 1) * 0.9 * flail, 0, 0.15);
-      AL.set(-1.2 + Math.sin(T * 1.3) * flail, 0, -0.9); AR.set(-1.2 - Math.sin(T * 1.1) * flail, 0, 0.9);
-      if (s.rag.phase === 1) { L.set(-0.1, 0, -0.3); R.set(-0.1, 0, 0.3); AL.set(-0.2, 0, -1.4); AR.set(-0.2, 0, 1.4); }
-      else if (s.rag.phase === 2) { L.set(0, 0, 0); R.set(0, 0, 0); AL.set(0, 0, 0.08); AR.set(0, 0, -0.08); }
+      r.rise = s.rag.phase === 2 ? Math.min(1,(r.rise || 0)+dt/.6) : 0;
+      poseFall(ch,['fly','lie','up'][s.rag.phase],r.time,r.rise);
       return;
     }
-    b.quaternion.copy(UP); b.position.set(0, 0, 0); b.rotation.set(0, 0, -s.lean * 0.6);
-    AL.set(0, 0, 0.08); AR.set(0, 0, -0.08); L.set(0, 0, 0); R.set(0, 0, 0);
     const ps = Math.max(0, Math.min(1, s.ps)), sp = r.speed;
     const walk = () => {
-      const stride = sp > 3.5 ? 1.7 : 1.25;
-      if (ground) r.phase += moved / stride * Math.PI;
-      const amp = Math.min(1, sp / 2.3) * (sp > 3.5 ? 0.95 : 0.6), w = Math.sin(r.phase);
-      if (ground) { L.x = w * amp; R.x = -w * amp; AL.x = -w * amp * 0.8; AR.x = w * amp * 0.8; b.position.y = Math.abs(Math.cos(r.phase)) * 0.05 * amp; b.rotation.x = sp > 3.5 ? 0.12 + Math.min(0.16, (sp - 5.4) * 0.035) : 0.03; }
-      else poseFootJump(ch);
+      if (!ground) return poseJump(ch,vertical);
+      r.phase += moved / (sp > 3.5 ? 1.7 : 1.25) * Math.PI;
+      poseWalk(ch,r.phase,sp,r.time);
     };
     if (mode === 'walk') walk();
-    else if (mode === 'scooter') poseScooter(ch);
+    else if (mode === 'scooter') poseScooter(ch,V.scooter,sp,r.time,moved);
     else if (mode === 'bike') {
       r.phase += moved / 2.1 * Math.PI * 2 + ps * dt * 6;
       poseBike(ch, V.bike, r.phase, ps, s.heat, moved);
-    } else if (mode === 'skate') {
-      b.position.y = 0.12 - ps * 0.1; b.rotation.x = 0.06 + ps * 0.22 + s.heat * 0.18;
-      L.x = -0.3 * ps; R.x = 0.85 * ps - 0.05; AL.set(-0.25 * ps, 0, -0.2); AR.set(0.25 * ps, 0, 0.2);
-      if (!ground) { L.x = -0.4; R.x = -0.4; b.position.y = 0.05; }
-    } else if (mode === 'jetpack') {
+    } else if (mode === 'skate') poseSkate(ch,ps,s.heat,ground,r.time,V.skate,s.flags >> TRICK_SHIFT,ps);
+    else if (mode === 'jetpack') {
       const fly = !ground;
-      if (fly) { L.x = 0.15; R.x = 0.05; AL.z = 0.35; AR.z = -0.35; b.rotation.x = Math.min(0.8, s.speed * 0.04); } else walk();
       const thrust = !!(s.flags & F.THRUST), boom = !!(s.flags & F.BOOM);
+      if (fly) poseFlight(ch,r.time,s.speed,boom ? 1 : 0,vertical);
+      else walk();
+      ch.bag.visible = false;
       for (const f of V.jetpack.flames) {
         f.visible = thrust || boom || fly;
         f.scale.y = (thrust ? 1 + Math.random() * 0.5 : 0.4) + (boom ? 2 + Math.random() : 0);
         f.scale.x = f.scale.z = boom ? 1.8 : 1;
       }
     }
+    b.rotation.z -= s.lean * .45;
     const fires = V[mode]?.fires;
     if (fires) {
       const show = s.heat > 0.04 && ground;
