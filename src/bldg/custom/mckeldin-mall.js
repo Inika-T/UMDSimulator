@@ -2,6 +2,7 @@
 // Each export: (ctx) => void. See src/bldg/index.js for ctx.
 import { ESJ_WEST, ESJ_NORTH, ESJ_LOT } from '../../grades.js';
 import { addCar } from '../../traffic.js';
+import { SINK } from '../../walks.js';
 import { PAL } from '../../gfx.js';
 import { stepFoot } from '../../mall-plan.js';
 
@@ -327,7 +328,7 @@ export default {
     }
   },
   esjParking(ctx) {
-    const { kit, height } = ctx, { north, south } = ESJ_LOT;
+    const { kit } = ctx, { north, south } = ESJ_LOT, height = (x, z) => ctx.height(x, z) - SINK; // the lot lies a curb below the lawn (walks.js)
     const roll = Math.atan2(height(71, north) - height(61, north), 10);
     const stripe = '#eeeadd', blue = '#3683bd';
     function mark(x, z, w, d, color) {

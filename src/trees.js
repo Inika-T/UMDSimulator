@@ -118,7 +118,10 @@ function treeMaterial() {
   });
 }
 
-export function buildTrees(world, height, scene, col) {
+export function buildTrees(world, height, scene, col, surface = null) {
+  // a trunk on a walk or in a road moves to the nearest grass; with none close by it goes
+  const onGrass = (x, z, r = 0.75) => { for (let k = 0; k < 8; k++) if (surface.kind(x + Math.cos(k * Math.PI / 4) * r, z + Math.sin(k * Math.PI / 4) * r)) return false; return !surface.kind(x, z); };
+  const toGrass = (x, z) => { if (onGrass(x, z)) return [x, z]; for (let d = 0.5; d <= 3; d += 0.5) for (let k = 0; k < 12; k++) { const px = x + Math.cos(k * Math.PI / 6) * d, pz = z + Math.sin(k * Math.PI / 6) * d; if (onGrass(px, pz) && !col?.solidAt(px, pz)) return [px, pz]; } return null; };
   const T = world.trees;
   const eastLot = world.areas?.includes(ESJ_LOT);
   // on McKeldin Mall the oaks stand in the plan's rows, not where the map bake scattered them
@@ -144,6 +147,7 @@ export function buildTrees(world, height, scene, col) {
     const sc = size / 100, i = count;
     // Move the tree beside Stamp's plaza into the lawn, clear of the seats.
     if (tx === -2559 && tz === -1802) { x = -250; z = -184; }
+    const spot = surface && !planned ? toGrass(x, z) : [x, z]; if (spot) [x, z] = spot;
     xs[i] = x; zs[i] = z; kinds[i] = kind;
     p.set(x, height(x, z) - 0.2, z);
     q.setFromAxisAngle(up, rnd() * Math.PI * 2);
@@ -153,6 +157,7 @@ export function buildTrees(world, height, scene, col) {
     pickR[i] = rnd();
     if (kind === 2) ornR[i] = rnd();
     jitR[i] = rnd(); jitB[i] = rnd();
+    if (!spot) continue;
     if (!planned && (onMall(x, z) || (hasMall && paving(x, z).d < 1))) continue;
     // Drop trunks inside ESJ's paved entrance after consuming their seeded
     // draws so trees across the rest of campus keep their shape and colour.

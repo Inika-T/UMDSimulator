@@ -235,9 +235,10 @@ const CACHE = new WeakMap();
 function processed(world) {
   let r = CACHE.get(world);
   if (!r) {
-    const m = merge(world.ways);
-    r = { ways: m.ways, stats: m.stats };
-    r.crossings = findCrossings(r.ways);
+    // with the baked sidewalks in (walks.js) the campus walks are already one tidy network: only the far streets need this
+    const near = world.slabs ? world.ways.filter((w) => !w.far) : [], m = merge(world.slabs ? world.ways.filter((w) => w.far) : world.ways);
+    r = { ways: near.concat(m.ways), stats: m.stats };
+    r.crossings = (world.slabs?.crossings || []).concat(findCrossings(m.ways));
     CACHE.set(world, r);
   }
   return r;
@@ -264,6 +265,10 @@ export function paved(world) {
     }
   }
   test = (x, z, margin = 0, roadsOnly = false) => {
+    if (world.surface) for (let i = margin ? 0 : 8; i < 9; i++) { // lots, plazas and corners that no centre line shows
+      const a = i * Math.PI / 4, r = i < 8 ? margin : 0, k = world.surface.kind(x + Math.cos(a) * r, z + Math.sin(a) * r);
+      if (k && (!roadsOnly || 'rkap'.includes(k))) return true;
+    }
     const c = grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (!c) return false;
     for (const k of c) {
       const s = segs[k]; if (roadsOnly && !s.road) continue;

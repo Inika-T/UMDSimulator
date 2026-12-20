@@ -10,8 +10,10 @@ import { buildTrees } from './trees.js';
 import { makeCollision, loadBuildingSolids } from './collision.js';
 import { buildLandmarks, SKIP_IDS } from './landmarks.js';
 import { buildProps } from './props.js';
-import { buildMall } from './mall.js';
-import { SPAWN } from './mall-plan.js';
+import { buildMall, pavingMaterials } from './mall.js';
+import { installWalks, makeSurface, buildWalks, RAMP_LEN } from './walks.js';
+import { Kit } from './kit.js';
+import { SPAWN, cutRamps } from './mall-plan.js';
 import { makePlayer } from './player.js';
 import { DEFAULT_LOOK, cleanLook, storedLook } from './looks.js';
 import { makePortrait } from './portrait.js';
@@ -95,18 +97,21 @@ async function boot() {
   const camera = new THREE.PerspectiveCamera(settings.fov, innerWidth / innerHeight, 0.3, 9000);
 
   setLoad(0.02, 'Downloading map data…');
-  const { world, terrain } = await loadData('data/', (f) => setLoad(0.02 + f * 0.6));
+  const { world, terrain, walks } = await loadData('data/', (f) => setLoad(0.02 + f * 0.6));
   const height = makeHeight(terrain);
   const specs = await loadSpecs();
   applyGrades(height, terrain, world, specs);
+  // from here on every path and road is the baked one; `ground` is the terrain with them in
+  installWalks(world, walks); cutRamps(walks.ramps, RAMP_LEN);
+  const surface = world.surface = makeSurface(walks, height, terrain.core), { ground } = surface;
 
   setLoad(0.64, 'Painting the ground…'); await frame();
-  const T = buildTerrain(world, terrain, height, scene);
+  const T = buildTerrain(world, terrain, height, scene, surface);
   scene.add(makeSky());
 
   setLoad(0.72, 'Raising buildings…'); await frame();
   const skip = new Set(SKIP_IDS);
-  const col = makeCollision(height);
+  const col = makeCollision(height, ground);
   const tB = performance.now();
   const B = buildBuildings(world, scene, skip, { specs, col, height, lawnMaterial: T.lawnMaterial });
   console.info(`[bldg] buildings built in ${(performance.now() - tB).toFixed(0)} ms`);
@@ -114,21 +119,22 @@ async function boot() {
   const buildingsById = new Map(world.buildings.map((b) => [b.id, b]));
 
   setLoad(0.8, 'Planting trees for October…'); await frame();
-  const trees = buildTrees(world, height, scene, col);
+  const trees = buildTrees(world, height, scene, col, surface);
 
   setLoad(0.86, 'Placing Testudos…'); await frame();
-  const lm = buildLandmarks({ world, height, col, scene, buildingsById, specs });
+  const lm = buildLandmarks({ world, height: ground, col, scene, buildingsById, specs });
   placeDoors({ lm, doors: B.detail?.doors, col }); // the E spots move onto real doors
   const interiors = buildInteriors({ scene, col, lm }); // rooms behind some of those doors
   const mall = buildMall({ height, col, scene }); // the Mall's raised walks and furniture
-  const props = buildProps({ world, height, col, scene });
+  buildWalks({ S: surface, scene, mats: pavingMaterials(), kit: new Kit() }); // and everywhere else's
+  const props = buildProps({ world, height: ground, col, scene });
 
   setLoad(0.92, 'Waking up students…'); await frame();
   const ui = makeUI();
   const player = makePlayer(scene, col, height);
   player.ch.applyLook(look);
   const events = makeEvents({ lm, scene });
-  const game = makeGame({ world, lm, col, scene, height, ui, player, props });
+  const game = makeGame({ world, lm, col, scene, height: ground, ui, player, props });
   const questMarkers = makeQuestMarkers();
   const rub = makeNoseRub({ scene, lm, player, col });
   game.onRub = rub.start;
@@ -139,12 +145,12 @@ async function boot() {
     const knock = npcs.knock;
     npcs.knock = (n, vx, vy, vz) => { ui.soundAt?.('bump', n.x, n.z, { power: Math.min(1, Math.hypot(vx, vz) / 10), ref: 9, range: 60 }); return knock(n, vx, vy, vz); };
   }
-  const traffic = makeTraffic({ world, height, scene });
+  const traffic = makeTraffic({ world, height: ground, scene });
   const applyCrowd = () => { npcs.setDensity(settings.crowd); traffic.setDensity(settings.crowd); };
   applyCrowd();
-  const weather = makeWeather({ scene, trees, height });
-  const purpleLine = buildPurpleLine({ scene, height, col });
-  const downtown = buildDowntown({ world, scene, height });
+  const weather = makeWeather({ scene, trees, height: ground });
+  const purpleLine = buildPurpleLine({ scene, height, ground, col });
+  const downtown = buildDowntown({ world, scene, height: ground });
   // students keep out of the fenced work zones and the McKeldin fountain (its five basins and the hedge planter uphill)
   const F = lm.fountain;
   const inFountain = (x, z) => {
@@ -153,15 +159,15 @@ async function boot() {
     return Math.abs(v) < F.wid / 2 + 1.1 && u > -F.len / 2 - 13.5 && u < F.len / 2 + 1.1;
   };
   npcs.block((x, z) => purpleLine.closedAt(x, z) || inFountain(x, z));
-  const steam = makeSteam({ scene, height });
+  const steam = makeSteam({ scene, height: ground });
   const seasons = makeSeasons({ world, trees, npcs, weather, ui, steam });
   seasons.update(settings.season, game, SEMESTER_SECONDS);
-  const squirrels = makeSquirrels({ scene, trees, height, col, game, ui });
+  const squirrels = makeSquirrels({ scene, trees, height: ground, col, game, ui });
   game.onOffer = squirrels.raid;
   const tourGroup = makeTour({ world, scene, height:npcs.floorAt, crowd:npcs });
-  const huey = buildHuey({ scene, col, height, world });
+  const huey = buildHuey({ scene, col, height: ground, world });
   const stopAt = (key, name) => { const l = world.landmarks[key]; return l ? { key, name, x: l.x / 10, z: l.z / 10 } : null; };
-  const shuttle = makeShuttle({ world, scene, height, stops: [stopAt('stamp', 'Stamp Student Union'), stopAt('iribe', 'Iribe Center')].filter(Boolean), count: 3 }); // a short loop: a bus about every minute
+  const shuttle = makeShuttle({ world, scene, height: ground, stops: [stopAt('stamp', 'Stamp Student Union'), stopAt('iribe', 'Iribe Center')].filter(Boolean), count: 3 }); // a short loop: a bus about every minute
   const sound = makeSound(() => settings.sound !== false, () => settings.music !== false); ui.sound = sound.play; ui.soundAt = sound.playAt; // generated effects and music; the title screen has the switches
   sound.setVolume(settings.sfxVol ?? 1, settings.musicVol ?? 1);
   const soundscape = makeSoundscape({ sound, surface: makeSurfaceMap(T.coreCanvas, T.coreBox), player, game, interiors, weather, shuttle, traffic, npcs, lm, events, camera }); // what you hear, frame by frame
@@ -170,7 +176,7 @@ async function boot() {
   addEventListener('pointerdown', () => sound.unlock(), true); addEventListener('keydown', () => sound.unlock(), true); // browsers want a click first
   ui.buses = () => shuttle?.buses.map((b) => b.st) || []; ui.busStops = () => shuttle?.stops || []; // for the maps
   ui.doneQuests = () => game.S.quests.filter((q) => q.done).map((q) => q.id); // finished ones leave a green star
-  const henson = buildHenson({ world, scene, col, height });
+  const henson = buildHenson({ world, scene, col, height: ground });
   const busPeople = [];
   const npcTags = makeNpcTags();
   const circleGuide = buildCircleGuide({ scene, col, height, lm, tags: npcTags }); // the glowing student who walks the Circle dare
@@ -667,7 +673,7 @@ async function boot() {
   const camYawFor = () => player.cam.yaw;
   let lastPush = 0, lastBoom = 0, wasRag = false, stride = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [], busStops3 = [], busEye = new THREE.Vector3(); let busYaw = null;
   const say = (text) => { saying = text; }; // popped off the player after the camera moves this frame
-  const bumps = makeBumps({ player, npcs, traffic, game, col, height, say, others: { near: (x, z, r, out) => (session.active ? session.near(x, z, r, out) : (out.length = 0, out)), hit: (n, vx, vy, vz) => session.hit(n, vx, vy, vz) } });
+  const bumps = makeBumps({ player, npcs, traffic, game, col, height: ground, say, others: { near: (x, z, r, out) => (session.active ? session.near(x, z, r, out) : (out.length = 0, out)), hit: (n, vx, vy, vz) => session.hit(n, vx, vy, vz) } });
   let camOverride = null;
 
   let activityMode = 'menu';
@@ -886,7 +892,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
-    sound, soundscape, THREE, scene, camera, renderer, world, session, online, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, mall, squirrels, purpleLine, steam,
+    sound, soundscape, THREE, scene, camera, renderer, world, surface, ground, session, online, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, mall, squirrels, purpleLine, steam,
     circleGuide, turfFriends, downtown,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => {

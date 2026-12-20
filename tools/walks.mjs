@@ -1,0 +1,222 @@
+// Bakes the raised sidewalks, curbs, curb ramps, steps and sunk roads outside McKeldin Mall into data/walks.json.gz, from
+// the mapped paths in data/world.json.gz, their tags (tools/walks/tags.json), the doors (tools/walks/doors.json) and the
+// corrections made by hand against aerial photos (tools/walks/edits/*.json).
+// Usage: node tools/walks.mjs [--debug file.json]   Run it after tools/bake.mjs or any change to the edits.
+import fs from 'node:fs';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { parseTerrain, makeHeight, decodeRing } from '../src/data.js';
+import { applyGrades, ESJ_WEST, ESJ_LOT } from '../src/grades.js';
+import { AREA, PIECES, WALKS, RAISE } from '../src/mall-plan.js';
+import { SINK, KERB, RAMP_LEN, TILE, CELL, VERSION, latticeOf } from '../src/walks.js';
+import { TRACKS, unpack } from '../src/purpleline.js';
+import { buildRoads } from './walks/roads.mjs';
+import { buildNet } from './walks/net.mjs';
+import { dist, dir, turn, lerp, length, pointAt, dirAt, slice, lineNear, segNear, pip, bbox, Grid, cross } from './walks/geom.mjs';
+import { union, minus, both, grow, strip, close, open, tidy, clean, ring, tiles, rings, roadParts, area, islands, fromC, boundsC } from './walks/poly.mjs';
+
+const dbg = process.argv.indexOf('--debug'), debug = dbg > 0;
+const t0 = Date.now(), say = (...a) => console.log(`${((Date.now() - t0) / 1000).toFixed(1).padStart(5)}s`, ...a);
+const read = (f) => fs.readFileSync(new URL(f, import.meta.url)), json = (f, d) => { try { return JSON.parse(read(f)); } catch (e) { if (e.code === 'ENOENT') return d; throw Error(f + ': ' + e.message); } };
+const world = JSON.parse(gunzipSync(read('../data/world.json.gz')));
+const tb = gunzipSync(read('../data/terrain.bin.gz')), terrain = parseTerrain(tb.buffer.slice(tb.byteOffset, tb.byteOffset + tb.length));
+const tags = json('./walks/tags.json', { ways: {}, entrances: [] }), doors = json('./walks/doors.json', []);
+const editDir = new URL('./walks/edits/', import.meta.url);
+const edits = fs.existsSync(editDir) ? fs.readdirSync(editDir).filter((f) => f.endsWith('.json')).sort().flatMap((f) => { const l = JSON.parse(fs.readFileSync(new URL(f, editDir))); return l.map((e) => ({ ...e, file: f })); }) : [];
+world.ways.forEach((w, i) => { w._t = tags.ways[i]; });
+
+// the ground as the game has it, regraded spots included
+const height = makeHeight(terrain), raw = { ...world, ways: world.ways.slice(), areas: world.areas.slice() };
+applyGrades(height, terrain, raw);
+const g = latticeOf(height, terrain.core);
+
+const footprints = world.buildings.filter((b) => !b.far).map((b) => decodeRing(b.p)).filter((r) => r.length > 2);
+const roads = buildRoads(world, edits);
+const net = buildNet({ world, roads, edits, blockedRings: footprints, doors });
+say(`${edits.length} edits; ${net.strokes.length} walks, ${(net.strokes.reduce((s, q) => s + q.len, 0) / 1000).toFixed(1)} km; on the curb ${(net.log.curbLen / 1000).toFixed(1)} km, verge ${(net.log.vergeLen / 1000).toFixed(1)} km; merged ${net.log.merged}, snapped ${net.log.snapped}, dropped ${net.log.dropped.length}, loose ends ${net.log.loose.length}, door spurs ${net.log.spurs}, doors with no way to a walk ${net.log.nodoor.length}`);
+if (net.missed.length) console.log('EDITS THAT MATCHED NOTHING:', net.missed.map((e) => e.file + ' ' + JSON.stringify(e).slice(0, 160)).join('\n  '));
+
+// ---- regions ------------------------------------------------------------------------------------------------------
+// Worked out in squares with an overlap: polygon clipping slows down steeply with size.
+const core = terrain.core, o = [core.x0, core.z0], box = [core.x0 + 4, core.z0 + 4, core.x0 + (core.nx - 2) * 4, core.z0 + (core.nz - 2) * 4];
+const TN = [Math.ceil((core.nx - 1) * 4 / TILE), Math.ceil((core.nz - 1) * 4 / TILE)];
+const SQ = 4, OVER = 14, HOLD = 5; // tiles to a square; metres of overlap worked on, and kept for the second round
+const rect = (b) => ring([[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]);
+// polygons with their bounds, to pick the ones near a square
+const bag = (paths) => { const l = paths.map((p) => ({ p, b: boundsC(p) })); return (w) => l.filter(({ b }) => b[0] < w[2] && b[2] > w[0] && b[1] < w[3] && b[3] > w[1]).map((q) => q.p); };
+const ringsOf = (l) => bag(l.flatMap((r) => ring(r)));
+const ofKind = (kind, brick) => edits.filter((e) => e.op === kind && (brick === undefined || !!e.brick === brick)).map((e) => e.ring);
+const footC = ringsOf(footprints), mallC = ringsOf(AREA), mallP = ringsOf(PIECES.map((p) => p.r));
+const lots = world.areas.filter((a) => a.t === 'parking' && !a.far).map((a) => decodeRing(a.p)); lots.push(decodeRing(ESJ_LOT.p), ...ofKind('lot')); const lotC = ringsOf(lots);
+const brickC = ringsOf(ofKind('area', true)), lawnC = ringsOf(ofKind('lawn')), plazaC = ringsOf([...world.areas.filter((a) => a.t === 'plaza' && !a.far).map((a) => decodeRing(a.p)), ...ofKind('area')]);
+// ESJ's own paving and steps (src/bldg/custom/mckeldin-mall.js)
+const esj = [[ESJ_WEST.west, ESJ_WEST.north], [ESJ_WEST.east, ESJ_WEST.north], [ESJ_WEST.east, ESJ_WEST.courtEnd], [ESJ_WEST.west, ESJ_WEST.courtEnd]];
+const cutoutC = ringsOf((height.cutouts || []).map(([x0, z0, x1, z1]) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]));
+const keepC = ringsOf([...AREA, esj, ...ofKind('keepout')]), esjC = ringsOf([esj]), tracks = TRACKS.map((t) => unpack(t)), trackC = bag(tracks.flatMap((t) => strip(t, 3.5, { join: 'round' }))), roadC = bag(roadParts(roads));
+
+// Steps: the 4 m terrain spreads a flight's drop into a slope, so the drop is gathered into groups of steps with level
+// landings between them. A flight with next to no drop becomes a plain slab.
+const TREAD = 0.36, RISER = 0.155, DRIFT = 0.34; // DRIFT: how far a landing may stand off the ground
+for (const s of net.strokes) for (const m of s.marks) if (m.k === 't') {
+  const drop = (a, b) => Math.abs(g(...pointAt(s.pts, b)) - g(...pointAt(s.pts, a)));
+  for (let k = 0; k < 4 && drop(m.s0, m.s1) < 0.3; k++) { m.s0 = Math.max(0, m.s0 - 0.3); m.s1 = Math.min(s.len, m.s1 + 0.3); } // a short flight may reach a little further
+  const dy = drop(m.s0, m.s1), n = Math.round(dy / RISER); if (dy < 0.26 || n < 2) { m.k = 'ramp'; continue; }
+  const need = n * 0.29 - (m.s1 - m.s0); if (need > 0) { m.s0 = Math.max(0, m.s0 - need / 2 - 0.01); m.s1 = Math.min(s.len, m.s1 + need / 2 + 0.01); }
+  const L = m.s1 - m.s0, slack = Math.max(0, L - n * TREAD); m.n = n; m.A = pointAt(s.pts, m.s0); m.B = pointAt(s.pts, m.s1);
+  m.groups = Math.max(1, Math.min(n >> 1, Math.ceil((slack * dy / L) / (2 * DRIFT))));
+}
+// a flight on its own takes the width of the walk it belongs to
+for (const s of net.strokes) if (s.marks.some((m) => m.k === 't') && s.ms?.every((m) => m.k === 't') && !s.wfix) { const w = net.strokes.filter((q) => q !== s && !q.ms?.every((m) => m.k === 't') && [s.pts[0], s.pts.at(-1)].some((p) => lineNear(p, q.pts).d < 0.6)).map((q) => q.w); if (w.length) s.w = Math.max(...w); }
+const flights = net.strokes.flatMap((s) => s.marks.filter((m) => m.k === 't').map((m) => ({ s, m })));
+const flightC = bag(flights.flatMap(({ s, m }) => strip([m.A, m.B], s.w + 0.5)));
+
+const cutOut = (s, marks) => { let keep = [[0, s.len]]; for (const m of marks) keep = keep.flatMap(([a, b]) => [[a, Math.min(b, m.s0)], [Math.max(a, m.s1), b]]).filter(([a, b]) => b - a > 0.05); return keep; };
+const strips = (pick) => bag(net.strokes.flatMap((s) => pick(s).flatMap(([a, b]) => (b - a > 0.05 ? strip(slice(s.pts, a, b), s.w) : []))));
+const spans = (s, f) => s.marks.filter(f).map((m) => [m.s0, m.s1]);
+const plainC = strips((s) => cutOut(s, s.marks.filter((m) => m.k === 't' || m.k === 'x'))), crossC = strips((s) => spans(s, (m) => m.k === 'x'));
+const brickS = strips((s) => spans(s, (m) => m.b && m.k !== 't')), greyS = strips((s) => cutOut(s, s.marks.filter((m) => m.b || m.k === 't')));
+
+const squares = []; for (let j = 0; j < TN[1]; j += SQ) for (let i = 0; i < TN[0]; i += SQ) squares.push({ i, j, ni: Math.min(SQ, TN[0] - i), nj: Math.min(SQ, TN[1] - j) });
+const around = (q, m) => [Math.max(box[0], o[0] + q.i * TILE - m), Math.max(box[1], o[1] + q.j * TILE - m), Math.min(box[2], o[0] + (q.i + q.ni) * TILE + m), Math.min(box[3], o[1] + (q.j + q.nj) * TILE + m)];
+const within = (q, m) => { const w = around(q, m); return w[0] < w[2] && w[1] < w[3] ? w : null; };
+const store = (region, q, into) => { for (const [k, p] of tiles(region, o, TILE, q.ni, q.nj, q.i, q.j)) into.set(k, p); };
+
+// first round: the asphalt and the slabs
+const asphaltT = new Map(), walkT = new Map(), pavedT = new Map();
+for (const q of squares) {
+  const w = within(q, OVER); if (!w) continue; const W = rect(w), clip = (l) => (l.length ? both(union(l), W) : []);
+  const walls = clip(grow(union(footC(w)), -0.2, 'miter')), steps = clip(flightC(w)), mall = clip(mallP(w)), lawn = clip(lawnC(w)); // (slabs run a little way under the walls)
+  const rails = clip(trackC(w)), carriage = minus(rails.length ? close(union(clip(roadC(w)), close(rails, 1.2)), 0.35) : clip(roadC(w)), walls), lot = minus(clip(lotC(w)), union(walls, carriage));
+  // where a marked crossing runs over a parking lot it stays asphalt
+  let walks = union(clip([...plainC(w), ...plazaC(w)]), minus(clip(crossC(w)), lot));
+  walks = tidy(close(walks, 0.55), 0, 4); walks = both(minus(walks, union(carriage, walls, clip(keepC(w)), steps, lawn)), W);
+  let asphalt = union(carriage, lot.length ? open(minus(lot, walks), 0.4, 'miter') : []);
+  // slivers between a walk and the curb belong to the walk (the Mall's walks too)
+  const paving = union(walks, mall); let gaps = [];
+  if (paving.length && asphalt.length) {
+    gaps = islands(open(minus(both(close(union(paving, asphalt), 0.62, 'miter'), W), union(paving, asphalt, walls, steps, lawn)), 0.03, 'miter')).filter((i) => i.area > 0.05).map((i) => i.outer);
+    if (gaps.length) { const nearWalk = grow(paving, 0.03), nearRoad = grow(asphalt, 0.03); gaps = gaps.filter((p) => both([p], nearWalk).length && both([p], nearRoad).length); }
+  }
+  asphalt = tidy(clean(asphalt), 6, 2, w);
+  walks = minus(clean(open(union(walks, gaps), 0.3, 'miter')), union(asphalt, walls, steps, mall)); walks = tidy(walks, 2.5, 3, w); walks = minus(walks, union(asphalt, mall));
+  Object.assign(q, { walls, steps, mall });
+  const h = rect(within(q, HOLD)); q.asphalt = both(asphalt, h); q.walks = both(walks, h); q.paving = union(q.walks, both(mall, h));
+  store(q.asphalt, q, asphaltT); store(q.walks, q, walkT); store(q.paving, q, pavedT);
+}
+say('asphalt and slabs');
+
+// ---- where walks cross the asphalt ---------------------------------------------------------------------------------
+const tileOf = (x, z) => Math.floor((x - o[0]) / TILE) + ',' + Math.floor((z - o[1]) / TILE);
+const lookup = (t) => { const r = new Map([...t].map(([k, p]) => { const [i, j] = k.split(',').map(Number); return [k, rings(p, [o[0] + i * TILE, o[1] + j * TILE], CELL)]; })); return (x, z) => (r.get(tileOf(x, z)) || []).some((q) => pip(x, z, q)); };
+const onAsphalt = lookup(asphaltT), onWalk = lookup(pavedT);
+const mallStrokes = WALKS.map((w) => ({ pts: w.pts, w: w.w, len: length(w.pts), marks: [], mall: true }));
+const crossings = [], ramps = [], aprons = [], oddCross = [];
+for (const s of [...net.strokes, ...mallStrokes]) {
+  const STEP = 0.25, n = Math.ceil(s.len / STEP); let was = false, from = 0; const spans = [];
+  const at = (d) => pointAt(s.pts, d), edge = (a, b) => { const A = onAsphalt(...at(a)); for (let k = 0; k < 8; k++) { const m = (a + b) / 2; if (onAsphalt(...at(m)) === A) a = m; else b = m; } return (a + b) / 2; };
+  for (let k = 0; k <= n; k++) { const d = Math.min(s.len, k * STEP), now = onAsphalt(...at(d)); if (now && !was) from = k ? edge(d - STEP, d) : 0; if (!now && was) spans.push([from, edge(d - STEP, d)]); was = now; }
+  if (was) spans.push([from, s.len]);
+  for (const [a, b] of spans) {
+    const len = b - a; if (len < 0.8) continue;
+    const mid = at((a + b) / 2), d = dir(at(a), at(b)); let road = null;
+    for (let k = 0; k <= 12 && road?.c !== 'r'; k++) { const p = at(a + (len * k) / 12); for (const r of roads.near(p[0], p[1], 3)) if (r.gap < 0 && r.d < Math.max(1, len / 10) && (!road || (r.ch.c === 'r' && road.c !== 'r'))) road = { c: r.ch.c, dir: r.dir, q: r.q }; }
+    const open0 = a < 0.3, open1 = b > s.len - 0.3, full = !open0 && !open1, tag = s.marks.find((m) => m.k === 'x' && m.s0 < b && m.s1 > a)?.m?.t?.m;
+    if (len > 46 || !dist(at(a), at(b))) { if (len > 46) oddCross.push({ p: mid, len }); continue; }
+    for (const [e, sg, skip] of [[a, -1, open0], [b, 1, open1]]) if (!skip) { const p = at(e), q = at(e + sg * 0.8); if (onWalk(...q)) ramps.push({ o: p, d: dir(p, at(e + sg * 1.2)), w: s.w }); }
+    if (!full && !road) continue;
+    const t = road ? turn(d, road.dir) : 90; if (Math.min(t, 180 - t) < 28) continue;
+    if (!full) continue;
+    const zebra = road?.c === 'r' ? tag !== 0 : tag === 1;
+    if (zebra) { const rd = road?.dir || [-d[1], d[0]]; crossings.push({ x: mid[0], z: mid[1], dirx: rd[0], dirz: rd[1], width: Math.max(2.6, s.w), length: len * Math.abs(d[0] * -rd[1] + d[1] * rd[0]), crx: d[0], crz: d[1], road: road?.c || 's' }); }
+    else aprons.push(...strip(slice(s.pts, a - 0.05, b + 0.05), s.w));
+  }
+}
+// two ways over the same spot are one crossing
+for (let i = 0; i < crossings.length; i++) for (let j = crossings.length - 1; j > i; j--) { const A = crossings[i], B = crossings[j]; if (Math.hypot(A.x - B.x, A.z - B.z) < 2.2 && Math.abs(A.crx * B.crx + A.crz * B.crz) > 0.9) { if (B.width > A.width) A.width = B.width; crossings.splice(j, 1); } }
+for (const c of crossings) if (c.crx * -c.dirz + c.crz * c.dirx < 0) { c.crx *= -1; c.crz *= -1; }
+say('crossings', crossings.length);
+
+// second round: curb ramps, aprons, brick, curb stones, and the openings in the lawn
+const rampC = ramps.map((r) => { const a = [r.o[0] - r.d[0] * 1.5, r.o[1] - r.d[1] * 1.5], b = [r.o[0] + r.d[0] * RAMP_LEN, r.o[1] + r.d[1] * RAMP_LEN], p = strip([a, b], r.w); return { r, p, b: boundsC(p[0]) }; });
+const rampOut = [], rampAt = new Map(), apronC = bag(aprons), T = {}, cm = (v) => Math.round(v * 100); let lawnArea = 0;
+const zebraC = bag(crossings.flatMap((c) => { const h = [c.crx * c.length * 0.6, c.crz * c.length * 0.6]; return strip([[c.x - h[0], c.z - h[1]], [c.x + h[0], c.z + h[1]]], c.width + 0.4); }));
+const put = (name, region, q, extra) => { let t = 0; for (const [k, p] of tiles(region, o, TILE, q.ni, q.nj, q.i, q.j)) { const [i, j] = k.split(',').map(Number), b = [o[0] + i * TILE, o[1] + j * TILE]; t += putTile(name, k, p, b, extra); } return t; };
+function putTile(name, key, p, b, extra) {
+  for (const r of rings(p, b, CELL)) {
+    const q = []; for (const [x, z] of r) { const X = cm(x - b[0]), Z = cm(z - b[1]), n = q.length; if (n && q[n - 2] === X && q[n - 1] === Z) continue; q.push(X, Z); }
+    while (q.length > 2 && q[0] === q[q.length - 2] && q[1] === q[q.length - 1]) q.length -= 2; if (q.length < 6) continue;
+    let A = 0; for (let n = 0; n < q.length; n += 2) { const m = (n + 2) % q.length; A += q[n] * q[m + 1] - q[m] * q[n + 1]; } if (Math.abs(A) < 60) continue;
+    ((T[key] ||= {})[name] ||= []).push(extra === undefined ? q : [extra, ...q]);
+  }
+  return area(p);
+}
+const sums = { c: 0, b: 0, k: 0, r: 0, a: 0, p: 0 }, dbgOut = { c: [], b: [], k: [], r: [], a: [], p: [] };
+for (const q of squares) {
+  const w = q.asphalt && within(q, HOLD); if (!w) continue; const W = rect(w), { asphalt, walls, steps, paving } = q; let { walks } = q, ramped = [];
+  for (const k of rampC) { if (k.b[0] > w[2] || k.b[2] < w[0] || k.b[1] > w[3] || k.b[3] < w[1]) continue; const p = minus(both(k.p, paving), union(ramped, asphalt)).filter((c) => Math.abs(area([c])) > 0.3); if (!p.length) continue; if (!rampAt.has(k)) { rampAt.set(k, rampOut.length); rampOut.push(k.r); } const n = put('p', p, q, rampAt.get(k)); sums.p += n; if (n) dbgOut.p.push(...p); ramped.push(...p); }
+  ramped = union(ramped); walks = tidy(minus(walks, ramped), 0.4, 0.4, w);
+  let apron = both(union(apronC(w)), asphalt); if (apron.length) apron = tidy(minus(apron, union(zebraC(w))), 1, 1, w);
+  // brick: real brick walks and squares; a concrete walk that crosses one runs through it, so the two meet edge to edge
+  let brick = union(minus(union(brickS(w)), union(greyS(w))), brickC(w)); if (brick.length) brick = tidy(open(both(brick, walks), 0.2, 'miter'), 1.2, 0.5, w);
+  const concrete = tidy(minus(walks, brick), 0.25, 0.1, w);
+  // the curb stone along every edge of the asphalt that no slab stands on
+  const curb = asphalt.length ? tidy(minus(both(grow(asphalt, KERB, 'miter', 2), W), union(asphalt, walks, ramped, paving, steps, walls, esjC(w))), 0.12, 0.05, w) : [];
+  for (const [n, reg] of [['c', concrete], ['b', brick], ['k', curb], ['r', asphalt], ['a', apron]]) { sums[n] += put(n, reg, q); if (debug) dbgOut[n].push(...islands(both(reg, rect(within(q, 0) || w)))); }
+  // the lawn mesh is opened up under everything that lies lower than it
+  for (const [key, p] of tiles(union(asphalt, ramped, steps), o, TILE, q.ni, q.nj, q.i, q.j)) {
+    const [i, j] = key.split(',').map(Number); if ((i + 1) * TILE > (core.nx - 1) * 4 || (j + 1) * TILE > (core.nz - 1) * 4) continue;
+    const b = [o[0] + i * TILE, o[1] + j * TILE]; lawnArea += putTile('g', key, minus(rect([b[0], b[1], b[0] + TILE, b[1] + TILE]), union(p, cutoutC([b[0], b[1], b[0] + TILE, b[1] + TILE]))), b); (T[key] ||= {}).x = 1;
+  }
+}
+say('curbs, ramps', rampOut.length, 'steps', flights.length, 'tiles', Object.keys(T).length);
+
+// ---- doors: does a walk reach each one? (reported for review) ------------------------------------------------------
+const doorGaps = doors.filter(([x, z, nx, nz]) => ![0.5, 1, 1.6].some((t) => onWalk(x + nx * t, z + nz * t) || onAsphalt(x + nx * t, z + nz * t) || flights.some(({ m, s }) => segNear([x + nx * t, z + nz * t], m.A, m.B).d < s.w / 2 + 0.3)));
+
+// ---- the walking graph: strokes split wherever they meet ------------------------------------------------------------
+const links = edits.filter((e) => e.op === 'link').map((e) => ({ pts: e.pts, w: 2, len: length(e.pts), marks: [], link: true }));
+const asLine = (w) => { const pts = []; for (let k = 0; k < w.p.length; k += 2) pts.push([w.p[k] / 10, w.p[k + 1] / 10]); return { pts, w: w.w / 10, len: length(pts), marks: [], guided: !!w.guided, mall: !!w.mall }; };
+const fixed = (raw.pedestrianWays || []).filter((w) => w.guided || w.mall).map(asLine);
+const lines = [...net.strokes, ...links, ...fixed], sg = new Grid(20), cuts = lines.map(() => []);
+lines.forEach((s, si) => s.pts.slice(1).forEach((b, i) => sg.add({ si, i, a: s.pts[i], b }, bbox([s.pts[i], b]))));
+lines.forEach((s, si) => { let d0 = 0; for (let i = 0; i + 1 < s.pts.length; i++) { const a = s.pts[i], b = s.pts[i + 1], l = dist(a, b);
+  for (const q of sg.hits(bbox([a, b]), 1.8)) { if (q.si <= si) continue; const x = cross(a, b, q.a, q.b); let p = null; if (x && x.t * l > -0.01 && x.t * l < l + 0.01 && x.u >= -0.01 && x.u <= 1.01) p = x.p; else for (const [e, A, B] of [[a, q.a, q.b], [b, q.a, q.b], [q.a, a, b], [q.b, a, b]]) { const h = segNear(e, A, B); if (h.d < (s.guided || lines[q.si].guided || s.mall || lines[q.si].mall ? 1.6 : 0.9)) { p = h.q; break; } }
+    if (!p) continue; const k = [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]; cuts[si].push([lineNear(p, s.pts).s, k]); cuts[q.si].push([lineNear(p, lines[q.si].pts).s, k]); }
+  d0 += l; } });
+const ways = [];
+lines.forEach((s, si) => {
+  const stops = cuts[si].sort((a, b) => a[0] - b[0]), put = (list, p) => { const X = Math.round(p[0] * 10), Z = Math.round(p[1] * 10); const n = list.length; if (n && Math.abs(list[n - 2] - X) + Math.abs(list[n - 1] - Z) < 3) { return; } list.push(X, Z); };
+  const st = s.marks.filter((m) => m.k === 't'), all = [0, ...st.flatMap((m) => [m.s0, m.s1]), s.len].sort((a, b) => a - b);
+  for (let i = 0; i + 1 < all.length; i++) { const [a, b] = [all[i], all[i + 1]]; if (b - a < 0.05) continue; const m = st.find((q) => q.s0 <= a + 0.01 && q.s1 >= b - 0.01), p = []; const verts = [[a, pointAt(s.pts, a)]]; let d = 0; for (let k = 1; k + 1 < s.pts.length; k++) { d += dist(s.pts[k - 1], s.pts[k]); if (d > a + 0.2 && d < b - 0.2) verts.push([d, s.pts[k], true]); } verts.push([b, pointAt(s.pts, b)]);
+    const joins = stops.filter(([d]) => d > a - 0.5 && d < b + 0.5).map(([d, q]) => [d, q, 'j']); const list = [...verts.filter(([d]) => !joins.some(([e]) => Math.abs(e - d) < 0.45)), ...joins].sort((x, y) => x[0] - y[0]);
+    for (const [, q, j] of list) { const X = Math.round(q[0] * 10), Z = Math.round(q[1] * 10), n = p.length; if (n && p[n - 2] === X && p[n - 1] === Z) continue; if (j === 'j' || !n || Math.hypot(p[n - 2] - X, p[n - 1] - Z) > 2) p.push(X, Z); } void put;
+    if (p.length >= 4) ways.push({ c: m ? 't' : 'f', w: Math.round(s.w * 10), p, ...(s.brick || s.marks.some((q) => q.b && q.s0 <= a && q.s1 >= b) ? { s: 'b' } : {}), ...(s.link ? { link: 1 } : {}), ...(s.guided ? { guided: true } : {}), ...(s.mall ? { mall: true } : {}) }); }
+});
+// the steps ESJ's routes replace: no mapped path through its paving
+{ const [x0, z0, x1, z1] = [ESJ_WEST.west - 0.5, ESJ_WEST.north - 0.5, ESJ_WEST.east + 0.5, ESJ_WEST.courtEnd + 0.5];
+  for (let i = ways.length - 1; i >= 0; i--) { const w = ways[i]; if (w.guided || w.mall) continue; const parts = []; let run = null;
+    for (let k = 0; k + 3 < w.p.length; k += 2) { const mx = (w.p[k] + w.p[k + 2]) / 20, mz = (w.p[k + 1] + w.p[k + 3]) / 20; if (mx > x0 && mx < x1 && mz > z0 && mz < z1) { run = null; continue; } if (!run) parts.push(run = [w.p[k], w.p[k + 1]]); run.push(w.p[k + 2], w.p[k + 3]); }
+    if (parts.length !== 1 || parts[0].length !== w.p.length) ways.splice(i, 1, ...parts.map((p) => ({ ...w, p }))); } }
+// is it all one network? islands too small to walk about on are only reported
+const comps = (() => { const id = new Map(), up = [], len = []; const node = (x, z) => { const k = x + ',' + z; if (!id.has(k)) { id.set(k, up.length); up.push(up.length); len.push(0); } return id.get(k); }, find = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (const w of ways) for (let k = 0; k + 3 < w.p.length; k += 2) { const a = find(node(w.p[k], w.p[k + 1])), b = find(node(w.p[k + 2], w.p[k + 3])), l = Math.hypot(w.p[k + 2] - w.p[k], w.p[k + 3] - w.p[k + 1]) / 10; len[a] += l; if (a !== b) { up[b] = a; len[a] += len[b]; } }
+  const at = new Map(); for (const [k, i] of id) { const r = find(i); if (!at.has(r)) at.set(r, k.split(',').map((v) => v / 10)); } return [...at].map(([r, p]) => ({ len: len[r], p })).sort((a, b) => b.len - a.len); })();
+say(`walking graph: ${ways.length} ways in ${comps.length} pieces; largest ${comps.slice(0, 6).map((c) => Math.round(c.len)).join(', ')} m`);
+
+// ---- write --------------------------------------------------------------------------------------------------------------
+const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 1e4) / 1e4;
+const out = {
+  v: VERSION, walks: ways, roads: roads.ways,
+  crossings: crossings.map((c) => ({ x: r2(c.x), z: r2(c.z), dirx: r4(c.dirx), dirz: r4(c.dirz), width: r2(c.width), length: r2(c.length), crx: r4(c.crx), crz: r4(c.crz), road: c.road })),
+  ramps: rampOut.map((r) => [r2(r.o[0]), r2(r.o[1]), r4(r.d[0]), r4(r.d[1]), r2(r.w)]),
+  flights: flights.map(({ s, m }) => ({ a: m.A.map(r2), b: m.B.map(r2), w: s.w, n: m.n, g: m.groups, ...(m.b ? { brick: 1 } : {}), ...(m.m?.t?.h || m.n >= 5 ? { rail: 1 } : {}) })),
+  open: [...world.areas.filter((q) => q.t === 'plaza' && !q.far).map((q) => q.p), ...ofKind('area').map((r) => r.flatMap(([x, z]) => [Math.round(x * 10), Math.round(z * 10)]))],
+  tiles: T,
+};
+const buf = gzipSync(JSON.stringify(out), { level: 9 });
+fs.writeFileSync(new URL('../data/walks.json.gz', import.meta.url), buf);
+const manUrl = new URL('../data/manifest.json', import.meta.url), man = JSON.parse(fs.readFileSync(manUrl)); man.files['walks.json.gz'] = buf.length; fs.writeFileSync(manUrl, JSON.stringify(man, null, 1));
+const count = (n) => Object.values(T).reduce((s, t) => s + (t[n]?.length || 0), 0), verts = (n) => Object.values(T).reduce((s, t) => s + (t[n] || []).reduce((q, r) => q + (r.length >> 1), 0), 0);
+say(`wrote ${(buf.length / 1024).toFixed(0)} KB; rings/vertices ` + ['c', 'b', 'k', 'r', 'a', 'p', 'g'].map((n) => `${n} ${count(n)}/${verts(n)}`).join(', '));
+say(`area m2: concrete ${sums.c.toFixed(0)}, brick ${sums.b.toFixed(0)}, asphalt ${sums.r.toFixed(0)}, curb ${sums.k.toFixed(0)}, ramps ${sums.p.toFixed(0)}; doors without a walk ${doorGaps.length}/${doors.length}; long stretches on asphalt ${oddCross.length}`);
+if (debug) { const flat = (l) => l.map((i) => [fromC(i.outer), ...i.holes.map(fromC)].map((r) => r.map((p) => p.map(r2))));
+  fs.writeFileSync(process.argv[dbg + 1], JSON.stringify({ strokes: net.strokes.map((s) => ({ pts: s.pts.map((p) => p.map(r2)), w: s.w, hand: s.hand, side: r2(s.side || 0), marks: s.marks.map((m) => [m.k, m.b ? 1 : 0, r2(m.s0), r2(m.s1)]) })), loose: net.log.loose, dropped: net.log.dropped, doorGaps, oddCross, missed: net.missed, comps, concrete: flat(dbgOut.c), brick: flat(dbgOut.b), curb: flat(dbgOut.k), asphalt: flat(dbgOut.r), aprons: flat(dbgOut.a), ramps: dbgOut.p.map((p) => fromC(p).map((v) => v.map(r2))), flights: out.flights, crossings: out.crossings })); }

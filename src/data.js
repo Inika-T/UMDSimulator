@@ -25,13 +25,14 @@ export async function loadData(base, onProgress) {
   const total = Object.values(manifest.files).reduce((a, b) => a + b, 0);
   let got = 0;
   const tick = (n) => { got += n; onProgress(Math.min(1, got / total)); };
-  const [worldBuf, terrBuf] = await Promise.all([
+  const [worldBuf, terrBuf, walksBuf] = await Promise.all([
     fetchGz(base + 'world.json.gz', tick),
     fetchGz(base + 'terrain.bin.gz', tick),
+    fetchGz(base + 'walks.json.gz', tick),
   ]);
   const world = JSON.parse(new TextDecoder().decode(worldBuf));
   const terrain = parseTerrain(terrBuf);
-  return { world, terrain };
+  return { world, terrain, walks: JSON.parse(new TextDecoder().decode(walksBuf)) };
 }
 
 export function parseTerrain(buf) {

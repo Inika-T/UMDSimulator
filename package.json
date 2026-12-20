@@ -20,6 +20,7 @@
     "test:mp": "node tools/mptest.mjs"
   },
   "devDependencies": {
+    "clipper-lib": "^6.4.2",
     "esbuild": "0.24.2",
     "playwright": "^1.65.2",
     "react": "^18.3.1",

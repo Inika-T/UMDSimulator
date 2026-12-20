@@ -5,11 +5,13 @@ import { decodeRing } from './data.js';
 import { walkways, crossings } from './paths.js';
 import { inMall, inArea, AREA, PIECES, SUNDIAL_R, paving } from './mall-plan.js';
 import { SUNDIAL } from './sundial.js';
+import { TILE, groundPieces, roadPaint } from './walks.js';
 
 const AREA_COL = {
   grass: '#7f9a4c', wood: '#6b7c3e', pitch: '#5e9a45', court: '#4f7a6a', track: '#a6503c', parking: '#62666a',
   water: '#4e7f8a', sand: '#c9b38f', plaza: '#c7bcaa', construction: '#a08e72', stadium: '#7f9a4c',
 };
+const ASPHALT = '#5c6064', WALK = '#cfc6b6'; // the baked roads and walks, all one shade
 const WAY_COL = { r: '#5a5e62', s: '#676b6e', m: '#c7bcaa', f: '#cfc6b6', t: '#bdb4a4', l: '#7d746a', w: '#4e7f8a' };
 
 // Lawn colour patches in world metres, so every canvas that covers a spot paints the same patch there.
@@ -72,15 +74,15 @@ function paintInto(cv, layers, box, far, patches, lawn, withMall = false) {
   for (const a of layers.areas) {
     if (!far && a.far) continue;
     if (!hits(a.p)) continue;
+    if (layers.slabs && !a.far && (a.t === 'parking' || a.t === 'plaza')) continue; // in the baked layout below
     if (a.coverWays) pavedCourts.push(a);
     ctx.fillStyle = AREA_COL[a.t] || PAL.lawn;
     poly(a); ctx.fill('evenodd');
     if (a.t === 'parking') { ctx.strokeStyle = 'rgba(120,124,128,1)'; ctx.lineWidth = Math.max(1, 1.2 * sx); poly(a); ctx.stroke(); }
     if (a.t === 'pitch' && !far) { ctx.strokeStyle = 'rgba(240,240,230,0.85)'; ctx.lineWidth = Math.max(1, 0.25 * sx); poly(a); ctx.stroke(); }
   }
-  // building aprons: a little paving hugging every footprint so walls meet the ground cleanly
-  ctx.fillStyle = '#bfb5a4';
-  ctx.strokeStyle = '#bfb5a4'; ctx.lineWidth = 2.2 * sx; ctx.lineJoin = 'round';
+  // a strip of planting bed hugging every footprint so walls meet the ground cleanly
+  ctx.strokeStyle = layers.slabs ? '#6f7442' : '#bfb5a4'; ctx.lineWidth = (layers.slabs ? 1.5 : 2.2) * sx; ctx.lineJoin = 'round';
   for (const b of layers.buildings) { if (b.far && !far) continue; if (!far && b.t === 'house') continue; if (!hits(b.p)) continue; if (!withMall && inArea(b.p[0] / 10, b.p[1] / 10)) continue; path(b.p); ctx.closePath(); ctx.stroke(); }
   // roads, widest first so footpaths draw over road shoulders
   const ways = layers.ways.filter((w) => (far || !w.far) && hits(w.p, m + w.w / 20));
@@ -109,6 +111,8 @@ function paintInto(cv, layers, box, far, patches, lawn, withMall = false) {
   }
   offMall(false);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // the campus walks and roads are real geometry too (walks.js): only the map and footstep canvas shows them
+  if (layers.slabs && withMall) paintSlabs(ctx, layers.slabs, box, X, Z, sx);
   if (withMall) {
     for (const [m, col] of [['cx', '#cfc6b6'], ['b', PAL.brickPave]]) {
       ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 1;
@@ -120,7 +124,7 @@ function paintInto(cv, layers, box, far, patches, lawn, withMall = false) {
   }
   // Stamp's south plaza has a broad brick center and pale concrete edges, centered on the
   // portico steps and doors. Bounds follow the Esri aerial and the Campus Drive photos.
-  if (box.x0 < -254 && box.x1 > -269 && box.z0 < -173 && box.z1 > -190) {
+  if (!layers.slabs && box.x0 < -254 && box.x1 > -269 && box.z0 < -173 && box.z1 > -190) {
     const rectangle = (x0, z0, x1, z1) => ctx.fillRect(X(x0), Z(z0), (x1 - x0) * sx, (z1 - z0) * sz);
     const cx = -262.85;
     ctx.fillStyle = '#cfc6b6';
@@ -131,7 +135,7 @@ function paintInto(cv, layers, box, far, patches, lawn, withMall = false) {
   if (!far) {
     // centre lines on through roads
     ctx.setLineDash([3 * sx, 4 * sx]); ctx.strokeStyle = 'rgba(232,196,80,0.9)'; ctx.lineWidth = Math.max(1, 0.18 * sx);
-    for (const w of ways) if (w.c === 'r' && w.w >= 80) { path(w.p); ctx.stroke(); }
+    for (const w of layers.slabs ? (withMall ? layers.lines.filter((w) => hits(w.p)) : []) : ways) if (w.c === 'r' && w.w >= 80) { path(w.p); ctx.stroke(); }
     ctx.setLineDash([]);
   }
   // Inside a paved court the mapped service drive becomes an uncurbed aisle.
@@ -139,14 +143,33 @@ function paintInto(cv, layers, box, far, patches, lawn, withMall = false) {
     ctx.fillStyle = AREA_COL[area.t];
     poly(area); ctx.fill('evenodd');
   }
-  paintCrossings(ctx, layers.crossings, box, far, X, Z, sx);
+  paintCrossings(ctx, layers.slabs && !withMall ? layers.crossings.filter((c) => c.far) : layers.crossings, box, far, X, Z, sx, !!layers.slabs);
+}
+
+// The baked roads, lots and walks (walks.js), for the map.
+function paintSlabs(ctx, S, box, X, Z, sx) {
+  const ox = S.at0[0], oz = S.at0[1], list = [];
+  for (let j = Math.floor((box.z0 - 1 - oz) / TILE); j <= Math.floor((box.z1 + 1 - oz) / TILE); j++) for (let i = Math.floor((box.x0 - 1 - ox) / TILE); i <= Math.floor((box.x1 + 1 - ox) / TILE); i++) { const t = S.at(i, j); if (t) list.push(t); }
+  ctx.lineJoin = 'round';
+  for (const [kinds, col, edge] of [['r', ASPHALT, 0.36], ['k', WALK, 0.04], ['cp', WALK, 0.1], ['b', PAL.brickPave, 0.04], ['a', WALK, 0]]) {
+    ctx.beginPath(); let any = false;
+    for (const t of list) for (const q of t.rings) {
+      if (!kinds.includes(q.kind)) continue; any = true; const r = q.r;
+      for (let k = 0; k < r.length; k += 2) { const x = X(t.x + r[k]), y = Z(t.z + r[k + 1]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.closePath();
+    }
+    if (!any) continue;
+    ctx.fillStyle = ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.8, edge * sx); ctx.fill(); ctx.stroke(); // (the stroke closes the seams between tiles)
+  }
+  ctx.lineCap = 'butt'; ctx.strokeStyle = '#bdb4a4';
+  for (const f of S.flights) { if (f.bb[2] < box.x0 || f.bb[0] > box.x1 || f.bb[3] < box.z0 || f.bb[1] > box.z1) continue; ctx.lineWidth = f.w * sx; ctx.beginPath(); ctx.moveTo(X(f.a[0]), Z(f.a[1])); ctx.lineTo(X(f.b[0]), Z(f.b[1])); ctx.stroke(); }
 }
 
 // Zebra crossings: the band over the road is set back to asphalt (the footway was painted across it), then white
 // bars 0.6 m wide with 0.6 m gaps, running along the road, fill the road width; a stop line before each approach on
 // two-lane roads. The band follows the footway direction, so skewed crossings are parallelograms. Under 3 px a
 // metre the bars would alias, so coarse canvases get a pale patch instead.
-function paintCrossings(ctx, list, box, far, X, Z, sx) {
+function paintCrossings(ctx, list, box, far, X, Z, sx, baked) {
   for (const c of list) {
     if ((c.far && !far) || c.x < box.x0 - 12 || c.x > box.x1 + 12 || c.z < box.z0 - 12 || c.z > box.z1 + 12) continue;
     const dx = c.dirx, dz = c.dirz, nx = -dz, nz = dx, k = c.crx * nx + c.crz * nz;
@@ -159,7 +182,7 @@ function paintCrossings(ctx, list, box, far, X, Z, sx) {
       for (const [a, b] of [[a0, b0], [a1, b0], [a1, b1], [a0, b1]]) ctx.lineTo(X(c.x + dx * a + px * b), Z(c.z + dz * a + pz * b));
       ctx.closePath(); ctx.fill();
     };
-    ctx.fillStyle = WAY_COL[c.road];
+    ctx.fillStyle = baked && !c.far ? ASPHALT : WAY_COL[c.road];
     quad(-A - 0.15, A + 0.15, -L, L, true);
     if (sx < 3) { ctx.fillStyle = 'rgba(226,226,220,0.6)'; quad(-A, A, -L + 0.3, L - 0.3, true); continue; }
     ctx.fillStyle = '#e6e6df';
@@ -201,13 +224,14 @@ function makeNear(layers, patches, coreBox) {
   const { TILE_M, TILE_PX, N } = NEAR, SPAN = TILE_M * N;
   // Four-by-four blocks of tiles share a feature list. Include the brush width across cell edges.
   const cellSize = TILE_M * 4, cells = new Map();
-  const emptyLayers = () => ({ areas: [], buildings: [], ways: [], crossings: [] });
+  const emptyLayers = () => ({ areas: [], buildings: [], ways: [], lines: [], crossings: [], slabs: layers.slabs });
   const empty = emptyLayers();
   for (const [name, items] of Object.entries(layers)) {
+    if (name === 'slabs') continue;
     for (const item of items) {
       if (item.far || (name === 'buildings' && item.t === 'house')) continue;
       const bounds = item.p ? bbox(item.p) : [item.x, item.z, item.x, item.z];
-      const pad = name === 'crossings' ? 12 : name === 'ways' ? 6 + item.w / 20 : 6;
+      const pad = name === 'crossings' ? 12 : name === 'ways' || name === 'lines' ? 6 + item.w / 20 : 6;
       for (let x = Math.floor((bounds[0] - pad) / cellSize); x <= Math.floor((bounds[2] + pad) / cellSize); x++) {
         for (let z = Math.floor((bounds[1] - pad) / cellSize); z <= Math.floor((bounds[3] + pad) / cellSize); z++) {
           const key = x + ',' + z;
@@ -221,7 +245,7 @@ function makeNear(layers, patches, coreBox) {
   const lawn = { cv: document.createElement('canvas'), box: coreBox };
   lawn.cv.width = lawn.cv.height = 1024;
   lawn.cv.getContext('2d', { willReadFrequently: true });
-  paintInto(lawn.cv, empty, coreBox, false, patches);
+  paintInto(lawn.cv, { ...empty, slabs: null }, coreBox, false, patches);
   const big = document.createElement('canvas'); big.width = big.height = TILE_PX * N;
   const tex = new THREE.CanvasTexture(big);
   tex.flipY = false; tex.colorSpace = THREE.NoColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -300,14 +324,18 @@ function lawnPatch([x0, z0, x1, z1], grid, height, material) {
   return mesh;
 }
 
-export function buildTerrain(world, terrain, height, scene) {
+export function buildTerrain(world, terrain, height, scene, surface = null) {
   const core = terrain.core, outer = terrain.outer;
   const coreBox = { x0: core.x0, z0: core.z0, x1: core.x0 + (core.nx - 1) * core.step, z1: core.z0 + (core.nz - 1) * core.step };
   const outerBox = { x0: outer.x0, z0: outer.z0, x1: outer.x0 + (outer.nx - 1) * outer.step, z1: outer.z0 + (outer.nz - 1) * outer.step };
 
   const patches = makePatches(coreBox, 5000, 99);
   const layers = { areas: world.areas, buildings: world.buildings,
-    ways: [...walkways(world)].sort((a, b) => b.w - a.w), crossings: crossings(world) };
+    ways: [...walkways(world)].sort((a, b) => b.w - a.w), lines: [], crossings: crossings(world), slabs: surface };
+  if (surface) { // near walks and roads come from the baked layout; their centre lines only carry the lane lines
+    layers.lines = layers.ways.filter((w) => !w.far && w.c === 'r');
+    layers.ways = layers.ways.filter((w) => w.far || !'fmtrs'.includes(w.c));
+  }
   const coreCanvas = paintGround(layers, coreBox, 4096, false, patches);
   const outerCanvas = paintGround(layers, outerBox, 2048, true, makePatches(outerBox, 900, 77));
   const tex = (cv) => {
@@ -402,6 +430,17 @@ export function buildTerrain(world, terrain, height, scene) {
     return groundMat(tex(crop), { x0, z0, x1: x0 + w / scale, z1: z0 + h / scale });
   }
 
+  // the sunk roads and lots: the same asphalt the ground shader draws, without the painted map
+  const roadMat = surface && litMaterial({
+    fPars: 'float detail(float fw, float period) { return 1.0 - smoothstep(0.35, 0.9, fw / period); }',
+    fPre: /* glsl */ `
+      vec2 wp = vWorld.xz; float fw = length(fwidth(wp)), fine = noiseT(wp * 3.1);
+      float grain = noiseT(wp * 31.0) * 0.6 + noiseT(wp * 73.0 + 3.0) * 0.4;
+      vec3 acol = vec3(0.1064, 0.1163, 0.1274) * (0.95 + 0.08 * fine) * (0.9 + 0.2 * fbm2(wp * 0.8)) * mix(1.0, 0.84 + 0.32 * grain, detail(fw, 0.05));
+      acol = mix(acol, vec3(0.8, 0.82, 0.86) * (0.95 + 0.05 * fine), uSnow * smoothstep(0.3, 0.55, fbm2(wp * 0.12) * 0.6 + uSnow * 0.55) * 0.15);`,
+    albedo: 'acol', noSnow: true,
+  });
+
   // core mesh
   function gridTiles(g, mat, skipInside, sink, name) {
     const nx = g.nx, nz = g.nz;
@@ -412,12 +451,12 @@ export function buildTerrain(world, terrain, height, scene) {
       if (skipInside && x > skipInside.x0 && x < skipInside.x1 && z > skipInside.z0 && z < skipInside.z1) y -= sink;
       pos[k] = x; pos[k + 1] = y; pos[k + 2] = z;
     }
-    const group = new THREE.Group();
+    const group = new THREE.Group(), drawn = []; // drawn: each tile's cells that the baked walks leave whole
     group.name = name;
     const positions = new THREE.BufferAttribute(pos, 3);
     const tileCells = 64, bounds = new THREE.Box3(), vertex = new THREE.Vector3();
     for (let row = 0; row < nz - 1; row += tileCells) for (let col = 0; col < nx - 1; col += tileCells) {
-      const indices = [];
+      const indices = [], whole = [];
       bounds.makeEmpty();
       const endRow = Math.min(nz - 1, row + tileCells), endCol = Math.min(nx - 1, col + tileCells);
       const cuts = skipInside ? [] : (height.cutouts || []).filter(([x0, z0, x1, z1]) =>
@@ -436,8 +475,10 @@ export function buildTerrain(world, terrain, height, scene) {
         if (skipInside && pos[3 * a] >= skipInside.x0 + 1 && pos[3 * d] <= skipInside.x1 - 1 &&
             pos[3 * a + 2] >= skipInside.z0 + 1 && pos[3 * d + 2] <= skipInside.z1 - 1) continue;
         indices.push(a, c, b, b, c, d); // same diagonal as the collision surface
+        if (surface && !skipInside && !surface.cutCell(i, j)) whole.push(a, c, b, b, c, d);
       }
-      if (!indices.length) continue;
+      drawn.push(whole);
+      if (!indices.length) { drawn.pop(); continue; }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', positions);
       geo.setIndex(indices);
@@ -449,22 +490,37 @@ export function buildTerrain(world, terrain, height, scene) {
       group.add(tile);
     }
     // Compute normals across tile boundaries, then share both vertex buffers between draws.
-    const surface = new THREE.BufferGeometry();
-    surface.setAttribute('position', positions);
+    const smooth = new THREE.BufferGeometry();
+    smooth.setAttribute('position', positions);
     const indices = new Uint32Array(group.children.reduce((n, tile) => n + tile.geometry.index.count, 0));
     let offset = 0;
     for (const tile of group.children) {
       indices.set(tile.geometry.index.array, offset);
       offset += tile.geometry.index.count;
     }
-    surface.setIndex(new THREE.BufferAttribute(indices, 1));
-    surface.computeVertexNormals();
-    for (const tile of group.children) tile.geometry.setAttribute('normal', surface.attributes.normal);
+    smooth.setIndex(new THREE.BufferAttribute(indices, 1));
+    smooth.computeVertexNormals();
+    for (const tile of group.children) tile.geometry.setAttribute('normal', smooth.attributes.normal);
+    if (surface && !skipInside) { // the cells with a road, ramp or steps in them are drawn in pieces
+      group.children.forEach((tile, k) => tile.geometry.setIndex(drawn[k]));
+      const n = smooth.attributes.normal, at = (i, j) => { const k = Math.min(nz - 1, j) * nx + Math.min(nx - 1, i); return [n.getX(k), n.getY(k), n.getZ(k)]; }, W = 8; // 8 x 8 tiles of 32 m to a mesh
+      for (let j = 0; j < surface.nz; j += W) for (let i = 0; i < surface.nx; i += W) {
+        for (const what of 'gr') {
+          const geo = groundPieces(surface, g, at, i, j, Math.min(surface.nx, i + W), Math.min(surface.nz, j + W), what); if (!geo) continue;
+          const tile = new THREE.Mesh(geo, what === 'g' ? mat : roadMat); tile.receiveShadow = true; tile.renderOrder = 1; tile.name = what === 'g' ? 'ground-pieces' : 'road'; group.add(tile);
+        }
+      }
+    }
     return group;
   }
   const coreMesh = gridTiles(core, groundMat(coreTex, coreBox, near.uni), null, 0, 'ground-core');
   const outerMesh = gridTiles(outer, groundMat(outerTex, outerBox), coreBox, 0.6, 'ground-outer');
   scene.add(coreMesh, outerMesh);
+  if (surface) {
+    const paint = litMaterial({ vertexColors: true, noSnow: true, albedo: 'vCol * (0.9 + 0.12 * noiseT(vWorld.xz * 7.0))' });
+    paint.polygonOffset = true; paint.polygonOffsetFactor = -2; paint.polygonOffsetUnits = -8;
+    roadPaint(surface, world, scene, paint);
+  }
   for (const patch of height.lawnPatches || []) scene.add(lawnPatch(patch, core, height, coreMesh.children[0].material));
   function updateDetail(position, renderer, allowUpload = true) {
     const { x, y, z } = position;

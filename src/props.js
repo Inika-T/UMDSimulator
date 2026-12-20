@@ -124,6 +124,9 @@ export function buildProps({ world, height, col, scene }) {
   // open paving (plaza areas, the pedestrian mall): furniture may stand on it
   const paved = (x, z) => onPath(x, z, 0, 'ftrs') || plazas.some((L) => inPoly(L, x, z));
 
+  // the built walks, curbs, roads and lots (walks.js): nothing stands on them, except on open paving
+  const kindAt = world.surface ? world.surface.kind : () => null, onSlab = (x, z, r) => { for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (kindAt(x + a, z + b)) return true; return false; };
+
   // ---- footprints: oriented boxes (centre, ry, half-extents along local x / z); local x -> (cos ry, -sin ry), z -> (sin ry, cos ry)
   const taken = []; // boxes already placed: [x, z, ry, hx, hz]
   const pts = (x, z, ry, hx, hz) => { const c = Math.cos(ry), s = Math.sin(ry), o = []; for (const a of [-1, -0.5, 0, 0.5, 1]) for (const b of [-1, 0, 1]) o.push([x + c * hx * a + s * hz * b, z - s * hx * a + c * hz * b]); return o; };
@@ -131,7 +134,7 @@ export function buildProps({ world, height, col, scene }) {
   // fits: off every path (by m; mall paving allowed when mall), off buildings and parking lots, clear of placed boxes
   function fits(x, z, ry, hx, hz, m, mall) {
     const P = pts(x, z, ry, hx, hz), box = [x, z, ry, hx, hz];
-    for (const [px, pz] of P) if (paving(px, pz).d < 0.2 || col.solidAt(px, pz) || onPath(px, pz, m, mall ? 'm' : '') || inLot(px, pz) || inFountain(px, pz, 0.3)) return false;
+    for (const [px, pz] of P) if (paving(px, pz).d < 0.2 || (kindAt(px, pz) && !(mall && 'cb'.includes(kindAt(px, pz)))) || col.solidAt(px, pz) || onPath(px, pz, m, mall ? 'm' : '') || inLot(px, pz) || inFountain(px, pz, 0.3)) return false;
     for (const b of taken) if (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(b[3], b[4]) + Math.hypot(hx, hz) && (P.some(([px, pz]) => inBox(b, px, pz)) || pts(...b).some(([px, pz]) => inBox(box, px, pz)))) return false;
     return true;
   }
@@ -197,7 +200,7 @@ export function buildProps({ world, height, col, scene }) {
   const eastLot = world.areas.includes(ESJ_LOT);
   const lampOK = (x, z) => !(x >= ESJ_WEST.wallX && x <= ESJ_WEST.facade && z >= ESJ_WEST.southEdge && z <= ESJ_WEST.courtEnd)
     && !(eastLot && x >= ESJ_LOT.west && x <= ESJ_LOT.east && z >= ESJ_LOT.north && z <= ESJ_LOT.south)
-    && !onRoad(x, z, 0.2, false) && !onPath(x, z, 0.1, 'm') && !inFountain(x, z, 0.5);
+    && !onRoad(x, z, 0.2, false) && !onPath(x, z, 0.1, 'm') && !onSlab(x, z, 0.25) && !inFountain(x, z, 0.5);
   const lamps = [], benches = [], racks = [], bins = [], scooters = [], bikes = [];
   const lampKey = new Set();
   // the Chemical & Nuclear Engineering porch and its front beds are laid out by hand (bldg/custom/engineering-iribe.js)
@@ -211,6 +214,7 @@ export function buildProps({ world, height, col, scene }) {
     if (p.k === 'lamp') {
       const n = nearPath(x, z, 'm');
       if (n && n.e < 0.1) { const d = n.sg.hw + 0.4, px = n.px - n.sg.uz * n.s * d, pz = n.pz + n.sg.ux * n.s * d; if (!col.solidAt(px, pz)) x = px, z = pz; }
+      if (n && onSlab(x, z, 0.25)) for (let d = 0.4; d <= 3.2; d += 0.4) { const px = x - n.sg.uz * n.s * d, pz = z + n.sg.ux * n.s * d; if (!onSlab(px, pz, 0.25) && !col.solidAt(px, pz)) { x = px; z = pz; break; } } // off the wider paving there
       addLamp(x, z, 0);
     } else if (p.k === 'bench' && x > -268 && x < -255 && z > -188 && z < -178) {
       // Two rows face the brick plaza, centered on the steps and doors.
@@ -231,9 +235,9 @@ export function buildProps({ world, height, col, scene }) {
       const L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
       const nx = -(bz - az) / L, nz = (bx - ax) / L, ry = Math.atan2(nx, nz);
       for (let s = acc; s < L; s += 30) {
-        const off = w.w / 20 + 0.9;
-        const x = ax + ((bx - ax) * s) / L + nx * off, z = az + ((bz - az) * s) / L + nz * off;
-        if (free(x, z, 0.8)) addLamp(x, z, ry);
+        const at = (off) => [ax + ((bx - ax) * s) / L + nx * off, az + ((bz - az) * s) / L + nz * off], off = w.w / 20 + 0.9, [x, z] = at(off);
+        // beside the road, or behind the sidewalk where that runs along the curb
+        const spot = [off, off + 1.6, off + 2.4, off + 3.4, off + 4.4].map(at).find(([px, pz]) => free(px, pz, 0.8) && lampOK(px, pz)); if (spot) addLamp(...spot, ry);
         if ((w.c === 'f' || w.c === 'm') && rnd() < 0.12) {
           const bxp = x + (bx - ax) / L * 4, bzp = z + (bz - az) / L * 4, r = free(bxp, bzp, 1) && beside(bxp, bzp, ...BENCH, [0.35, 0.6], benchRot, [0, 1, -1, 2, -2]);
           if (r) put(benches, r, BENCH);
