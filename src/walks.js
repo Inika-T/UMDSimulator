@@ -14,7 +14,6 @@ export const KERB = 0.24;               // width of the curb stone
 export const KERB_UP = 0.035;           // and how far it stands out of the grass
 export const RAMP_LEN = 1.6;            // a curb ramp comes down over this length
 export const FOOT = -SINK + 0.02;       // the bottom of a curb ramp
-export const APRON = FOOT;              // a sidewalk carried across a driveway: level with the ramps at its ends
 export const STALL = 2.7;               // width of a parking stall
 export const stopAt = (deep) => (deep < 3 ? 0.35 : 0.75); // how far its parking block stands from its head
 const CHEEK = 0.25, CHEEK_UP = 0.1;     // the low walls beside a flight of steps
@@ -127,7 +126,7 @@ export function flightOf(f, lattice) {
 }
 
 // The ground people, cars and props stand on. ground(x, z): height with the walks, roads, ramps and steps in.
-// kind(x, z): 'c' concrete, 'b' brick, 'p' curb ramp, 'a' apron, 't' steps, 'k' curb, 'r' asphalt, or null (lawn).
+// kind(x, z): 'c' concrete, 'b' brick, 'p' curb ramp, 't' steps, 'k' curb, 'r' asphalt, or null (lawn).
 export function makeSurface(data, height, core) {
   const lattice = latticeOf(height, core), ox = core.x0, oz = core.z0, nx = Math.ceil(((core.nx - 1) * core.step) / TILE), nz = Math.ceil(((core.nz - 1) * core.step) / TILE);
   const tiles = new Array(nx * nz).fill(null), ORDER = 'tpacbkr';
@@ -143,8 +142,8 @@ export function makeSurface(data, height, core) {
   for (const f of flights) for (let i = Math.floor((f.bb[0] - ox) / TILE); i <= Math.floor((f.bb[2] - ox) / TILE); i++) for (let j = Math.floor((f.bb[1] - oz) / TILE); j <= Math.floor((f.bb[3] - oz) / TILE); j++) { if (i < 0 || j < 0 || i >= nx || j >= nz) continue; const t = (tiles[j * nx + i] ||= { i, j, x: ox + i * TILE, z: oz + j * TILE, cut: false, rings: [], g: [], flights: null }); (t.flights ||= []).push(f); }
   const onFlight = (t, x, z) => { if (t.flights) for (const f of t.flights) { if (x < f.bb[0] || x > f.bb[2] || z < f.bb[1] || z > f.bb[3]) continue; const dx = x - f.a[0], dz = z - f.a[1], s = dx * f.ux + dz * f.uz, v = -dx * f.uz + dz * f.ux; if (s < 0 || s > f.L || Math.abs(v) > f.pad) continue; return Math.abs(v) <= f.hw ? f.level(s) : f.cheek(s, Math.sign(v)); } return null; };
   const find = (t, x, z) => { const lx = x - t.x, lz = z - t.z; for (const q of t.rings) if (lx >= q.x0 && lx <= q.x1 && lz >= q.z0 && lz <= q.z1 && inside(q.r, lx, lz)) return q; return null; };
-  const rampUp = ([x0, z0, dx, dz], x, z) => { const s = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / RAMP_LEN)); return FOOT + (RAISE - FOOT) * s; };
-  const LIFT = { c: RAISE, b: RAISE, a: APRON, k: KERB_UP, r: -SINK };
+  const rampUp = ([x0, z0, dx, dz, , len = RAMP_LEN], x, z) => { const s = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / len)); return FOOT + (RAISE - FOOT) * s; };
+  const LIFT = { c: RAISE, b: RAISE, k: KERB_UP, r: -SINK };
   const lift = (q, x, z) => (q.kind === 'p' ? rampUp(q.ramp, x, z) : LIFT[q.kind]);
   const tileAt = (x, z) => at(Math.floor((x - ox) / TILE), Math.floor((z - oz) / TILE));
   const SEAM = 0.012; // outlines are kept to the centimetre, which can leave a hair between two of them: nobody's foot drops in
@@ -155,11 +154,12 @@ export function makeSurface(data, height, core) {
   return { ground, kind, has, lattice, tiles, at, at0: [ox, oz], nx, nz, flights, lift, data, cutCell: (i, j) => !!at(Math.floor((i * core.step) / TILE), Math.floor((j * core.step) / TILE))?.cut };
 }
 
+const spot = (x, z) => (Math.round(x * 1000) + 4e7) * 1e8 + Math.round(z * 1000) + 4e7; // one number for a place, to the millimetre
 // Triangles for the opened-up lawn ('g') or the road surface ('r') of the tiles in [i0, i1) x [j0, j1).
 // normalAt(i, j): the ground mesh's normals.
 export function groundPieces(S, core, normalAt, i0, j0, i1, j1, what) {
   const pos = [], nor = [], idx = [], seen = new Map();
-  const vert = (x, z, dy, n) => { const k = Math.round(x * 1000) + ',' + Math.round(z * 1000) + (dy ? 'r' : 'g'); let v = seen.get(k); if (v === undefined) { v = pos.length / 3; seen.set(k, v); pos.push(x, S.lattice(x, z) + dy, z); nor.push(n[0], n[1], n[2]); } return v; };
+  const vert = (x, z, dy, n) => { const k = spot(x, z); let v = seen.get(k); if (v === undefined) { v = pos.length / 3; seen.set(k, v); pos.push(x, S.lattice(x, z) + dy, z); nor.push(n[0], n[1], n[2]); } return v; };
   const nA = [0, 0, 0], step = core.step, per = TILE / step;
   for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
     const t = S.at(i, j); if (!t?.cut) continue;
@@ -190,7 +190,7 @@ export function roadPaint(S, world, scene, material) {
     const key = Math.floor(r[0] / SPAN) + ',' + Math.floor(r[1] / SPAN); let c = chunks.get(key); if (!c) chunks.set(key, (c = { pos: [], nor: [], col: [], idx: [] }));
     cells(r, (p, i, j, far, tri) => { const at = c.pos.length / 3; for (let k = 0; k < p.length; k += 2) { const x = p[k] + ox, z = p[k + 1] + oz; c.pos.push(x, S.lattice(x, z) - SINK + 0.008, z); c.nor.push(0, 1, 0); c.col.push(...col); } for (const k of tri) c.idx.push(at + k); });
   };
-  const road = (x, z) => 'ra'.includes(S.kind(x, z) || '-');
+  const road = (x, z) => S.kind(x, z) === 'r';
   for (const c of S.data.crossings) {
     const dx = c.dirx, dz = c.dirz, nx = -dz, nz = dx, k = c.crx * nx + c.crz * nz, fx = c.crx / k, fz = c.crz / k, A = c.width / 2 / k, L = c.length / 2; // f: one metre across the road, along the walk
     const quad = (a0, a1, b0, b1, skew) => { const px = skew ? fx : nx, pz = skew ? fz : nz, pts = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(([a, b]) => [c.x + dx * a + px * b, c.z + dz * a + pz * b]); if (pts.every(([x, z]) => road(x, z))) lay(pts, WHITE); };
@@ -224,21 +224,23 @@ export function roadPaint(S, world, scene, material) {
   scene.add(group); return group;
 }
 
-// The slabs, curbs, ramps, aprons and steps. mats: { concrete, brick } from mall.js; kit: for the handrails.
+// The slabs, curbs, ramps and steps. mats: { concrete, brick } from mall.js; kit: for the handrails.
 export function buildWalks({ S, scene, mats, kit, col }) {
-  const group = new THREE.Group(); group.name = 'walks'; const CH = 4; // tiles to a mesh
+  const group = new THREE.Group(); group.name = 'walks'; const CH = 8; // tiles to a mesh
+  const FINE = 2, SEEN = 220; // sides, curbs and parking blocks are thinner than a pixel past SEEN metres: they get meshes of their own, FINE tiles wide, drawn only up to there
   const chunks = new Map(), chunk = (x, z, brick) => { const i = Math.floor((x - S.at0[0]) / (TILE * CH)), j = Math.floor((z - S.at0[1]) / (TILE * CH)), k = i + ',' + j + (brick ? 'b' : ''); let c = chunks.get(k); if (!c) chunks.set(k, (c = { brick, pos: [], nor: [], idx: [] })); return c; };
+  const fines = new Map(), fine = (x, z, brick) => { const i = Math.floor((x - S.at0[0]) / (TILE * FINE)), j = Math.floor((z - S.at0[1]) / (TILE * FINE)), k = i + ',' + j + (brick ? 'b' : ''); let c = fines.get(k); if (!c) fines.set(k, (c = { brick, x: S.at0[0] + (i + 0.5) * TILE * FINE, z: S.at0[1] + (j + 0.5) * TILE * FINE, pos: [], nor: [], idx: [] })); return c; };
   const push = (c, x, y, z, nx, ny, nz) => { c.pos.push(x, y, z); c.nor.push(nx, ny, nz); return c.pos.length / 3 - 1; };
   // an upright face from p to q, top at yp / yq, `down` deep, facing (nx, nz)
   const wall = (c, px, pz, qx, qz, yp, yq, bp, bq, nx, nz) => { const a = push(c, px, yp, pz, nx, 0, nz), b = push(c, qx, yq, qz, nx, 0, nz), d = push(c, qx, bq, qz, nx, 0, nz), e = push(c, px, bp, pz, nx, 0, nz); if ((qx - px) * nz - (qz - pz) * nx > 0) c.idx.push(a, e, b, b, e, d); else c.idx.push(a, b, e, b, d, e); };
-  const SAME = { c: 'cb', b: 'cb', k: 'kcb', a: 'a', p: 'p' }, DEEP = { c: 0.45, b: 0.45, k: 0.3, a: 0.08, p: 0.3 };
+  const SAME = { c: 'cb', b: 'cb', k: 'kcb', p: 'p' }, DEEP = { c: 0.45, b: 0.45, k: 0.3, p: 0.3 };
   for (const t of S.tiles) {
     if (!t) continue;
     for (const q of t.rings) {
       if (q.kind === 'r') continue;
-      const c = chunk(t.x + 0.01, t.z + 0.01, q.kind === 'b'), r = q.r, top = (x, z) => S.lattice(x, z) + S.lift(q, x, z);
+      const c = fine(t.x + 0.01, t.z + 0.01, q.kind === 'b'), tops = q.kind === 'k' ? c : chunk(t.x + 0.01, t.z + 0.01, q.kind === 'b'), seen = new Map(), r = q.r, top = (x, z) => S.lattice(x, z) + S.lift(q, x, z);
       let nrm = [0, 1, 0];
-      cells(r, (p, i, j, far, tri) => { const ids = []; if (q.kind === 'p') { const [, , dx, dz] = q.ramp, s = (S.lift({ kind: 'c' }) - FOOT) / RAMP_LEN, l = Math.hypot(s, 1); nrm = [(-dx * s) / l, 1 / l, (-dz * s) / l]; let flat = true; for (let k = 0; k < r.length; k += 2) if (S.lift(q, t.x + r[k], t.z + r[k + 1]) > FOOT + 0.004) flat = false; if (flat) nrm = [0, 1, 0]; } for (let k = 0; k < p.length; k += 2) { const x = t.x + p[k], z = t.z + p[k + 1]; ids.push(push(c, x, top(x, z), z, ...nrm)); } for (const k of tri) c.idx.push(ids[k]); });
+      cells(r, (p, i, j, far, tri) => { const ids = []; if (q.kind === 'p') { const [, , dx, dz, , len = RAMP_LEN] = q.ramp, s = (S.lift({ kind: 'c' }) - FOOT) / len, l = Math.hypot(s, 1); nrm = [(-dx * s) / l, 1 / l, (-dz * s) / l]; let flat = true; for (let k = 0; k < r.length; k += 2) if (S.lift(q, t.x + r[k], t.z + r[k + 1]) > FOOT + 0.004) flat = false; if (flat) nrm = [0, 1, 0]; } for (let k = 0; k < p.length; k += 2) { const x = t.x + p[k], z = t.z + p[k + 1], at = spot(x, z); let v = seen.get(at); if (v === undefined) seen.set(at, (v = push(tops, x, top(x, z), z, ...nrm))); ids.push(v); } for (const k of tri) tops.idx.push(ids[k]); });
       // sides, wherever nothing at the same level carries on
       let A = 0; for (let i = 0; i < r.length; i += 2) { const m = (i + 2) % r.length; A += r[i] * r[m + 1] - r[m] * r[i + 1]; }
       for (let i = 0; i < r.length; i += 2) {
@@ -262,7 +264,7 @@ export function buildWalks({ S, scene, mats, kit, col }) {
   for (const r of S.data.stalls || []) {
     const [x, z, ax, az, side, n, deep, wide = STALL] = r, mx = -az * side, mz = ax * side, stop = stopAt(deep); // m: into the stall
     for (let i = 0; i < n; i++) {
-      const cx = x + ax * (i + 0.5) * wide + mx * stop, cz = z + az * (i + 0.5) * wide + mz * stop, c = chunk(cx, cz, false), P = (a, b, y) => { const X = cx + ax * a + mx * b, Z = cz + az * a + mz * b; return [X, S.lattice(X, Z) - SINK + y, Z]; };
+      const cx = x + ax * (i + 0.5) * wide + mx * stop, cz = z + az * (i + 0.5) * wide + mz * stop, c = fine(cx, cz, false), P = (a, b, y) => { const X = cx + ax * a + mx * b, Z = cz + az * a + mz * b; return [X, S.lattice(X, Z) - SINK + y, Z]; };
       const face = (nx, ny, nz, ...p) => { const id = p.map((v) => push(c, v[0], v[1], v[2], nx, ny, nz)), [u, v, w] = p, e = [v[0] - u[0], v[1] - u[1], v[2] - u[2]], f = [w[0] - u[0], w[1] - u[1], w[2] - u[2]], s = (e[1] * f[2] - e[2] * f[1]) * nx + (e[2] * f[0] - e[0] * f[2]) * ny + (e[0] * f[1] - e[1] * f[0]) * nz; for (let k = 1; k < 3; k++) s > 0 ? c.idx.push(id[0], id[k], id[k + 1]) : c.idx.push(id[0], id[k + 1], id[k]); };
       const L = 0.88, l = 0.83, B = 0.12, b = 0.075, h = 0.13, o = -0.03;
       face(0, 1, 0, P(-l, -b, h), P(l, -b, h), P(l, b, h), P(-l, b, h));
@@ -299,10 +301,11 @@ export function buildWalks({ S, scene, mats, kit, col }) {
       }
     }
   }
-  for (const c of chunks.values()) {
+  for (const c of [...chunks.values(), ...fines.values()]) {
     if (!c.idx.length) continue;
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(c.pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(c.nor, 3)); geo.setIndex(c.idx); geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(geo, c.brick ? mats.brick : mats.concrete); mesh.receiveShadow = true; mesh.name = c.brick ? 'walks-brick' : 'walks-concrete'; group.add(mesh);
+    const mesh = new THREE.Mesh(geo, c.brick ? mats.brick : mats.concrete); mesh.receiveShadow = true; mesh.name = c.brick ? 'walks-brick' : 'walks-concrete'; if (c.x === undefined) { group.add(mesh); continue; }
+    const lod = new THREE.LOD(), y = geo.boundingSphere.center.y; lod.position.set(c.x, y, c.z); mesh.position.set(-c.x, -y, -c.z); lod.addLevel(mesh, 0); lod.addLevel(new THREE.Object3D(), SEEN + TILE * FINE * 0.71); group.add(lod);
   }
   if (kit) { const rails = kit.mesh('walk-rails'); if (rails) { rails.castShadow = true; group.add(rails); } }
   scene.add(group); void col;

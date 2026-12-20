@@ -208,7 +208,7 @@ export function buildNet({ world, roads, edits = [], blockedRings, doors = [], l
   // ---- 7. walks drawn by hand, as their own strokes
   const snapTo = new Set();
   for (const e of edits) if (e.op === 'add') {
-    const s = { raw: e.pts.map((p) => p.slice()), ids: [], ms: [], w: e.w || 2.4, hand: true, brick: !!e.brick, marks: [], loose: e.loose, curve: e.curve, free: e.free, over: !!e.over, wfix: e.wfix };
+    const s = { raw: e.pts.map((p) => p.slice()), ids: [], ms: [], w: e.w || 2.4, hand: true, brick: !!e.brick, marks: [], loose: e.loose, curve: e.curve, free: e.free, wfix: e.wfix };
     s.pts = e.curve ? fillet(e.pts, { dev: 3, maxT: 20, lo: 1 }) : s.raw; if (e.stairs) s.marks.push({ k: 't', b: !!e.brick, m: { k: 't', t: { n: e.steps, h: e.rail } }, a: e.pts[0], z: e.pts.at(-1), len: length(e.pts) });
     strokes.push(s); snapTo.add(s);
   }
@@ -216,7 +216,7 @@ export function buildNet({ world, roads, edits = [], blockedRings, doors = [], l
 
   // ---- 7b. two walks side by side, all but touching, are one: for that stretch the lesser takes the other's line
   {
-    const ok = strokes.filter((s) => s.pts.length > 1 && !s.over && !(s.ms.length && s.ms.every((m) => m.k === 't'))), g = new Grid(20), rank = new Map();
+    const ok = strokes.filter((s) => s.pts.length > 1 && !(s.ms.length && s.ms.every((m) => m.k === 't'))), g = new Grid(20), rank = new Map();
     ok.slice().sort((a, b) => (Math.abs(a.w - b.w) > 1.5 ? b.w - a.w : 0) || !!b.hand - !!a.hand || length(b.pts) - length(a.pts)).forEach((s, i) => rank.set(s, i));
     const put = (s) => { for (let i = 0; i + 1 < s.pts.length; i++) g.add({ s, i, pts: s.pts }, bbox([s.pts[i], s.pts[i + 1]])); }; log.joined = 0; log.joinedAt = [];
     for (const s of [...rank.keys()]) { // the greater ones first, so that three in a row end up on one line

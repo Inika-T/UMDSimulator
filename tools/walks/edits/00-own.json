@@ -1806,35 +1806,21 @@
 "op": "add",
 "pts": [
 [
-49.9,
+50.4,
 161.4
 ],
 [
-48.6,
-157.5
+50.3,
+157
 ],
 [
-48.1,
-152
-],
-[
-48.1,
-124
-],
-[
-49.2,
-118.5
-],
-[
-50.4,
-115.5
+50.2,
+151.6
 ]
 ],
 "w": 1.8,
-"curve": true,
-"over": true,
-"why": "narrow walk along the cooling towers, on the edge of the drive",
-"sure": 0.75
+"why": "short walk beside the drive, between the path to the cooling towers and the crossing",
+"sure": 0.7
 },
 {
 "op": "add",
@@ -2105,5 +2091,31 @@
 ],
 "why": "stub left over where the walk ran on to the tracks",
 "sure": 0.9
+},
+{
+"op": "cut",
+"from": [
+37.5,
+143.9
+],
+"to": [
+48.4,
+143.3
+],
+"why": "runs over the accessible stalls and the drive to the cooling towers' wall",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+50.4,
+116.6
+],
+"to": [
+50.2,
+109.8
+],
+"why": "stub over the lane north of the cooling towers, left without its walk",
+"sure": 0.7
 }
 ]

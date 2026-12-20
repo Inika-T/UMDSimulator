@@ -160,7 +160,13 @@ export function makeShuttle({ world, scene, height, stops, count = 3 }) {
   const at = (s) => { s = ((s % L) + L) % L; let i = 0; while (i < n - 1 && cum[i + 1] <= s) i++; const t = (s - cum[i]) / (segL[i] || 1), a = lane[i], b = lane[(i + 1) % n]; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) }; };
 
   const stopList = stops.map((s, i) => {
-    const p = at(stopS[i]), side = { x: p.x - Math.cos(p.yaw) * 2.6, z: p.z + Math.sin(p.yaw) * 2.6 }; // curb, right of the bus
+    const p = at(stopS[i]), sx = Math.sin(p.yaw), sz = Math.cos(p.yaw), spot = (d, a) => ({ x: p.x - sz * d + sx * a, z: p.z + sx * d + sz * a }); // d to the right of the bus, a ahead of it
+    // behind the curb, however wide the road is: the nearest place off the asphalt and clear of a crossing
+    let side = spot(2.6, 0), best = Infinity;
+    if (world.surface) for (let a = -6; a <= 6; a += 0.5) for (let d = 2.6; d < 9; d += 0.2) {
+      const cost = d - 2.6 + Math.abs(a); if (cost >= best) break;
+      if ([[0, 0], [0.5, 0], [-0.5, 0], [0, 0.8], [0, -0.8]].every(([u, v]) => { const q = spot(d + u, a + v); return !'rp'.includes(world.surface.kind(q.x, q.z) || '-'); })) { best = cost; side = spot(d, a); }
+    }
     const m = stopKit(s.name); m.position.set(side.x, height(side.x, side.z), side.z); m.rotation.y = p.yaw; scene.add(m);
     return { name: s.name, key: s.key, s: stopS[i], x: side.x, z: side.z };
   });

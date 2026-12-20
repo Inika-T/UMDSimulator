@@ -53,13 +53,34 @@ assert.equal(JSON.parse(read('manifest.json')).files['walks.json.gz'], read('wal
 // cars drive on the sunk asphalt, people on the paving
 {
   const off = []; let all = 0, miss = 0;
-  for (const w of data.roads) along(w, (x, z, l) => { if (!inCore(x, z) || indoors(x, z)) return; all += l; const k = S.kind(x, z); if (!'ra'.includes(k || '-')) { miss += l; off.push([x, z, k || 'lawn']); } else assert.ok(S.ground(x, z) < S.lattice(x, z) - SINK + 0.04, 'the road is sunk'); });
+  for (const w of data.roads) along(w, (x, z, l) => { if (!inCore(x, z) || indoors(x, z)) return; all += l; const k = S.kind(x, z); if (k !== 'r') { miss += l; off.push([x, z, k || 'lawn']); } else assert.ok(S.ground(x, z) < S.lattice(x, z) - SINK + 0.04, 'the road is sunk'); });
   assert.ok(miss < all * 0.001, `${miss.toFixed(0)} of ${all.toFixed(0)} m of road run off the asphalt: ${show(off)}`);
 }
 {
   const off = []; let all = 0, miss = 0;
   for (const w of data.walks) { if (w.mall || w.guided || w.link) continue; along(w, (x, z, l) => { if (!inCore(x, z) || indoors(x, z) || inArea(x, z)) return; all += l; const k = S.kind(x, z); if (!k) { miss += l; off.push([x, z, 'lawn']); } }); }
   assert.ok(miss < all * 0.003, `${miss.toFixed(0)} of ${all.toFixed(0)} m of walk have no paving: ${show(off)}`);
+}
+
+// no slab lies on a road: asphalt runs from side to side, and a walk crosses on a painted crossing or not at all
+{
+  const off = [];
+  for (const w of data.roads) {
+    let total = 0, d = 0; along(w, (x, z, l) => { total += l; });
+    for (let k = 0; k + 3 < w.p.length; k += 2) {
+      const ax = w.p[k] / 10, az = w.p[k + 1] / 10, dx = w.p[k + 2] / 10 - ax, dz = w.p[k + 3] / 10 - az, L = Math.hypot(dx, dz), hw = w.w / 20 - 0.8;
+      for (let s = 0.25; s < L; s += 0.75) if (d + s > 3 && d + s < total - 3) for (const v of [-hw, -hw / 2, 0, hw / 2, hw]) { const x = ax + (dx * s - dz * v) / L, z = az + (dz * s + dx * v) / L; if (inCore(x, z) && 'cbt'.includes(S.kind(x, z) || '-')) off.push([x, z, S.kind(x, z)]); }
+      d += L;
+    }
+  }
+  assert.equal(off.length, 0, `${off.length} spots on roads are paved over: ${show(off)}`);
+}
+// nor out on a parking lot, unless it runs along a wall
+{
+  const gap = (x, z, r) => Math.min(...r.map(([bx, bz], i) => { const [ax, az] = r.at(i - 1), dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); }));
+  const lots = world.areas.filter((a) => a.t === 'parking' && !a.far).map((a) => decodeRing(a.p)).filter((r) => r.length > 2), off = [];
+  for (const w of data.walks) along(w, (x, z) => { if (inCore(x, z) && 'cb'.includes(S.kind(x, z) || '-') && lots.some((r) => pip(x, z, r) && gap(x, z, r) > 5) && !houses.some((h) => x > h.x0 - 7 && x < h.x1 + 7 && z > h.z0 - 7 && z < h.z1 + 7 && gap(x, z, h.r) < 7)) off.push([x, z]); });
+  assert.equal(off.length, 0, `${off.length} m of slab lie out on parking lots: ${show(off)}`);
 }
 
 // slabs stand clear of the lawn that is drawn, whichever way it slopes

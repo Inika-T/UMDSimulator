@@ -151,15 +151,17 @@ function paintSlabs(ctx, S, box, X, Z, sx) {
   const ox = S.at0[0], oz = S.at0[1], list = [];
   for (let j = Math.floor((box.z0 - 1 - oz) / TILE); j <= Math.floor((box.z1 + 1 - oz) / TILE); j++) for (let i = Math.floor((box.x0 - 1 - ox) / TILE); i <= Math.floor((box.x1 + 1 - ox) / TILE); i++) { const t = S.at(i, j); if (t) list.push(t); }
   ctx.lineJoin = 'round';
-  for (const [kinds, col, edge] of [['r', ASPHALT, 0.36], ['k', WALK, 0.04], ['cp', WALK, 0.1], ['b', PAL.brickPave, 0.04], ['a', WALK, 0]]) {
-    ctx.beginPath(); let any = false;
-    for (const t of list) for (const q of t.rings) {
-      if (!kinds.includes(q.kind)) continue; any = true; const r = q.r;
-      for (let k = 0; k < r.length; k += 2) { const x = X(t.x + r[k]), y = Z(t.z + r[k + 1]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-      ctx.closePath();
+  for (const [kinds, col, edge] of [['r', ASPHALT, 0.36], ['k', WALK, 0.04], ['cp', WALK, 0.1], ['b', PAL.brickPave, 0.04]]) {
+    ctx.fillStyle = ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.8, edge * sx);
+    for (const t of list) { // (tile by tile: one path for the whole campus takes seconds to fill)
+      ctx.beginPath(); let any = false;
+      for (const q of t.rings) {
+        if (!kinds.includes(q.kind)) continue; any = true; const r = q.r;
+        for (let k = 0; k < r.length; k += 2) { const x = X(t.x + r[k]), y = Z(t.z + r[k + 1]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.closePath();
+      }
+      if (any) { ctx.fill(); ctx.stroke(); } // (the stroke closes the seams between tiles)
     }
-    if (!any) continue;
-    ctx.fillStyle = ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.8, edge * sx); ctx.fill(); ctx.stroke(); // (the stroke closes the seams between tiles)
   }
   ctx.lineCap = 'butt'; ctx.strokeStyle = '#bdb4a4';
   for (const f of S.flights) { if (f.bb[2] < box.x0 || f.bb[0] > box.x1 || f.bb[3] < box.z0 || f.bb[1] > box.z1) continue; ctx.lineWidth = f.w * sx; ctx.beginPath(); ctx.moveTo(X(f.a[0]), Z(f.a[1])); ctx.lineTo(X(f.b[0]), Z(f.b[1])); ctx.stroke(); }
