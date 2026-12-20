@@ -806,7 +806,7 @@ function callCustom(S, zone, name, ctx) {
 export function makeCtx(E, feature) {
   const S = E.S;
   return {
-    THREE, Kit, mat, lin, PAL, signMaterial, waterMaterial, kit: E.kit, scene: S.scene, col: S.col, height: S.height,
+    THREE, Kit, mat, lin, PAL, signMaterial: S.baking ? () => undefined : signMaterial, waterMaterial, kit: E.kit, scene: S.scene, col: S.col, height: S.height,
     get lawnKit() { return S.lawnMaterial ? (S.lawnKit ||= new Kit()) : E.kit; },
     get pavedKit() { return (S.pavedKit ||= new Kit(E.kit.decodeColor)); }, // paving kept clear of snow
     addDoor: (x, z, nx, nz, y, w, interiorFloor) => noteDoor(E, { nx, nz }, [x, z], y, w, 'entrance', interiorFloor),
@@ -868,7 +868,7 @@ export function specBuilding(S, b, entry, ringOverride = null) {
   const chunkKit = S.kitFor(key);
   // Photo-referenced Mall materials share the chunk mesh with the existing campus palette.
   if (zone === 'mckeldin-mall') gen.decodeColor = architecturalColor;
-  const kit = gen.decodeColor ? new Kit(gen.decodeColor, chunkKit.parts) : chunkKit;
+  const kit = gen.decodeColor ? new chunkKit.constructor(gen.decodeColor, chunkKit.parts) : chunkKit;
   const edges = facadeRuns(ring); // feature edges: collinear OSM pieces merged into whole facade runs
   const name = spec.name || b.n, id = b.id;
   const E = { S, col: S.col, kit, key, b, spec, zone, ring, base, low, wall, trim, gen, id, name, blocks: [], g: (p) => S.height(p[0], p[1]) };
@@ -944,6 +944,7 @@ export function* specExtras(S) {
   }
   let t0 = performance.now();
   for (const [key, kit] of S.kits) {
+    if (S.deferKit) { if (kit.parts.length) S.deferKit(key, kit); continue; }
     const m = kit.mesh('bkit ' + key, !key.endsWith('f'));
     if (m) { S.scene.add(m); out.chunks.push(m); }
     yield;
@@ -959,7 +960,7 @@ export function* specExtras(S) {
     out.chunks.push(lawns);
   }
   tick(S, 'merge', t0); t0 = performance.now();
-  yield* buildSigns(S);
+  if (!S.baking) yield* buildSigns(S);
   tick(S, 'signs', t0);
   console.info('[bldg] ' + S.specs.byId.size + ' specs; ms ' + Object.entries(S.T || {}).map(([k, v]) => k + ' ' + v.toFixed(0)).join(', '));
   const toast = new Set();

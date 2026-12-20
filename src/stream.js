@@ -6,6 +6,33 @@ const AHEAD = 60;  // start building this far outside a block's reach
 const URGENT = 30; // a block this close is finished at once, however long it takes (after a jump across campus)
 const MOVE = 8;    // metres the camera moves before the blocks are looked at again
 
+// Measure actual displacement so rides, buses and jetpack boosts all work.
+// Ignore teleports; the urgent path handles the new position immediately.
+export function travelForecast() {
+  let prev;
+  return (pos, dt, stream) => {
+    const last = prev;
+    prev = pos && [pos.x, pos.z];
+    if (!last || !pos || dt <= 0) return stream.ahead();
+    const dx = pos.x - last[0], dz = pos.z - last[1];
+    const speed = Math.hypot(dx, dz) / dt;
+    if (speed < 3 || speed > 150) return stream.ahead();
+    const scale = Math.min(4, 180 / speed) / dt;
+    const snap = n => Math.round(n / 16) * 16;
+    stream.ahead(snap(pos.x + dx * scale), snap(pos.z + dz * scale), 0);
+  };
+}
+
+export function initialQuality(gl, device) {
+  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  const gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
+  if (/swiftshader|llvmpipe|software|microsoft basic render|intel.*(?:uhd|hd graphics)/i.test(gpu)
+      || device.deviceMemory <= 2 || device.hardwareConcurrency <= 2) return 'low';
+  if (/intel|adreno|mali|powervr|apple gpu|radeon.*vega/i.test(gpu)
+      || device.deviceMemory <= 4 || device.hardwareConcurrency <= 4 || !gpu) return 'medium';
+  return 'high';
+}
+
 export function makeStream() {
   const blocks = [];
   let queue = [], at = null, next = null;
@@ -29,6 +56,7 @@ export function makeStream() {
   }
   return {
     blocks, add,
+    get target() { return next; },
     get waiting() { return queue.length; },
     // x, z: the camera; up: its height over the ground; budget: milliseconds to spend
     update(x, z, up, budget = 4) {

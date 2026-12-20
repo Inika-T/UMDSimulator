@@ -11,10 +11,11 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 try {
   await page.goto(url);
   await page.waitForFunction(() => (window.sim && !document.querySelector('#menu').hidden) || document.querySelector('#loaderr').style.display === 'block', null, { timeout: 240000, polling: 200 });
-  const picture = await page.evaluate(([w, h]) => {
+  const picture = await page.evaluate(async ([w, h]) => {
     const s = window.sim; if (!s) throw Error(document.querySelector('#loaderr').textContent);
     const y = s.height(0, 0), at = [120, y + 55, 0]; // the same as the flyover's start (src/main.js)
     s.setQuality('high'); s.camAt(...at, 0, y + 12, 0, 50); s.step(2);
+    await s.settle?.();
     s.stream.update(at[0], at[2], at[1] - s.height(at[0], at[2]), 1e9); s.step(30);
     s.renderer.setPixelRatio(1); s.renderer.setSize(w, h, false); s.camera.aspect = w / h; s.camera.updateProjectionMatrix(); s.step(1);
     return document.querySelector('#view').toDataURL('image/webp', 0.62).split(',')[1];

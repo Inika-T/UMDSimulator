@@ -7,6 +7,7 @@ import { inMall, inArea, AREA, PIECES, SUNDIAL_R, paving } from './mall-plan.js'
 import { SUNDIAL } from './sundial.js';
 import { TILE, BLOCK, groundPieces, roadPaint, walkTops, shape, meshOf } from './walks.js';
 import { Kit } from './kit.js';
+import { sampleGrid, meshGrid } from './grid.js';
 
 const AREA_COL = {
   grass: '#7f9a4c', wood: '#6b7c3e', pitch: '#5e9a45', court: '#4f7a6a', track: '#a6503c', parking: '#62666a',
@@ -264,11 +265,9 @@ function makeNear(layers, patches, coreBox) {
   tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
   const tile = document.createElement('canvas'); tile.width = tile.height = TILE_PX;
   tile.getContext('2d', { willReadFrequently: true }); // CPU raster: uploading a GPU canvas stalls for its flush
-  const tileTex = new THREE.CanvasTexture(tile); // only a source for copyTextureToTexture, never bound
   const uni = { uNear: { value: tex }, uNearBox: { value: new THREE.Vector4(0, 0, 0, 0) }, uNearOn: { value: 0 }, uNearSpan: { value: SPAN } };
   const slots = new Array(N * N).fill(null); // which world tile each slot holds, as "ix,iz"
   const slotOf = (ix, iz) => ((iz % N + N) % N) * N + ((ix % N + N) % N);
-  const dst = new THREE.Vector2();
   let primed = false, completeX = null, completeZ = null, hasPaintedRect = false, nextUpload = 0;
 
   function paintTile(renderer, ix, iz) {
@@ -276,7 +275,16 @@ function makeNear(layers, patches, coreBox) {
     const key = Math.floor(box.x0 / cellSize) + ',' + Math.floor(box.z0 / cellSize);
     paintInto(tile, cells.get(key) || empty, box, false, patches, lawn);
     const s = slotOf(ix, iz);
-    renderer.copyTextureToTexture(tileTex, tex, null, dst.set((s % N) * TILE_PX, Math.floor(s / N) * TILE_PX));
+    // renderer.copyTextureToTexture reads five pixel-store values back from the GPU before every copy.
+    // Each read waits for the GPU to finish everything queued, which cost about 1.3 s of stalls in the
+    // first six seconds of walking. The unpack offsets stay at their defaults, so upload directly.
+    const gl = renderer.getContext(), state = renderer.state;
+    state.activeTexture(gl.TEXTURE0);
+    state.bindTexture(gl.TEXTURE_2D, renderer.properties.get(tex).__webglTexture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, (s % N) * TILE_PX, Math.floor(s / N) * TILE_PX, gl.RGBA, gl.UNSIGNED_BYTE, tile);
     slots[s] = ix + ',' + iz;
   }
 
@@ -338,11 +346,16 @@ function lawnPatch([x0, z0, x1, z1], grid, height, material) {
 // surface: the baked walks and roads (walks.js). The core is drawn in squares of 256 m: far away each is the plain ground
 // with its walks and roads painted on; `stream` builds the real ones when the camera comes within DETAIL metres.
 const DETAIL = 450;
-export function* buildTerrain(world, terrain, height, scene, surface = null, stream = null, mats = null) {
+export function* buildTerrain(world, terrain, height, scene, surface = null, stream = null, mats = null, jobs = null) {
   const core = terrain.core, outer = terrain.outer;
   const coreBox = { x0: core.x0, z0: core.z0, x1: core.x0 + (core.nx - 1) * core.step, z1: core.z0 + (core.nz - 1) * core.step };
   const outerBox = { x0: outer.x0, z0: outer.z0, x1: outer.x0 + (outer.nx - 1) * outer.step, z1: outer.z0 + (outer.nz - 1) * outer.step };
 
+  const coreSamples = sampleGrid(core, height, null);
+  const coreJob = jobs?.grid(coreSamples);
+  yield;
+  const outerSamples = sampleGrid(outer, height, coreBox);
+  const outerJob = jobs?.grid(outerSamples);
   const patches = makePatches(coreBox, 5000, 99);
   const layers = { areas: world.areas, buildings: world.buildings,
     ways: [...walkways(world)].sort((a, b) => b.w - a.w), lines: [], crossings: crossings(world), slabs: surface };
@@ -462,70 +475,27 @@ export function* buildTerrain(world, terrain, height, scene, surface = null, str
   const paintMat = surface && litMaterial({ vertexColors: true, noSnow: true, albedo: 'vCol * (0.9 + 0.12 * noiseT(vWorld.xz * 7.0))' });
   if (paintMat) { paintMat.polygonOffset = true; paintMat.polygonOffsetFactor = -2; paintMat.polygonOffsetUnits = -8; }
 
-  function* gridTiles(g, mat, skipInside, sink, name) {
-    const nx = g.nx, nz = g.nz;
-    const pos = new Float32Array(nx * nz * 3);
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      if (!i) yield;
-      const x = g.x0 + i * g.step, z = g.z0 + j * g.step, k = (j * nx + i) * 3;
-      let y = height(x, z);
-      if (skipInside && x > skipInside.x0 && x < skipInside.x1 && z > skipInside.z0 && z < skipInside.z1) y -= sink;
-      pos[k] = x; pos[k + 1] = y; pos[k + 2] = z;
-    }
+  function gridTiles(grid, mat, name) {
     const group = new THREE.Group();
     group.name = name;
-    const positions = new THREE.BufferAttribute(pos, 3);
-    const tileCells = 64, bounds = new THREE.Box3(), vertex = new THREE.Vector3();
-    for (let row = 0; row < nz - 1; row += tileCells) for (let col = 0; col < nx - 1; col += tileCells) {
-      const indices = [];
-      yield;
-      bounds.makeEmpty();
-      const endRow = Math.min(nz - 1, row + tileCells), endCol = Math.min(nx - 1, col + tileCells);
-      const cuts = skipInside ? [] : (height.cutouts || []).filter(([x0, z0, x1, z1]) =>
-        x0 < g.x0 + endCol * g.step && x1 > g.x0 + col * g.step &&
-        z0 < g.z0 + endRow * g.step && z1 > g.z0 + row * g.step);
-      for (let j = row; j <= endRow; j++) for (let i = col; i <= endCol; i++) {
-        bounds.expandByPoint(vertex.fromBufferAttribute(positions, j * nx + i));
-        if (j === endRow || i === endCol) continue;
-        const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
-        // Omit cells replaced by custom paving. Test centres to avoid rounding
-        // the shared edges differently in the float32 vertex buffer.
-        if (cuts.length) {
-          const x = pos[3 * a] + g.step / 2, z = pos[3 * a + 2] + g.step / 2;
-          if (cuts.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) continue;
-        }
-        if (skipInside && pos[3 * a] >= skipInside.x0 + 1 && pos[3 * d] <= skipInside.x1 - 1 &&
-            pos[3 * a + 2] >= skipInside.z0 + 1 && pos[3 * d + 2] <= skipInside.z1 - 1) continue;
-        indices.push(a, c, b, b, c, d); // same diagonal as the collision surface
-      }
-      if (!indices.length) continue;
+    const positions = new THREE.BufferAttribute(grid.position, 3), normals = new THREE.BufferAttribute(grid.normal, 3);
+    for (const { row, col, min, max, indices } of grid.tiles) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', positions);
-      geo.setIndex(indices);
-      geo.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
+      geo.setAttribute('normal', normals);
+      geo.setIndex(new THREE.BufferAttribute(indices, 1));
+      geo.boundingSphere = new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max)).getBoundingSphere(new THREE.Sphere());
       const tile = new THREE.Mesh(geo, mat);
       tile.receiveShadow = true;
       tile.renderOrder = 1; // skip expensive ground shading behind opaque buildings
       tile.name = name; tile.userData = { col, row };
       group.add(tile);
     }
-    // Compute normals across tile boundaries, then share both vertex buffers between draws.
-    const smooth = new THREE.BufferGeometry();
-    smooth.setAttribute('position', positions);
-    const indices = new Uint32Array(group.children.reduce((n, tile) => n + tile.geometry.index.count, 0));
-    let offset = 0;
-    for (const tile of group.children) {
-      indices.set(tile.geometry.index.array, offset);
-      offset += tile.geometry.index.count;
-    }
-    smooth.setIndex(new THREE.BufferAttribute(indices, 1)); yield;
-    smooth.computeVertexNormals();
-    for (const tile of group.children) tile.geometry.setAttribute('normal', smooth.attributes.normal);
     return group;
   }
   const nearMat = groundMat(coreTex, coreBox, near.uni);
-  const coreMesh = yield* gridTiles(core, surface ? groundMat(tex(mapCanvas), coreBox) : nearMat, null, 0, 'ground-core');
-  const outerMesh = yield* gridTiles(outer, groundMat(outerTex, outerBox), coreBox, 0.6, 'ground-outer');
+  const coreMesh = gridTiles(coreJob ? yield coreJob : meshGrid(coreSamples), surface ? groundMat(tex(mapCanvas), coreBox) : nearMat, 'ground-core');
+  const outerMesh = gridTiles(outerJob ? yield outerJob : meshGrid(outerSamples), groundMat(outerTex, outerBox), 'ground-outer');
   scene.add(coreMesh, outerMesh);
   if (surface) {
     const paint = roadPaint(surface, world);

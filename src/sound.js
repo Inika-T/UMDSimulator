@@ -35,7 +35,12 @@ export function makeSound(isOn, isMusicOn = () => true) {
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     return ctx;
   }
-  const live = () => { if (!isOn()) return null; const c = ensure(); return c && c.state === 'running' ? c : null; };
+  // Before the first click a new context would only start suspended, and opening the audio device
+  // takes a few hundred milliseconds during loading. unlock() creates it from that click instead.
+  const live = () => {
+    if (!isOn() || (!ctx && navigator.userActivation && !navigator.userActivation.hasBeenActive)) return null;
+    const c = ensure(); return c && c.state === 'running' ? c : null;
+  };
 
   // where a world sound lands in your ears: gain falls with distance, pan by which side it is on
   function placed(x, z, ref = 10, range = 140) {

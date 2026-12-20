@@ -9,7 +9,7 @@ import { mckTerrace } from './mckeldin.js';
 import { inMall, paving } from './mall-plan.js';
 
 // Draw only the instances within R of the focus point; rebuilt every ~15 m of travel.
-function nearInstanced(geo, material, list, name, R, shadow) {
+function nearInstanced(geo, material, list, name, R, shadow, inner = 0) {
   const im = new THREE.InstancedMesh(geo, material, Math.max(1, list.length));
   const mats = new Float32Array(list.length * 16);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
@@ -27,13 +27,16 @@ function nearInstanced(geo, material, list, name, R, shadow) {
   im.updateNear = (px, pz, force) => {
     if (!force && Math.hypot(px - lx, pz - lz) < 15) return;
     lx = px; lz = pz;
-    let n = 0; const r2 = R * R;
+    let n = 0; const r2 = R * R, min2 = inner * inner;
     for (let i = 0; i < list.length; i++) {
       if (!list[i]) continue;
       const dx = list[i][0] - px, dz = list[i][2] - pz;
-      if (dx * dx + dz * dz < r2) im.instanceMatrix.array.set(mats.subarray(i * 16, i * 16 + 16), (n++) * 16);
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= min2 && d2 < r2) im.instanceMatrix.array.set(mats.subarray(i * 16, i * 16 + 16), (n++) * 16);
     }
-    im.count = n; im.instanceMatrix.needsUpdate = true;
+    im.count = n;
+    im.instanceMatrix.clearUpdateRanges();
+    if (n) { im.instanceMatrix.addUpdateRange(0, n * 16); im.instanceMatrix.needsUpdate = true; }
   };
   return im;
 }
@@ -128,14 +131,24 @@ export function* buildProps({ world, height, col, scene }) {
   const kindAt = world.surface ? world.surface.kind : () => null, onSlab = (x, z, r) => { for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (kindAt(x + a, z + b)) return true; return false; };
 
   // ---- footprints: oriented boxes (centre, ry, half-extents along local x / z); local x -> (cos ry, -sin ry), z -> (sin ry, cos ry)
-  const taken = []; // boxes already placed: [x, z, ry, hx, hz]
+  // Each footprint fits within 2 m of its centre. Index all possible neighbours
+  // once instead of testing every bike and bench on campus at each candidate.
+  const taken = new Map(), cell = (x, z) => Math.floor(x / 8) * 1e5 + Math.floor(z / 8);
+  function reserve(box) {
+    const [x,z] = box;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const key = cell(x,z) + i*1e5 + j;
+      if (!taken.has(key)) taken.set(key, []);
+      taken.get(key).push(box);
+    }
+  }
   const pts = (x, z, ry, hx, hz) => { const c = Math.cos(ry), s = Math.sin(ry), o = []; for (const a of [-1, -0.5, 0, 0.5, 1]) for (const b of [-1, 0, 1]) o.push([x + c * hx * a + s * hz * b, z - s * hx * a + c * hz * b]); return o; };
   const inBox = ([x, z, ry, hx, hz], px, pz) => { const dx = px - x, dz = pz - z, c = Math.cos(ry), s = Math.sin(ry); return Math.abs(dx * c - dz * s) < hx && Math.abs(dx * s + dz * c) < hz; };
   // fits: off every path (by m; mall paving allowed when mall), off buildings and parking lots, clear of placed boxes
   function fits(x, z, ry, hx, hz, m, mall) {
     const P = pts(x, z, ry, hx, hz), box = [x, z, ry, hx, hz];
     for (const [px, pz] of P) if (onPath(px, pz, m, mall ? 'm' : '') || paving(px, pz).d < 0.2 || (kindAt(px, pz) && !(mall && 'cb'.includes(kindAt(px, pz)))) || col.solidAt(px, pz) || inLot(px, pz) || inFountain(px, pz, 0.3)) return false;
-    for (const b of taken) if (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(b[3], b[4]) + Math.hypot(hx, hz) && (P.some(([px, pz]) => inBox(b, px, pz)) || pts(...b).some(([px, pz]) => inBox(box, px, pz)))) return false;
+    for (const b of taken.get(cell(x,z)) || []) if (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(b[3], b[4]) + Math.hypot(hx, hz) && (P.some(([px, pz]) => inBox(b, px, pz)) || pts(...b).some(([px, pz]) => inBox(box, px, pz)))) return false;
     return true;
   }
   // Put a hx x hz footprint beside the path nearest (x, z): long side (local x) along it, `gaps` m off its edge, on the side
@@ -176,9 +189,21 @@ export function* buildProps({ world, height, col, scene }) {
     return [CIRCLE[0] + dx / l * r, CIRCLE[1] + dz / l * r];
   };
   // the roads out at the map's edge are left out of the road grid above, so benches check them here
-  const farRoads = [];
-  for (const w of world.ways) if (w.far && w.c === 'r') for (let i = 0; i + 3 < w.p.length; i += 2) farRoads.push([w.p[i] / 10, w.p[i + 1] / 10, w.p[i + 2] / 10, w.p[i + 3] / 10, w.w / 20]);
-  const onFarRoad = (x, z) => farRoads.some(([ax, az, bx, bz, hw]) => { const r = hw + 0.3; if (x < Math.min(ax, bx) - r || x > Math.max(ax, bx) + r || z < Math.min(az, bz) - r || z > Math.max(az, bz) + r) return false; const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < hw + 0.3; });
+  const farRoads = new Map();
+  for (const w of world.ways) if (w.far && w.c === 'r') for (let i = 0; i + 3 < w.p.length; i += 2) {
+    const edge = [w.p[i] / 10, w.p[i + 1] / 10, w.p[i + 2] / 10, w.p[i + 3] / 10, w.w / 20 + 0.3];
+    const [ax,az,bx,bz,r] = edge;
+    for (let a = Math.floor((Math.min(ax,bx)-r)/RG); a <= Math.floor((Math.max(ax,bx)+r)/RG); a++)
+      for (let b = Math.floor((Math.min(az,bz)-r)/RG); b <= Math.floor((Math.max(az,bz)+r)/RG); b++) {
+        const key = a*1e5+b;
+        if (!farRoads.has(key)) farRoads.set(key, []);
+        farRoads.get(key).push(edge);
+      }
+  }
+  const onFarRoad = (x, z) => farRoads.get(Math.floor(x/RG)*1e5+Math.floor(z/RG))?.some(([ax,az,bx,bz,r]) => {
+    const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(x - ax - dx * t, z - az - dz * t) < r;
+  });
   const put = (list, [x, z, ry], [hx, hz]) => {
     if (list === racks) [x, z] = offCircle(x, z, hx); // (a rack is its long half-extent across)
     // The open center of Stamp's brick plaza is the route to the doors.
@@ -186,7 +211,7 @@ export function* buildProps({ world, height, col, scene }) {
     if (list === benches && x > -267.7 && x < -258.0 && z > -188.5 && z < -173.4) return;
     if (inChePorch(x, z) || onTerrace(x, z)) return;
     if (list === benches && (NO_BENCH.some(([bx, bz, r]) => (x - bx) ** 2 + (z - bz) ** 2 < r * r) || onFarRoad(x, z))) return;
-    taken.push([x, z, ry, hx, hz]); list.push([x, height(x, z), z, ry]);
+    reserve([x, z, ry, hx, hz]); list.push([x, height(x, z), z, ry]);
   };
   // real (OSM) racks and benches: on open paving (or out of reach of any path) stay put, else snap beside the nearest path
   function placeReal(list, x, z, size, gaps, rot) {
@@ -258,7 +283,7 @@ export function* buildProps({ world, height, col, scene }) {
   // ---- rideable bikes and e-scooters: one in each rack's empty slot, more lined up past its ends in the same row
   // (perpendicular to the path, like the racked ones); never on a path, building, lot or each other
   const BIKE = [0.31, 0.86], SCOOT = [0.31, 0.6];
-  const park = (list, x, z, ry, size) => { if (onCircle(x, z, 1)) return false; if (size) taken.push([x, z, ry, ...size]); list.push([x, height(x, z), z, ry]); return true; };
+  const park = (list, x, z, ry, size) => { if (onCircle(x, z, 1)) return false; if (size) reserve([x, z, ry, ...size]); list.push([x, height(x, z), z, ry]); return true; };
   for (const [x, , z, ry] of racks) {
     yield;
     const c = Math.cos(ry), s = Math.sin(ry), at = (lx) => [x + c * lx, z - s * lx]; // a spot along the rack's row
@@ -284,7 +309,9 @@ export function* buildProps({ world, height, col, scene }) {
   lampK.cyl(0.16, 0.2, 0.3, 8, '#2a2d30', 0, 0.15, 0);
   lampK.cyl(0.2, 0.13, 0.18, 8, '#2a2d30', 0, 4.28, 0);
   lampK.cone(0.22, 0.25, 8, '#2a2d30', 0, 4.95, 0);
-  const lampIm = nearInstanced(lampK.mesh('lamp').geometry, kitMaterial(), lamps, 'lamps', 320, false);
+  const lampIm = nearInstanced(lampK.mesh('lamp').geometry, kitMaterial(), lamps, 'lamps', 150, false);
+  const post = new Kit().box(0.16, 4.4, 0.16, '#2a2d30', 0, 2.2, 0);
+  const posts = nearInstanced(post.mesh('post').geometry, kitMaterial(), lamps, 'lamps-mid', 400, false, 150);
   // glowing globes (warm at night)
   const globe = nearInstanced(new THREE.SphereGeometry(0.24, 8, 5), litMaterial({ unlit: true, noShadow: true, albedo: 'mix(vec3(0.85, 0.82, 0.74), vec3(1.6, 1.15, 0.6), uNight)' }), lamps.map(([x, y, z]) => [x, y + 4.62, z, 0]), 'lamp-globes', 420, false);
 
@@ -303,10 +330,12 @@ export function* buildProps({ world, height, col, scene }) {
   for (const i of [0, 2, 3]) rackK.parts.push(bike.clone().translate(-1.6 + i * 0.8, 0, 0));
   const scooterIm = nearInstanced(rideModel('scooter').parked, kitMaterial(), scooters, 'scooters', 180, true);
   const bikeIm = nearInstanced(bike, kitMaterial(), bikes, 'bikes', 180, true);
-  const benchIm = nearInstanced(benchK.mesh('bench').geometry, kitMaterial(), benches, 'benches', 220, true);
+  const benchIm = nearInstanced(benchK.mesh('bench').geometry, kitMaterial(), benches, 'benches', 150, true);
+  const seat = new Kit().box(1.7, 0.12, 0.5, '#8a6040', 0, 0.45, 0).box(1.7, 0.4, 0.08, '#8a6040', 0, 0.75, -0.23);
+  const seats = nearInstanced(seat.mesh('seat').geometry, kitMaterial(), benches, 'benches-mid', 240, false, 150);
   const binIm = nearInstanced(binK.mesh('bin').geometry, kitMaterial(), bins, 'bins', 160, false);
   const rackIm = nearInstanced(rackK.mesh('rack').geometry, kitMaterial(), racks, 'racks', 200, true);
-  const nearSets = [lampIm, globe, benchIm, binIm, rackIm, scooterIm, bikeIm];
+  const nearSets = [lampIm, posts, globe, benchIm, seats, binIm, rackIm, scooterIm, bikeIm];
   scene.add(...nearSets);
   for (const [x, y, z] of lamps) col.addCrashProp(x, z, 0.18, y, y + 5.08);
   for (const [x, y, z, ry] of benches) {

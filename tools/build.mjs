@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { build } from 'esbuild';
+import { bakeModels } from './models.mjs';
 
 const DIST = path.resolve('dist');
 fs.rmSync(DIST, { recursive: true, force: true });
@@ -18,7 +19,11 @@ const res = await build({
   alias: { three: path.resolve('vendor/three.module.js') }, legalComments: 'eof', logLevel: 'warning',
   jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' }, // the React components in src/react/ (react comes from node_modules)
 });
-const js = Buffer.from(res.outputFiles[0].contents);
+const worker = (await build({ entryPoints: ['src/mesh-worker.js'], bundle: true, minify: true, format: 'esm', target: 'es2022', write: false })).outputFiles[0].contents;
+const workerName = `mesh-${hash(worker)}.js`;
+fs.writeFileSync(path.join(DIST, 'assets', workerName), worker);
+if (!res.outputFiles[0].text.includes('./mesh-worker.js')) throw Error('Missing mesh worker URL');
+const js = Buffer.from(res.outputFiles[0].text.replace('./mesh-worker.js', './' + workerName));
 const jsName = `assets/main-${hash(js)}.js`;
 fs.writeFileSync(path.join(DIST, jsName), js);
 
@@ -31,7 +36,7 @@ fs.writeFileSync(path.join(DIST, cssName), css);
 const manifest = JSON.parse(fs.readFileSync('data/manifest.json', 'utf8'));
 const outManifest = { files: {} }, packs = {};
 for (const f of Object.keys(manifest.files)) {
-  const buf = fs.readFileSync(path.join('data', f));
+  const buf = f === 'world.json.gz' ? await bakeModels(path.join(DIST, 'data'), hash) : fs.readFileSync(path.join('data', f));
   packs[f] = f.replace('.', `-${hash(buf)}.`);
   fs.writeFileSync(path.join(DIST, 'data', packs[f]), buf);
   outManifest.files[packs[f]] = buf.length;

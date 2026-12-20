@@ -12,7 +12,8 @@ import { buildLandmarks, SKIP_IDS } from './landmarks.js';
 import { buildProps } from './props.js';
 import { buildMall, pavingMaterials } from './mall.js';
 import { installWalks, makeSurface, buildWalks, RAMP_LEN, RAMP_SIDE } from './walks.js';
-import { makeStream } from './stream.js';
+import { makeStream, travelForecast, initialQuality } from './stream.js';
+import { meshJobs } from './mesh-jobs.js';
 import { makePace } from './steps.js';
 import { SPAWN, cutRamps } from './mall-plan.js';
 import { makePlayer } from './player.js';
@@ -88,14 +89,6 @@ const PRESETS = {
 
 async function boot() {
   const canvas = $('#view');
-  const gl2 = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
-  if (!gl2) throw new Error('This browser does not support WebGL 2, which UMD Simulator needs. Try a recent Chrome, Edge, Firefox or Safari.');
-  const renderer = new THREE.WebGLRenderer({ canvas, context: gl2, antialias: true });
-  renderer.setClearColor(0x1a1512);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail(new Error('The graphics context was lost. Reload the page to continue (your progress is saved).')); });
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(settings.fov, innerWidth / innerHeight, 0.3, 9000);
@@ -122,7 +115,8 @@ async function boot() {
   function goIn() { hurry = false; playLabel(); if (mode === 'title' && !ui.modalOpen()) openPlay(); }
   onLoad = () => { if (hurry) playLabel(); };
   playLabel();
-  const portrait = makePortrait($('#student-title .student-portrait'),look);
+  let portrait;
+  const student = () => portrait ??= makePortrait($('#student-title .student-portrait'),look);
   // Your account on the title screen: signed in with Google (a username on the global leaderboard), or signed out
   // with a guest name kept in this browser for its own leaderboard. With no server (the plain dev server) it's the guest
   // name only, as before.
@@ -157,7 +151,7 @@ async function boot() {
     if (online.me?.look && !savedAppearance) {
       Object.assign(look, DEFAULT_LOOK, cleanLook(online.me.look));
       whenReady(wear);
-      if (mode !== 'customize') portrait.dress(look);
+      if (mode !== 'customize') portrait?.dress(look);
       try { localStorage.setItem('umdsim.look', JSON.stringify(look)); } catch { /* private mode */ }
     }
     else if (online.me) online.saveLook({ ...look });
@@ -246,7 +240,7 @@ async function boot() {
     if (a === 'play') openPlay();
     if (a === 'customize') {
       mode = 'customize'; title.classList.add('out');
-      ui.customize(look, portrait, draft => {
+      ui.customize(look, student(), draft => {
         savedAppearance = true;
         Object.assign(look,draft);
         whenReady(wear);
@@ -281,13 +275,27 @@ async function boot() {
   function turnStudent(now) {
     if (ready || menu.hidden) return;
     if (now - turned >= 1000 / 20 || mode === 'customize') {
-      portrait.update(Math.min(0.1, (now - turned) / 1000));
+      student().update(Math.min(0.1, (now - turned) / 1000));
       turned = now;
     }
     requestAnimationFrame(turnStudent);
   }
-  requestAnimationFrame(turnStudent);
   await frame();
+  const jobs = meshJobs();
+  requestAnimationFrame(turnStudent);
+  await turn();
+  const gl2 = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
+  if (!gl2) throw new Error('This browser does not support WebGL 2, which UMD Simulator needs. Try a recent Chrome, Edge, Firefox or Safari.');
+  const autoPreset = initialQuality(gl2, navigator);
+  const renderer = new THREE.WebGLRenderer({ canvas, context: gl2, antialias: true });
+  renderer.setClearColor(0x1a1512);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  // The first request for an extension waits for every queued GPU command, such as shader compiles.
+  // Ask for the two that three.js fetches late while the GPU is still idle.
+  for (const name of ['EXT_texture_filter_anisotropic', 'KHR_parallel_shader_compile']) renderer.extensions.has(name);
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail(new Error('The graphics context was lost. Reload the page to continue (your progress is saved).')); });
 
   // sun with a shadow box that follows the player
   const sun = new THREE.DirectionalLight(0xffffff, 1);
@@ -309,7 +317,7 @@ async function boot() {
 
   await part(0.35, 'Painting the ground…');
   const stream = makeStream(); // the detailed ground, built around the camera
-  const T = await inSteps(buildTerrain(world, terrain, height, scene, surface, stream, pavingMaterials()));
+  const T = await inSteps(buildTerrain(world, terrain, height, scene, surface, stream, pavingMaterials(), jobs));
   scene.add(makeSky());
   // Start the ground shaders and textures while the CPU builds the buildings.
   // compile traverses the whole scene, so avoid repeating it at every step.
@@ -320,7 +328,11 @@ async function boot() {
   const skip = new Set(SKIP_IDS);
   const col = makeCollision(height, ground);
   const tB = performance.now();
-  const B = await inSteps(buildingSteps(world, scene, skip, { specs, col, height, lawnMaterial: T.lawnMaterial }));
+  if (/[?&](nobldg|bldgtest)\b/.test(location.search)) delete world.models;
+  const B = await inSteps(buildingSteps(world, scene, skip, { specs, col, height, lawnMaterial: T.lawnMaterial, jobs }));
+  const visit = readSpot(new URLSearchParams(location.search).get('spot'));
+  const start = visit ? [visit.x, visit.z] : SPAWN.solo;
+  B.updateVisibility(...start, PRESETS[settings.quality === 'auto' ? autoPreset : settings.quality].buildings);
   console.info(`[bldg] buildings built in ${(performance.now() - tB).toFixed(0)} ms`);
   loadBuildingSolids(col, B.collide);
   const buildingsById = new Map(world.buildings.map((b) => [b.id, b]));
@@ -337,7 +349,7 @@ async function boot() {
   buildWalks({ S: surface, scene, mats: pavingMaterials(), stream }); // and everywhere else's
   // The flyover and spawn share this stretch of the Mall. Include its road,
   // slab and lawn shaders in the warm-up, even if Play was pressed early.
-  stream.update(...SPAWN.solo, 0, 10);
+  stream.update(...start, 0, 10);
   renderer.compile(scene, camera);
   await part(0.73);
   const props = await inSteps(buildProps({ world, height: ground, col, scene }));
@@ -346,7 +358,6 @@ async function boot() {
   const player = makePlayer(scene, col, height);
   player.ch.applyLook(look);
   const events = makeEvents({ lm, scene });
-  const visit = readSpot(new URLSearchParams(location.search).get('spot')); // a spot from a feedback report
   const game = makeGame({ world, lm, col, scene, height: ground, ui, player, props, visiting: !!visit });
   await turn();
   const questMarkers = makeQuestMarkers();
@@ -419,7 +430,7 @@ async function boot() {
   }
 
   // ------------------------------------------------------------------ quality
-  let quality = settings.quality === 'auto' ? 'high' : settings.quality, renderScale = 1;
+  let quality = settings.quality === 'auto' ? autoPreset : settings.quality, renderScale = 1;
   function applyQuality() {
     const p = PRESETS[quality];
     const maxPx = quality === 'high' ? 3.7e6 : quality === 'medium' ? 2.3e6 : 1.0e6;
@@ -720,7 +731,7 @@ async function boot() {
       }
     };
   }
-  function onSettings() { sound.setVolume(settings.sfxVol ?? 1, settings.musicVol ?? 1); saveSettings(); if (!ready) { later.add(onSettings); return; } applyCrowd(); quality = settings.quality === 'auto' ? quality : settings.quality; renderScale = 1; applyQuality(); }
+  function onSettings() { sound.setVolume(settings.sfxVol ?? 1, settings.musicVol ?? 1); saveSettings(); if (!ready) { later.add(onSettings); return; } applyCrowd(); quality = settings.quality === 'auto' ? autoPreset : settings.quality; renderScale = 1; applyQuality(); }
   ui.onNewRun = () => { game.reset(); spawn(); setMode('walk'); toTitle(); };
   ui.onGraduate = toTitle;
 
@@ -741,12 +752,12 @@ async function boot() {
   // ------------------------------------------------------------------ frame loop
   const clock = new THREE.Clock();
   const bannerAt = new Map(); // place name -> when its banner last showed
-  let hudT = 0, placeT = 0, lastPlace = null, autoT = 0, autoFrames = 0, simTime = 0;
+  let hudT = 0, placeT = 0, lastPlace = null, autoT = 0, autoTimes = [], autoWait = 3, simTime = 0;
   let nextShadow = 0;
   let nextMap = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) game.save();
-    else { clock.getDelta(); autoT = 0; autoFrames = 0; }
+    else { clock.getDelta(); autoT = 0; autoTimes = []; }
   });
   const camYawFor = () => player.cam.yaw;
   let lastPush = 0, lastBoom = 0, wasRag = false, stride = 0, saying = null; const hussAt = new THREE.Vector3(), carStops = [], busStops3 = [], busEye = new THREE.Vector3(); let busYaw = null;
@@ -755,8 +766,9 @@ async function boot() {
   let camOverride = null;
 
   let activityMode = 'menu';
+  const forecast = travelForecast();
   function step(dt) {
-    if (mode === 'title' || mode === 'customize') portrait.update(dt);
+    if (mode === 'title' || mode === 'customize') student().update(dt);
     if (mode === 'customize') return;
     simTime += dt;
     U.uTime.value = simTime;
@@ -764,7 +776,6 @@ async function boot() {
     const playing = run && !game.S.finished && (!session.active ||
       (session.st.phase === 'play' && session.st.status === 'online' && game.S.started));
     const nextMode = playing ? (session.active ? 'multi' : 'solo') : 'menu';
-    if (mode === 'play') stream.ahead();
     if (activityMode !== nextMode) {
       activityMode = nextMode;
       document.dispatchEvent(new CustomEvent('umd:mode', { detail: nextMode }));
@@ -801,6 +812,7 @@ async function boot() {
         if (interiors.current) game.S.pos.push(interiors.current.key);
       }
       input.push = false; // one push per R press
+      forecast(interiors.current ? null : player.st.pos, dt, stream);
       player.updateCamera(camera, dt);
       windFx(dt);
       if (game.onBus && shuttle?.seat(busEye)) { // riding: you look around from inside the cabin, and turn with the bus
@@ -821,9 +833,11 @@ async function boot() {
       camera.position.set(t.x + Math.cos(a) * R, y + 55 - f * 12, t.z + Math.sin(a) * R);
       camera.lookAt(t.x, y + 12, t.z);
       camera.fov = 50; camera.updateProjectionMatrix();
-      const n = (i + 1) % tour.length; if (f > 0.3) stream.ahead(tour[n].x + Math.cos(n * 2.1) * R, tour[n].z + Math.sin(n * 2.1) * R, 55); // the next stop's ground
+      const n = (i + 1) % tour.length;
+      if (f > 0.3) stream.ahead(tour[n].x + Math.cos(n * 2.1) * R, tour[n].z + Math.sin(n * 2.1) * R, 55);
+      else stream.ahead();
     }
-    if (camOverride) { const c = camOverride; camera.position.set(c[0], c[1], c[2]); camera.lookAt(c[3], c[4], c[5]); camera.fov = c[6]; camera.updateProjectionMatrix(); } // sim.camAt (screenshots)
+    if (camOverride) { const c = camOverride; stream.ahead(); camera.position.set(c[0], c[1], c[2]); camera.lookAt(c[3], c[4], c[5]); camera.fov = c[6]; camera.updateProjectionMatrix(); } // sim.camAt (screenshots)
 
     // game days: crowds whenever a game quest is active
     const S = game.S;
@@ -910,7 +924,7 @@ async function boot() {
     circleGuide?.update(dt, player.st.pos, mode === 'play' && game.dareOpen && player.st.mode === 'walk');
     npcTags.update(camera, mode === 'play' && !interiors.current);
     soundscape.update(dt, { mode, run, hour, thrust: !!input.jump });
-    B.updateVisibility(camera.position.x, camera.position.z, PRESETS[quality].buildings);
+    B.updateVisibility(camera.position.x, camera.position.z, PRESETS[quality].buildings, stream.target);
     const flying = mode === 'play' && player.st.mode === 'jetpack' && !player.st.onGround;
     const fastFlight = flying && (player.st.vel.y > 1 || Math.hypot(player.st.dashX, player.st.dashZ) > 18);
     T.updateDetail(camera.position, renderer, !fastFlight);
@@ -918,32 +932,43 @@ async function boot() {
     renderer.render(scene, camera);
   }
 
+  let fastWindows = 0, climbed = false;
   function loop() {
     requestAnimationFrame(loop);
     const elapsed = clock.getDelta(), dt = Math.min(elapsed, 0.05);
     // Resizing clears the WebGL drawing buffer. Adjust quality before drawing this frame.
-    if (settings.quality === 'auto' && mode === 'play') {
-      autoFrames++; autoT += elapsed;
+    // Judge the typical frame, not the average. Loading hitches just after Play and the odd garbage
+    // collection would otherwise lower the resolution, and every resize stalls for about 0.2 s.
+    if (settings.quality !== 'auto' || mode !== 'play') { autoWait = 3; autoT = 0; autoTimes = []; }
+    else if (autoWait > 0) autoWait -= elapsed;
+    else {
+      autoTimes.push(elapsed); autoT += elapsed;
       if (autoT > 2) {
-        const fps = autoFrames / autoT;
-        if (fps < 45 && quality !== 'low') { quality = quality === 'high' ? 'medium' : 'low'; applyQuality(); }
-        else if (fps < 45 && renderScale > 0.6) { renderScale = Math.max(0.6, renderScale - 0.1); applyQuality(); }
-        else if (fps > 58 && renderScale < 1) { renderScale = Math.min(1, renderScale + 0.05); applyQuality(); }
-        autoT = 0; autoFrames = 0;
+        autoTimes.sort((a, b) => a - b);
+        const fps = 1 / autoTimes[autoTimes.length >> 1];
+        fastWindows = fps > 58 ? fastWindows + 1 : 0;
+        let changed = true;
+        if (fps < 45 && quality !== 'low') { quality = quality === 'high' ? 'medium' : 'low'; climbed = true; }
+        else if (fps < 45 && renderScale > 0.6) { renderScale = Math.max(0.6, renderScale - 0.1); climbed = true; }
+        else if (fastWindows >= 2 && renderScale < 1) renderScale = Math.min(1, renderScale + 0.05);
+        // The GPU guess can be cautious: after six smooth seconds, try one tier up, once.
+        else if (fastWindows >= 3 && !climbed && quality !== 'high') { quality = quality === 'low' ? 'medium' : 'high'; climbed = true; }
+        else changed = false;
+        if (changed) { fastWindows = 0; applyQuality(); }
+        autoT = 0; autoTimes = [];
       }
     }
     step(dt);
     // the still picture fades into the live view once the ground there has its detail
-    if (still && (mode === 'play' || (mode === 'title' && (!stream.waiting || simTime > 4)))) { const s = still; still = null; s.classList.add('gone'); setTimeout(() => s.remove(), 900); }
+    if (still && (mode === 'play' || (mode === 'title' && ((!stream.waiting && !B.stream.waiting) || simTime > 4)))) { const s = still; still = null; s.classList.add('gone'); setTimeout(() => s.remove(), 900); }
   }
 
   // Prepare the campus around spawn while the loading screen is still up. A one-pixel pass
   // uploads visible buffers and textures without shading an entire aerial view.
   await part(0.92, 'Preparing campus graphics…');
-  await renderer.compileAsync(scene, camera); await turn();
-  const radius = PRESETS[quality].buildings + 80;
+  const radius = 280;
   const overview = new THREE.OrthographicCamera(-radius, radius, radius, -radius, 1, 550);
-  overview.position.set(player.st.pos.x, 350, player.st.pos.z);
+  overview.position.set(start[0], 350, start[1]);
   overview.up.set(0, 0, -1);
   overview.lookAt(overview.position.x, 0, overview.position.z);
   const jetVisible = player.V.jetpack.visible;
@@ -954,6 +979,8 @@ async function boot() {
     props.update(overview.position.x, overview.position.z);
     T.updateDetail(player.st.pos, renderer);
     ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, game.questTargets());
+    // Compile once the spawn's buildings, trees and props are in, so no program links in the middle of a draw.
+    await renderer.compileAsync(scene, camera); await turn();
     renderer.setScissor(0, 0, 1, 1);
     renderer.setScissorTest(true);
     renderer.render(scene, overview);
@@ -975,11 +1002,11 @@ async function boot() {
     }
   }
 
-  setLoad(0.97, 'First frame…'); await turn();
-  { const was = mode; mode = 'title'; step(1 / 60); mode = was; } // (you may be picking clothes)
+  setLoad(0.97, 'First frame…'); await renderer.compileAsync(scene, camera); await turn();
+  if (!visit && !hurry) { const was = mode; mode = 'title'; step(1 / 60); mode = was; } // (you may be picking clothes)
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
-    stream, sound, soundscape, THREE, scene, camera, renderer, world, surface, ground, session, online, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, mall, squirrels, purpleLine, steam,
+    stream, sound, soundscape, THREE, scene, camera, renderer, world, surface, ground, session, online, bldg: { specs, detail: B.detail, stream: B.stream, jobs, autoPreset }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, mall, squirrels, purpleLine, steam,
     circleGuide, turfFriends, downtown,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => {
@@ -1006,7 +1033,17 @@ async function boot() {
       return { ms: +ms.toFixed(2), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, glError: gl.getError(), quality, dpr: renderer.getPixelRatio() };
     },
     camAt: (x, y, z, tx, ty, tz, fov = 50) => { camOverride = x == null ? null : [x, y, z, tx, ty, tz, fov]; },
-    setQuality: (q) => { settings.quality = q; quality = q === 'auto' ? 'high' : q; renderScale = 1; applyQuality(); },
+    // Screenshot tools can wait for a newly selected viewpoint without advancing game time.
+    settle: async () => {
+      const { x, y, z } = camera.position;
+      stream.ahead();
+      stream.update(x, z, y - height(x,z), Infinity);
+      do {
+        B.updateVisibility(x, z, PRESETS[quality].buildings, null, Infinity);
+        if (B.stream.waiting) await frame();
+      } while (B.stream.waiting);
+    },
+    setQuality: (q) => { settings.quality = q; quality = q === 'auto' ? autoPreset : q; renderScale = 1; applyQuality(); },
     stats: () => ({ buildings: world.buildings.length, buildingTris: B.tris, trees: trees.count, lamps: props.lamps, scooters: props.scooters.length }),
   };
 

@@ -90,6 +90,26 @@ function farBlob() {
   return mergeGeometries(parts);
 }
 
+// Keep the species silhouette and seasonal colour, dropping small branches
+// and most of the facets once they are only a few pixels wide.
+function middleTree(kind) {
+  const pine = kind === 1, small = kind === 2;
+  const trunk = new THREE.CylinderGeometry(0.15, small ? 0.2 : 0.35, small ? 3.5 : 7, 4, 1, true);
+  trunk.translate(0, small ? 1.75 : 3.5, 0);
+  const parts = [prep(trunk, 0)];
+  if (pine) {
+    for (const [r,y,h] of [[3.4,5.1,5.6],[2.4,8.5,5.6]]) {
+      const g = new THREE.ConeGeometry(r, h, 6); g.translate(0,y,0);
+      parts.push(prep(g, 1, [0,6.5,0,6]));
+    }
+  } else {
+    const r = small ? 2.6 : 4.8, y = small ? 4.4 : 9.5;
+    const g = new THREE.IcosahedronGeometry(r, 0); g.scale(1, 0.92, 1); g.translate(0, y, 0);
+    parts.push(prep(g, 1, [0,y,0,r]));
+  }
+  return mergeGeometries(parts);
+}
+
 function treeMaterial() {
   return litMaterial({
     uniforms: { uBare: { value: 0 } },
@@ -210,9 +230,9 @@ ${sh.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
     if (k !== 1) im.customDepthMaterial = depth;
     scene.add(im); return im;
   });
-  // mid tier: same prototypes, no shadow casting (the shadow box only covers ~95 m around the player)
-  const mid = protos.map((g, k) => {
-    const im = new THREE.InstancedMesh(g, k === 1 ? keep : mat, count);
+  // The shadow box only covers ~95 m around the player.
+  const mid = protos.map((_, k) => {
+    const im = new THREE.InstancedMesh(middleTree(k), k === 1 ? keep : mat, count);
     im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
     im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.name = 'trees-mid-' + k;
     scene.add(im); return im;
@@ -222,7 +242,7 @@ ${sh.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
   far.frustumCulled = false; far.count = 0; far.name = 'trees-far';
   scene.add(far);
 
-  const NEAR = { r: 260, shadow: 100 };
+  const NEAR = { r: 260, shadow: 150 };
   // Group candidates once so crossing a block never scans the full campus tree list.
   const cellSize = 160, cells = new Map();
   for (let i = 0; i < count; i++) {

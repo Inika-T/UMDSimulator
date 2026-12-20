@@ -1,7 +1,11 @@
 // Unit checks for pure game logic (no browser). Usage: node tools/test.mjs
 import assert from 'node:assert/strict';
 import { paintedRect } from '../src/terrain.js';
-import { makeStream } from '../src/stream.js';
+import { makeStream, initialQuality, travelForecast } from '../src/stream.js';
+import { sampleGrid, meshGrid } from '../src/grid.js';
+import { DeferredKit, unpack as unpackModel } from '../src/districts.js';
+import { basic } from '../src/models.js';
+import { finish } from '../src/steps.js';
 import { buildGnomon, hourAngle } from '../src/sundial.js';
 import { rubPose } from '../src/noserub.js';
 import * as THREE from 'three';
@@ -63,6 +67,74 @@ import { readFileSync } from 'node:fs';
   assert.deepEqual(events.slice(2), ['build 1000']);
   stream.update(1000, 0, 55, 0);
   assert.deepEqual(events.slice(3), ['show 1000', 'hide 0']);
+}
+
+// Fast travel loads ahead of movement, with bounded lookahead even for the jetpack.
+{
+  const stream = makeStream(), predict = travelForecast();
+  predict({x:0,z:0}, 1/60, stream);
+  predict({x:1,z:0}, 1/60, stream);
+  assert.ok(stream.target[0] >= 160 && stream.target[0] < 190);
+  predict({x:0,z:0}, 1/60, stream);
+  assert.ok(stream.target[0] < 0);
+  predict({x:1000,z:100}, 1/60, stream);
+  assert.equal(stream.target, null);
+  const gpu = name => ({getExtension: () => ({}), getParameter: () => name});
+  assert.equal(initialQuality(gpu('Intel UHD Graphics'), {}), 'low');
+  assert.equal(initialQuality(gpu('Intel Iris Xe'), {}), 'medium');
+  assert.equal(initialQuality(gpu('GeForce RTX'), {}), 'high');
+  assert.equal(initialQuality(gpu('GeForce RTX'), {deviceMemory:2}), 'low');
+}
+
+// Match Three's smooth normals at shared tile edges, including cutouts and the outer overlap.
+{
+  const g = { x0:-2, z0:1, step:4, nx:70, nz:72 };
+  const height = (x,z) => 10 + Math.sin(x) + x*z/300;
+  height.cutouts = [[0,0,20,20]];
+  for (const inside of [null, {x0:0,z0:0,x1:20,z1:20}]) {
+    const { position, normal, tiles } = meshGrid(sampleGrid(g, height, inside));
+    assert.equal(tiles.length,4);
+    const indices = tiles.flatMap(t => Array.from(t.indices));
+    assert.ok(indices.length < (g.nx-1)*(g.nz-1)*6);
+    assert.deepEqual(indices.slice(0,6), [0,70,1,1,70,71]);
+    const reference = new THREE.BufferGeometry();
+    reference.setAttribute('position', new THREE.BufferAttribute(position,3));
+    reference.setIndex(indices); reference.computeVertexNormals();
+    assert.deepEqual(normal, reference.attributes.normal.array);
+  }
+}
+
+// Download failure uses the same primitives, keeping large facade pieces first for mid-distance draws.
+{
+  const k = new DeferredKit();
+  k.box(0.5,0.5,0.5,'#000000',0,0,0).box(6,1,1,'#ffffff',0,2,0);
+  const { geometry, middle } = finish(k.build());
+  assert.equal(middle,36);
+  const a = geometry.attributes, count = a.position.count;
+  assert.equal(count,72);
+  assert.equal(a.color.getX(0),1);
+  const floats = new Float32Array(count*9);
+  Object.keys(basic).forEach((key,i) => floats.set(a[key].array, i*count*3));
+  const copy = unpackModel(floats.buffer, basic, count);
+  for (const key in basic) assert.deepEqual(copy.attributes[key].array, a[key].array);
+  assert.throws(() => unpackModel(floats.buffer, basic, count - 3));
+}
+
+// Physics is complete before the first model exists and stays unchanged after eviction.
+{
+  const buildings = [0,1000].map((x,id) => ({ id, p:[x,0,x+10,0,x+10,10,x,10].map(v=>v*10), b:100, lo:100, h:100 }));
+  const reference = buildBuildings({buildings},new THREE.Scene(),new Set());
+  const B = buildBuildings({buildings},new THREE.Scene(),new Set(),{jobs:{}});
+  const update = (x, ahead) => B.updateVisibility(x,0,1200,ahead,Infinity);
+  assert.deepEqual(B.collide,reference.collide);
+  const [one,two] = B.stream.cells;
+  update(0); update(0);
+  assert.ok(one.mesh.visible && !one.proxied && two.proxied && !two.mesh);
+  update(0,[1000,0]); update(0);
+  assert.ok(two.proxied && !two.mesh);
+  update(1000); update(1000);
+  assert.ok(two.mesh.visible && !one.mesh && one.proxied);
+  assert.deepEqual(B.collide,reference.collide);
 }
 
 // Old profiles fill new slots with defaults. Every style can be equipped,

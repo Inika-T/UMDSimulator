@@ -62,8 +62,13 @@ export function signMaterial(text, { bg = '#f4efe4', fg = '#7d1b1b', font = '600
   const ctx = cv.getContext('2d');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = fg; ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  let size = parseInt(font.match(/(\d+)px/)[1]);
-  while (ctx.measureText(text).width > w * 0.92 && size > 12) { size -= 2; ctx.font = font.replace(/\d+px/, size + 'px'); }
+  // The largest size, in 2 px steps down to 12 px, at which the text fits. Text gets narrower as the
+  // font shrinks, so a binary search finds it with a few measurements instead of up to 26.
+  const start = parseInt(font.match(/(\d+)px/)[1]), last = Math.max(0, Math.ceil((start - 12) / 2));
+  const fits = (k) => { ctx.font = font.replace(/\d+px/, start - 2 * k + 'px'); return ctx.measureText(text).width <= w * 0.92; };
+  let lo = 0, hi = last;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (fits(mid)) hi = mid; else lo = mid + 1; }
+  ctx.font = font.replace(/\d+px/, start - 2 * lo + 'px');
   ctx.fillText(text, w / 2, h / 2 + 2);
   const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
   const m = litMaterial({

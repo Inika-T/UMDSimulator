@@ -13,6 +13,14 @@ export function makePace() {
   const turn = () => new Promise((r) => { waiting.push(r); door.port2.postMessage(0); });
   return {
     turn,
-    async run(job) { for (;;) { const { done, value } = job.next(); if (done) return value; if (performance.now() - since > LONGEST) await turn(); } },
+    async run(job) {
+      let reply;
+      for (;;) {
+        const { done, value } = job.next(reply);
+        if (done) return value;
+        reply = value instanceof Promise ? await value : undefined;
+        if (performance.now() - since > LONGEST) await turn();
+      }
+    },
   };
 }
