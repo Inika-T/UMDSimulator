@@ -696,7 +696,7 @@ for (const [mode, speed] of [['bike', 17], ['skate', 15]]) {
   mckeldinShape(decodeRing(library.p), library.b / 100);
   const { zc, head, landing, face, foot, half, wing, outer, middle, lower, lawn, rise } = mckTerrace();
   // Pavers and signs draw on a canvas: a stand-in is enough here.
-  globalThis.document ??= { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {}, measureText: () => ({ width: 10 }) }) }) };
+  globalThis.document ??= { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {}, setTransform() {}, measureText: () => ({ width: 10 }) }) }) };
   buildMcKeldin({ height, col, scene: new THREE.Scene() });
   const walker = makePlayer(new THREE.Scene(), col, height);
   walker.teleport((landing + face) / 2, zc);

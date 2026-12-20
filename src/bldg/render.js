@@ -3,7 +3,7 @@
 // and the `extra` things (pools, volleyball courts, new buildings, custom builders).
 // Coordinates: x east, z south, metres. "o" = outward from a facade, "s" = rightward along it (looking at it).
 import * as THREE from 'three';
-import { Kit, mat, signMaterial, sweptMaterial } from '../kit.js';
+import { Kit, mat, signMaterial, sweptMaterial, textWidth } from '../kit.js';
 import { architecturalColor, lin, PAL, litMaterial } from '../gfx.js';
 import { proj, unproj, decodeRing } from '../data.js';
 import { pickStyle, pip, obb, insetRing, signedArea, OVERRIDES } from '../buildings.js';
@@ -1057,20 +1057,15 @@ function* buildSigns(S) {
     const pos = [], nrm = [], uv = [], idx = [];
     page.forEach((s, i) => {
       const col = i % 2, row = Math.floor(i / 2), x0 = col * SWd, y0 = row * SH;
-      let size = 92; const fam = s.font === 'sans' ? 'Helvetica, Arial, sans-serif' : 'Georgia, "Times New Roman", serif';
-      g.font = `700 ${size}px ${fam}`;
-      // Estimate the next size from the measured width. Measuring at every
-      // four-pixel step creates dozens of font layouts for long names.
-      let width = g.measureText(s.text).width;
-      while (width > SWd - 40 && size > 20) {
-        size = Math.max(20, Math.min(size - 4, 4 * Math.ceil(size * (SWd - 40) / (4 * width))));
-        g.font = `700 ${size}px ${fam}`;
-        width = g.measureText(s.text).width;
-      }
-      const tw = Math.min(SWd, width + 40);
+      // One font size per family, scaled down to fit (to 20 px): each new size costs a font lookup.
+      const font = `700 92px ${s.font === 'sans' ? 'Helvetica, Arial, sans-serif' : 'Georgia, "Times New Roman", serif'}`;
+      const full = textWidth(font, s.text), scale = Math.max(20 / 92, Math.min(1, (SWd - 40) / full));
+      const tw = Math.min(SWd, full * scale + 40);
       if (s.panel) { g.fillStyle = s.panel; g.fillRect(x0 + (SWd - tw) / 2, y0 + 4, tw, SH - 8); }
-      g.fillStyle = s.color; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(s.text, x0 + SWd / 2, y0 + SH / 2 + 4);
+      g.fillStyle = s.color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = font;
+      g.setTransform(scale, 0, 0, scale, x0 + SWd / 2, y0 + SH / 2 + 4);
+      g.fillText(s.text, 0, 0);
+      g.setTransform(1, 0, 0, 1, 0, 0);
       const hgt = (s.w * SH) / tw, u0 = (x0 + (SWd - tw) / 2) / PW, u1 = (x0 + (SWd + tw) / 2) / PW, v1 = 1 - y0 / PW, v0 = 1 - (y0 + SH) / PW;
       const b = pos.length / 3;
       for (const [a, c, u, v] of [[-1, -1, u0, v0], [1, -1, u1, v0], [1, 1, u1, v1], [-1, 1, u0, v1]]) {

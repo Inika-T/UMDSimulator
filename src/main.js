@@ -292,9 +292,10 @@ async function boot() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  // The first request for an extension waits for every queued GPU command, such as shader compiles.
-  // Ask for the two that three.js fetches late while the GPU is still idle.
-  for (const name of ['EXT_texture_filter_anisotropic', 'KHR_parallel_shader_compile']) renderer.extensions.has(name);
+  // Requesting an extension or reading a limit waits for every queued GPU command, such as shader
+  // compiles. Make the queries three.js would otherwise make mid-load while the GPU is still idle.
+  renderer.extensions.has('KHR_parallel_shader_compile');
+  renderer.capabilities.getMaxAnisotropy();
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail(new Error('The graphics context was lost. Reload the page to continue (your progress is saved).')); });
 
   // sun with a shadow box that follows the player
@@ -319,7 +320,7 @@ async function boot() {
   const stream = makeStream(); // the detailed ground, built around the camera
   const T = await inSteps(buildTerrain(world, terrain, height, scene, surface, stream, pavingMaterials(), jobs));
   scene.add(makeSky());
-  // Start the ground shaders and textures while the CPU builds the buildings.
+  // Start the ground textures (and shaders already in the scene) while the CPU builds the buildings.
   // compile traverses the whole scene, so avoid repeating it at every step.
   renderer.compile(scene, camera);
   for (const map of T.maps) { renderer.initTexture(map); await turn(); }
@@ -330,6 +331,7 @@ async function boot() {
   const tB = performance.now();
   if (/[?&](nobldg|bldgtest)\b/.test(location.search)) delete world.models;
   const B = await inSteps(buildingSteps(world, scene, skip, { specs, col, height, lawnMaterial: T.lawnMaterial, jobs }));
+  await inSteps(T.finish());
   const visit = readSpot(new URLSearchParams(location.search).get('spot'));
   const start = visit ? [visit.x, visit.z] : SPAWN.solo;
   B.updateVisibility(...start, PRESETS[settings.quality === 'auto' ? autoPreset : settings.quality].buildings);
@@ -963,6 +965,14 @@ async function boot() {
     if (still && (mode === 'play' || (mode === 'title' && ((!stream.waiting && !B.stream.waiting) || simTime > 4)))) { const s = still; still = null; s.classList.add('gone'); setTimeout(() => s.remove(), 900); }
   }
 
+  // A program's first draw checks its link log and reads its uniform locations from the GPU, and each read
+  // waits for every buffer and texture upload queued before it. Do this as soon as the programs have
+  // linked, while nothing else is queued.
+  async function warmPrograms() {
+    await renderer.compileAsync(scene, camera);
+    for (const program of renderer.info.programs) program.getUniforms();
+  }
+
   // Prepare the campus around spawn while the loading screen is still up. A one-pixel pass
   // uploads visible buffers and textures without shading an entire aerial view.
   await part(0.92, 'Preparing campus graphics…');
@@ -980,7 +990,7 @@ async function boot() {
     T.updateDetail(player.st.pos, renderer);
     ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, game.questTargets());
     // Compile once the spawn's buildings, trees and props are in, so no program links in the middle of a draw.
-    await renderer.compileAsync(scene, camera); await turn();
+    await warmPrograms(); await turn();
     renderer.setScissor(0, 0, 1, 1);
     renderer.setScissorTest(true);
     renderer.render(scene, overview);
@@ -1002,7 +1012,7 @@ async function boot() {
     }
   }
 
-  setLoad(0.97, 'First frame…'); await renderer.compileAsync(scene, camera); await turn();
+  setLoad(0.97, 'First frame…'); await warmPrograms(); await turn();
   if (!visit && !hurry) { const was = mode; mode = 'title'; step(1 / 60); mode = was; } // (you may be picking clothes)
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {

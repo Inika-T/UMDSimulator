@@ -53,6 +53,16 @@ export function mat(x, y, z, ry = 0, rx = 0, rz = 0) {
   return _m.clone().compose(_p, _q, _s);
 }
 
+// Width of text in a CSS font. Every sign measures on this one context: measuring on each new sign
+// canvas, after painting its background, took about nine times as long for the same widths. Each
+// font size not used before costs a font lookup, so signs keep their font's size and scale the text.
+let ruler = null;
+export function textWidth(font, text) {
+  ruler ??= document.createElement('canvas').getContext('2d');
+  ruler.font = font;
+  return ruler.measureText(text).width;
+}
+
 // text sign texture (canvas) -> material that still fogs and lights
 const signCache = new Map();
 export function signMaterial(text, { bg = '#f4efe4', fg = '#7d1b1b', font = '600 64px Georgia, serif', w = 1024, h = 160, glow = false, unlit = false } = {}) {
@@ -61,15 +71,11 @@ export function signMaterial(text, { bg = '#f4efe4', fg = '#7d1b1b', font = '600
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const ctx = cv.getContext('2d');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = fg; ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  // The largest size, in 2 px steps down to 12 px, at which the text fits. Text gets narrower as the
-  // font shrinks, so a binary search finds it with a few measurements instead of up to 26.
-  const start = parseInt(font.match(/(\d+)px/)[1]), last = Math.max(0, Math.ceil((start - 12) / 2));
-  const fits = (k) => { ctx.font = font.replace(/\d+px/, start - 2 * k + 'px'); return ctx.measureText(text).width <= w * 0.92; };
-  let lo = 0, hi = last;
-  while (lo < hi) { const mid = (lo + hi) >> 1; if (fits(mid)) hi = mid; else lo = mid + 1; }
-  ctx.font = font.replace(/\d+px/, start - 2 * lo + 'px');
-  ctx.fillText(text, w / 2, h / 2 + 2);
+  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = font;
+  // Shrink long text to fit, down to 12 px.
+  const start = parseInt(font.match(/(\d+)px/)[1]), scale = Math.max(Math.min(1, 12 / start), Math.min(1, w * 0.92 / textWidth(font, text)));
+  ctx.setTransform(scale, 0, 0, scale, w / 2, h / 2 + 2);
+  ctx.fillText(text, 0, 0);
   const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
   const m = litMaterial({
     uniforms: { uMap: { value: tex }, uGlow: { value: glow ? 1 : 0 } },

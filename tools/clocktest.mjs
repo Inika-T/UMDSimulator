@@ -10,7 +10,7 @@ import { makeTour } from '../src/tour.js';
 import { makeEvents } from '../src/events.js';
 
 // signs draw text on a canvas: a stand-in is enough here (as in tools/test.mjs)
-globalThis.document ??= { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {}, measureText: () => ({ width: 10 }) }) }) };
+globalThis.document ??= { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {}, setTransform() {}, measureText: () => ({ width: 10 }) }) }) };
 const world = JSON.parse(zlib.gunzipSync(fs.readFileSync('data/world.json.gz')).toString('utf8'));
 const height = () => 0;
 const tests = [];

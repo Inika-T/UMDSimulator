@@ -290,15 +290,25 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props, vis
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const [x, z] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
     const inside = (x, z) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
-    const segs = [];
+    // paving() reports at most 9 m, so only path segments within 9 m of their edge can lower a clearance.
+    // Bucket them on a grid and test just the segments near each candidate.
+    const G = 12, near = new Map();
     for (const w of world.ways) {
-      const r = decodeRing(w.p);
-      for (let i = 0; i < r.length - 1; i++) { const [ax, az] = r[i], [bx, bz] = r[i + 1]; if (Math.max(ax, bx) > x0 - 20 && Math.min(ax, bx) < x1 + 20 && Math.max(az, bz) > z0 - 20 && Math.min(az, bz) < z1 + 20) segs.push([ax, az, bx, bz, (w.w || 20) / 20]); }
+      const p = w.p, hw = (w.w || 20) / 20, r = 9 + hw;
+      for (let i = 0; i + 3 < p.length; i += 2) {
+        const ax = p[i] / 10, az = p[i + 1] / 10, bx = p[i + 2] / 10, bz = p[i + 3] / 10;
+        if (!(Math.max(ax, bx) > x0 - 20 && Math.min(ax, bx) < x1 + 20 && Math.max(az, bz) > z0 - 20 && Math.min(az, bz) < z1 + 20)) continue;
+        const seg = [ax, az, bx, bz, hw];
+        for (let cx = Math.floor((Math.min(ax, bx) - r) / G); cx <= Math.floor((Math.max(ax, bx) + r) / G); cx++)
+          for (let cz = Math.floor((Math.min(az, bz) - r) / G); cz <= Math.floor((Math.max(az, bz) + r) / G); cz++) {
+            const key = cx * 1e5 + cz; if (!near.has(key)) near.set(key, []); near.get(key).push(seg);
+          }
+      }
     }
     const avoid = [...lm.testudos.map((t) => [t.x, t.z, 6]), ...(lm.fountain ? [[lm.fountain.cx, lm.fountain.cz, lm.fountain.len / 2 + 6]] : [])];
     const clear = (x, z) => {
       let m = paving(x, z).d; // the Mall's built walks
-      for (const [ax, az, bx, bz, hw] of segs) { if (m <= 5) return m; const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t) - hw); }
+      for (const [ax, az, bx, bz, hw] of near.get(Math.floor(x / G) * 1e5 + Math.floor(z / G)) || []) { if (m <= 5) return m; const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t) - hw); }
       for (const [ax, az, r] of avoid) m = Math.min(m, Math.hypot(x - ax, z - az) - r);
       return m;
     };

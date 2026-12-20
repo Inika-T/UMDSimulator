@@ -494,12 +494,17 @@ export function* buildTerrain(world, terrain, height, scene, surface = null, str
     return group;
   }
   const nearMat = groundMat(coreTex, coreBox, near.uni);
-  const coreMesh = gridTiles(coreJob ? yield coreJob : meshGrid(coreSamples), surface ? groundMat(tex(mapCanvas), coreBox) : nearMat, 'ground-core');
-  const outerMesh = gridTiles(outerJob ? yield outerJob : meshGrid(outerSamples), groundMat(outerTex, outerBox), 'ground-outer');
-  scene.add(coreMesh, outerMesh);
-  if (surface) {
-    const paint = roadPaint(surface, world);
-    for (const far of [...coreMesh.children]) detail(far, far.userData.col / 64, far.userData.row / 64, paint);
+  const coreMat = surface ? groundMat(tex(mapCanvas), coreBox) : nearMat, outerMat = groundMat(outerTex, outerBox);
+  let coreMesh, outerMesh;
+  // The worker is usually still building the two meshes. Run this once the buildings are up.
+  function* finish() {
+    coreMesh = gridTiles(coreJob ? yield coreJob : meshGrid(coreSamples), coreMat, 'ground-core');
+    outerMesh = gridTiles(outerJob ? yield outerJob : meshGrid(outerSamples), outerMat, 'ground-outer');
+    scene.add(coreMesh, outerMesh);
+    if (surface) {
+      const paint = roadPaint(surface, world);
+      for (const far of [...coreMesh.children]) detail(far, far.userData.col / 64, far.userData.row / 64, paint);
+    }
   }
   // the real ground of one square: lawn opened up under its roads, the roads and their paint, and the walks
   function detail(far, bi, bj, paint) {
@@ -528,6 +533,6 @@ export function* buildTerrain(world, terrain, height, scene, surface = null, str
     near.update(x, z, outside ? Infinity : y - height(x, z), renderer, allowUpload);
   }
   // Upload the actual material textures (litMaterial clones its uniforms).
-  const maps = new Set([nearMat, coreMesh.children[0]?.material, outerMesh.children[0]?.material].filter(Boolean).map(m => m.uniforms.uMap.value));
-  return { coreMesh, outerMesh, coreBox, outerBox, coreCanvas: mapCanvas, updateDetail, lawnMaterial, maps };
+  const maps = new Set([nearMat, coreMat, outerMat].map(m => m.uniforms.uMap.value));
+  return { get coreMesh() { return coreMesh; }, get outerMesh() { return outerMesh; }, coreBox, outerBox, coreCanvas: mapCanvas, updateDetail, lawnMaterial, maps, finish };
 }
