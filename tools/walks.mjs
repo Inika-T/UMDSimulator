@@ -29,11 +29,14 @@ const height = makeHeight(terrain), raw = { ...world, ways: world.ways.slice(), 
 applyGrades(height, terrain, raw);
 const g = latticeOf(height, terrain.core);
 
+// The map has some slip lanes and drives as footways, 6 m wide and more: they are asphalt. And its trail is too wide.
+const slips = world.ways.filter((w) => w.c === 'f' && !w.far && w.w >= 60 && !w.n);
+world.ways = world.ways.filter((w) => !slips.includes(w)).map((w) => (w.n === 'Paint Branch Trail' && w.w > 40 ? { ...w, w: 32 } : w));
 const footprints = world.buildings.filter((b) => !b.far).map((b) => decodeRing(b.p)).filter((r) => r.length > 2);
 const roads = buildRoads(world, edits);
 const lots = world.areas.filter((a) => a.t === 'parking' && !a.far).map((a) => decodeRing(a.p)); lots.push(decodeRing(ESJ_LOT.p), ...edits.filter((e) => e.op === 'lot').map((e) => e.ring));
 const net = buildNet({ world, roads, edits, blockedRings: footprints, doors, lots, served: (x, z) => x > ESJ_WEST.west - 8 && x < ESJ_WEST.east + 3 && z > ESJ_WEST.north - 3 && z < ESJ_WEST.courtEnd + 3 });
-say(`${edits.length} edits; ${net.strokes.length} walks, ${(net.strokes.reduce((s, q) => s + q.len, 0) / 1000).toFixed(1)} km; on the curb ${(net.log.curbLen / 1000).toFixed(1)} km, verge ${(net.log.vergeLen / 1000).toFixed(1)} km; merged ${net.log.merged}, snapped ${net.log.snapped}, dropped ${net.log.dropped.length}, loose ends ${net.log.loose.length}, door spurs ${net.log.spurs}, doors with no way to a walk ${net.log.nodoor.length}`);
+say(`${edits.length} edits; ${net.strokes.length} walks, ${(net.strokes.reduce((s, q) => s + q.len, 0) / 1000).toFixed(1)} km; on the curb ${(net.log.curbLen / 1000).toFixed(1)} km, verge ${(net.log.vergeLen / 1000).toFixed(1)} km; merged ${net.log.merged}, snapped ${net.log.snapped}, joined side by side ${net.log.joined}, dropped ${net.log.dropped.length}, loose ends ${net.log.loose.length}, door spurs ${net.log.spurs}, doors with no way to a walk ${net.log.nodoor.length}`);
 if (net.missed.length) console.log('EDITS THAT MATCHED NOTHING:', net.missed.map((e) => e.file + ' ' + JSON.stringify(e).slice(0, 160)).join('\n  '));
 
 // ---- regions ------------------------------------------------------------------------------------------------------
@@ -48,11 +51,11 @@ const ringsOf = (l) => bag(l.flatMap((r) => ring(r)));
 const ofKind = (kind, brick) => edits.filter((e) => e.op === kind && (brick === undefined || !!e.brick === brick)).map((e) => e.ring);
 const footC = ringsOf(footprints), mallC = ringsOf(AREA), mallP = ringsOf(PIECES.map((p) => p.r));
 const lotC = ringsOf(lots);
-const brickC = ringsOf(ofKind('area', true)), lawnC = ringsOf(ofKind('lawn')), plazaC = ringsOf([...world.areas.filter((a) => a.t === 'plaza' && !a.far).map((a) => decodeRing(a.p)), ...ofKind('area')]);
+const overC = ringsOf(edits.filter((e) => e.op === 'area' && e.over).map((e) => e.ring)), greyC = ringsOf([...ofKind('grey'), ...ofKind('paver')]), brickC = ringsOf(ofKind('area', true)), lawnC = ringsOf(ofKind('lawn')), plazaC = ringsOf([...world.areas.filter((a) => a.t === 'plaza' && !a.far).map((a) => decodeRing(a.p)), ...ofKind('area')]);
 // ESJ's own paving and steps (src/bldg/custom/mckeldin-mall.js)
 const esj = [[ESJ_WEST.west, ESJ_WEST.north], [ESJ_WEST.east, ESJ_WEST.north], [ESJ_WEST.east, ESJ_WEST.courtEnd], [ESJ_WEST.west, ESJ_WEST.courtEnd]];
 const cutoutC = ringsOf((height.cutouts || []).map(([x0, z0, x1, z1]) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]));
-const keepC = ringsOf([...AREA, esj, ...ofKind('keepout')]), esjC = ringsOf([esj]), tracks = TRACKS.map((t) => unpack(t)), trackC = bag(tracks.flatMap((t) => strip(t, 3.5, { join: 'round' }))), roadC = bag(roadParts(roads));
+const keepC = ringsOf([...AREA, esj, ...ofKind('keepout')]), esjC = ringsOf([esj]), tracks = TRACKS.map((t) => unpack(t)), trackC = bag(tracks.flatMap((t) => strip(t, 3.5, { join: 'round' }))), roadC = bag([...roadParts(roads), ...slips.flatMap((w) => { const p = []; for (let k = 0; k < w.p.length; k += 2) p.push([w.p[k] / 10, w.p[k + 1] / 10]); return strip(p, 6, { join: 'round' }); })]), overS = bag(net.strokes.filter((s) => s.over).flatMap((s) => strip(s.pts, s.w)));
 
 // Steps: the 4 m terrain spreads a flight's drop into a slope, so the drop is gathered into groups of steps with level
 // landings between them. A flight with next to no drop becomes a plain slab.
@@ -60,7 +63,7 @@ const TREAD = 0.36, RISER = 0.155, DRIFT = 0.34; // DRIFT: how far a landing may
 for (const s of net.strokes) for (const m of s.marks) if (m.k === 't') {
   const drop = (a, b) => Math.abs(g(...pointAt(s.pts, b)) - g(...pointAt(s.pts, a)));
   for (let k = 0; k < 4 && drop(m.s0, m.s1) < 0.3; k++) { m.s0 = Math.max(0, m.s0 - 0.3); m.s1 = Math.min(s.len, m.s1 + 0.3); } // a short flight may reach a little further
-  const dy = drop(m.s0, m.s1), n = Math.round(dy / RISER); if (dy < 0.26 || n < 2) { m.k = 'ramp'; continue; }
+  const dy = drop(m.s0, m.s1), n = Math.round(dy / RISER); if (dy < 0.4 || n < 3) { m.k = 'ramp'; continue; } // one or two steps read better as a sloping slab
   const need = n * 0.29 - (m.s1 - m.s0); if (need > 0) { m.s0 = Math.max(0, m.s0 - need / 2 - 0.01); m.s1 = Math.min(s.len, m.s1 + need / 2 + 0.01); }
   const L = m.s1 - m.s0, slack = Math.max(0, L - n * TREAD); m.n = n; m.A = pointAt(s.pts, m.s0); m.B = pointAt(s.pts, m.s1);
   m.groups = Math.max(1, Math.min(n >> 1, Math.ceil((slack * dy / L) / (2 * DRIFT))));
@@ -86,10 +89,11 @@ const asphaltT = new Map(), walkT = new Map(), pavedT = new Map();
 for (const q of squares) {
   const w = within(q, OVER); if (!w) continue; const W = rect(w), clip = (l) => (l.length ? both(union(l), W) : []);
   const walls = clip(grow(union(footC(w)), -0.2, 'miter')), steps = clip(flightC(w)), mall = clip(mallP(w)), lawn = clip(lawnC(w)); // (slabs run a little way under the walls)
-  const rails = clip(trackC(w)), carriage = minus(rails.length ? close(union(clip(roadC(w)), close(rails, 1.2)), 0.35) : clip(roadC(w)), walls), lot = minus(clip(lotC(w)), union(walls, carriage));
+  const rails = clip(trackC(w)), carriage = minus(rails.length ? close(union(clip(roadC(w)), close(rails, 2.4)), 0.35) : clip(roadC(w)), union(walls, clip([...overS(w), ...overC(w)]))), lot = minus(clip(lotC(w)), union(walls, carriage));
   // where a marked crossing runs over a parking lot it stays asphalt
   let walks = union(clip([...plainC(w), ...plazaC(w)]), minus(clip(crossC(w)), lot));
-  walks = tidy(close(walks, 0.55), 0, 4); walks = both(minus(walks, union(carriage, walls, clip(keepC(w)), steps, lawn)), W);
+  walks = tidy(close(walks, 0.85), 0, 4); // (also the strip of grass between two walks side by side)
+  walks = both(minus(walks, union(carriage, walls, clip(keepC(w)), steps, lawn)), W);
   let asphalt = union(carriage, lot.length ? open(minus(lot, walks), 0.4, 'miter') : []);
   // slivers between a walk and the curb belong to the walk (the Mall's walks too)
   const paving = union(walks, mall); let gaps = [];
@@ -158,15 +162,15 @@ for (const q of squares) {
   ramped = union(ramped); walks = tidy(minus(walks, ramped), 0.4, 0.4, w);
   let apron = both(union(apronC(w)), asphalt); if (apron.length) apron = tidy(minus(apron, union(zebraC(w))), 1, 1, w);
   // brick: real brick walks and squares; a concrete walk that crosses one runs through it, so the two meet edge to edge
-  let brick = union(minus(union(brickS(w)), union(greyS(w))), brickC(w)); if (brick.length) brick = tidy(open(both(brick, walks), 0.2, 'miter'), 1.2, 0.5, w);
+  let brick = minus(union(minus(union(brickS(w)), union(greyS(w))), brickC(w)), union(greyC(w))); if (brick.length) brick = tidy(open(both(brick, walks), 0.2, 'miter'), 1.2, 0.5, w);
   const concrete = tidy(minus(walks, brick), 0.25, 0.1, w);
   // the curb stone along every edge of the asphalt that no slab stands on
   const curb = asphalt.length ? tidy(minus(both(grow(asphalt, KERB, 'miter', 2), W), union(asphalt, walks, ramped, paving, steps, walls, esjC(w))), 0.12, 0.05, w) : [];
   for (const [n, reg] of [['c', concrete], ['b', brick], ['k', curb], ['r', asphalt], ['a', apron]]) { sums[n] += put(n, reg, q); if (debug) dbgOut[n].push(...islands(both(reg, rect(within(q, 0) || w)))); }
   // the lawn mesh is opened up under everything that lies lower than it
   for (const [key, p] of tiles(union(asphalt, ramped, steps), o, TILE, q.ni, q.nj, q.i, q.j)) {
-    const [i, j] = key.split(',').map(Number); if ((i + 1) * TILE > (core.nx - 1) * 4 || (j + 1) * TILE > (core.nz - 1) * 4) continue;
-    const b = [o[0] + i * TILE, o[1] + j * TILE]; lawnArea += putTile('g', key, minus(rect([b[0], b[1], b[0] + TILE, b[1] + TILE]), union(p, cutoutC([b[0], b[1], b[0] + TILE, b[1] + TILE]))), b); (T[key] ||= {}).x = 1;
+    const [i, j] = key.split(',').map(Number), b = [o[0] + i * TILE, o[1] + j * TILE], e = [...b, Math.min(b[0] + TILE, o[0] + (core.nx - 1) * 4), Math.min(b[1] + TILE, o[1] + (core.nz - 1) * 4)]; if (e[0] >= e[2] || e[1] >= e[3]) continue;
+    lawnArea += putTile('g', key, minus(rect(e), union(p, cutoutC(e))), b); (T[key] ||= {}).x = 1;
   }
 }
 say('curbs, ramps', rampOut.length, 'steps', flights.length, 'tiles', Object.keys(T).length);
@@ -176,6 +180,15 @@ const doorGaps = doors.filter(([x, z, nx, nz]) => ![0.5, 1, 1.6].some((t) => onW
 
 // ---- the walking graph: strokes split wherever they meet ------------------------------------------------------------
 const links = edits.filter((e) => e.op === 'link').map((e) => ({ pts: e.pts, w: 2, len: length(e.pts), marks: [], link: true }));
+{ // a walk that ends in a square carries on, unseen, to the nearest walk across it, so people can get through
+  const g = new Grid(20); net.strokes.forEach((s) => s.pts.slice(1).forEach((b, i) => g.add({ s, a: s.pts[i], b }, bbox([s.pts[i], b]))));
+  for (const s of net.strokes) for (const p of [s.pts[0], s.pts.at(-1)]) {
+    const all = [...g.near(p[0], p[1], 30)].filter((q) => q.s !== s).map((q) => segNear(p, q.a, q.b)).filter((h) => h.d < 30).sort((a, b) => a.d - b.d); if (!all.length || all[0].d < 0.9 || !onWalk(...p)) continue;
+    const ok = (q, d) => { for (let t = 0.5; t < d; t += 0.5) if (!onWalk(p[0] + (q[0] - p[0]) * t / d, p[1] + (q[1] - p[1]) * t / d)) return false; return true; };
+    const hit = all.find((h) => ok(h.q, h.d)); if (hit) links.push({ pts: [p, hit.q], w: 2.4, len: hit.d, marks: [], link: true });
+  }
+  say('links across squares', links.length);
+}
 const asLine = (w) => { const pts = []; for (let k = 0; k < w.p.length; k += 2) pts.push([w.p[k] / 10, w.p[k + 1] / 10]); return { pts, w: w.w / 10, len: length(pts), marks: [], guided: !!w.guided, mall: !!w.mall }; };
 const fixed = (raw.pedestrianWays || []).filter((w) => w.guided || w.mall).map(asLine);
 const lines = [...net.strokes, ...links, ...fixed], sg = new Grid(20), cuts = lines.map(() => []);

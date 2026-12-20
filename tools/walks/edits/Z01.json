@@ -1,0 +1,10 @@
+[
+  {"op":"cut","from":[-863.0,-642.0],"to":[-813.0,-695.0],"why":"walk runs on the highway shoulder and ramp where the photo has only guardrail, and dead-ends into the road","sure":0.8},
+  {"op":"add","pts":[[-1099.2,-542.3],[-1096.4,-534.5],[-1092.2,-530.2],[-1086.0,-528.2]],"w":2.2,"curve":true,"why":"clubhouse circle sidewalk stops short (red ring); photo shows it curving on to the parking lot","sure":0.85},
+  {"op":"area","ring":[[-938.3,-324.2],[-935.4,-326.6],[-932.8,-324.4],[-927.7,-322.9],[-932.8,-316.7],[-933.6,-318.2],[-937.6,-322.2]],"brick":true,"why":"wide red brick forecourt between the beds, shown as a thin link","sure":0.7},
+  {"op":"area","ring":[[-1100.0,-657.0],[-1089.5,-657.0],[-1089.5,-632.0],[-1092.5,-623.0],[-1095.5,-623.0],[-1100.0,-640.0]],"why":"one wide paved drive round a planting island, shown as thin walks","sure":0.45},
+  {"op":"lawn","ring":[[-1097.3,-650.5],[-1096.0,-652.0],[-1093.8,-651.5],[-1093.0,-639.5],[-1094.5,-638.5],[-1096.5,-640.0]],"why":"planting island inside that paved drive","sure":0.45},
+  {"op":"lot","ring":[[-963.6,-379.6],[-952.8,-369.6],[-956.8,-360.0],[-964.0,-358.5],[-971.6,-358.8],[-970.4,-368.4]],"why":"paved service yard behind the clubhouse is mostly missing","sure":0.65},
+  {"op":"area","ring":[[-710.0,-566.0],[-701.0,-564.0],[-679.0,-549.0],[-692.5,-531.0],[-697.0,-529.5],[-719.0,-545.5]],"why":"paved banded courtyard shown only as a square of thin walks (centre partly hidden by trees)","sure":0.4},
+  {"op":"area","ring":[[-689.0,-438.6],[-672.0,-438.6],[-672.0,-431.0],[-689.0,-431.0]],"why":"paved forecourt in front of the door, shown as one stub","sure":0.6}
+]

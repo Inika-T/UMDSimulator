@@ -53,11 +53,15 @@ export function buildNet({ world, roads, edits = [], blockedRings, doors = [], l
     while (open.length) { open.sort((i, j) => D.get(i) - D.get(j)); const i = open.shift(); if (i === B) break; for (const id of nodes[i].e) { const e = edges.get(id), j = e.a === i ? e.b : e.a, d = D.get(i) + dist(nodes[i].p, nodes[j].p); if (d < (D.get(j) ?? Infinity)) { D.set(j, d); P.set(j, id); if (!open.includes(j)) open.push(j); } } }
     if (!P.has(B)) return false;
     for (let i = B; i !== A;) { const id = P.get(i), e = edges.get(id), j = e.a === i ? e.b : e.a; dropEdge(id); i = j; }
+    for (const end of [A, B]) { // what is left hanging goes too, if it is short and leads to no door
+      const run = []; let i = end, l = 0; while (nodes[i].e.size === (run.length ? 2 : 1) && !nodes[i].fixed) { const id = [...nodes[i].e].find((k) => !run.includes(k)), e = edges.get(id), j = e.a === i ? e.b : e.a; run.push(id); l += dist(nodes[i].p, nodes[j].p); i = j; if (l > 14) break; }
+      if (l <= 14 && nodes[i].e.size > 1 && !doors.some((d) => dist(d, nodes[end].p) < 4)) for (const id of run) dropEdge(id);
+    }
     return true;
   };
   const missed = [];
   for (const e of edits) {
-    if (e.op === 'cut') { if (!cutBetween(e.from, e.to, e.tol)) missed.push(e); }
+    if (e.op === 'cut') { if (!cutBetween(e.from, e.to, e.tol) && !cutBetween(e.from, e.to, 6.5)) missed.push(e); } // (a finished walk can lie some metres off its mapped line)
     if (e.op === 'clear') { // every walk inside a ring goes; those that cross its edge stop there
       let n = 0;
       for (const g of [...edges.values()]) { const a = nodes[g.a].p, b = nodes[g.b].p, ts = [0, 1]; for (let i = 0; i < e.ring.length; i++) { const x = cross(a, b, e.ring[i], e.ring[(i + 1) % e.ring.length]); if (x && x.t > 0 && x.t < 1 && x.u >= 0 && x.u <= 1) ts.push(x.t); }
@@ -197,14 +201,38 @@ export function buildNet({ world, roads, edits = [], blockedRings, doors = [], l
   // where along a stroke its steps, crossings and brick are (as points, re-measured once the shape is final)
   function marks(s, cum) { const out = []; let i = 0; while (i < s.ms.length) { let j = i; const tag = (m) => m.k + (m.b ? 'b' : ''); while (j + 1 < s.ms.length && tag(s.ms[j + 1]) === tag(s.ms[i])) j++; const m = s.ms[i]; if (m.k === 't' || m.k === 'x' || m.b) out.push({ k: m.k, b: m.b, m, a: s.raw[i], z: s.raw[j + 1], len: cum[j + 1] - cum[i] }); i = j + 1; } return out; }
 
+  const squares = [...lots, ...edits.filter((e) => e.op === 'area').map((e) => e.ring)]; // a walk may end in one of these
   // ---- 7. walks drawn by hand, as their own strokes
   const snapTo = new Set();
   for (const e of edits) if (e.op === 'add') {
-    const s = { raw: e.pts.map((p) => p.slice()), ids: [], ms: [], w: e.w || 2.4, hand: true, brick: !!e.brick, marks: [], loose: e.loose, curve: e.curve, free: e.free };
+    const s = { raw: e.pts.map((p) => p.slice()), ids: [], ms: [], w: e.w || 2.4, hand: true, brick: !!e.brick, marks: [], loose: e.loose, curve: e.curve, free: e.free, over: !!e.over };
     s.pts = e.curve ? fillet(e.pts, { dev: 3, maxT: 20, lo: 1 }) : s.raw; if (e.stairs) s.marks.push({ k: 't', b: false, m: { k: 't', t: { n: e.steps, h: e.rail } }, a: e.pts[0], z: e.pts.at(-1), len: length(e.pts) });
     strokes.push(s); snapTo.add(s);
   }
   for (const e of edits) if (e.op === 'width') { let hit = null; for (const s of strokes) { const n = lineNear(e.at, s.pts); if (n && n.d < 3.5 && (!hit || n.d < hit.d)) hit = { d: n.d, s }; } if (hit) { hit.s.w = e.w; hit.s.wfix = true; } else missed.push(e); }
+
+  // ---- 7b. two walks side by side, all but touching, are one: for that stretch the lesser takes the other's line
+  {
+    const ok = strokes.filter((s) => s.pts.length > 1 && !s.over && !(s.ms.length && s.ms.every((m) => m.k === 't'))), g = new Grid(20), rank = new Map();
+    ok.slice().sort((a, b) => (Math.abs(a.w - b.w) > 1.5 ? b.w - a.w : 0) || !!b.hand - !!a.hand || length(b.pts) - length(a.pts)).forEach((s, i) => rank.set(s, i));
+    const put = (s) => { for (let i = 0; i + 1 < s.pts.length; i++) g.add({ s, i, pts: s.pts }, bbox([s.pts[i], s.pts[i + 1]])); }; log.joined = 0; log.joinedAt = [];
+    for (const s of [...rank.keys()]) { // the greater ones first, so that three in a row end up on one line
+      for (let guard = 0; guard < 8 && !s.hand; guard++) {
+        const L = length(s.pts), runs = []; if (L < 12) break;
+        for (let at = 0; at <= L; at += 1) {
+          const p = pointAt(s.pts, at), d = dirAt(s.pts, at); let best = null;
+          for (const q of g.near(p[0], p[1], 8)) { if (q.pts !== q.s.pts) continue; const a = q.pts[q.i], b = q.pts[q.i + 1], n = segNear(p, a, b), t = turn(d, dir(a, b)); if (n.d > (s.w + q.s.w) / 2 + 1.6 || Math.min(t, 180 - t) > 16 || (best && n.d > best.d)) continue; best = { d: n.d, s: q.s }; }
+          if (!best) continue; const r = runs.find((r) => r.s === best.s && at - r.z < 6); if (r) { r.z = at; r.far = Math.max(r.far, best.d); } else runs.push({ s: best.s, a: at, z: at, far: best.d });
+        }
+        const r = runs.filter((r) => r.z - r.a > 11 && r.far > 0.3).sort((a, b) => b.z - b.a - a.z + a.a)[0]; if (!r) break;
+        if (s.marks.some((m) => m.k === 't' && [m.a, m.z].some((p) => { const at = lineNear(p, s.pts).s; return at > r.a - 1 && at < r.z + 1; }))) break;
+        const s0 = r.a < 4 ? 0 : r.a + 2.5, s1 = r.z > L - 4 ? L : r.z - 2.5, A = lineNear(pointAt(s.pts, s0), r.s.pts).s, B = lineNear(pointAt(s.pts, s1), r.s.pts).s;
+        const mid = A < B ? slice(r.s.pts, A, B) : slice(r.s.pts, B, A).reverse();
+        s.pts = dedupe([...(s0 ? slice(s.pts, 0, r.a) : []), ...mid, ...(s1 < L ? slice(s.pts, r.z, L) : [])], 0.05); log.joined++; log.joinedAt.push({ p: mid[mid.length >> 1], len: r.z - r.a });
+      }
+      put(s);
+    }
+  }
 
   // ---- 8. meet: the end of one walk lands on the centre line of the walk it joins, along its own direction
   const owner = new Map(); // node -> { mid: strokes through it, ends: [[stroke, end]] }
@@ -246,7 +274,7 @@ export function buildNet({ world, roads, edits = [], blockedRings, doors = [], l
       if (on) { land(s, e, on.s.pts, 4.5); continue; }
       const w = wallAhead(p, d, 5); if (w !== null) { if (w > 0.3 && pass === 0) setEnd(s, e, [p[0] + d[0] * (w + 0.2), p[1] + d[1] * (w + 0.2)]); continue; }
       const r = roads.near(p[0], p[1], 14)[0]; if (r && r.gap < 4) { if (r.gap > -0.5 && turn(d, dir(p, r.q)) < 60) setEnd(s, e, [p[0] + d[0] * (r.gap + 0.8), p[1] + d[1] * (r.gap + 0.8)]); continue; }
-      if (doors.some((q) => dist(q, p) < 4)) continue;
+      if (doors.some((q) => dist(q, p) < 4) || squares.some((r) => pip(p[0], p[1], r))) continue;
       if (onEdgeOfMall(p)) continue;
       if (!s.hand && length(s.pts) < RULES.STUB && pass === 1) { s.dead = true; log.dropped.push({ why: 'stub', p, len: length(s.pts) }); break; }
       if (pass === 1) log.loose.push({ p, len: length(s.pts) });

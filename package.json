@@ -11,7 +11,7 @@
     "build": "node tools/build.mjs",
     "check": "node tools/check.mjs",
     "sound": "node tools/soundcheck.mjs",
-    "test": "node tools/test.mjs && node tools/apitest.mjs && node tools/activitytest.mjs && node tools/roomtest.mjs && node tools/sessiontest.mjs && node tools/clocktest.mjs",
+    "test": "node tools/test.mjs && node tools/walkstest.mjs && node tools/apitest.mjs && node tools/activitytest.mjs && node tools/roomtest.mjs && node tools/sessiontest.mjs && node tools/clocktest.mjs",
     "dev": "node tools/build.mjs && npx wrangler pages dev --port 8788",
     "deploy": "node tools/build.mjs && npx wrangler pages deploy --branch main",
     "db:local": "npx wrangler d1 migrations apply umdsim --local",

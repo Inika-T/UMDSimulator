@@ -1,0 +1,510 @@
+[
+{
+"op": "area",
+"ring": [
+[
+-336,
+-631
+],
+[
+-332,
+-633.8
+],
+[
+-308,
+-613.5
+],
+[
+-299,
+-604.5
+],
+[
+-297.5,
+-603
+],
+[
+-276,
+-625
+],
+[
+-270,
+-622
+],
+[
+-263,
+-614
+],
+[
+-264,
+-592
+],
+[
+-269,
+-577
+],
+[
+-270,
+-562
+],
+[
+-277,
+-563
+],
+[
+-291,
+-577
+],
+[
+-309,
+-592
+],
+[
+-303,
+-598.5
+],
+[
+-323,
+-618.5
+]
+],
+"why": "wide diagonal promenade and terraced plaza, shown as thin lines",
+"sure": 0.85
+},
+{
+"op": "area",
+"ring": [
+[
+-287.5,
+-651.5
+],
+[
+-270,
+-651.5
+],
+[
+-270,
+-621
+],
+[
+-276,
+-621
+],
+[
+-276,
+-640
+]
+],
+"why": "wide entrance forecourt and walk north of the terrace",
+"sure": 0.85
+},
+{
+"op": "area",
+"ring": [
+[
+-621.5,
+-375
+],
+[
+-619.5,
+-378.5
+],
+[
+-613.5,
+-380
+],
+[
+-605,
+-377
+],
+[
+-602.5,
+-373
+],
+[
+-605,
+-370
+],
+[
+-602,
+-360
+],
+[
+-609,
+-357
+],
+[
+-615,
+-362
+],
+[
+-621.5,
+-370
+]
+],
+"brick": true,
+"why": "round red brick plaza is missing",
+"sure": 0.8
+},
+{
+"op": "area",
+"ring": [
+[
+-633,
+-352
+],
+[
+-624,
+-360.5
+],
+[
+-618.5,
+-357
+],
+[
+-627,
+-346
+]
+],
+"brick": true,
+"why": "broad brick approach from the street corner, shown as a thin V",
+"sure": 0.6
+},
+{
+"op": "area",
+"ring": [
+[
+-631.5,
+-607
+],
+[
+-618.5,
+-596.5
+],
+[
+-619,
+-592
+],
+[
+-625,
+-586
+],
+[
+-631,
+-583
+],
+[
+-642,
+-586
+],
+[
+-636,
+-593
+],
+[
+-632.5,
+-600
+]
+],
+"why": "paved forecourt between roundabout walk and garage stair towers",
+"sure": 0.75
+},
+{
+"op": "cut",
+"from": [
+-295,
+-479.4
+],
+"to": [
+-322,
+-443.9
+],
+"why": "walk runs diagonally across the parking lot with no path in photo",
+"sure": 0.85
+},
+{
+"op": "add",
+"pts": [
+[
+-331,
+-455.5
+],
+[
+-313.5,
+-444
+]
+],
+"w": 2.8,
+"why": "real paved walk along south side of the lot",
+"sure": 0.65
+},
+{
+"op": "add",
+"pts": [
+[
+-341.5,
+-452.5
+],
+[
+-340,
+-445
+],
+[
+-333.5,
+-440
+]
+],
+"w": 2.4,
+"curve": true,
+"why": "curved light walk beside the drive west of the lot",
+"sure": 0.45
+},
+{
+"op": "lot",
+"ring": [
+[
+-381,
+-462
+],
+[
+-374,
+-462
+],
+[
+-356,
+-448.5
+],
+[
+-340,
+-436
+],
+[
+-344,
+-430
+],
+[
+-350,
+-429.5
+],
+[
+-367,
+-441
+],
+[
+-381,
+-453
+]
+],
+"why": "asphalt service drive missing, game road stops short",
+"sure": 0.7
+},
+{
+"op": "add",
+"pts": [
+[
+-399.5,
+-470
+],
+[
+-377,
+-459.5
+]
+],
+"w": 4.5,
+"why": "wide concrete walk into the quad, missing",
+"sure": 0.75
+},
+{
+"op": "add",
+"pts": [
+[
+-381.1,
+-478.3
+],
+[
+-362.2,
+-466.8
+],
+[
+-346.5,
+-454
+]
+],
+"w": 2.4,
+"why": "long quad path, missing",
+"sure": 0.85
+},
+{
+"op": "add",
+"pts": [
+[
+-376,
+-486.8
+],
+[
+-381.1,
+-478.3
+],
+[
+-388.8,
+-468.5
+]
+],
+"w": 2.4,
+"why": "quad cross path from north building to the wide walk, missing",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+-359.4,
+-465
+],
+[
+-366.8,
+-452.5
+]
+],
+"w": 2.6,
+"why": "short quad link to the service drive, missing",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+-420,
+-377
+],
+[
+-417.2,
+-345
+]
+],
+"w": 3.8,
+"why": "wide straight walk from plaza down to the street sidewalk, missing",
+"sure": 0.65
+},
+{
+"op": "area",
+"ring": [
+[
+-443,
+-394
+],
+[
+-431,
+-396
+],
+[
+-428,
+-399
+],
+[
+-420,
+-399
+],
+[
+-408,
+-389
+],
+[
+-411,
+-381
+],
+[
+-398,
+-376
+],
+[
+-393,
+-372.5
+],
+[
+-398,
+-368
+],
+[
+-410,
+-375
+],
+[
+-422,
+-376.5
+],
+[
+-429,
+-378
+],
+[
+-441,
+-381
+]
+],
+"why": "large paved forecourt shown as a single thin line",
+"sure": 0.75
+},
+{
+"op": "area",
+"ring": [
+[
+-652.8,
+-666.8
+],
+[
+-646.4,
+-667.6
+],
+[
+-644,
+-659.2
+],
+[
+-649.2,
+-657
+]
+],
+"brick": true,
+"why": "brick approach to the round brick court is much wider than the line",
+"sure": 0.55
+},
+{
+"op": "area",
+"ring": [
+[
+-432,
+-637
+],
+[
+-403.5,
+-637
+],
+[
+-403.5,
+-634
+],
+[
+-409,
+-630.5
+],
+[
+-414,
+-627
+],
+[
+-420,
+-626
+],
+[
+-426,
+-629
+],
+[
+-432,
+-632.5
+]
+],
+"why": "half-round entrance terrace of the building is only thin lines",
+"sure": 0.55
+}
+]

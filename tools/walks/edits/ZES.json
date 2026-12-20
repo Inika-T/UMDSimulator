@@ -1,0 +1,93 @@
+[
+{
+"op": "cut",
+"from": [
+498.0,
+170.7
+],
+"to": [
+653.0,
+242.3
+],
+"why": "diagonal walk and its crossing run over the open oval lawn; no path in either photo (starts west of the strip)",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+672.0,
+-128.9
+],
+"to": [
+707.0,
+-104.1
+],
+"why": "walk runs out into the parking lot and stops; photo shows only lot and concrete pads",
+"sure": 0.65
+},
+{
+"op": "cut",
+"from": [
+668.8,
+-122.1
+],
+"to": [
+719.4,
+-85.6
+],
+"why": "second walk running out into the same parking lot and stopping",
+"sure": 0.65
+},
+{
+"op": "area",
+"ring": [
+[
+691.5,
+-457.5
+],
+[
+697.3,
+-477.5
+],
+[
+711.0,
+-473.0
+],
+[
+704.5,
+-455.0
+]
+],
+"why": "wide concrete forecourt south of the chapel is shown only as an L of walk",
+"sure": 0.5
+},
+{
+"op": "cut",
+"from": [
+662.0,
+325.7
+],
+"to": [
+679.6,
+332.2
+],
+"why": "walk hooks off the sidewalk into the parking lot; no path there",
+"sure": 0.55
+},
+{
+"op": "add",
+"pts": [
+[
+280.2,
+705.3
+],
+[
+272.0,
+704.0
+]
+],
+"w": 2.4,
+"why": "south sidewalk stops short of the drive corner; photo carries it to the road edge",
+"sure": 0.75
+}
+]

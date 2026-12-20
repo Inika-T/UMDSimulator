@@ -1,4 +1,1002 @@
 [
- {"op":"area","ring":[[-269.2,-188.5],[-256.5,-188.5],[-256.5,-173.4],[-269.2,-173.4]],"why":"Stamp's south plaza: pale edges round the brick, from the steps down to the sidewalk","sure":1},
- {"op":"area","brick":true,"ring":[[-267.7,-188.5],[-258,-188.5],[-258,-174.6],[-267.7,-174.6]],"why":"Stamp's south plaza: the broad brick middle, centered on the doors","sure":1}
+{
+"op": "area",
+"ring": [
+[
+-269.2,
+-188.5
+],
+[
+-256.5,
+-188.5
+],
+[
+-256.5,
+-173.4
+],
+[
+-269.2,
+-173.4
+]
+],
+"why": "Stamp's south plaza: pale edges round the brick, from the steps down to the sidewalk",
+"sure": 1
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+-267.7,
+-188.5
+],
+[
+-258,
+-188.5
+],
+[
+-258,
+-174.6
+],
+[
+-267.7,
+-174.6
+]
+],
+"why": "Stamp's south plaza: the broad brick middle, centered on the doors",
+"sure": 1
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+51.0,
+411.3
+],
+[
+50.8,
+413.3
+],
+[
+50.1,
+415.3
+],
+[
+49.0,
+417.0
+],
+[
+47.5,
+418.5
+],
+[
+45.8,
+419.6
+],
+[
+43.8,
+420.3
+],
+[
+41.8,
+420.5
+],
+[
+39.8,
+420.3
+],
+[
+37.8,
+419.6
+],
+[
+36.1,
+418.5
+],
+[
+34.6,
+417.0
+],
+[
+33.5,
+415.3
+],
+[
+32.8,
+413.3
+],
+[
+32.6,
+411.3
+],
+[
+32.8,
+409.3
+],
+[
+33.5,
+407.3
+],
+[
+34.6,
+405.6
+],
+[
+36.1,
+404.1
+],
+[
+37.8,
+403.0
+],
+[
+39.8,
+402.3
+],
+[
+41.8,
+402.1
+],
+[
+43.8,
+402.3
+],
+[
+45.8,
+403.0
+],
+[
+47.5,
+404.1
+],
+[
+49.0,
+405.6
+],
+[
+50.1,
+407.3
+],
+[
+50.8,
+409.3
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+33.4,
+381
+],
+[
+36.2,
+381
+],
+[
+36.2,
+405.5
+],
+[
+33.4,
+405.5
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+47.8,
+381
+],
+[
+51,
+381
+],
+[
+51,
+405.5
+],
+[
+47.8,
+405.5
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+40.6,
+419.5
+],
+[
+44,
+419.5
+],
+[
+44,
+447
+],
+[
+40.6,
+447
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+-8,
+410.2
+],
+[
+34,
+410.2
+],
+[
+34,
+414.2
+],
+[
+-8,
+414.2
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+31,
+358
+],
+[
+52.5,
+358
+],
+[
+52.5,
+364.2
+],
+[
+31,
+364.2
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+29,
+369.3
+],
+[
+53,
+369.3
+],
+[
+53,
+377.5
+],
+[
+29,
+377.5
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+71,
+390
+],
+[
+77,
+383
+],
+[
+84.5,
+390
+],
+[
+76,
+396.5
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "paver",
+"ring": [
+[
+47.4,
+411.3
+],
+[
+47.3,
+412.5
+],
+[
+46.8,
+413.7
+],
+[
+46.2,
+414.8
+],
+[
+45.3,
+415.7
+],
+[
+44.2,
+416.3
+],
+[
+43.0,
+416.8
+],
+[
+41.8,
+416.9
+],
+[
+40.6,
+416.8
+],
+[
+39.4,
+416.3
+],
+[
+38.3,
+415.7
+],
+[
+37.4,
+414.8
+],
+[
+36.8,
+413.7
+],
+[
+36.3,
+412.5
+],
+[
+36.2,
+411.3
+],
+[
+36.3,
+410.1
+],
+[
+36.8,
+408.9
+],
+[
+37.4,
+407.8
+],
+[
+38.3,
+406.9
+],
+[
+39.4,
+406.3
+],
+[
+40.6,
+405.8
+],
+[
+41.8,
+405.7
+],
+[
+43.0,
+405.8
+],
+[
+44.2,
+406.3
+],
+[
+45.3,
+406.9
+],
+[
+46.2,
+407.8
+],
+[
+46.8,
+408.9
+],
+[
+47.3,
+410.1
+]
+],
+"why": "pale middle of the quad's brick circle",
+"sure": 0.9
+},
+{
+"op": "cut",
+"from": [
+-90,
+-160.5
+],
+"to": [
+-48,
+-163.2
+],
+"why": "second walk beside the new Campus Drive sidewalk",
+"sure": 0.8
+},
+{
+"op": "area",
+"ring": [
+[
+-102.5,
+-166.5
+],
+[
+-85.5,
+-166.5
+],
+[
+-91.6,
+-157.4
+],
+[
+-95.8,
+-157.4
+],
+[
+-102.5,
+-163.5
+]
+],
+"why": "one paved corner where the crossing and the diagonal meet",
+"sure": 0.8
+},
+{
+"op": "area",
+"ring": [
+[
+-97.7,
+-189.6
+],
+[
+-97.9,
+-188.0
+],
+[
+-98.5,
+-186.4
+],
+[
+-99.5,
+-185.1
+],
+[
+-100.8,
+-184.1
+],
+[
+-102.4,
+-183.5
+],
+[
+-104.0,
+-183.3
+],
+[
+-105.6,
+-183.5
+],
+[
+-107.2,
+-184.1
+],
+[
+-108.5,
+-185.1
+],
+[
+-109.5,
+-186.4
+],
+[
+-110.1,
+-188.0
+],
+[
+-110.3,
+-189.6
+],
+[
+-110.1,
+-191.2
+],
+[
+-109.5,
+-192.8
+],
+[
+-108.5,
+-194.1
+],
+[
+-107.2,
+-195.1
+],
+[
+-105.6,
+-195.7
+],
+[
+-104.0,
+-195.9
+],
+[
+-102.4,
+-195.7
+],
+[
+-100.8,
+-195.1
+],
+[
+-99.5,
+-194.1
+],
+[
+-98.5,
+-192.8
+],
+[
+-97.9,
+-191.2
+]
+],
+"why": "round paved landing below Hornbake's steps",
+"sure": 0.95
+},
+{
+"op": "area",
+"ring": [
+[
+-5.3,
+-192.0
+],
+[
+-5.5,
+-190.4
+],
+[
+-6.1,
+-188.8
+],
+[
+-7.1,
+-187.5
+],
+[
+-8.4,
+-186.5
+],
+[
+-10.0,
+-185.9
+],
+[
+-11.6,
+-185.7
+],
+[
+-13.2,
+-185.9
+],
+[
+-14.7,
+-186.5
+],
+[
+-16.1,
+-187.5
+],
+[
+-17.1,
+-188.8
+],
+[
+-17.7,
+-190.4
+],
+[
+-17.9,
+-192.0
+],
+[
+-17.7,
+-193.6
+],
+[
+-17.1,
+-195.2
+],
+[
+-16.1,
+-196.5
+],
+[
+-14.8,
+-197.5
+],
+[
+-13.2,
+-198.1
+],
+[
+-11.6,
+-198.3
+],
+[
+-10.0,
+-198.1
+],
+[
+-8.4,
+-197.5
+],
+[
+-7.1,
+-196.5
+],
+[
+-6.1,
+-195.2
+],
+[
+-5.5,
+-193.6
+]
+],
+"why": "round paved landing east of Hornbake's plaza",
+"sure": 0.95
+},
+{
+"op": "width",
+"at": [
+-64.6,
+-195
+],
+"w": 5,
+"why": "Hornbake's main steps are about 6 m wide",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+-49,
+637
+],
+"to": [
+-48.5,
+667
+],
+"why": "ragged wide strip across the South Campus Commons green",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+-50.4,
+634
+],
+[
+-51.2,
+668
+]
+],
+"w": 2.6,
+"why": "the straight narrow walk across the green, from the photo",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+652,
+-236
+],
+"to": [
+709.5,
+-171.5
+],
+"why": "sidewalk lay on the highway's edge",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+650.5,
+-236.8
+],
+[
+660.6,
+-226.9
+],
+[
+671,
+-217
+],
+[
+681.5,
+-206.3
+],
+[
+686,
+-201.8
+],
+[
+694.8,
+-191.8
+],
+[
+703,
+-179.5
+],
+[
+709.5,
+-171.5
+]
+],
+"w": 2.2,
+"curve": true,
+"why": "sidewalk beside the highway and across the slip lanes, from the photo",
+"sure": 0.85
+},
+{
+"op": "add",
+"pts": [
+[
+660.6,
+324
+],
+[
+664.6,
+331
+],
+[
+664.1,
+337
+],
+[
+661.9,
+346
+],
+[
+659,
+356.5
+],
+[
+657.6,
+363
+],
+[
+659.5,
+368.8
+]
+],
+"w": 2,
+"curve": true,
+"why": "sidewalk on the east side of the short drive",
+"sure": 0.85
+},
+{
+"op": "cut",
+"from": [
+659.8,
+332.5
+],
+"to": [
+659,
+339
+],
+"why": "tail between the two sidewalks of the short drive",
+"sure": 0.7
+},
+{
+"op": "add",
+"pts": [
+[
+-248.8,
+-518
+],
+[
+-248.8,
+-511.6
+]
+],
+"w": 4,
+"why": "the entrance has no way to the sidewalk in front of it",
+"sure": 0.7
+},
+{
+"op": "cut",
+"from": [
+-260.6,
+-501
+],
+"to": [
+-269.5,
+-501.5
+],
+"why": "sidewalk runs on into the grass past its real end",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+147.3,
+-242.4
+],
+[
+147.3,
+-232.4
+]
+],
+"w": 5,
+"why": "wide entrance steps, centred on the door",
+"sure": 0.8
+},
+{
+"op": "area",
+"ring": [
+[
+141.4,
+-235.6
+],
+[
+152.6,
+-235.6
+],
+[
+152.6,
+-231.2
+],
+[
+141.4,
+-231.2
+]
+],
+"why": "paved landing in front of the entrance",
+"sure": 0.85
+},
+{
+"op": "cut",
+"from": [
+666.4,
+226
+],
+"to": [
+655.6,
+226.4
+],
+"why": "entrance walk is off the door's centre",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+668,
+226.7
+],
+[
+655.6,
+226.7
+]
+],
+"w": 3,
+"why": "entrance walk, centred on the door",
+"sure": 0.85
+},
+{
+"op": "add",
+"pts": [
+[
+647.4,
+193.2
+],
+[
+652,
+203.4
+],
+[
+655,
+212.5
+],
+[
+656.4,
+221
+],
+[
+656.3,
+230
+],
+[
+654.8,
+239.6
+],
+[
+653.4,
+244
+]
+],
+"w": 2.2,
+"curve": true,
+"why": "sidewalk along the east side of the road, missing between two that stop there",
+"sure": 0.85
+},
+{
+"op": "area",
+"ring": [
+[
+229.4,
+-475.5
+],
+[
+235.8,
+-475.5
+],
+[
+235.8,
+-465.6
+],
+[
+229.4,
+-465.6
+]
+],
+"why": "the courtyard entrance is 6 m wide",
+"sure": 0.9
+}
 ]

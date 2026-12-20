@@ -1,0 +1,24 @@
+[
+ {"op":"cut","from":[171.0,-978.3],"to":[303.0,-991.8],"why":"North walk of the lot is drawn about 3 m south of the real one, on the parked cars (both photos)","sure":0.9},
+ {"op":"clear","ring":[[284.5,-980.5],[292.0,-980.5],[292.0,-976.0],[284.5,-976.0]],"why":"Ramp stub left from the old walk line; re-added from the new line","sure":0.7},
+ {"op":"add","pts":[[169.0,-978.2],[175.0,-981.2],[200.0,-982.0],[228.0,-982.7],[255.0,-983.1],[284.0,-983.7],[287.0,-984.6],[296.0,-991.0],[301.0,-991.8],[306.0,-991.8]],"w":3.2,"why":"North walk of the lot on its real line","sure":0.9},
+ {"op":"add","pts":[[287.0,-984.6],[289.0,-977.5]],"w":2.2,"why":"Keep the ramp link from the walk to the lot","sure":0.6},
+ {"op":"lot","ring":[[170.0,-979.8],[284.0,-982.0],[285.0,-974.5],[170.0,-972.0]],"why":"North row of parking spaces is left as grass once the walk is moved","sure":0.75},
+ {"op":"area","ring":[[160.0,-981.5],[167.5,-981.3],[167.5,-974.0],[160.0,-973.8]],"why":"Promenade here is about 8 m wide (it starts west of the zone at about x 148)","sure":0.6},
+
+ {"op":"add","pts":[[374.5,-1010.0],[371.0,-1006.0],[368.5,-1000.5],[365.5,-995.5],[363.0,-992.0]],"w":2.0,"curve":true,"why":"Clear curved path cutting the corner from the road walk to the lot walk is missing","sure":0.85},
+ {"op":"width","at":[355.6,-1050.0],"w":3.0,"why":"Walk west of the road is about 2.5 m in the photo, nearly 5 m in the game","sure":0.7},
+ {"op":"width","at":[372.0,-1019.0],"w":3.0,"why":"Same walk, too wide","sure":0.65},
+ {"op":"width","at":[376.3,-1001.0],"w":3.0,"why":"Same walk, too wide","sure":0.6},
+ {"op":"width","at":[387.0,-970.0],"w":3.0,"why":"Walk along the lot edge is 2 to 3 m in the photo, over 6 m in the game","sure":0.6},
+ {"op":"width","at":[388.4,-900.0],"w":3.0,"why":"Same lot-edge walk, about 6 m in the game","sure":0.65},
+ {"op":"width","at":[388.0,-870.0],"w":3.0,"why":"Same lot-edge walk, about 6 m in the game","sure":0.65},
+
+ {"op":"area","ring":[[416.5,-1002.5],[447.0,-1003.0],[447.0,-995.0],[427.0,-995.0],[416.5,-996.0]],"why":"Wide paved forecourt between the drive and the hockey field walks","sure":0.8},
+
+ {"op":"add","pts":[[242.0,-734.0],[242.0,-713.0],[245.0,-708.5],[252.0,-708.0]],"w":2.4,"why":"Paved walk beside the ramp, between the lot and the building, is missing","sure":0.6},
+ {"op":"area","ring":[[240.5,-713.0],[251.0,-713.0],[251.0,-704.0],[243.0,-704.0],[240.5,-708.0]],"why":"Paved forecourt at the south-west corner of the building","sure":0.6},
+
+ {"op":"area","ring":[[380.8,-779.0],[383.5,-779.5],[386.0,-776.0],[385.5,-742.0],[382.0,-741.0],[380.3,-749.0],[383.3,-757.0],[383.3,-768.0],[380.8,-772.0]],"why":"Pavement along the road here is about 5 to 6 m wide, shown as a 3 m walk","sure":0.55},
+ {"op":"add","pts":[[384.5,-749.0],[380.0,-744.5],[375.0,-739.5]],"w":2.0,"why":"Diagonal link across the corner lawn is missing","sure":0.7}
+]

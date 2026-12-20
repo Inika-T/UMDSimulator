@@ -1,0 +1,259 @@
+[
+{
+"op": "area",
+"ring": [
+[
+-440.4,
+-156.5
+],
+[
+-411,
+-156.5
+],
+[
+-411,
+-145
+],
+[
+-440.4,
+-145
+]
+],
+"why": "paved forecourt at the field house entrance shown as one thin stub",
+"sure": 0.85
+},
+{
+"op": "area",
+"ring": [
+[
+-488.5,
+-156
+],
+[
+-473,
+-156
+],
+[
+-473,
+-144
+],
+[
+-488.5,
+-144
+]
+],
+"why": "wide paved landing west of the field house is missing",
+"sure": 0.65
+},
+{
+"op": "area",
+"ring": [
+[
+-376.8,
+-188.8
+],
+[
+-364,
+-188.8
+],
+[
+-361.6,
+-181.6
+],
+[
+-356,
+-176
+],
+[
+-350.4,
+-173.2
+],
+[
+-368,
+-173.2
+],
+[
+-368,
+-170
+],
+[
+-376.8,
+-170
+]
+],
+"why": "wide paved court beside the white field house shown as thin lines",
+"sure": 0.7
+},
+{
+"op": "cut",
+"from": [
+-399.5,
+-124.5
+],
+"to": [
+-376,
+-124.6
+],
+"why": "second walk on the lawn 4 m south of the Campus Drive sidewalk",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+-325.3,
+-143.8
+],
+"to": [
+-307.3,
+-146.9
+],
+"why": "second walk on a planted strip beside the road; the real walk is the one just south",
+"sure": 0.55
+},
+{
+"op": "cut",
+"from": [
+-497,
+-123.2
+],
+"to": [
+-478,
+-123.2
+],
+"why": "two walks side by side along Campus Drive; the photo has one, nearer the road",
+"sure": 0.7
+},
+{
+"op": "cut",
+"from": [
+-489.2,
+-27
+],
+"to": [
+-491.8,
+-13.5
+],
+"why": "zigzag brick walk crosses a planted bed in Stamp's plaza",
+"sure": 0.75
+},
+{
+"op": "cut",
+"from": [
+-463.6,
+-20
+],
+"to": [
+-474,
+13
+],
+"why": "S-shaped walk crosses the rock sculptures in the plaza; no such path",
+"sure": 0.65
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+-490,
+-32
+],
+[
+-469,
+-32
+],
+[
+-465,
+-27
+],
+[
+-462.6,
+-23
+],
+[
+-462.6,
+14
+],
+[
+-472,
+18.5
+],
+[
+-455,
+19
+],
+[
+-455,
+34
+],
+[
+-486,
+34
+],
+[
+-486,
+10
+],
+[
+-490.4,
+10
+],
+[
+-497,
+3
+],
+[
+-498.4,
+-2.6
+],
+[
+-486.4,
+-14.6
+],
+[
+-488,
+-22
+]
+],
+"why": "Stamp's brick plaza is one wide paved space, shown as thin lines",
+"sure": 0.75
+},
+{
+"op": "lawn",
+"ring": [
+[
+-479.6,
+-18.2
+],
+[
+-473.6,
+-23
+],
+[
+-467.4,
+-23
+],
+[
+-465.5,
+-21
+],
+[
+-465.5,
+-3.4
+],
+[
+-476.8,
+-3.4
+],
+[
+-476.8,
+8.6
+],
+[
+-480,
+8.6
+]
+],
+"why": "central planted bed of the plaza must stay unpaved",
+"sure": 0.75
+}
+]

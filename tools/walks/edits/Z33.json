@@ -1,0 +1,12 @@
+[
+  {"op":"cut","from":[495.8,168.3],"to":[653.5,242.2],"why":"No path across the Fraternity Row field; remove the whole diagonal and both road crossings (about 499,172 and 650,241)","sure":1},
+  {"op":"cut","from":[183.3,389.9],"to":[198.6,410.5],"why":"Diagonal runs through the fenced pit; neither photo has a path there","sure":0.85},
+  {"op":"area","ring":[[188,387.8],[200,389.5],[201.2,397],[201.3,412],[197.5,413],[196.8,401],[192.5,393]],"why":"Paved forecourt between the pit and the quad lawn is much wider than the thin walk","sure":0.5},
+  {"op":"area","ring":[[169,383],[175,381],[188.5,381.5],[189.5,385],[196.5,385],[198,389.5],[190,388],[182,388],[177.5,392.5],[171,392.5],[169,388]],"why":"Open paved plaza around the round planter, shown as separate thin walks","sure":0.6},
+  {"op":"area","brick":true,"ring":[[234.3,379.3],[238,380],[246.5,383.8],[245,387],[240,386],[233.8,383.5]],"why":"Red brick pad at the curb beside the crossing","sure":0.6},
+  {"op":"area","ring":[[351.8,513],[356.5,513],[357.3,537],[361,540],[383,546.5],[380.5,557],[383.5,565.5],[354.5,559],[352,555]],"why":"Wide paved frontage and forecourt with planters by Route 1, outside the building outline; game has only a thin walk","sure":0.7},
+  {"op":"lot","ring":[[192.5,462],[200,462.3],[254,459.8],[254,467],[200,469.5],[192.5,468.5]],"why":"Paved drive along the north side of the building site is missing; the walk with steps ends on it","sure":0.55},
+  {"op":"lot","ring":[[533,364],[538,360.5],[561,367],[563,377],[561,394],[529,387]],"why":"Gravel parking lot with cars, next to the asphalt lot, is missing","sure":0.6},
+  {"op":"cut","from":[550.5,522.8],"to":[556.2,509.8],"why":"Second walk a few metres beside the real one, which runs from about 560,510 to 556,525","sure":0.5},
+  {"op":"width","at":[580,575],"w":1.3,"why":"Loop round the house is only narrow stepping stones in the photo","sure":0.4}
+]

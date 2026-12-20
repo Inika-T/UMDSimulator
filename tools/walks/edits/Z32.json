@@ -1,0 +1,194 @@
+[
+{
+"op": "cut",
+"from": [
+186.8,
+-178.1
+],
+"to": [
+213.8,
+-183.5
+],
+"why": "Dead-end walk runs along the road and into the M circle lawn; no path there in the photo",
+"sure": 0.75
+},
+{
+"op": "width",
+"at": [
+203.0,
+-202.0
+],
+"w": 3.0,
+"why": "Walk along the north side of the road is about 5 m in the game, 2.5 m in the photo",
+"sure": 0.7
+},
+{
+"op": "width",
+"at": [
+232.0,
+-210.3
+],
+"w": 3.0,
+"why": "Same road-side walk, next run east: too wide",
+"sure": 0.7
+},
+{
+"op": "width",
+"at": [
+252.0,
+-216.3
+],
+"w": 3.0,
+"why": "Same road-side walk, east of the crossing: too wide",
+"sure": 0.5
+},
+{
+"op": "width",
+"at": [
+247.2,
+-162.0
+],
+"w": 5.0,
+"why": "Curved promenade east of the M circle is about 5.5 m wide in the photo, 2.5 m in the game",
+"sure": 0.85
+},
+{
+"op": "width",
+"at": [
+238.5,
+-180.5
+],
+"w": 3.5,
+"why": "North arm of the M circle walk is wider in the photo",
+"sure": 0.6
+},
+{
+"op": "width",
+"at": [
+235.0,
+-144.0
+],
+"w": 3.5,
+"why": "South arm of the M circle walk is wider in the photo",
+"sure": 0.6
+},
+{
+"op": "area",
+"ring": [
+[
+300.3,
+-24.2
+],
+[
+308.7,
+-24.0
+],
+[
+310.5,
+-20.0
+],
+[
+315.0,
+-14.0
+],
+[
+318.0,
+-12.0
+],
+[
+318.0,
+-0.6
+],
+[
+314.5,
+0.0
+],
+[
+310.5,
+7.0
+],
+[
+310.0,
+9.6
+],
+[
+301.7,
+10.3
+],
+[
+301.0,
+4.3
+],
+[
+298.5,
+3.0
+],
+[
+298.0,
+-15.7
+],
+[
+301.0,
+-17.0
+]
+],
+"brick": true,
+"why": "Semicircular brick-panelled forecourt at the east end of the building shows as only thin walks",
+"sure": 0.75
+},
+{
+"op": "area",
+"ring": [
+[
+429.0,
+76.0
+],
+[
+439.0,
+76.0
+],
+[
+439.0,
+80.0
+],
+[
+437.0,
+91.0
+],
+[
+436.5,
+105.0
+],
+[
+436.0,
+119.5
+],
+[
+428.0,
+120.0
+],
+[
+425.0,
+117.0
+],
+[
+421.7,
+109.5
+],
+[
+420.0,
+100.0
+],
+[
+421.7,
+91.0
+],
+[
+424.5,
+84.0
+]
+],
+"why": "Wide pale paved forecourt with planters in front of the building shows as two thin walks",
+"sure": 0.85
+}
+]
