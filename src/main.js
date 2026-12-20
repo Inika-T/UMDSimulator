@@ -101,7 +101,7 @@ async function boot() {
   const { world, terrain, walks } = await loadData('data/', (f) => setLoad(0.02 + f * 0.6));
   const height = makeHeight(terrain);
   const specs = await loadSpecs();
-  applyGrades(height, terrain, world, specs);
+  applyGrades(height, terrain, world, specs, true);
   // from here on every path and road is the baked one; `ground` is the terrain with them in
   installWalks(world, walks); cutRamps(walks.ramps, RAMP_LEN, RAMP_SIDE);
   const surface = world.surface = makeSurface(walks, height, terrain.core), { ground } = surface;

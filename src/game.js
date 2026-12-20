@@ -154,6 +154,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props, vis
     return q;
   }
   // you live in Centreville Hall: its door, when the hall has an interior (lobby, your room, the laundry room)
+  const builtRoom = (room) => (room && ext.rooms?.ready ? ext.rooms.ready(room) : room); // (rooms are built when they are needed)
   const homeDoor = () => { const it = lm.interact.find((i) => i.key === HOME); return it && it.room ? it : null; };
   // residence halls: footprint edges, centroid and a door (the middle of the edge facing the nearest open ground)
   function dormList() {
@@ -294,10 +295,9 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props, vis
     }
     const avoid = [...lm.testudos.map((t) => [t.x, t.z, 6]), ...(lm.fountain ? [[lm.fountain.cx, lm.fountain.cz, lm.fountain.len / 2 + 6]] : [])];
     const clear = (x, z) => {
-      let m = Infinity;
-      for (const [ax, az, bx, bz, hw] of segs) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t) - hw); }
+      let m = paving(x, z).d; // the Mall's built walks
+      for (const [ax, az, bx, bz, hw] of segs) { if (m <= 5) return m; const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t) - hw); }
       for (const [ax, az, r] of avoid) m = Math.min(m, Math.hypot(x - ax, z - az) - r);
-      m = Math.min(m, paving(x, z).d); // the Mall's built walks
       return m;
     };
     const cands = [];
@@ -911,7 +911,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props, vis
     if (laundry) { scene.remove(laundry.group); laundry.inside?.parent?.remove(laundry.inside); }
     laundry = null; if (!q) return;
     const group = new THREE.Group(); group.name = 'laundry'; const meshes = [];
-    const room = q.dorm?.home ? homeDoor()?.room : null, inside = new THREE.Group(); inside.name = 'laundry-inside';
+    const room = q.dorm?.home ? builtRoom(homeDoor()?.room) : null, inside = new THREE.Group(); inside.name = 'laundry-inside';
     for (const p of q.pieces) { const k = new Kit(); CLOTHES[p.kind](k); const m = k.mesh(p.kind); m.position.set(p.x, (p.in && room ? room.y0 : col.groundAt(p.x, p.z, height(p.x, p.z) + 0.5)) + 0.01, p.z); m.rotation.y = Math.random() * 6.28; m.visible = !p.got && !p.stolen; (p.in && room ? inside : group).add(m); meshes.push(m); }
     scene.add(group); room?.group.add(inside); // the pieces indoors are drawn with the room
     laundry = { q, group, meshes, inside, room };
@@ -1116,7 +1116,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props, vis
     const group = new THREE.Group(); group.name = 'heist';
     // with an interior, the heist happens in the dining room: the swipe checker stands by the door looking in, the
     // to-go station is across the room (rooms.js places both), and you are clear once you are back outside
-    const room = ext.rooms?.rooms.get('y'), RH = room?.def.heist;
+    const room = builtRoom(ext.rooms?.rooms.get('y')), RH = room?.def.heist;
     if (RH) { ox = 0; oz = 1; if (room.checker) room.checker.visible = false; } // the quest's checker takes the desk
     const gx = RH ? room.X(RH.guard[0]) : door.x + ox, gz = RH ? room.Z(RH.guard[1]) : door.z + oz, base = Math.atan2(ox, oz);
     const guard = avatar({ shirt: '#1c1c1c', trim: '#e21833', pants: '#2b3442', skin: '#9a6345', hair: '#1d1611' });

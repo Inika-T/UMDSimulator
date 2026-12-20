@@ -21,9 +21,13 @@ const inMat = () => (_inMat ||= litMaterial({ vertexColors: true, unlit: true, n
   albedo: 'vCol * (0.84 + 0.16 * max(n.y, 0.0) + 0.05 * n.x - 0.03 * n.z) * (0.97 + 0.05 * noiseT(vWorld.xz * 3.0))' }));
 const glassMat = () => (_glass ||= new THREE.MeshBasicMaterial({ color: 0xbfd6e2, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }));
 
-function makeRoom(def, cx, cz, scene, col) {
-  const { w, d, h = 4, entryU = 0 } = def, y0 = ROOM_Y + (def.elevation || 0);
-  const X = (u) => cx + u, Z = (v) => cz - d / 2 + v;
+// what is known about a room before it is built
+function planRoom(def, cx, cz, door) {
+  const y0 = ROOM_Y + (def.elevation || 0), X = (u) => cx + u, Z = (v) => cz - def.d / 2 + v;
+  return { key: def.key, name: def.name, def, door, y0, X, Z, cx, cz, start: { x: X(def.entryU || 0), z: Z(2.6) }, built: false };
+}
+function buildRoom(room, scene, col) {
+  const { def, cx, cz, y0, X, Z } = room, { w, d, h = 4, entryU = 0 } = def;
   const k = new Kit(), group = new THREE.Group();
   group.name = 'room ' + def.key; group.visible = false;
   const blocks = [], partitions = [], spots = [], glass = [];
@@ -138,10 +142,11 @@ function makeRoom(def, cx, cz, scene, col) {
     p.x = cx + u; p.z = cz - d / 2 + v;
     if (p.y < y0) p.y = y0;
   }
-  return { ...R, def, name: def.name, spots, blocks, group, clamp, cx, cz, start: { x: X(entryU), z: Z(2.6) } };
+  Object.assign(room, { ...R, ...room, spots, blocks, group, clamp, built: true });
 }
 
-// rooms: built once at load, above their own building. doors: lm.doors (src/doors.js), which give each its place.
+// The rooms, above their own building. doors: lm.doors (src/doors.js), which give each its place. A room is only built
+// when you first walk in, or in a quiet moment before that: `todo` holds a job for each one not built yet.
 export function buildInteriors({ scene, col, lm }) {
   const rooms = new Map();
   for (const def of ROOMS) {
@@ -149,24 +154,29 @@ export function buildInteriors({ scene, col, lm }) {
     if (!it) { console.warn(`[interiors] no door for ${def.key}`); continue; }
     // centred a room's half-depth in from the door, so the minimap shows you inside the building
     const cx = it.door.x - it.door.nx * (def.d / 2 + 2), cz = it.door.z - it.door.nz * (def.d / 2 + 2);
-    try {
-      const room = makeRoom(def, cx, cz, scene, col);
-      room.door = it;
-      if (!def.building) it.room = room;
-      rooms.set(def.key, room);
+    const room = planRoom(def, cx, cz, it);
+    if (!def.building) it.room = room;
+    rooms.set(def.key, room);
+  }
+  // the room ready to walk into, or null if it can't be built (then its door works like any other)
+  function ready(room) {
+    if (room && !room.built) {
+      try { buildRoom(room, scene, col); }
+      catch (e) { console.error(`[interiors] ${room.key} failed:`, e); rooms.delete(room.key); if (room.door.room === room) room.door.room = null; return null; }
     }
-    catch (e) { console.error(`[interiors] ${def.key} failed:`, e); }
+    return room || null;
   }
   let cur = null, returnDoor = null;
   function show(room) { if (cur) cur.group.visible = false; cur = room; if (cur) cur.group.visible = true; }
   return {
-    rooms,
+    rooms, ready,
+    get todo() { return [...rooms.values()].filter((r) => !r.built).map((r) => () => ready(r)); },
     get current() { return cur; },
     has: (key) => rooms.has(key),
     // which room a position is in (by height and footprint), or null
     at: (p) => (cur && p.y > cur.y0 - 2 ? cur : null),
     enter(key, player, entrance) {
-      const room = rooms.get(entrance?.door?.interiorFloor || key); if (!room) return null;
+      const room = ready(rooms.get(entrance?.door?.interiorFloor || key)); if (!room) return null;
       returnDoor = entrance || room.door;
       show(room);
       player.teleport(room.start.x, room.start.z, 0);
@@ -175,7 +185,7 @@ export function buildInteriors({ scene, col, lm }) {
       return room;
     },
     changeFloor(key, player) {
-      const room = rooms.get(key), landing = room?.spots.find((s) => s.toFloor === cur?.key);
+      const room = ready(rooms.get(key)), landing = room?.spots.find((s) => s.toFloor === cur?.key);
       if (!cur || room?.door !== cur.door || !landing) return false;
       show(room);
       player.teleport(landing.x, landing.z, landing.arrivalYaw);

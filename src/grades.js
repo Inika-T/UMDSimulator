@@ -264,9 +264,7 @@ function mallPlazaGrade(height, grid) {
   height.lattice = { x0: grid.x0, z0: grid.z0, step: grid.step }; // the ground mesh, for the walks on it (mall.js)
 }
 
-// McKeldin Mall and the buildings round it have their own walks (mall-plan.js). The mapped footways there make way for
-// them, and the paths that reach the edge of that area are joined to the walk that meets them.
-function joinMallPaths(world) {
+function joinPaths(world) {
   const rings = world.buildings.map((b) => { const r = decodeRing(b.p), xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); return { r, bb: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; })
     .filter(({ bb }) => bb[2] > -310 && bb[0] < 200 && bb[3] > -140 && bb[1] < 140);
   const blocked = (x, z) => rings.some(({ r, bb }) => {
@@ -291,6 +289,13 @@ function joinMallPaths(world) {
     .map(p => ({ c: 'f', w: 24, guided: true, p: p.map(v => Math.round(v * 10)) }));
   const { walks, extra } = walkWays([...raw.filter(w => w.guided), ...links]);
   world.pedestrianWays = [...planWays(cleanFootways(raw, blocked, keep), blocked).filter((w) => !w.guided), ...walks, ...extra];
+}
+
+// McKeldin Mall and the buildings round it have their own walks (mall-plan.js). The mapped footways there make way for
+// them, and the paths that reach the edge of that area are joined to the walk that meets them.
+// baked: the baked walks come next (walks.js), so the mapped footways, which they replace, are left as they are.
+function joinMallPaths(world, baked) {
+  if (!baked) joinPaths(world);
   cutRoads(world.ways);
   // the map's plaza areas there are walks now
   world.areas = world.areas.filter((a) => !(a.t === 'plaza' && inArea(a.p[0] / 10, a.p[1] / 10)));
@@ -304,7 +309,7 @@ function joinMallPaths(world) {
   }
 }
 
-export function applyGrades(height, terrain, world = null, specs = null) {
+export function applyGrades(height, terrain, world = null, specs = null, baked = false) {
   secuGrade(height, world);
   // Leave the terrain intact if the custom buildings are disabled or failed to load.
   const esj = specs?.byId.get(476961971);
@@ -314,7 +319,7 @@ export function applyGrades(height, terrain, world = null, specs = null) {
   if (!specs || (esj?.spec.features?.some(f => f.name === 'esjNorth') && specs.customs[esj.zone]?.esjNorth)) {
     campusDriveGrade(height, terrain.core, world);
   }
-  if (hasMall(world)) { mallPlazaGrade(height, terrain.core); joinMallPaths(world); }
+  if (hasMall(world)) { mallPlazaGrade(height, terrain.core); joinMallPaths(world, baked); }
   const H = HERITAGE, g = terrain.core;
   // the 4 m terrain mesh can't step: keep the ground low until the first grid row past the stair head, and cover
   // the strip between the head and that row with the stair landing and the retaining blocks

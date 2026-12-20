@@ -51,7 +51,7 @@ export function buildProps({ world, height, col, scene }) {
       const seg = [w.p[i] / 10, w.p[i + 1] / 10, w.p[i + 2] / 10, w.p[i + 3] / 10, hw], r = hw + MAXM;
       for (let cx = Math.floor((Math.min(seg[0], seg[2]) - r) / RG); cx <= Math.floor((Math.max(seg[0], seg[2]) + r) / RG); cx++)
         for (let cz = Math.floor((Math.min(seg[1], seg[3]) - r) / RG); cz <= Math.floor((Math.max(seg[1], seg[3]) + r) / RG); cz++) {
-          const k = cx + ',' + cz; if (!roadGrid.has(k)) roadGrid.set(k, []); roadGrid.get(k).push(seg);
+          const k = cx * 1e5 + cz; if (!roadGrid.has(k)) roadGrid.set(k, []); roadGrid.get(k).push(seg);
         }
     }
   }
@@ -61,7 +61,7 @@ export function buildProps({ world, height, col, scene }) {
   });
   // on (or within margin m of) a road; lot: also count parking lots
   function onRoad(x, z, m = 0.3, lot = true) {
-    for (const [ax, az, bx, bz, hw] of roadGrid.get(Math.floor(x / RG) + ',' + Math.floor(z / RG)) || []) {
+    for (const [ax, az, bx, bz, hw] of roadGrid.get(Math.floor(x / RG) * 1e5 + Math.floor(z / RG)) || []) {
       const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
       if (Math.hypot(x - ax - dx * t, z - az - dz * t) < hw + m) return true;
     }
@@ -99,14 +99,14 @@ export function buildProps({ world, height, col, scene }) {
       const sg = { ax, az, bx, bz, ux: (bx - ax) / L, uz: (bz - az) / L, L, hw: w.w / 20, c: w.c }, r = sg.hw + REACH;
       for (let cx = Math.floor((Math.min(ax, bx) - r) / PG); cx <= Math.floor((Math.max(ax, bx) + r) / PG); cx++)
         for (let cz = Math.floor((Math.min(az, bz) - r) / PG); cz <= Math.floor((Math.max(az, bz) + r) / PG); cz++) {
-          const k = cx + ',' + cz; if (!pathGrid.has(k)) pathGrid.set(k, []); pathGrid.get(k).push(sg);
+          const k = cx * 1e5 + cz; if (!pathGrid.has(k)) pathGrid.set(k, []); pathGrid.get(k).push(sg);
         }
     }
   }
   // nearest path by distance past its edge e (< 0: on it), within REACH: foot point (px, pz), side s (+1: left of its direction)
   function nearPath(x, z, skip = '') {
     let best = null;
-    for (const sg of pathGrid.get(Math.floor(x / PG) + ',' + Math.floor(z / PG)) || []) {
+    for (const sg of pathGrid.get(Math.floor(x / PG) * 1e5 + Math.floor(z / PG)) || []) {
       if (skip.includes(sg.c)) continue;
       const t = Math.max(0, Math.min(sg.L, (x - sg.ax) * sg.ux + (z - sg.az) * sg.uz)), px = sg.ax + sg.ux * t, pz = sg.az + sg.uz * t;
       const e = Math.hypot(x - px, z - pz) - sg.hw;
@@ -134,7 +134,7 @@ export function buildProps({ world, height, col, scene }) {
   // fits: off every path (by m; mall paving allowed when mall), off buildings and parking lots, clear of placed boxes
   function fits(x, z, ry, hx, hz, m, mall) {
     const P = pts(x, z, ry, hx, hz), box = [x, z, ry, hx, hz];
-    for (const [px, pz] of P) if (paving(px, pz).d < 0.2 || (kindAt(px, pz) && !(mall && 'cb'.includes(kindAt(px, pz)))) || col.solidAt(px, pz) || onPath(px, pz, m, mall ? 'm' : '') || inLot(px, pz) || inFountain(px, pz, 0.3)) return false;
+    for (const [px, pz] of P) if (onPath(px, pz, m, mall ? 'm' : '') || paving(px, pz).d < 0.2 || (kindAt(px, pz) && !(mall && 'cb'.includes(kindAt(px, pz)))) || col.solidAt(px, pz) || inLot(px, pz) || inFountain(px, pz, 0.3)) return false;
     for (const b of taken) if (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(b[3], b[4]) + Math.hypot(hx, hz) && (P.some(([px, pz]) => inBox(b, px, pz)) || pts(...b).some(([px, pz]) => inBox(box, px, pz)))) return false;
     return true;
   }
@@ -178,7 +178,7 @@ export function buildProps({ world, height, col, scene }) {
   // the roads out at the map's edge are left out of the road grid above, so benches check them here
   const farRoads = [];
   for (const w of world.ways) if (w.far && w.c === 'r') for (let i = 0; i + 3 < w.p.length; i += 2) farRoads.push([w.p[i] / 10, w.p[i + 1] / 10, w.p[i + 2] / 10, w.p[i + 3] / 10, w.w / 20]);
-  const onFarRoad = (x, z) => farRoads.some(([ax, az, bx, bz, hw]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < hw + 0.3; });
+  const onFarRoad = (x, z) => farRoads.some(([ax, az, bx, bz, hw]) => { const r = hw + 0.3; if (x < Math.min(ax, bx) - r || x > Math.max(ax, bx) + r || z < Math.min(az, bz) - r || z > Math.max(az, bz) + r) return false; const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < hw + 0.3; });
   const put = (list, [x, z, ry], [hx, hz]) => {
     if (list === racks) [x, z] = offCircle(x, z, hx); // (a rack is its long half-extent across)
     // The open center of Stamp's brick plaza is the route to the doors.

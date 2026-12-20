@@ -19,26 +19,29 @@ function classify(r, g, b) {
 
 // canvas: the painted ground, box: the world rectangle it covers ({ x0, z0, x1, z1 } metres)
 export function makeSurfaceMap(canvas, box, size = 2048) {
-  let grid = null;
-  try {
-    const small = document.createElement('canvas'); small.width = small.height = size;
-    const c = small.getContext('2d', { willReadFrequently: true });
-    c.imageSmoothingEnabled = false; // nearest: keep the painted colours exact
-    c.drawImage(canvas, 0, 0, size, size);
-    const px = c.getImageData(0, 0, size, size).data;
-    grid = new Uint8Array(size * size);
-    for (let i = 0; i < grid.length; i++) grid[i] = classify(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
-  } catch { grid = null; }
+  let grid; // read off the canvas at the first question (or by ready(), in a quiet moment before it)
+  const ready = () => {
+    if (grid !== undefined) return;
+    try {
+      const small = document.createElement('canvas'); small.width = small.height = size;
+      const c = small.getContext('2d', { willReadFrequently: true });
+      c.imageSmoothingEnabled = false; // nearest: keep the painted colours exact
+      c.drawImage(canvas, 0, 0, size, size);
+      const px = c.getImageData(0, 0, size, size).data;
+      grid = new Uint8Array(size * size);
+      for (let i = 0; i < grid.length; i++) grid[i] = classify(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
+    } catch { grid = null; }
+  };
   const w = box.x1 - box.x0, h = box.z1 - box.z0;
   return {
     // 'grass' | 'pave' | 'asphalt' | 'sand' | 'water' | 'gravel' | 'brick' (null off the painted map)
     at(x, z) {
-      if (!grid) return 'pave';
+      ready(); if (!grid) return 'pave';
       const u = (x - box.x0) / w, v = (z - box.z0) / h;
       if (u < 0 || u >= 1 || v < 0 || v >= 1) return 'grass';
       return SURFACE[grid[Math.floor(v * size) * size + Math.floor(u * size)]];
     },
-    classify,
+    classify, ready,
   };
 }
 
