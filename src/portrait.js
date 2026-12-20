@@ -103,7 +103,7 @@ export function makePortrait(home, look) {
     frame(width/height);
   });
   function frame(aspect) {
-    const tall = ['Banana','Alien','Diamondback'].includes(LOOKS.preset[ch.look.preset]);
+    const tall = ['Banana','Alien','Testudo'].includes(LOOKS.preset[ch.look.preset]);
     const h = zoom ? Math.max(tall ? .65 : .53,.44/aspect) : Math.max(tall ? 1.15 : 1.03,.52/aspect);
     camera.top = h; camera.bottom = -h;
     camera.left = -h*aspect; camera.right = h*aspect;

@@ -396,7 +396,7 @@ const costumes = {
   Alien: { skin:'#90eb95', top:'#463d86', bottom:'#272842', shoes:'#74e5e2', trim:'#99fcdd' },
   'Hot dog': { top:'#a33122', bottom:'#502730', shoes:'#c83226' },
   Banana: { top:'#f7bd15', bottom:'#352d26', shoes:'#ffcd21' },
-  Testudo: { skin:'#aebfae', top:'#aebfae', bottom:'#aebfae', shoes:'#667767', trim:'#f3e6b5' },
+  Testudo: { skin:'#5c3821', top:'#5c3821', bottom:'#5c3821', shoes:'#4b2d1a', trim:'#f3e6b5' },
 };
 function alienHead(k) {
   profile(k,'skin',[[-.158,.05,.074,.04],[-.1,.129,.135,.024],[.03,.203,.18],
@@ -410,48 +410,98 @@ function alienHead(k) {
   oval(k,'#264c45',0,-.083,.164,.036,.007,.006);
 }
 
-// Our own terrapin mascot, taken from the animal: pale grey-green skin with dark
-// speckles, a light beak and concentric diamonds on the shell.
+// Brown plush with a short terrapin beak and concentric diamonds on the shell.
+const tan = '#cc9d5e', tanDark = '#a87842';
 function terrapinHead(k) {
-  oval(k,'skin',0,.075,-.005,.215,.2,.2);
-  oval(k,'skin',0,-.035,.075,.168,.11,.155);
-  oval(k,'trim',0,-.042,.197,.112,.036,.05);
-  oval(k,'trim',0,-.083,.17,.09,.03,.055);
-  oval(k,'#3c3430',0,-.066,.208,.092,.008,.036);
-  for (const s of sides) {
-    oval(k,'#243a30',s*.028,-.005,.228,.008,.008,.006);
-    oval(k,'skin',s*.092,.135,.135,.08,.084,.062);
-    oval(k,'#fffdf4',s*.092,.13,.172,.058,.064,.038);
-    oval(k,'#6b4a1e',s*.085,.126,.207,.03,.036,.012);
-    oval(k,'#14120f',s*.084,.125,.217,.018,.023,.006);
-    oval(k,'#ffffff',s*.084-.009,.139,.222,.008,.008,.004);
-    oval(k,'#3d4a40',s*.098,.212,.152,.056,.011,.018,-s*.16);
+  profile(k,'skin',[[-.171,.116,.131],[-.142,.183,.173],[-.075,.246,.215],
+    [.022,.276,.242],[.116,.268,.237,-.008],[.2,.236,.211,-.021],
+    [.268,.18,.162,-.027],[.307,.107,.105,-.028],[.323,.034,.038,-.028]],24);
+
+  // Sweep the chin, smile and beak around the cheeks together. Rows give
+  // height, width, reach, corner lift, bridge lift/depth and lip curvature.
+  const rows = [
+    [-.16,.11,.125,0],[-.136,.168,.223,.018],[-.102,.202,.284,.044],
+    [-.068,.219,.305,.063],[-.034,.221,.298,.03,0,0,.5],[0,.223,.307,0,0,0,1],
+    [0,.229,.324,0,0,.024,1],[.016,.235,.33,.032,0,.024,.35],
+    [.052,.222,.307,.019,.026,.024],[.061,.216,.295,.014,.038,.023],
+    [.065,.21,.282,.009,.042,.021],[.068,.2,.27,.006,.034,.016],
+    [.071,.19,.259,.004,.025,.009],[.076,.179,.249,0,.034,.005],
+    [.08,.162,.236,0,.041],[.084,.14,.223,0,.033],[.087,.114,.207,0,.02],
+  ];
+  // From the tip out to either cheek: arch, shallow dip, smile, downturn.
+  function lip(x) {
+    const smooth = THREE.MathUtils.smoothstep;
+    return -.055 + .047*smooth(x,0,.33) - .012*smooth(x,.33,.59)
+      + .034*smooth(x,.59,.83) - .024*smooth(x,.83,.99);
   }
-  for (const [x,y,z,r] of [[0,.262,.055,.018],[-.085,.246,.02,.013],[.09,.243,-.035,.016],[-.155,.18,-.03,.015],
-    [.17,.16,.02,.012],[-.198,.07,.03,.016],[.203,.055,-.035,.018],[-.152,-.03,.12,.011],[.155,-.038,.11,.014],
-    [-.12,.14,-.155,.017],[.075,.2,-.162,.013],[.02,.09,-.2,.019],[-.17,.02,-.11,.012],[.15,.01,-.13,.015]])
-    // sunk into the skin so they read as markings
-    oval(k,'#5b695c',x*.945,.06+(y-.06)*.945,z*.945,r,r,r);
-  for (const g of k.parts) g.scale(1.16,1.16,1.16);
+  const steps = 64;
+  function point(row,a) {
+    const [y,w,reach,lift,bend=0,nose=0,curve=0] = rows[row], x = Math.sin(a), f = Math.cos(a);
+    const h = y+lift*x*x+bend*f**10+curve*lip(Math.abs(x));
+    return [w*x,h,.088+(reach-.088)*f+nose*f**18];
+  }
+  function panel(first, last, color) {
+    const points = [], faces = [];
+    for (let row=first;row<=last;row++) {
+      for (let i=0;i<=steps;i++) {
+        const p = points.length/3, q = p-steps-1;
+        points.push(...point(row,Math.PI*(i/steps-.5)));
+        if (i && q>0) faces.push(q-1,q,p-1,q,p,p-1);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+    g.setIndex(faces); g.computeVertexNormals(); k.add(g,color);
+  }
+  panel(0,3,'#efc78a');
+  panel(3,5,'#3d211c');
+  panel(5,rows.length-1,'#da9f59');
+  for (const s of sides) {
+    oval(k,'#643921',...point(8,s*Math.PI/16),.011,.007,.007,-s*.35);
+    // Black felt outline and pupil, with a single white catchlight.
+    const eye = (c,x,y,z,w,h,d) => k.geo(new THREE.SphereGeometry(1,16,10)
+      .scale(w,h,d).rotateY(s*.48),c,s*x,y,z);
+    eye('#16161b',.126,.139,.187,.076,.082,.036);
+    eye('#ffffff',.13,.139,.194,.069,.075,.035);
+    eye('#121216',.13,.137,.217,.039,.051,.019);
+    eye('#ffffff',.129,.155,.235,.011,.012,.005);
+    for (const [row,i,r] of [[7,8,.008],[8,10,.006],[7,11,.005]]) {
+      const [x,y,z] = point(row,s*i*Math.PI/32);
+      oval(k,'#935834',x-s*.002,y,z-.003,r,r,r);
+    }
+  }
 }
 function terrapinShell(k) {
-  oval(k,'#c9a84f',0,1.15,-.13,.29,.37,.09);
-  oval(k,'#37423a',0,1.15,-.165,.272,.35,.145);
+  oval(k,tan,0,1.15,-.13,.31,.385,.09);
+  oval(k,'#4a2e1a',0,1.15,-.165,.29,.362,.15);
   // nested diamonds, each set just proud of the dome
-  for (const [x,y,w,h] of [[0,1.31,.075,.095],[0,1.14,.085,.11],[0,.965,.07,.085],
-    [-.155,1.235,.062,.082],[.155,1.235,.062,.082],[-.155,1.055,.062,.082],[.155,1.055,.062,.082]]) {
-    const depth = Math.sqrt(Math.max(0,1-(x/.272)**2-((y-1.15)/.35)**2));
-    const z = -.165-.145*depth;
-    for (const [size,color,lift] of [[1,'#c9a84f',0],[.76,'#56665a',.006],[.42,'#c9a84f',.012]])
+  for (const [x,y,w,h] of [[0,1.32,.078,.098],[0,1.145,.09,.114],[0,.965,.072,.088],
+    [-.165,1.24,.065,.085],[.165,1.24,.065,.085],[-.165,1.055,.065,.085],[.165,1.055,.065,.085]]) {
+    const depth = Math.sqrt(Math.max(0,1-(x/.29)**2-((y-1.15)/.362)**2));
+    const z = -.165-.15*depth;
+    for (const [size,color,lift] of [[1,tan,0],[.76,'#70482a',.006],[.42,tan,.012]])
       k.geo(new THREE.OctahedronGeometry(1).scale(w*size,h*size,.022),color,x,y,z-lift);
   }
 }
 function terrapinBelly(k) {
-  oval(k,'trim',0,1.14,.085,.158,.265,.082);
-  for (const y of [1.03,1.14,1.25]) k.box(.2,.009,.012,'#b79f62',0,y,.166);
-  k.box(.009,.36,.012,'#b79f62',0,1.14,.166);
-  k.cyl(.11,.125,.04,14,'#c9203a',0,1.43,0);
-  k.geo(new THREE.OctahedronGeometry(1).scale(.085,.085,.02),'#c9203a',0,1.37,.142);
+  waist(k);
+  profile(k,'skin',[...chest,[1.53,.095,.092]],12);
+  k.sphere(1,tan,0,1.13,.083,.19,.31,.11,24,16);
+  for (const s of sides) for (const y of [1.0,1.12,1.23]) {
+    const z = .083+.11*Math.sqrt(1-(.072/.19)**2-((y-1.13)/.31)**2);
+    oval(k,tanDark,s*.072,y,z-.005,.062,.047,.012);
+  }
+}
+// Plush mitts and feet worn over the ordinary hands and shoes. The soles keep a shoe's footprint.
+function terrapinMitt(k) {
+  oval(k,'skin:1.18',0,-.312,.008,.068,.09,.07);
+  oval(k,'skin:1.18',0,-.293,.072,.027,.046,.03);
+  k.cyl(.064,.07,.05,10,'skin:0.8',0,-.245,0);
+}
+function terrapinFoot(k) {
+  profile(k,'shoes',[[-.09,.086,.14,.046],[-.035,.098,.142,.046],[.02,.09,.112,.022],
+    [.08,.084,.09],[.112,.07,.076]],14);
+  for (const x of [-.046,0,.046]) oval(k,tan,x,-.06,.176-Math.abs(x)*.3,.019,.022,.016);
 }
 
 // One sweep from hem to crown, including the recessed opening. Keep the
@@ -527,7 +577,7 @@ export function studentParts(look, overrides = {}) {
   const pieces = [];
   const add = (joint, key, draw) => pieces.push({ joint, geo: piece(key, draw) });
   const food = preset === 'Hot dog' || preset === 'Banana';
-  if (!food) add('body',top,k => torso(k,top));
+  if (!food && !terrapin) add('body',top,k => torso(k,top));
   if (food) {
     add('body',preset+style('face'),k => foodSuit(k,preset,style('face')));
   } else if (preset === 'Alien') {
@@ -535,6 +585,7 @@ export function studentParts(look, overrides = {}) {
     add('head','Alien head',alienHead);
   } else if (terrapin) {
     add('body','Diamondback belly',terrapinBelly);
+    for (const side of ['L','R']) add('elbow'+side,'Diamondback mitt',terrapinMitt);
     add('bag','Diamondback shell',terrapinShell);
     add('head','Diamondback head',terrapinHead);
   } else {
@@ -548,7 +599,8 @@ export function studentParts(look, overrides = {}) {
     add('elbow'+side,'lower '+top,k => sleeve(k,top,true));
     add('leg'+side,'thigh '+bottoms,k => leg(k,bottoms,false));
     add('knee'+side,'shin '+bottoms,k => leg(k,bottoms,true));
-    add('foot'+side,footwear,k => shoe(k,footwear));
+    if (terrapin) add('foot'+side,'Diamondback foot',terrapinFoot);
+    else add('foot'+side,footwear,k => shoe(k,footwear));
   }
   return { pieces, colors, shoulderWidth: preset === 'Hot dog' ? .318 : preset === 'Banana' ? .263 : .244 };
 }
