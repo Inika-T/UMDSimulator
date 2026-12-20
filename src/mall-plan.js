@@ -522,12 +522,13 @@ export function cutRoads(ways) {
   }
   index();
 }
-// and open up for the curb ramps at the crossings, which walks.js draws. ramps: [x, z, dx, dz, w], from the kerb inward
-export function cutRamps(ramps, length) {
-  let n = 0;
+// and open up for the curb ramps at the crossings, which walks.js draws. ramps: [x, z, dx, dz, w], from the kerb inward;
+// each takes `length` up the walk and slopes of `side` metres to its left and right (tools/walks/ramps.mjs)
+export function cutRamps(ramps, length, side) {
+  let n = 0; const LAP = 0.012; // the ramps' outlines are kept to the centimetre: the slabs reach this far over them
   for (const [x, z, dx, dz, w] of ramps) {
     if (!w) continue; // the sloped side of another one
-    const h = w / 2 + length, at = (s, v) => [x + dx * s - dz * v, z + dz * s + dx * v], hole = ccw([at(-2.5, -h), at(length, -h), at(length, h), at(-2.5, h)]), cx = x + dx * length / 2, cz = z + dz * length / 2;
+    const h = w / 2 + side - LAP, l = length - LAP, at = (s, v) => [x + dx * s - dz * v, z + dz * s + dx * v], hole = ccw([at(-2.5, -h), at(l, -h), at(l, h), at(-2.5, h)]), cx = x + dx * l / 2, cz = z + dz * l / 2;
     for (let i = PIECES.length - 1; i >= 0; i--) {
       const p = PIECES[i]; if (p.m === 'x' || p.plaza || cx < p.bb[0] - 4 || cx > p.bb[2] + 4 || cz < p.bb[1] - 4 || cz > p.bb[3] + 4) continue;
       const parts = lessRing(p.r, hole); if (parts.length === 1 && parts[0] === p.r) continue;

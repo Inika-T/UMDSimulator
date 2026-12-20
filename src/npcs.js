@@ -3,7 +3,7 @@
 // other and the player; some sit on the grass or stand talking in twos and threes (a group comes and goes as one).
 import * as THREE from 'three';
 import { litMaterial } from './gfx.js';
-import { makeCharacter, studentRig, poseFall, poseWalk, recover } from './student.js';
+import { makeCharacter, studentRig, poseFall, poseSit, poseWalk, recover } from './student.js';
 import { distantParts, dyeShader, studentBatch, studentParts } from './student-model.js';
 import { LOOKS, randomLook } from './looks.js';
 import { paved } from './paths.js';
@@ -63,12 +63,8 @@ export function students(capacity) {
     ch.root.position.set(n.x,n.y,n.z);
     ch.root.rotation.set(rx,n.yaw,0,'YXZ');
     poseWalk(ch,n.phase,n.pose === POSE.walk ? n.speed*n.slow : 0,t);
-    if (n.pose === POSE.sit) {
-      ch.body.position.y = -.78;
-      ch.legL.rotation.x = -1.53; ch.legR.rotation.x = -2.12;
-      ch.kneeR.rotation.x = 1.21; ch.footR.rotation.x = .91;
-      ch.armL.rotation.x = ch.armR.rotation.x = .49;
-    } else if (n.pose === POSE.phone) {
+    if (n.pose === POSE.sit) poseSit(ch);
+    else if (n.pose === POSE.phone) {
       ch.armR.rotation.x = -.35; ch.elbowR.rotation.x = -1.75;
       ch.head.rotation.x = .29;
     } else if (n.pose === POSE.talk) {

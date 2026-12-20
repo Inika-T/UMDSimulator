@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Kit } from './kit.js';
 
-import { makeCharacter, fixedStudent, resetPose, poseFall, poseWalk, recover } from './student.js';
+import { makeCharacter, fixedStudent, resetPose, poseChair, poseFall, poseWalk, recover } from './student.js';
 import { LOOKS, randomLook } from './looks.js';
 
 // Quest characters keep their identifying colours, hair and props.
@@ -38,14 +38,10 @@ export function friend(o) {
   }
   return ch;
 }
-export function avatar(o, sit = false) {
+// seat: how far a seated person is lowered into their chair, in metres (0: standing)
+export function avatar(o, seat = 0) {
   const ch = friend(o || {look: randomLook()});
-  if (sit) {
-    ch.bag.visible = false;
-    ch.legL.rotation.x = ch.legR.rotation.x = -1.49;
-    ch.kneeL.rotation.x = ch.kneeR.rotation.x = 1.49;
-    ch.elbowL.rotation.x = ch.elbowR.rotation.x = -1.28;
-  }
+  if (seat) { ch.bag.visible = false; poseChair(ch, seat); }
   return fixedStudent(ch);
 }
 

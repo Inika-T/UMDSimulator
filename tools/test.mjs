@@ -15,7 +15,8 @@ import { TRACKS, STATIONS, ZONES, GAUGE, PLATFORM, unpack, sample, nearest, buil
 import { makeSteam, VENTS } from '../src/steam.js';
 import { makePlayer, MODES } from '../src/player.js';
 import { DEFAULT_LOOK, LOOKS, SKIN_ORDER, SWATCH_ORDER, cleanLook, randomLook, storedLook } from '../src/looks.js';
-import { makeCharacter, poseBike, poseFlight, poseSkate, poseScooter, poseWalk, poseFall, TRICKS, interpolateKick } from '../src/student.js';
+import { makeCharacter, poseBike, poseFlight, poseSkate, poseScooter, poseWalk, poseFall, poseSit, TRICKS, interpolateKick } from '../src/student.js';
+import { readSpot, spotText } from '../src/spot.js';
 import { makeCollision, loadBuildingSolids } from '../src/collision.js';
 import { makeBumps } from '../src/bumps.js';
 import { llRing, pickEdge, specBuilding } from '../src/bldg/render.js';
@@ -148,13 +149,26 @@ import { readFileSync } from 'node:fs';
   for (const speed of [1.4,3,5.4]) for (let i=0;i<32;i++) {
     poseWalk(ch,Math.PI*i/16,speed,i/32);
     assert.ok(Math.abs(ch.body.rotation.y)<.05 && Math.abs(ch.body.rotation.z)<.01,'steady walking and running');
+    ch.root.updateMatrixWorld();
+    for (const {foot} of ch.limbs) {
+      assert.ok(Math.abs(foot.rotation.x)<.22,'the shoe stays on the shin');
+      assert.ok(Math.min(...[-.095,.191].map(z => foot.localToWorld(p.set(0,-.09,z)).y))>-.01,'and out of the ground');
+    }
   }
+  poseWalk(ch,1,0,0); poseSit(ch);
+  for (const {foot} of ch.limbs) assert.equal(foot.rotation.x,0,'sitting: both shoes square to their shins');
   for (let i=1;i<=TRICKS.length;i++) {
     poseSkate(ch,0,0,false,0,V.skate,i,.3);
     assert.ok(Math.abs(V.skate.rotation.y)+Math.abs(V.skate.rotation.z)>1);
     poseSkate(ch,0,0,false,0,V.skate,i,1);
     assert.ok(p.set(0,1,0).applyQuaternion(V.skate.quaternion).y>.999,'deck upright at catch');
   }
+}
+{ // a feedback report's spot survives the trip to the database and back
+  const at = { x: -123.456, y: 9.25, z: 80.1, facing: 1.5, yaw: 9, pitch: -.2, fov: 55, hour: 13.5, ride: 'bike', room: '' }, back = readSpot(spotText(at));
+  assert.ok(Math.abs(Math.sin(back.yaw-at.yaw))<1e-3 && Math.abs(back.yaw)<=Math.PI);
+  assert.deepEqual({...back,yaw:at.yaw},at);
+  for (const bad of [null,'','1,2','a,9,80,1.5,2.7,-.2,55,13.5,bike,','1,9,80,1.5,2.7,-.2,55,13.5,car,']) assert.equal(readSpot(bad),null);
 }
 {
   const h = () => 0, player = makePlayer(new THREE.Scene(),makeCollision(h),h);

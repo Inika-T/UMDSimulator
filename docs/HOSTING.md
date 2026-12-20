@@ -123,6 +123,10 @@ Migration 0007 adds player feedback. The pause menu accepts reports with an opti
 gameplay JPEG. The Player feedback section on `/analytics` lists reports in date order.
 The same dashboard owner check applies to both the report list and the screenshot links.
 
+Migration 0008 adds the spot to each report: where the player stood, what they rode, the room they were in, the
+campus time, and the camera's direction, tilt and field of view (`src/spot.js`). The dashboard shows it with a link,
+`/?spot=...`, that opens the game on the same spot with the same view. Nothing done there is saved or scored.
+
 Migration 0005 adds the activity log. The browser posts to `/api/activity` when the page becomes visible,
 when active play starts or stops, every 30 seconds while visible, and on hide or exit. Each continuous
 foreground interval is a visit. A returning player played during multiple visits. Menu-only visitors never

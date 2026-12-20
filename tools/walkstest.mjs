@@ -5,9 +5,9 @@ import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { decodeRing, makeHeight, parseTerrain } from '../src/data.js';
 import { applyGrades, ESJ_NORTH, ESJ_WEST } from '../src/grades.js';
-import { inArea } from '../src/mall-plan.js';
+import { cutRamps, inArea, paving } from '../src/mall-plan.js';
 import { footGraph } from '../src/npcs.js';
-import { RAISE, RAMP_LEN, SINK, STALL, TILE, VERSION, cells, installWalks, makeSurface, stopAt } from '../src/walks.js';
+import { RAISE, RAMP_LEN, RAMP_SIDE, SINK, STALL, TILE, VERSION, cells, installWalks, makeSurface, stopAt } from '../src/walks.js';
 
 const read = (f) => fs.readFileSync(new URL('../data/' + f, import.meta.url)), json = (f) => JSON.parse(gunzipSync(read(f)));
 const world = json('world.json.gz'), data = json('walks.json.gz'), bytes = gunzipSync(read('terrain.bin.gz'));
@@ -48,6 +48,13 @@ assert.equal(JSON.parse(read('manifest.json')).files['walks.json.gz'], read('wal
     if (low.length > 1 || up.length > 1 || (low.length && up.length) || (low.length && l.includes('g')) || (!low.length && !l.includes('g') && !indoors(x, z))) bad.push([x, z, l.join('') || 'nothing']);
   }
   assert.ok(bad.length < n * 3e-5, `${bad.length} of ${n} spots have the wrong layers: ${show(bad)}`);
+}
+
+// where a curb ramp opens the Mall's slabs, the ramp fills the whole hole: no squares of grass beside it
+{
+  const was = [], bad = []; for (const [x, z] of data.ramps) for (let a = -5; a <= 5; a += 0.2) for (let b = -5; b <= 5; b += 0.2) if (inArea(x + a, z + b) && paving(x + a, z + b).d < 0) was.push([x + a, z + b]);
+  cutRamps(data.ramps, RAMP_LEN, RAMP_SIDE); for (const [x, z] of was) if (paving(x, z).d > 0 && !S.kind(x, z)) bad.push([x, z]);
+  assert.ok(was.length > 500 && bad.length < 2, `grass in the Mall's walks beside a curb ramp: ${show(bad)}`);
 }
 
 // cars drive on the sunk asphalt, people on the paving

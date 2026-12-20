@@ -2,11 +2,10 @@
 // comes down through a wider slab (a sidewalk along the curb), that slab gets a short slope to the left and right of it,
 // so no upright piece is left standing. Where two ramps meet, the lower one wins at every point, which keeps the surface
 // in one piece. Such a side is just another ramp to the game: [x, z, direction, 0, length]; src/walks.js does the rest.
-import { RAMP_LEN as R } from '../../src/walks.js';
+import { RAMP_LEN as R, RAMP_SIDE as SIDE } from '../../src/walks.js';
 import { ring, strip, both, minus, union, islands, area, boundsC } from './poly.mjs';
 
 export const BACK = 2.5; // paving this far in front of a ramp (the road's edge bends away from it) lies flat at its foot
-const SIDE = 0.6; // length of those side slopes
 const apart = (a, b) => a[0] > b[2] || b[0] > a[2] || a[1] > b[3] || b[1] > a[3];
 
 // turn a ramp { o: where its walk meets the asphalt, d: up the walk, w } square to the edge of the road

@@ -78,14 +78,24 @@ export function resetPose(ch) {
 }
 
 // Two-link inverse kinematics. The ankle tracks the pavement, deck or pedal
-// without stretching the leg. The shoe stays level as the knee bends.
-function plant({ leg, knee, foot }, down, forward, tilt, pitch = 0) {
-  const cos = (down*down + forward*forward - THIGH*THIGH - SHIN*SHIN) / (2*THIGH*SHIN);
-  const bend = Math.acos(Math.max(-1, Math.min(1, cos)));
-  const angle = -Math.atan2(forward,down) - Math.atan2(SHIN*Math.sin(bend),THIGH+SHIN*Math.cos(bend));
+// without stretching the leg. The shoe stays level as the knee bends, as far as
+// the ankle can `flex`: past that the heel or the toes lift with the shin, so
+// the leg never comes out of the shoe's collar.
+const FLEX = .21, HEEL = .095, TOES = .191; // the sole, behind and in front of the ankle
+function plant({ leg, knee, foot }, down, forward, tilt, pitch = 0, flex = Infinity) {
+  let turn = pitch, angle, bend;
+  for (let i = 0; i < 4; i++) {
+    const y = down + ANKLE - ANKLE*Math.cos(turn-pitch) - (turn > pitch ? TOES : HEEL)*Math.abs(Math.sin(turn-pitch));
+    const cos = (y*y + forward*forward - THIGH*THIGH - SHIN*SHIN) / (2*THIGH*SHIN);
+    bend = Math.acos(Math.max(-1, Math.min(1, cos)));
+    angle = -Math.atan2(forward,y) - Math.atan2(SHIN*Math.sin(bend),THIGH+SHIN*Math.cos(bend));
+    const shin = angle + bend, want = Math.max(shin-flex, Math.min(shin+flex, pitch));
+    if (Math.abs(want-turn) < .01) break;
+    turn = want;
+  }
   leg.rotation.x = angle - tilt;
   knee.rotation.x = bend;
-  foot.rotation.x = pitch - angle - bend;
+  foot.rotation.x = turn - angle - bend;
 }
 // The same two links aimed in any direction: the ankle goes to `ankle` and the
 // knee bulges toward `pole` (both in the body's space). `blend` eases in from
@@ -138,10 +148,26 @@ export function poseWalk(ch, phase, speed, time) {
     const swing = Math.max(0,s*step);
     const lift = swing*swing*(.094+run*(.174-.122*s*wave))*amount;
     const reach = s*wave*stride - .145*run*swing*swing;
-    plant(limb,y-ANKLE-lift,reach,lean,swing*(.26+.46*run)*amount);
+    plant(limb,y-ANKLE-lift,reach,lean,swing*(.26+.46*run)*amount,FLEX);
     arm.rotation.x = .1 + s*wave*(.33+.26*run)*amount + run*.26 + .028*(1-amount)*Math.sin(time*1.8);
     arm.rotation.z = s*(.09+.04*run+.016*(1-amount)*Math.sin(time*2.4));
     elbow.rotation.x = -.22-run*.9-.13*amount*(1+s*wave);
+  }
+}
+// On the grass, leaning back on both hands: one leg out straight, the other knee up with its heel on the ground. Each
+// shoe stays square to its shin, so the toes tip up and the leg never comes out of the collar.
+export function poseSit(ch) {
+  const tilt = -.15, y = .12, [left, right] = ch.limbs;
+  hips(ch,y,0,tilt);
+  left.leg.rotation.x = -1.53-tilt; left.knee.rotation.x = 0;
+  plant(right,y-.126,.42,tilt); // .126: how high the ankle is over the back edge of the heel, tipped up this far
+  for (const { arm, foot } of ch.limbs) { foot.rotation.x = 0; arm.rotation.x = .49-tilt; }
+}
+// On a chair, with the whole student lowered by `drop` metres: the knees bend until both soles are flat on the floor.
+export function poseChair(ch, drop) {
+  for (const { leg, knee, elbow } of ch.limbs) {
+    knee.rotation.x = Math.acos((HIP-drop-ANKLE-SHIN)/THIGH); leg.rotation.x = -knee.rotation.x;
+    elbow.rotation.x = -1.28;
   }
 }
 export function poseJump(ch, vertical) {

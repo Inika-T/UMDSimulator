@@ -65,8 +65,8 @@ function makeRoom(def, cx, cz, scene, col) {
     // a person standing (or sitting: lowered into a chair) at (u,v), turned to face (fu,fv)
     // Ambient students draw from the campus wardrobe. Named people keep their outfits.
     person(u, v, fu, fv, i = 0, sit = false) {
-      const m = avatar(typeof i === 'object' ? i : null, sit);
-      m.position.set(X(u), y0 - (sit ? 0.32 : 0), Z(v)); m.rotation.y = Math.atan2(fu - u, fv - v); group.add(m);
+      const seat = sit ? 0.32 : 0, m = avatar(typeof i === 'object' ? i : null, seat);
+      m.position.set(X(u), y0 - seat, Z(v)); m.rotation.y = Math.atan2(fu - u, fv - v); group.add(m);
       if (!sit) R.block(u - 0.25, v - 0.25, u + 0.25, v + 0.25);
       return m;
     },

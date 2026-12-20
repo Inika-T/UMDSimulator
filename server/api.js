@@ -321,7 +321,7 @@ export async function handle(req, env) {
       const status = await storeFeedback(req, env.DB, u, sha);
       if (status === 201) return json({ ok: true }, 201);
       if (status === 429) return fail(429, 'feedback_limit', 'Too many reports this hour. Please try again later.');
-      return fail(400, 'bad_feedback', 'Choose a category and enter up to 4,000 characters. Screenshots must be small JPEGs.');
+      return fail(400, 'bad_feedback', 'Choose a category and enter up to 4,000 characters. Screenshots must be small JPEGs, and a position must be one the game made.');
     }
     const feedbackImage = /^\/api\/analytics\/feedback\/([1-9]\d*)\/screenshot$/.exec(path);
     if (m === 'GET' && (path === '/api/analytics' || path === '/api/analytics/feedback' || feedbackImage)) {

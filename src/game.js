@@ -51,7 +51,8 @@ const FOOD = new Set(['y', 'south', 'y251', 'stamp', 'cornerstone', 'turf', 'loo
 const SNACKS = ['a bagel', 'a slice of pizza', 'a bag of chips', 'a granola bar', 'half a sandwich', 'a cookie', 'a soft pretzel'];
 
 
-export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
+// visiting: only looking at a spot from a feedback report, so nothing is saved, timed or scored
+export function makeGame({ world, lm, col, scene, height, ui, player, props, visiting = false }) {
   const L = world.landmarks;
   const spot = (key) => {
     const a = lm.interact.find((i) => i.key === key);
@@ -73,7 +74,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     ev: {}, evSem: -1, // bonus quests this semester: which were rolled / offered
     ticket: null, // { id, sem, user }: the server's ticket for this semester, spent when its time goes on the global board
   });
-  let S = load() || fresh();
+  let S = (!visiting && load()) || fresh();
   // the multiplayer session while you're in a lobby (src/mp/session.js): the lobby owns the semester, the clock and
   // the quest board; your bag, luck and progress inside a quest stay yours. null in solo play.
   let mp = null;
@@ -106,7 +107,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       return st;
     } catch { return null; }
   }
-  function save() { if (mp) { mp.save(S); return; } try { localStorage.setItem('umdsim.run', JSON.stringify(S)); } catch { /* private mode */ } }
+  function save() { if (visiting) return; if (mp) { mp.save(S); return; } try { localStorage.setItem('umdsim.run', JSON.stringify(S)); } catch { /* private mode */ } }
 
   const yearOf = (sem) => Math.min(3, Math.floor(sem / 2));
   const semName = (sem) => `${YEARS[yearOf(sem)]} ${sem % 2 ? 'Spring' : 'Fall'}${sem >= 8 ? ' (extra)' : ''}`;
@@ -1512,7 +1513,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // semester resumed after a reload still posts). Signed out, offline or past Senior Spring: no ticket, local board only.
   let ticketAsk = null;
   function ensureTicket() {
-    if (mp) return; // lobby games go on the multiplayer board, from the room
+    if (mp || visiting) return; // lobby games go on the multiplayer board, from the room
     const uid = online.userId, sem = S.sem;
     if (S.ticket && S.ticket.user !== uid) { S.ticket = null; save(); } // someone else signed in on this computer
     if (!uid || !online.username || S.finished || sem >= 8 || S.ticket?.sem === sem || ticketAsk === `${uid}:${sem}`) return;
@@ -1526,6 +1527,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   if (online.ready) ensureTicket(); // signed in before the game was built
 
   function finishSemester() {
+    if (visiting) return;
     S.semTimes.push(Math.round(S.semTime));
     const was = S.sem;
     // every passed semester goes on that semester's leaderboard (extra semesters past Senior Spring don't): this
@@ -1572,7 +1574,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   function update(dt, running) {
     if (!running || S.finished) return;
     const p = player.st.pos;
-    if (!S.started && !mp) { if (lastPos && Math.hypot(p.x - lastPos.x, p.z - lastPos.z) > 0.05) S.started = true; lastPos = p.clone(); }
+    if (!S.started && !mp && !visiting) { if (lastPos && Math.hypot(p.x - lastPos.x, p.z - lastPos.z) > 0.05) S.started = true; lastPos = p.clone(); }
     if (S.started) { S.runTime += dt; if (!mp) S.semTime += dt; } // a lobby's clock is set from the room every frame
     if (S.snack && (S.snack.t -= dt) <= 0) S.snack = null; // you ate it on the way
     if (settling && (settling.t -= dt) <= 0) settling = null; // set down: safe now

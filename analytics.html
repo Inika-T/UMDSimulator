@@ -167,6 +167,15 @@ async function loadFeedback(before = null) {
       message.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere';
       message.textContent = item.message;
       report.append(title, date, message);
+      if (item.spot) { // the line src/spot.js writes: player x, y, z, facing, camera yaw, pitch, field of view, hour, ride, room
+        const [x, y, z, , yaw, pitch, , hour, ride, room] = item.spot.split(',').map((v, i) => i < 8 ? Number(v) : v);
+        const bearing = (Math.round(Math.atan2(Math.sin(yaw), -Math.cos(yaw)) * 180 / Math.PI) + 360) % 360, up = Math.round(-pitch * 180 / Math.PI);
+        const place = document.createElement('p'), open = document.createElement('a');
+        place.className = 'caption muted';
+        place.textContent = `Stood at x ${x.toFixed(1)}, y ${y.toFixed(1)}, z ${z.toFixed(1)}${room ? ', in room ' + room : ''}${ride === 'walk' ? '' : ', on ' + ride}. Camera faced ${bearing}° (${['N','NE','E','SE','S','SW','W','NW'][Math.round(bearing / 45) % 8]}), tilted ${up}°, at ${Math.floor(hour) % 24}:${String(Math.floor(hour % 1 * 60)).padStart(2, '0')} campus time. `;
+        open.href = '/?spot=' + encodeURIComponent(item.spot); open.target = '_blank'; open.rel = 'noopener'; open.textContent = 'Open this spot in the game';
+        place.append(open); report.append(place);
+      }
       if (item.has_image) {
         const link = document.createElement('a');
         link.href = '/api/analytics/feedback/' + item.id + '/screenshot';

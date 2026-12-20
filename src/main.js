@@ -11,8 +11,8 @@ import { makeCollision, loadBuildingSolids } from './collision.js';
 import { buildLandmarks, SKIP_IDS } from './landmarks.js';
 import { buildProps } from './props.js';
 import { buildMall, pavingMaterials } from './mall.js';
-import { installWalks, makeSurface, buildWalks, RAMP_LEN } from './walks.js';
-import { Kit } from './kit.js';
+import { installWalks, makeSurface, buildWalks, RAMP_LEN, RAMP_SIDE } from './walks.js';
+import { makeStream } from './stream.js';
 import { SPAWN, cutRamps } from './mall-plan.js';
 import { makePlayer } from './player.js';
 import { DEFAULT_LOOK, cleanLook, storedLook } from './looks.js';
@@ -36,6 +36,7 @@ import { SEMESTER_SECONDS } from './game.js';
 import { makeEvents } from './events.js';
 import { makeUI } from './ui.js';
 import { online } from './online.js';
+import { readSpot, spotText } from './spot.js';
 import { loadSpecs } from './bldg/index.js';
 import { makeTour } from './tour.js';
 import { buildHuey } from './huey.js';
@@ -102,11 +103,12 @@ async function boot() {
   const specs = await loadSpecs();
   applyGrades(height, terrain, world, specs);
   // from here on every path and road is the baked one; `ground` is the terrain with them in
-  installWalks(world, walks); cutRamps(walks.ramps, RAMP_LEN);
+  installWalks(world, walks); cutRamps(walks.ramps, RAMP_LEN, RAMP_SIDE);
   const surface = world.surface = makeSurface(walks, height, terrain.core), { ground } = surface;
 
   setLoad(0.64, 'Painting the ground…'); await frame();
-  const T = buildTerrain(world, terrain, height, scene, surface);
+  const stream = makeStream(); // the detailed ground, built around the camera
+  const T = buildTerrain(world, terrain, height, scene, surface, stream, pavingMaterials());
   scene.add(makeSky());
 
   setLoad(0.72, 'Raising buildings…'); await frame();
@@ -126,7 +128,7 @@ async function boot() {
   placeDoors({ lm, doors: B.detail?.doors, col }); // the E spots move onto real doors
   const interiors = buildInteriors({ scene, col, lm }); // rooms behind some of those doors
   const mall = buildMall({ height, col, scene }); // the Mall's raised walks and furniture
-  buildWalks({ S: surface, scene, mats: pavingMaterials(), kit: new Kit() }); // and everywhere else's
+  buildWalks({ S: surface, scene, mats: pavingMaterials(), stream }); // and everywhere else's
   const props = buildProps({ world, height: ground, col, scene });
 
   setLoad(0.92, 'Waking up students…'); await frame();
@@ -134,7 +136,8 @@ async function boot() {
   const player = makePlayer(scene, col, height);
   player.ch.applyLook(look);
   const events = makeEvents({ lm, scene });
-  const game = makeGame({ world, lm, col, scene, height: ground, ui, player, props });
+  const visit = readSpot(new URLSearchParams(location.search).get('spot')); // a spot from a feedback report
+  const game = makeGame({ world, lm, col, scene, height: ground, ui, player, props, visiting: !!visit });
   const questMarkers = makeQuestMarkers();
   const rub = makeNoseRub({ scene, lm, player, col });
   game.onRub = rub.start;
@@ -424,7 +427,19 @@ async function boot() {
       if (a === 'leave') { ui.closeModal(); session.leave(); }
     });
   }
+  // where you are and where you look, for a feedback report
+  const spotNow = () => { const { pos, facing, mode: ride } = player.st, { yaw, pitch, fov } = player.cam; return spotText({ x: pos.x, y: pos.y, z: pos.z, facing, yaw, pitch, fov, hour, ride, room: interiors.current?.key }); };
+  // and back to one: the same place and view, held still until a key moves you
+  let held = false;
+  function visitSpot(s) {
+    if (s.room && interiors.has(s.room)) interiors.enter(s.room, player);
+    setMode(s.ride); player.teleport(s.x, s.z, s.facing); player.st.pos.y = s.y;
+    Object.assign(player.cam, { yaw: s.yaw, pitch: s.pitch, fov: s.fov }); game.debug.hour(s.hour);
+    held = true; mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false;
+    ui.toast('Spot from a feedback report', 'You are standing where it was sent from, with the same view. Move to look around. Nothing here is saved.');
+  }
   function feedbackMenu(back) {
+    const spot = spotNow();
     const panel = ui.openModal(`<h2>Submit feedback</h2>
       <form class="feedback-form">
         <label>Category<select name="category" required>
@@ -439,6 +454,7 @@ async function boot() {
         <img alt="Screenshot attached to this report" hidden>
         <div class="actions"><button type="submit" class="primary">Send feedback</button>
           <button type="button" data-back>Back</button></div>
+        <small>Your position in the game and the direction you are looking are sent with it.</small>
         <div role="status"></div>
       </form>`, back);
     const form = panel.querySelector('form');
@@ -481,7 +497,7 @@ async function boot() {
       try {
         const response = await fetch('/api/feedback', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ category, message, screenshot }),
+          body: JSON.stringify({ category, message, screenshot, spot }),
         });
         if (!response.ok) {
           const error = await response.json().catch(() => ({}));
@@ -705,6 +721,8 @@ async function boot() {
       } else if (run && game.onBus && shuttle) { // riding the Shuttle-UM: you go where the bus goes
         player.teleport(shuttle.st.x, shuttle.st.z, shuttle.st.yaw);
         game.update(dt, true);
+      } else if (run && held) {
+        held = !(input.f || input.b || input.l || input.r || input.jump || input.push);
       } else if (run) {
         const { propHit } = player.update(dt, input, camYawFor());
         if (player.st.mode === 'skate') keys.Space = false; // one trick per press
@@ -832,6 +850,7 @@ async function boot() {
     const flying = mode === 'play' && player.st.mode === 'jetpack' && !player.st.onGround;
     const fastFlight = flying && (player.st.vel.y > 1 || Math.hypot(player.st.dashX, player.st.dashZ) > 18);
     T.updateDetail(camera.position, renderer, !fastFlight);
+    stream.update(camera.position.x, camera.position.z, camera.position.y - height(camera.position.x, camera.position.z));
     renderer.render(scene, camera);
   }
 
@@ -892,7 +911,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
-    sound, soundscape, THREE, scene, camera, renderer, world, surface, ground, session, online, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, mall, squirrels, purpleLine, steam,
+    stream,    sound, soundscape, THREE, scene, camera, renderer, world, surface, ground, session, online, bldg: { specs, detail: B.detail }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, mall, squirrels, purpleLine, steam,
     circleGuide, turfFriends, downtown,
     teleport: (x, z, yaw) => { player.teleport(x, z, yaw); },
     goto: (key) => {
@@ -929,6 +948,7 @@ async function boot() {
   booted = true; clearTimeout(slowTimer);
   $('#load').hidden = true;
   toTitle();
+  if (visit) visitSpot(visit);
   loop();
 }
 
