@@ -88,6 +88,74 @@ To report a remaining problem, use **Pause → Submit feedback**. The private da
 camera angle, ride, room and time of day. Visiting a report leaves your saved run and leaderboard alone.
 Apply `0008_feedback_spot.sql` before deploying the feedback change.
 
+## Loading only what's near you
+
+The second pass is in commits `be06028`, `c0fa8f5` and `8bcd08c`.
+
+- **Buildings stream in by distance.** The production build saves every building's shape ahead of time in
+  905 compressed files, one per 160 m square. The whole map is 9.27 MB. The game downloads the squares near
+  you in a background thread (a Web Worker) and keeps them in the browser's storage for the next visit. If a
+  download fails, or on the source server, the game builds that square itself, a little each frame.
+- **Collisions don't stream.** Walls, roofs, doors and stairs work everywhere from the start. Only the
+  drawing is streamed. McKeldin's front is still built with its interior.
+- **Detail drops with distance.** Everything is drawn within 220 m. Past that, parts smaller than 1 m are
+  left out (they'd be under 5 pixels). Ordinary buildings past 400 m become plain boxes with painted
+  windows, all in one draw call. Steeples and cupolas keep their detail as far out as before.
+- **Loading looks ahead.** The game loads up to 4 seconds or 180 m ahead of where you're moving. That
+  includes the bus and the jetpack. Teleports don't count.
+- **Terrain** is built in the background thread while the buildings go up.
+- **Auto quality** starts from the graphics card and memory. Intel UHD gets Low, other integrated graphics
+  get Medium, and everything else gets High. Devices with 2 GB of memory or less get Low. Once loading has
+  settled, it checks the typical frame rather than the average. Below 45 fps it drops a level. After six
+  smooth seconds it tries one level higher, once.
+- **Stalls removed.** Several steps were waiting for the graphics card to finish everything queued before
+  them: copying ground tiles (1.3 s in the first six seconds of walking), reading a texture limit (about
+  1 s) and checking each shader on its first draw. The first footstep no longer reads the ground map back
+  on the page (0.2 to 0.6 s). Signs don't try several font sizes anymore, since each new size cost a font
+  lookup. Sound waits for your first click.
+
+### Measurements
+
+Same laptop and setup as above. Each run alternated between the build before this pass (`84ec124`) and
+the new one (`c0fa8f5`), four times each, so the machine's load hit both builds alike. Another program was
+using the graphics card heavily during these tests, so the frame times are noisy.
+
+| Measure | Before | After |
+|---|---:|---:|
+| Campus ready (median) | 11.8 s | 8.3 s |
+| Campus ready (range) | 10.4 to 14.3 s | 8.1 to 9.2 s |
+| Painting the ground | 1.3 to 1.9 s | 0.4 to 0.7 s |
+| Raising buildings | 1.6 to 2.7 s | 0.9 to 1.2 s |
+| Longest task while loading | 1.1 to 3.1 s | 0.5 to 0.6 s |
+| Memory (JavaScript heap) | 836 to 858 MB | 517 to 539 MB |
+| Slowest 5% of frames, first six seconds of walking | 150 to 667 ms | 50 to 150 ms |
+
+The menu opened in 0.5 to 1.1 s in these tests. The first visit downloads 3.37 MB of map data, plus 51 building
+files (2.43 MB) around the spawn point. More files load as you travel. A returning visit reads those
+files from the browser's storage, but most of the startup time is building the campus on the processor,
+so returning visits are only a little faster. In eight fixed views, the new build draws 43 to 55% fewer
+triangles in four and 4 to 18% fewer in the others, with about the same number of draw calls.
+
+`node tools/streamtest.mjs` checks a first visit, a returning visit, fast travel and freeing distant
+squares. It also checks the fallback when the worker, storage and model files are all blocked.
+
+### Still to do
+
+- **Startup is still above the goal.** Campus ready is about 8 s on this laptop, and the goal was 3 to
+  5 s. What's left is spread out: landmarks about 1 s, benches, racks and other props 0.7 s, trees 0.6 s,
+  quests and students 0.5 s, and preparing graphics about 1 s. The next step would be to build Route 1,
+  the Purple Line, the shuttle and other systems far from spawn after the game opens, or to save prop and
+  tree positions in the build.
+- **A slow computer gets one hitch.** When auto quality drops to Low, the resize takes 0.4 to 0.6 s on
+  this laptop under load. It happens at most once each way.
+- **Distant buildings lose their roof shapes.** Past 400 m, pitched roofs become flat-topped boxes. This is
+  hard to see from the title flyover, but check the skyline from a high jetpack flight.
+- **Some signs could use a look.** The Cambridge Hall sign sits behind its columns, and the School of
+  Public Health sign is dark text on a dark red wall. Two other facade signs don't show from straight in
+  front of them. All of these predate this work.
+- Browser tests count as a click, so their timings include starting the sound. Real visits don't start
+  it until you click.
+
 ## Please check these
 
 I wasn't sure about these spots, mostly because trees or shadows hide the ground in the photos.
