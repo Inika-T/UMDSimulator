@@ -676,9 +676,34 @@ for (const [mode, speed] of [['bike', 17], ['skate', 15]]) {
   } };
   const lawns = [];
   const lawnKit = { add(...args) { kit.add(...args); lawns.push(meshes.at(-1)); } };
-  mallCustom.esjWest({ ...col, THREE, mat, base: 2.36, kit, lawnKit,
+  const signs = [], parts = mallZone[476961971].parts;
+  const edge = (dir, part) => pickEdge(llRing(parts[part].ring), dir);
+  mallCustom.esjWest({ ...col, THREE, mat, base: 2.36, kit, lawnKit, edge, spec: mallZone[476961971],
+    sign(text, dir, opts) { signs.push({ z: edge(dir, opts.part).at(opts.at)[1], y: opts.y + 2.36 }); },
     addDoor(x, z, nx, nz, y, w, floor) { doors.push({ x, z, nx, nz, y, floor }); } });
   const e = ESJ_WEST, lowerDoors = doors.filter(d => d.floor === 'esj-ground');
+  const upperDoors = doors.filter(d => d.nx === -1);
+  assert.equal(upperDoors.length, 7);
+  assert.equal(upperDoors.filter(d => d.z > e.portalNorth).length, 3);
+  const center = e.southEdge - e.portalWidth / 2;
+  assert.ok(Math.abs(upperDoors[1].z - center) < 1e-6);
+  assert.equal(signs.length, 2);
+  for (const sign of signs) {
+    assert.ok(Math.abs(sign.z - center) < 1e-6, 'lettering centered on the middle double doors');
+    assert.ok(sign.y > e.upper + 9.75 && sign.y < parts[1].height + 2.36);
+  }
+  for (const d of upperDoors) {
+    assert.equal(col.groundAt(d.x - 1.8, d.z, e.upper), e.upper);
+    for (let step = 0.45; step < 5; step += 0.1) {
+      const p = new THREE.Vector3(d.x - step, e.upper, d.z);
+      col.resolve(p, 0.38);
+      assert.equal(p.x, d.x - step, 'clear approach to each upper entrance');
+      assert.equal(p.z, d.z);
+    }
+  }
+  const corner = new THREE.Vector3(e.facade - 1.65, e.upper + 2, e.southEdge - 0.12);
+  col.resolve(corner, 0.38);
+  assert.ok(corner.x < e.facade - 1.9, 'the last pier meets the guard');
   const exitZ = e.southEdge + e.stairDown1 * e.stairTread + e.stairWidth / 2;
   assert.equal(lowerDoors.length, 2);
   for (const door of lowerDoors) {

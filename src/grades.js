@@ -25,7 +25,10 @@ export const HERITAGE = {
 // ESJ's west plaza reaches the upper doors. The retaining wall along its south edge
 // separates it from the lower atrium court. The model and terrain share these levels.
 export const ESJ_WEST = {
-  facade: -34.5, portalNorth: -143, portalSouth: -130.4, southEdge: -120.6, padWest: -66,
+  facade: -34.5, southEdge: -120.6, padWest: -66,
+  // Looking east across the plaza, the guard ends against the rightmost pier.
+  portalWidth: 8.2, pier: 0.55,
+  get portalNorth() { return this.southEdge - this.portalWidth; },
   upper: 7.8, lower: 3.85, stairWidth: 3.2, wallWidth: 0.4,
   stairInset: 3, stairTread: 0.36, stairDown1: 11, stairDown2: 12,
   // Snap the outside edges of the paving to terrain vertices in applyGrades.
