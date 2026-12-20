@@ -20,18 +20,20 @@ export function meshJobs() {
       if (error) job.reject(new Error(error)); else job.resolve(result);
     };
   } catch { stop(); }
-  function run(data, local) {
+  function run(data, local, transfer = []) {
     if (!worker) return Promise.resolve().then(local);
     return new Promise((resolve, reject) => {
       const id = ++serial;
       // Keep the small height samples until the reply so a blocked worker can fall back.
       pending.set(id, { resolve, reject, fallback: () => resolve(Promise.resolve().then(local)) });
-      try { worker.postMessage({ id, ...data }); } catch { stop(); }
+      try { worker.postMessage({ id, ...data }, transfer); } catch { stop(); }
     });
   }
   return {
     grid: grid => run({ grid }, () => meshGrid(grid)),
     model: model => run({ model }, () => readModel(model)),
+    // No local fallback: the caller reads the canvas in small pieces instead.
+    surface: (bitmap, size) => run({ surface: { bitmap, size } }, () => { throw Error('No worker'); }, [bitmap]),
     get threaded() { return !!worker; },
   };
 }

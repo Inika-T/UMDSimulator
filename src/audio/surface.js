@@ -17,8 +17,27 @@ function classify(r, g, b) {
   return CODE.pave;
 }
 
+// In the mesh worker: the painted ground drawn at size × size with nearest-pixel sampling, then classified.
+export function classifyImage(bitmap, size) {
+  const c = new OffscreenCanvas(size, size).getContext('2d', { willReadFrequently: true });
+  c.imageSmoothingEnabled = false;
+  c.drawImage(bitmap, 0, 0, size, size);
+  bitmap.close();
+  const px = c.getImageData(0, 0, size, size).data, grid = new Uint8Array(size * size);
+  for (let k = 0; k < grid.length; k++) grid[k] = classify(px[k * 4], px[k * 4 + 1], px[k * 4 + 2]);
+  return grid;
+}
+
 // canvas: the painted ground, box: the world rectangle it covers ({ x0, z0, x1, z1 } metres)
-export function makeSurfaceMap(canvas, box, size = 2048) {
+export function makeSurfaceMap(canvas, box, size = 2048, jobs = null) {
+  // Reading the painted canvas back on the page held up the first footstep for about a quarter of a
+  // second. The worker reads and classifies all of it; until it answers, footsteps sound like paving.
+  // Without a worker, read 64 by 64 tiles as needed.
+  let whole = null, waiting = false;
+  if (jobs?.threaded && typeof createImageBitmap === 'function') {
+    waiting = true;
+    createImageBitmap(canvas).then((bitmap) => jobs.surface(bitmap, size)).then((grid) => { whole = grid; }, () => {}).finally(() => { waiting = false; });
+  }
   // A first footstep used to classify all 4 million samples on campus.
   // Cache a 64 by 64 tile instead, keeping the original nearest-pixel sampling.
   const tile = 64, cols = Math.ceil(size / tile), grids = new Map();
@@ -47,6 +66,8 @@ export function makeSurfaceMap(canvas, box, size = 2048) {
       const u = (x - box.x0) / w, v = (z - box.z0) / h;
       if (u < 0 || u >= 1 || v < 0 || v >= 1) return 'grass';
       const a = Math.floor(u * size), b = Math.floor(v * size);
+      if (whole) return SURFACE[whole[b * size + a]];
+      if (waiting) return 'pave';
       const grid = read(Math.floor(a / tile), Math.floor(b / tile));
       return grid ? SURFACE[grid[(b % tile) * tile + a % tile]] : 'pave';
     },

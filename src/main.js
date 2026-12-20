@@ -399,7 +399,7 @@ async function boot() {
   const huey = buildHuey({ scene, col, height: ground, world });
   const stopAt = (key, name) => { const l = world.landmarks[key]; return l ? { key, name, x: l.x / 10, z: l.z / 10 } : null; };
   const shuttle = makeShuttle({ world, scene, height: ground, stops: [stopAt('stamp', 'Stamp Student Union'), stopAt('iribe', 'Iribe Center')].filter(Boolean), count: 3 }); // a short loop: a bus about every minute
-  const soundscape = makeSoundscape({ sound, surface: makeSurfaceMap(T.coreCanvas, T.coreBox), player, game, interiors, weather, shuttle, traffic, npcs, lm, events, camera }); // what you hear, frame by frame
+  const soundscape = makeSoundscape({ sound, surface: makeSurfaceMap(T.coreCanvas, T.coreBox, 2048, jobs), player, game, interiors, weather, shuttle, traffic, npcs, lm, events, camera }); // what you hear, frame by frame
   ui.musicDuck = () => soundscape.music.duck(); // fanfares lower the music for a moment
   ui.buses = () => shuttle?.buses.map((b) => b.st) || []; ui.busStops = () => shuttle?.stops || []; // for the maps
   ui.doneQuests = () => game.S.quests.filter((q) => q.done).map((q) => q.id); // finished ones leave a green star
