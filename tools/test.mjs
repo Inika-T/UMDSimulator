@@ -5,7 +5,7 @@ import { makeStream, initialQuality, travelForecast } from '../src/stream.js';
 import { sampleGrid, meshGrid } from '../src/grid.js';
 import { DeferredKit, unpack as unpackModel } from '../src/districts.js';
 import { basic } from '../src/models.js';
-import { finish } from '../src/steps.js';
+import { finish, makeLoadProgress } from '../src/steps.js';
 import { buildGnomon, hourAngle } from '../src/sundial.js';
 import { rubPose } from '../src/noserub.js';
 import * as THREE from 'three';
@@ -45,6 +45,30 @@ import { SURFACE, STEP_OF, floorOf, makeSurfaceMap } from '../src/audio/surface.
 import { LEVEL } from '../src/audio/levels.js';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
+
+// The menu can be clicked before the first byte arrives. A slow stage can
+// move on its own, but only the game can declare the campus ready.
+{
+  const load = makeLoadProgress();
+  assert.equal(load.advance(0), 3);
+  const report = load.begin(16);
+  const waiting = load.advance(100);
+  assert.ok(waiting > 3 && waiting < 16);
+  report(0.95);
+  const busy = load.advance(50);
+  report(0.2);
+  assert.ok(load.advance(50) >= busy);
+  for (let i = 0; i < 100; i++) assert.ok(load.advance(500) <= 16);
+  load.begin(82);
+  load.begin(100);
+  let last = load.advance(0);
+  for (const ms of [5000, 0, 16, 100, ...Array(100).fill(100)]) {
+    const next = load.advance(ms);
+    assert.ok(next >= last && next <= last + 4 && next < 100);
+    last = next;
+  }
+  assert.equal(last, 99);
+}
 
 // The current view wins over the next flyover stop, even when both need
 // work. Prefetching must neither show distant detail nor build it twice.

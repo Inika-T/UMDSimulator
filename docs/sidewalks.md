@@ -55,7 +55,9 @@ DeepSeek's free quota ran out during the photo audit. The remaining reviews used
 ## Opening the game
 
 - The title menu opens over a still of the Mall while the game builds the campus. Settings and customization
-  work during loading. Pressing Play early queues the start and shows progress. The live flyover fades in
+  work during loading. Pressing Play early shows the percentage right away, even if the game asks for a name.
+  Once you confirm, it starts as soon as it's ready. The estimate starts at 3% and moves between loading
+  steps. It leaves the last 18% for graphics and the first frame. The live flyover fades in
   once the nearby ground is ready. Regenerate the picture with `node tools/title.mjs` after large Mall changes.
 - The HTML starts the three map downloads immediately. The production build gives each file a name based on its
   contents, so returning players can reuse unchanged downloads. The first visit still downloads the whole map.

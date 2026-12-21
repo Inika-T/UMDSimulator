@@ -14,7 +14,7 @@ import { buildMall, pavingMaterials } from './mall.js';
 import { installWalks, makeSurface, buildWalks, RAMP_LEN, RAMP_SIDE } from './walks.js';
 import { makeStream, travelForecast, initialQuality } from './stream.js';
 import { meshJobs } from './mesh-jobs.js';
-import { makePace } from './steps.js';
+import { makeLoadProgress, makePace } from './steps.js';
 import { SPAWN, cutRamps } from './mall-plan.js';
 import { makePlayer } from './player.js';
 import { DEFAULT_LOOK, cleanLook, storedLook } from './looks.js';
@@ -55,9 +55,7 @@ import { makeBuildingLabels } from './labels.js';
 import { normCode, CODE_RE } from './mp/rules.js';
 
 const $ = (s) => document.querySelector(s);
-const loadBar = $('#loadbar b'), loadMsg = $('#loadmsg');
-let loaded = 0, onLoad = null; // how far along it is, and who else wants to know
-const setLoad = (f, msg) => { loaded = f; loadBar.style.width = (f * 100).toFixed(1) + '%'; if (msg) loadMsg.textContent = msg; onLoad?.(); };
+const loadBar = $('#loadbar'), loadFill = $('#loadbar b'), loadMsg = $('#loadmsg');
 // yield so the loading bar can paint; background tabs never fire rAF, so a timer backs it up
 const frame = () => new Promise((r) => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); });
 function fail(err) {
@@ -108,12 +106,23 @@ async function boot() {
   addEventListener('pointerdown', () => sound.unlock(), true); addEventListener('keydown', () => sound.unlock(), true); // browsers want a click first
   // the run saved in this browser, for the Play button until the game itself is here (game.js loads it)
   const savedRun = (() => { try { const r = JSON.parse(localStorage.getItem('umdsim.run')); return r?.v === 1 && (!r.finished || r.graduatedOn) ? r : {}; } catch { return {}; } })();
+  const progress = makeLoadProgress(), playButton = menu.querySelector('[data-act=play]');
+  let percent = 0, showPercent = false;
   function playLabel() {
     const r = ready ? game.S : savedRun;
-    menu.querySelector('[data-act=play]').textContent = hurry ? `Loading… ${Math.round(loaded * 100)}%` : r.finished ? 'Graduation results' : r.started ? 'Continue' : 'Play';
+    const label = r.finished ? 'Graduation results' : r.started ? 'Continue' : 'Play';
+    if (ready || !showPercent) playButton.textContent = label;
+    else playButton.textContent = hurry ? `Loading… ${percent}%` : `${label} · ${percent}%`;
+  }
+  function displayLoad(value) {
+    if (value === percent) return;
+    percent = value;
+    loadFill.style.transform = `translateX(${value - 100}%)`;
+    loadBar.setAttribute('aria-valuenow', value);
+    if (showPercent) playLabel();
   }
   function goIn() { hurry = false; playLabel(); if (mode === 'title' && !ui.modalOpen()) openPlay(); }
-  onLoad = () => { if (hurry) playLabel(); };
+  displayLoad(progress.advance(0));
   playLabel();
   let portrait;
   const student = () => portrait ??= makePortrait($('#student-title .student-portrait'),look);
@@ -127,7 +136,8 @@ async function boot() {
   let anonOk = false; // pressed Play once with no name: the second press plays anonymously
   let askedName = false; // the "pick a username" box pops up once by itself
   loadName();
-  nameIn.addEventListener('input', () => { saveName(); nameBox.classList.remove('need'); acct.classList.remove('need'); tell(''); });
+  function clearNamePrompt() { nameBox.classList.remove('need'); acct.classList.remove('need'); tell(''); }
+  nameIn.addEventListener('input', () => { saveName(); clearNamePrompt(); });
   function showAccount() {
     const me = online.me;
     acct.hidden = !online.available;
@@ -175,8 +185,15 @@ async function boot() {
   const joinCode = normCode(new URLSearchParams(location.search).get('join'));
   function openPlay(code = '') {
     if (!ready) { // still building: go in as soon as it's done
-      if (online.ready && !online.rooms && !named()) return;
-      hurry = true; playLabel(); whenReady(goIn); return;
+      // Even the first press that asks for a guest name gets immediate feedback.
+      showPercent = true;
+      if (!online.ready || online.rooms || named()) {
+        if (anonOk) clearNamePrompt();
+        hurry = true;
+        whenReady(goIn);
+      }
+      playLabel();
+      return;
     }
     if (!online.rooms) { startPlay(); return; }
     session.ui.playMenu({
@@ -271,18 +288,20 @@ async function boot() {
   // turning during loading, at a lower rate than during customization.
   title.classList.replace('loading', 'building'); menu.hidden = false; menuUp = true;
   performance.mark('umd-menu');
-  let turned = 0;
-  function turnStudent(now) {
+  let turned = 0, lastProgress = performance.now();
+  function updateTitle(now) {
     if (ready || menu.hidden) return;
+    displayLoad(progress.advance(now - lastProgress));
+    lastProgress = now;
     if (now - turned >= 1000 / 20 || mode === 'customize') {
       student().update(Math.min(0.1, (now - turned) / 1000));
       turned = now;
     }
-    requestAnimationFrame(turnStudent);
+    requestAnimationFrame(updateTitle);
   }
   await frame();
   const jobs = meshJobs();
-  requestAnimationFrame(turnStudent);
+  requestAnimationFrame(updateTitle);
   await turn();
   const gl2 = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
   if (!gl2) throw new Error('This browser does not support WebGL 2, which UMD Simulator needs. Try a recent Chrome, Edge, Firefox or Safari.');
@@ -305,10 +324,15 @@ async function boot() {
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.5;
   scene.add(sun, sun.target);
 
-  const part = async (f, msg) => { setLoad(f, msg); await turn(); };
+  const part = async (end, msg) => {
+    progress.begin(end);
+    if (msg) loadMsg.textContent = msg;
+    await turn();
+  };
 
-  setLoad(0.02, 'Downloading map data…');
-  const { world, terrain, walks } = await loadData('data/', (f) => setLoad(0.02 + f * 0.3), turn);
+  loadMsg.textContent = 'Downloading map data…';
+  const downloaded = progress.begin(16);
+  const { world, terrain, walks } = await loadData('data/', downloaded, turn);
   const height = makeHeight(terrain);
   const specs = await loadSpecs(); await turn();
   applyGrades(height, terrain, world, specs, true); await turn();
@@ -316,7 +340,7 @@ async function boot() {
   installWalks(world, walks); cutRamps(walks.ramps, RAMP_LEN, RAMP_SIDE); await turn();
   const surface = world.surface = makeSurface(walks, height, terrain.core), { ground } = surface;
 
-  await part(0.35, 'Painting the ground…');
+  await part(24, 'Painting the ground…');
   const stream = makeStream(); // the detailed ground, built around the camera
   const T = await inSteps(buildTerrain(world, terrain, height, scene, surface, stream, pavingMaterials(), jobs));
   scene.add(makeSky());
@@ -325,7 +349,7 @@ async function boot() {
   renderer.compile(scene, camera);
   for (const map of T.maps) { renderer.initTexture(map); await turn(); }
 
-  await part(0.42, 'Raising buildings…');
+  await part(40, 'Raising buildings…');
   const skip = new Set(SKIP_IDS);
   const col = makeCollision(height, ground);
   const tB = performance.now();
@@ -339,10 +363,10 @@ async function boot() {
   loadBuildingSolids(col, B.collide);
   const buildingsById = new Map(world.buildings.map((b) => [b.id, b]));
 
-  await part(0.62, 'Planting trees for October…');
+  await part(45, 'Planting trees for October…');
   const trees = await inSteps(treeSteps(world, height, scene, col, surface));
 
-  await part(0.66, 'Placing Testudos…');
+  await part(59, 'Placing Testudos…');
   const lm = await inSteps(buildLandmarks({ world, height: ground, col, scene, buildingsById, specs })); await turn();
   placeDoors({ lm, doors: B.detail?.doors, col }); // the E spots move onto real doors
   const interiors = buildInteriors({ scene, col, lm }); // rooms behind some of those doors
@@ -353,10 +377,10 @@ async function boot() {
   // slab and lawn shaders in the warm-up, even if Play was pressed early.
   stream.update(...start, 0, 10);
   renderer.compile(scene, camera);
-  await part(0.73);
+  await part(68);
   const props = await inSteps(buildProps({ world, height: ground, col, scene }));
 
-  await part(0.8, 'Waking up students…');
+  await part(75, 'Waking up students…');
   const player = makePlayer(scene, col, height);
   player.ch.applyLook(look);
   const events = makeEvents({ lm, scene });
@@ -376,7 +400,7 @@ async function boot() {
   const traffic = makeTraffic({ world, height: ground, scene });
   const applyCrowd = () => { npcs.setDensity(settings.crowd); traffic.setDensity(settings.crowd); };
   applyCrowd();
-  await part(0.86);
+  await part(82);
   const weather = makeWeather({ scene, trees, height: ground });
   const purpleLine = buildPurpleLine({ scene, height, ground, col });
   await turn();
@@ -977,7 +1001,7 @@ async function boot() {
 
   // Prepare the campus around spawn while the loading screen is still up. A one-pixel pass
   // uploads visible buffers and textures without shading an entire aerial view.
-  await part(0.92, 'Preparing campus graphics…');
+  await part(91, 'Preparing campus graphics…');
   const radius = 280;
   const overview = new THREE.OrthographicCamera(-radius, radius, radius, -radius, 1, 550);
   overview.position.set(start[0], 350, start[1]);
@@ -992,7 +1016,7 @@ async function boot() {
     T.updateDetail(player.st.pos, renderer);
     ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, game.questTargets());
     // Compile once the spawn's buildings, trees and props are in, so no program links in the middle of a draw.
-    await warmPrograms(); await turn();
+    await warmPrograms(); await part(97);
     renderer.setScissor(0, 0, 1, 1);
     renderer.setScissorTest(true);
     renderer.render(scene, overview);
@@ -1014,7 +1038,9 @@ async function boot() {
     }
   }
 
-  setLoad(0.97, 'First frame…'); await warmPrograms(); await turn();
+  progress.begin(100);
+  loadMsg.textContent = 'First frame…';
+  await warmPrograms(); await turn();
   if (!visit && !hurry) { const was = mode; mode = 'title'; step(1 / 60); mode = was; } // (you may be picking clothes)
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
@@ -1059,9 +1085,9 @@ async function boot() {
     stats: () => ({ buildings: world.buildings.length, buildingTris: B.tris, trees: trees.count, lamps: props.lamps, scooters: props.scooters.length }),
   };
 
-  setLoad(1, 'Ready.');
+  displayLoad(100);
+  loadMsg.textContent = 'Ready.';
   booted = ready = true; clearTimeout(slowTimer);
-  onLoad = null;
   $('#load').hidden = true;
   if (mode === 'title') toTitle(); else title.classList.remove('building');
   if (visit) { later.delete(goIn); hurry = false; visitSpot(visit); }
