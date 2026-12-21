@@ -47,7 +47,7 @@ export function makeMPUI({ ui }) {
   }
 
   // ------------------------------------------------------------------ Play: lobby or solo
-  // opts: { available, solo: 'Play' | 'Continue', signedIn, canHost, name, code, onSolo, onCreate(settings), onJoin(code), onName(name), onSignIn }
+  // opts: { available, solo, signedIn, canHost, name, code, onSolo, onCreate(settings), onJoin(code), onName(name), onSignIn }
   // canHost: signed in (only accounts create lobbies; guests join with a code)
   let playOpts = null;
   function playMenu(opts) {
@@ -66,7 +66,7 @@ export function makeMPUI({ ui }) {
           : '<div class="actions"><button class="primary" data-a="signin">Sign in to host a lobby</button></div><p class="note">Hosting needs an account. You can still join a lobby with a code as a guest.</p>'}
       </details>` : '<p class="note">Multiplayer needs the online server, which isn\'t running here. You can still play solo.</p>'}
       <h3 class="mp-h">Solo</h3>
-      <div class="actions"><button data-a="solo" ${opts.available ? '' : 'class="primary"'}>${opts.solo === 'Continue' ? 'Continue your run' : 'Start your run'}</button></div>`, () => {});
+      <div class="actions"><button data-a="solo" ${opts.available ? '' : 'class="primary"'}>${esc(opts.solo)}</button></div>`, () => {});
     const err = b.querySelector('[data-err]'), code = b.querySelector('[data-code]'), name = b.querySelector('[data-name]');
     const say = (t) => { if (err) { err.textContent = t; err.hidden = !t; } };
     const busy = (on) => b.querySelectorAll('[data-a]').forEach((x) => { x.disabled = on; });

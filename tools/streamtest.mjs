@@ -13,8 +13,7 @@ try {
   });
   browser = await chromium.launch({ channel: 'chromium', args: ['--ignore-gpu-blocklist','--enable-gpu'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  // The game saves its run every few seconds, so start each visit from a new run.
-  await page.addInitScript(() => localStorage.removeItem('umdsim.run'));
+  // Keep the cold visit's save to exercise starting a game that is already in progress.
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
@@ -32,40 +31,65 @@ try {
   async function visit(label) {
     await page.goto('http://localhost:5197/', { waitUntil: 'commit' });
     await page.waitForFunction(() => performance.getEntriesByName('umd-menu').length > 0);
+    if (label === 'Returning') await page.waitForFunction(() => !!window.sim, null, { timeout: 180000 });
+    assert.equal(await page.textContent('[data-act=play]'), 'Start Game');
     await page.fill('#pname','Streaming');
     // Check the first frame after a real press. Opening the audio device in
     // pointerdown or click used to hold up the percentage on a cold start.
-    if (label === 'Cold') await page.evaluate(() => {
+    await page.evaluate(() => {
       const button = document.querySelector('[data-act=play]');
+      const controls = document.querySelector('#run-intro');
+      const intro = controls.querySelector('button');
+      window.percentages = [];
+      // Sample once per frame so writing all the numbers in a loop won't pass.
+      function sample() {
+        const active = controls.hidden ? button : intro;
+        const match = active.textContent.match(/(\d+)%$/);
+        if (match && +match[1] !== window.percentages.at(-1)) window.percentages.push(+match[1]);
+        if (controls.hidden || intro.disabled) requestAnimationFrame(sample);
+      }
       const Context = window.AudioContext;
-      let audioOpened = false;
+      let audioOpened = false, onPress;
+      button.addEventListener('pointerdown', () => {
+        onPress = button.textContent;
+        requestAnimationFrame(sample);
+      }, { once: true });
       if (Context) window.AudioContext = class extends Context {
         constructor(...args) { audioOpened = true; super(...args); }
       };
       window.firstPress = new Promise(resolve => {
         button.addEventListener('click', e => requestAnimationFrame(() => {
           if (Context) window.AudioContext = Context;
-          resolve({ text: button.textContent, audioOpened, ready: !!window.sim, ms: Math.round(performance.now() - e.timeStamp) });
+          resolve({ onPress, text: button.textContent, audioOpened, ms: Math.round(performance.now() - e.timeStamp) });
         }), { once: true });
       });
     });
     await page.click('[data-act=play]');
-    if (label === 'Cold') {
-      const press = await page.evaluate(() => window.firstPress);
-      console.log('First Play frame', press);
-      if (!press.ready) {
-        assert.match(press.text, /^Loading… [1-9]\d?%$/);
-        assert.equal(press.audioOpened, false);
-      }
-    }
+    const press = await page.evaluate(() => window.firstPress);
+    console.log('First Start Game frame', press);
+    assert.match(press.onPress, /[1-9]\d?%$/);
+    assert.match(press.text, /^Loading… [1-9]\d?%$/);
+    assert.equal(press.audioOpened, false);
     await page.waitForFunction(() => window.sim && !document.querySelector('#run-intro').hidden, null, { timeout: 180000 });
+    const before = await page.evaluate(() => sim.game.S.runTime);
+    if (label === 'Returning') assert.ok(await page.evaluate(() => sim.game.S.started));
+    await page.waitForSelector('#run-intro button:enabled');
+    assert.equal(await page.evaluate(() => sim.game.S.runTime), before);
+    const values = await page.evaluate(() => window.percentages);
+    assert.equal(values[0], Number(press.onPress.match(/(\d+)%$/)[1]));
+    assert.deepEqual(values, Array.from({ length: 101 - values[0] }, (_, i) => values[0] + i));
+    assert.equal(values.at(-1), 100);
+    assert.equal(await page.textContent('#run-intro h2'), 'Controls');
+    assert.equal(await page.textContent('#run-intro button'), 'Press Space to continue');
     const times = await page.evaluate(() => ({
       menu: Math.round(performance.getEntriesByName('umd-menu')[0].startTime), intro: Math.round(performance.now()),
     }));
     await page.keyboard.press('Space');
+    assert.ok(await page.isHidden('#run-intro'));
     await page.keyboard.down('KeyW');
-    await page.waitForFunction(() => sim.game.S.started);
+    await page.waitForFunction(t => sim.game.S.started && sim.game.S.runTime > t, before);
     await page.keyboard.up('KeyW');
+    await page.evaluate(() => sim.game.save());
     times.walk = Math.round(await page.evaluate(() => performance.now()));
     const info = await settled();
     console.log(label, times, info);

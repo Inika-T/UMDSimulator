@@ -14,7 +14,7 @@ import { buildMall, pavingMaterials } from './mall.js';
 import { installWalks, makeSurface, buildWalks, RAMP_LEN, RAMP_SIDE } from './walks.js';
 import { makeStream, travelForecast, initialQuality } from './stream.js';
 import { meshJobs } from './mesh-jobs.js';
-import { makeLoadProgress, makePace } from './steps.js';
+import { makeLoadProgress, makePace, spawnProgress, SPAWN_PERCENT } from './steps.js';
 import { SPAWN, cutRamps } from './mall-plan.js';
 import { makePlayer } from './player.js';
 import { DEFAULT_LOOK, cleanLook, storedLook } from './looks.js';
@@ -56,10 +56,19 @@ import { normCode, CODE_RE } from './mp/rules.js';
 
 const $ = (s) => document.querySelector(s);
 const loadBar = $('#loadbar'), loadFill = $('#loadbar b'), loadMsg = $('#loadmsg');
-// yield so the loading bar can paint; background tabs never fire rAF, so a timer backs it up
-const frame = (timeout = 60) => new Promise(resolve => {
-  const fallback = setTimeout(resolve, timeout);
-  requestAnimationFrame(() => { clearTimeout(fallback); setTimeout(resolve, 0); });
+// A timer can beat even the first frame on a busy machine. Wait for a
+// paint opportunity in a visible tab, and keep loading if it goes hidden.
+const frame = () => new Promise(resolve => {
+  if (document.hidden) { setTimeout(resolve, 60); return; }
+  const id = requestAnimationFrame(() => {
+    document.removeEventListener('visibilitychange', hidden);
+    setTimeout(resolve, 0);
+  });
+  function hidden() {
+    cancelAnimationFrame(id);
+    resolve();
+  }
+  document.addEventListener('visibilitychange', hidden, { once: true });
 });
 function fail(err) {
   console.error(err);
@@ -105,15 +114,12 @@ async function boot() {
   const ui = makeUI();
   const sound = makeSound(() => settings.sound !== false, () => settings.music !== false); ui.sound = sound.play; ui.soundAt = sound.playAt; // generated effects and music; the title screen has the switches
   sound.setVolume(settings.sfxVol ?? 1, settings.musicVol ?? 1);
-  // the run saved in this browser, for the Play button until the game itself is here (game.js loads it)
-  const savedRun = (() => { try { const r = JSON.parse(localStorage.getItem('umdsim.run')); return r?.v === 1 && (!r.finished || r.graduatedOn) ? r : {}; } catch { return {}; } })();
   const progress = makeLoadProgress(), playButton = menu.querySelector('[data-act=play]');
-  let percent = 0, showPercent = false, paintingPress = false;
+  let percent = 0, showPercent = false, paintingPress = false, firstPercentFrame = false;
   function playLabel() {
-    const r = ready ? game.S : savedRun;
-    const label = r.finished ? 'Graduation results' : r.started ? 'Continue' : 'Play';
-    if (ready || !showPercent) playButton.textContent = label;
-    else playButton.textContent = hurry ? `Loading… ${percent}%` : `${label} · ${percent}%`;
+    if (ready && game.S.finished) playButton.textContent = 'Graduation results';
+    else if (!showPercent) playButton.textContent = 'Start Game';
+    else playButton.textContent = `${hurry ? 'Loading…' : 'Start Game ·'} ${percent}%`;
   }
   function displayLoad(value) {
     if (value === percent) return;
@@ -122,7 +128,18 @@ async function boot() {
     loadBar.setAttribute('aria-valuenow', value);
     if (showPercent) playLabel();
   }
-  function goIn() { hurry = false; playLabel(); if (mode === 'title' && !ui.modalOpen()) openPlay(); }
+  function showProgress() {
+    // The next title frame might already be due. Keep the number from
+    // pointerdown on screen for that frame before advancing the counter.
+    if (!showPercent) firstPercentFrame = true;
+    showPercent = true;
+    playLabel();
+  }
+  function goIn() {
+    hurry = showPercent = false;
+    playLabel();
+    if (mode === 'title' && !ui.modalOpen()) openPlay();
+  }
   displayLoad(progress.advance(0));
   playLabel();
   let portrait;
@@ -131,22 +148,26 @@ async function boot() {
   // with a guest name kept in this browser for its own leaderboard. With no server (the plain dev server) it's the guest
   // name only, as before.
   const nameIn = $('#pname'), nameBox = $('#namebox'), hint = $('#namehint'), acct = $('#account');
-  // Opening the audio device can block the first press for hundreds of ms.
-  // During loading, openPlay takes care of sound after the percentage paints.
+  // Show the number on press, before release. Only a completed click starts
+  // the game. Don't let opening the audio device block the first paint.
   function unlockSound(e) {
-    if (!ready && (e.target === playButton || (e.target === nameIn && e.key === 'Enter'))) return;
+    if ((e.target === playButton && (e.button === 0 || e.key === 'Enter' || e.key === ' ')) ||
+        (e.target === nameIn && e.key === 'Enter')) {
+      showProgress();
+      return;
+    }
     sound.unlock();
   }
   addEventListener('pointerdown', unlockSound, true);
   addEventListener('keydown', unlockSound, true);
   addEventListener('click', (e) => {
     const button = e.target.closest?.('button, [role=button], .key-btn');
-    if (button && (ready || button !== playButton)) sound.play('click');
+    if (button && button !== playButton) sound.play('click');
   }, true);
   const loadName = () => { if (document.activeElement !== nameIn) try { nameIn.value = localStorage.getItem('umdsim.name') || ''; } catch { /* private mode */ } };
   const saveName = () => { try { localStorage.setItem('umdsim.name', nameIn.value.trim().slice(0, 24)); } catch { /* private mode */ } };
   const tell = (text) => { hint.textContent = text; hint.hidden = !text; };
-  let anonOk = false; // pressed Play once with no name: the second press plays anonymously
+  let anonOk = false; // a second press with no name plays anonymously
   let askedName = false; // the "pick a username" box pops up once by itself
   loadName();
   function clearNamePrompt() { nameBox.classList.remove('need'); acct.classList.remove('need'); tell(''); }
@@ -185,7 +206,7 @@ async function boot() {
       if (online.me?.username || nameIn.value.trim()) joinLobby(joinCode).then((r) => r.message && session.ui.joinFailed(r.message));
     });
   });
-  nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); openPlay(); } });
+  nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) pressStart(); } });
   function toTitle() {
     mode = 'title'; document.exitPointerLock?.();
     mapOpen = false; $('#bigmap').hidden = true;
@@ -194,27 +215,26 @@ async function boot() {
     loadName(); showAccount(); maybeAskName();
     playLabel();
   }
-  // Play (or Continue): a lobby with friends, or your solo run. Without the online server, straight to solo.
+  function pressStart() {
+    if (hurry || paintingPress) return;
+    hurry = !online.ready || online.rooms || (ready && game.S.finished) || named();
+    if (hurry && anonOk) clearNamePrompt();
+    showProgress();
+    paintingPress = true;
+    const painted = frame();
+    pauseUntil(painted);
+    painted.then(() => {
+      paintingPress = false;
+      if (hurry) whenReady(goIn);
+      sound.unlock(); sound.play('click');
+    });
+  }
+  // A lobby with friends, or your solo run. Without the online server, straight to solo.
   const joinCode = normCode(new URLSearchParams(location.search).get('join'));
   function openPlay(code = '') {
-    if (!ready) { // still building: go in as soon as it's done
-      // Even the first press that asks for a guest name gets immediate feedback.
-      showPercent = true;
-      if (!online.ready || online.rooms || named()) {
-        if (anonOk) clearNamePrompt();
-        hurry = true;
-        whenReady(goIn);
-      }
-      playLabel();
-      paintingPress = true;
-      const painted = frame(250);
-      pauseUntil(painted);
-      painted.then(() => { paintingPress = false; sound.unlock(); sound.play('click'); });
-      return;
-    }
     if (!online.rooms) { startPlay(); return; }
     session.ui.playMenu({
-      available: true, solo: game.S.finished ? 'Results' : game.S.started ? 'Continue' : 'Play', signedIn: !!online.me?.username, canHost: !!online.me,
+      available: true, solo: game.S.finished ? 'Graduation results' : 'Start Game', signedIn: !!online.me?.username, canHost: !!online.me,
       name: nameIn.value, code, onSolo: startPlay, onCreate: createLobby, onJoin: joinLobby,
       onName: (v) => { nameIn.value = v.slice(0, 24); saveName(); }, onSignIn: () => online.signIn(),
     });
@@ -252,8 +272,8 @@ async function boot() {
   function named() {
     if (online.me || nameIn.value.trim() || anonOk) return true;
     anonOk = true;
-    if (online.available) { acct.classList.add('need'); tell('Sign in to put your times on the global leaderboard, or press Play again to play as a guest.'); }
-    else { nameBox.classList.add('need'); tell('Pick a name, or press Play again to stay Anonymous Terp.'); nameIn.focus(); }
+    if (online.available) { acct.classList.add('need'); tell('Sign in to put your times on the global leaderboard, or press Start Game again to play as a guest.'); }
+    else { nameBox.classList.add('need'); tell('Pick a name, or press Start Game again to stay Anonymous Terp.'); nameIn.focus(); }
     return false;
   }
   function startPlay() {
@@ -263,15 +283,11 @@ async function boot() {
     tell('');
     nameIn.blur(); // typing focus would swallow the game's keys
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
-    if (!game.S.started) openRunIntro();
-    else {
-      canvas.requestPointerLock?.()?.catch?.(() => {});
-      ui.startHud(game, player, game.hour);
-    }
+    openRunIntro();
   }
   menu.addEventListener('click', (e) => {
     const a = e.target.closest('button')?.dataset.act; if (!a) return;
-    if (a === 'play') openPlay();
+    if (a === 'play') pressStart();
     if (a === 'customize') {
       mode = 'customize'; title.classList.add('out');
       ui.customize(look, student(), draft => {
@@ -308,11 +324,12 @@ async function boot() {
     maybeAskName(); // sign-in may have finished during warm-up
     pauseUntil(frame());
   }
-  let turned = 0, lastProgress = performance.now();
+  let turned = 0, lastProgress = performance.now(), finishing = false;
   const menuBy = lastProgress + 1500;
   function updateTitle(now) {
     if (ready || failed) return;
-    displayLoad(progress.advance(now - lastProgress));
+    if (firstPercentFrame) firstPercentFrame = false;
+    else displayLoad(progress.advance(now - lastProgress, finishing));
     lastProgress = now;
     // Slow map downloads shouldn't keep the controls hidden.
     if (!menuUp && now >= menuBy) revealMenu();
@@ -513,21 +530,37 @@ async function boot() {
   let session = null;
   // every session starts on McKeldin Mall, the middle of campus (quest progress is kept)
 
-  const runIntro = $('#run-intro');
+  const runIntro = $('#run-intro'), introButton = runIntro.querySelector('button');
+  let preparingSpawn = null;
   const running = () => mode === 'play' && runIntro.hidden && !ui.modalOpen();
   function openRunIntro() {
     for (const code in keys) keys[code] = false;
+    preparingSpawn = spawnProgress(performance.now());
+    introButton.disabled = true;
+    introButton.textContent = `Loading… ${SPAWN_PERCENT}%`;
     runIntro.hidden = false;
     document.exitPointerLock?.();
-    runIntro.querySelector('button').focus();
+  }
+  function updateRunIntro() {
+    const value = preparingSpawn(performance.now(), stream.waiting || B.stream.waiting);
+    if (value !== null) {
+      const label = `Loading… ${value}%`;
+      if (introButton.textContent !== label) introButton.textContent = label;
+      return;
+    }
+    preparingSpawn = null;
+    introButton.textContent = 'Press Space to continue';
+    introButton.disabled = false;
+    introButton.focus({ preventScroll: true });
   }
   function dismissRunIntro() {
+    if (preparingSpawn || runIntro.hidden) return;
     runIntro.hidden = true;
     canvas.requestPointerLock?.()?.catch?.(() => {});
     ui.startHud(game, player, game.hour);
     if (!game.S.started && interiors.has('centreville')) ui.toast('You live in Centreville Hall', 'Your dorm is on North Campus. Walk in the front door (E) for your room and the laundry room.');
   }
-  runIntro.querySelector('button').addEventListener('click', dismissRunIntro);
+  introButton.addEventListener('click', dismissRunIntro);
   // screenshot mode: hides every overlay (CSS in style.css), leaving the 3D view
   const togglePhoto = () => { const on = document.body.classList.toggle('photo'); document.getElementById('photobtn').textContent = on ? '📷 Show HUD' : '📷 Hide HUD'; };
   document.getElementById('photobtn').addEventListener('click', (e) => { togglePhoto(); e.currentTarget.blur(); });
@@ -975,11 +1008,11 @@ async function boot() {
     circleGuide?.update(dt, player.st.pos, mode === 'play' && game.dareOpen && player.st.mode === 'walk');
     npcTags.update(camera, mode === 'play' && !interiors.current);
     soundscape.update(dt, { mode, run, hour, thrust: !!input.jump });
-    B.updateVisibility(camera.position.x, camera.position.z, PRESETS[quality].buildings, stream.target);
+    B.updateVisibility(camera.position.x, camera.position.z, PRESETS[quality].buildings, stream.target, preparingSpawn ? 6 : undefined);
     const flying = mode === 'play' && player.st.mode === 'jetpack' && !player.st.onGround;
     const fastFlight = flying && (player.st.vel.y > 1 || Math.hypot(player.st.dashX, player.st.dashZ) > 18);
     T.updateDetail(camera.position, renderer, !fastFlight);
-    stream.update(camera.position.x, camera.position.z, camera.position.y - height(camera.position.x, camera.position.z));
+    stream.update(camera.position.x, camera.position.z, camera.position.y - height(camera.position.x, camera.position.z), preparingSpawn ? 8 : undefined);
     renderer.render(scene, camera);
   }
 
@@ -987,6 +1020,7 @@ async function boot() {
   function loop() {
     requestAnimationFrame(loop);
     const elapsed = clock.getDelta(), dt = Math.min(elapsed, 0.05);
+    if (paintingPress && mode === 'title') return;
     // Resizing clears the WebGL drawing buffer. Adjust quality before drawing this frame.
     // Judge the typical frame, not the average. Loading hitches just after Play and the odd garbage
     // collection would otherwise lower the resolution, and every resize stalls for about 0.2 s.
@@ -1010,6 +1044,7 @@ async function boot() {
       }
     }
     step(dt);
+    if (preparingSpawn) updateRunIntro();
     // The still picture fades into the live view once the ground there has its detail, or after four seconds.
     // Game time runs slow when frames do (dt is capped), so count real time.
     if (still && mode === 'title') stillAt ||= performance.now();
@@ -1041,7 +1076,7 @@ async function boot() {
     T.updateDetail(player.st.pos, renderer);
     ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, game.questTargets());
     // Compile once the spawn's buildings, trees and props are in, so no program links in the middle of a draw.
-    await warmPrograms(); await part(97);
+    await warmPrograms(); await part(93);
     renderer.setScissor(0, 0, 1, 1);
     renderer.setScissorTest(true);
     renderer.render(scene, overview);
@@ -1063,10 +1098,14 @@ async function boot() {
     }
   }
 
-  progress.begin(100);
+  progress.begin(SPAWN_PERCENT);
   loadMsg.textContent = 'First frame…';
   await warmPrograms(); await turn();
   if (!visit && !hurry) { const was = mode; mode = 'title'; step(1 / 60); mode = was; } // (you may be picking clothes)
+  // Let the visible number catch up before handing off to the controls at
+  // 95%. A hidden tab must never depend on requestAnimationFrame to finish.
+  finishing = true;
+  while (showPercent && percent < SPAWN_PERCENT && !document.hidden && !failed && mode === 'title') await frame();
   // ------------------------------------------------------------------ debug handles (for testing; harmless in play)
   window.sim = {
     stream, sound, soundscape, THREE, scene, camera, renderer, world, surface, ground, session, online, bldg: { specs, detail: B.detail, stream: B.stream, jobs, autoPreset }, height, col, lm, props, game, player, interiors, tour: tourGroup, huey, shuttle, henson, trees, events, ui, npcs, traffic, bumps, seasons, weather, mall, squirrels, purpleLine, steam,
@@ -1110,7 +1149,7 @@ async function boot() {
     stats: () => ({ buildings: world.buildings.length, buildingTris: B.tris, trees: trees.count, lamps: props.lamps, scooters: props.scooters.length }),
   };
 
-  displayLoad(100);
+  displayLoad(SPAWN_PERCENT);
   loadMsg.textContent = 'Ready.';
   booted = ready = true; clearTimeout(slowTimer);
   $('#load').hidden = true;

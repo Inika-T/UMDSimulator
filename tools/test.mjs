@@ -5,7 +5,7 @@ import { makeStream, initialQuality, travelForecast } from '../src/stream.js';
 import { sampleGrid, meshGrid } from '../src/grid.js';
 import { DeferredKit, unpack as unpackModel } from '../src/districts.js';
 import { basic } from '../src/models.js';
-import { finish, makeLoadProgress } from '../src/steps.js';
+import { finish, makeLoadProgress, spawnProgress, SPAWN_PERCENT } from '../src/steps.js';
 import { buildGnomon, hourAngle } from '../src/sundial.js';
 import { rubPose } from '../src/noserub.js';
 import * as THREE from 'three';
@@ -60,14 +60,41 @@ import { readFileSync } from 'node:fs';
   assert.ok(load.advance(50) >= busy);
   for (let i = 0; i < 100; i++) assert.ok(load.advance(500) <= 16);
   load.begin(82);
-  load.begin(100);
+  load.begin(SPAWN_PERCENT);
   let last = load.advance(0);
   for (const ms of [5000, 0, 16, 100, ...Array(100).fill(100)]) {
     const next = load.advance(ms);
-    assert.ok(next >= last && next <= last + 4 && next < 100);
+    assert.ok(next >= last && next <= last + 1 && next < SPAWN_PERCENT);
     last = next;
   }
-  assert.equal(last, 99);
+  assert.equal(last, SPAWN_PERCENT - 1);
+  assert.equal(load.advance(50, true), SPAWN_PERCENT);
+  const fast = makeLoadProgress();
+  // The whole game finishes while the screen still shows 52%.
+  fast.begin(75);
+  for (let v = 4; v <= 52; v++) assert.equal(fast.advance(100), v);
+  for (let v = 53; v <= SPAWN_PERCENT; v++) {
+    assert.equal(fast.advance(10, true), v - 1);
+    assert.equal(fast.advance(20, true), v);
+  }
+}
+
+// A long frame or an unfinished mesh resets the steady-frame count. Slow
+// downloads can never keep the controls locked indefinitely.
+{
+  const spawn = spawnProgress(0);
+  let last = SPAWN_PERCENT;
+  for (const t of [200, 240, 280, 320, 360, 400, 440, 540, 560, 580, 600, 620, 640]) {
+    const next = spawn(t, t === 400);
+    assert.ok(next >= last && next <= last + 1 && next < 100);
+    last = next;
+  }
+  assert.equal(spawn(660, false), 99);
+  assert.equal(spawn(700, false), 100);
+  assert.equal(spawn(820, false), null);
+  const stalled = spawnProgress(1000);
+  for (let t = 1000; t < 5000; t += 100) assert.ok(stalled(t, true) < 100);
+  assert.equal(stalled(5000, true), 100);
 }
 
 // The current view wins over the next flyover stop, even when both need

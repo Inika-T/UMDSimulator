@@ -56,10 +56,15 @@ DeepSeek's free quota ran out during the photo audit. The remaining reviews used
 
 - The game sets up graphics for the campus and student portrait behind a still of the Mall. The menu opens
   when the ground textures are ready, or after 1.5 seconds if the map is slow and graphics are set up.
-  Settings and customization work during loading. An early Play press gives the browser a frame to show
-  the percentage before opening the audio device and resuming construction, even if it asks for a name.
-  Once you confirm, it starts as soon as it's ready. The estimate starts at 3% and moves between loading
-  steps. It leaves the last 18% for graphics and the first frame. The live flyover fades in
+  Settings and customization work during loading. Start Game shows the percentage on press, before
+  opening the audio device, even if the game asks for a name. It keeps your saved run.
+- The estimate starts at 3%. The counter advances one point at a time, at most once per animation frame
+  and at least 25 ms between changes, even when several jobs finish at once. In solo play the last 5%
+  runs behind the black controls screen, including
+  when you return to a saved run. The game waits for nearby ground and buildings and six frames in a
+  row at 50 ms or less. After four seconds it finishes counting even on a slow device. The clock stays
+  paused until you press Space or click the prompt.
+- If you stay on the title screen, the live flyover fades in
   once the nearby ground is ready. Regenerate the picture with `node tools/title.mjs` after large Mall changes.
 - The HTML starts the three map downloads immediately. The production build gives each file a name based on its
   contents, so returning players can reuse unchanged downloads. The first visit still downloads the whole map.
@@ -72,6 +77,11 @@ DeepSeek's free quota ran out during the photo audit. The remaining reviews used
   clothing and body shapes. The first footstep checks 4,096 nearby ground samples instead of 4,194,304.
 
 ### Local checks
+
+`node tools/streamtest.mjs` samples the on-screen percentage each animation frame from the press to
+100% and checks that new and saved runs stay paused at the controls. A 250 ms timer used to let audio
+setup start before the browser drew the counter on busy machines. With the first frame deliberately
+delayed by 400 ms, the guest prompt and percentage now get a frame before audio starts.
 
 Three fresh Chromium launches per build, 1280 × 800, Intel integrated graphics, files served locally.
 The menu time measures when the buttons are enabled. Campus ready means the first 3D frame has run and the

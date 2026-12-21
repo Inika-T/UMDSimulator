@@ -55,7 +55,7 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 }
 @media(max-width: 600px) {
   #menu { min-height: calc(min(36vh,270px) + 134px); }
-  #title.building #menu button.primary { font-size: clamp(17px, 5.3vw, 28px); }
+  #menu button.primary { font-size: clamp(17px, 5.3vw, 28px); }
   #student-title { right: -4vw; }
   .student-portrait { width: min(189px,46vw); }
 }
@@ -444,6 +444,7 @@ body.photo > #run-intro:not([hidden]) { display: grid !important; }
   font-weight: 700;
   animation: run-intro-pulse 1.3s ease-in-out infinite alternate;
 }
+#run-intro button:disabled { animation: none; cursor: wait; font-variant-numeric: tabular-nums; }
 @keyframes run-intro-pulse { to { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) {
   #run-intro button { animation: none; }

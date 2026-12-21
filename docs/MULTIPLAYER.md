@@ -29,8 +29,8 @@ Decisions from Kerry (6 Dec 2026):
 
 The game's side (`src/mp/session.js`, `src/mp/ui.js`):
 
-- **Play** or **Continue** opens a menu: join with a code, start a new lobby (with its settings), or play solo (your
-  local run, untouched by lobby games). Without the online server (the plain `npm run serve`), Play goes straight to solo.
+- **Start Game** opens a menu: join with a code, start a new lobby (with its settings), or play solo (your
+  local run, untouched by lobby games). Without the online server (the plain `npm run serve`), Start Game goes straight to solo.
 - While you're in a lobby the address is `?join=CODE`: that's the invite link, and a reload puts you straight back in.
   Opening someone's link fills in the code and joins at once if the game knows your name.
 - The waiting room shows the code (with a *Copy invite link* button), the players and the host's settings: semester
