@@ -1,7 +1,8 @@
 # Sidewalks and roads: what changed and what to check
 
 Every painted sidewalk is now a raised, light gray slab like the ones on McKeldin Mall, and the roads sit slightly below
-the lawn behind a curb. This work is on the `sidewalks` branch. Nothing has been deployed.
+the lawn behind a curb. This work was done on the `sidewalks` branch and merged into `main` on December 20, 2026. The
+merge itself was not deployed. The next push to `main`, or a manual run of the Deploy workflow, puts it on the live site.
 
 To look at a spot listed here, open the browser console in the game and run `sim.teleport(x, z)`.
 
@@ -106,8 +107,10 @@ The second pass is in commits `be06028`, `c0fa8f5` and `8bcd08c`.
 - **Terrain** is built in the background thread while the buildings go up.
 - **Auto quality** starts from the graphics card and memory. Intel UHD gets Low, other integrated graphics
   get Medium, and everything else gets High. Devices with 2 GB of memory or less get Low. Once loading has
-  settled, it checks the typical frame rather than the average. Below 45 fps it drops a level. After six
-  smooth seconds it tries one level higher, once.
+  settled, it checks the typical frame rather than the average. Below 45 fps it drops a level, down to Low.
+  If Low is still under 45 fps, it lowers the resolution in steps of 10%, to 60% at the least.
+  The resolution comes back 5% at a time once the game runs smoothly. If it never had to drop, it tries one
+  level higher after six smooth seconds, once.
 - **Stalls removed.** Several steps were waiting for the graphics card to finish everything queued before
   them: copying ground tiles (1.3 s in the first six seconds of walking), reading a texture limit (about
   1 s) and checking each shader on its first draw. The first footstep no longer reads the ground map back
@@ -129,6 +132,7 @@ using the graphics card heavily during these tests, so the frame times are noisy
 | Longest task while loading | 1.1 to 3.1 s | 0.5 to 0.6 s |
 | Memory (JavaScript heap) | 836 to 858 MB | 517 to 539 MB |
 | Slowest 5% of frames, first six seconds of walking | 150 to 667 ms | 50 to 150 ms |
+| Single worst frame, first six seconds of walking | 350 to 733 ms | 367 to 883 ms |
 
 The menu opened in 0.5 to 1.1 s in these tests. The first visit downloads 3.37 MB of map data, plus 51 building
 files (2.43 MB) around the spawn point. More files load as you travel. A returning visit reads those
@@ -146,8 +150,11 @@ squares. It also checks the fallback when the worker, storage and model files ar
   quests and students 0.5 s, and preparing graphics about 1 s. The next step would be to build Route 1,
   the Purple Line, the shuttle and other systems far from spawn after the game opens, or to save prop and
   tree positions in the build.
-- **A slow computer gets one hitch.** When auto quality drops to Low, the resize takes 0.4 to 0.6 s on
-  this laptop under load. It happens at most once each way.
+- **A slow computer gets a few hitches.** Each time auto quality changes the level or the resolution, the
+  resize takes 0.4 to 0.6 s on this laptop under load. Going from High to Low at 60% resolution takes six
+  of them.
+- **The worst single frame didn't improve.** Walking is smoother overall, but one long frame of 0.4 to
+  0.9 s still shows up in the first six seconds.
 - **Distant buildings lose their roof shapes.** Past 400 m, pitched roofs become flat-topped boxes. This is
   hard to see from the title flyover, but check the skyline from a high jetpack flight.
 - **Some signs could use a look.** The Cambridge Hall sign sits behind its columns, and the School of
