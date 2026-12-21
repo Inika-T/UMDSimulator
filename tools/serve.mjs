@@ -11,10 +11,21 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 
 const live = process.argv.includes('--reload'), tabs = new Set();
 if (live) {
+  const PAGE_FILE = /^(src|data|vendor)\/.+\.\w+$|^[^/]+\.(html|css|js)$/;
+  // Windows also reports a file that was only read (its access time moved), so opening the game would reload it over
+  // and over. Reload only when the file's size or save time is different from the last one seen.
+  const stamp = (f) => { try { const st = fs.statSync(path.join(root, f)); return st.isFile() ? st.size + ' ' + st.mtimeMs : null; } catch { return null; } };
+  const saved = new Map();
+  for (const d of ['', 'src', 'data', 'vendor']) for (const name of fs.existsSync(path.join(root, d)) ? fs.readdirSync(path.join(root, d), { recursive: !!d }) : []) {
+    const f = path.posix.join(d, name.replaceAll('\\', '/')); if (PAGE_FILE.test(f)) saved.set(f, stamp(f));
+  }
   let timer;
   fs.watch(root, { recursive: true }, (_, name) => {
     const f = String(name || '').replaceAll('\\', '/');
-    if (!/^(src|data|vendor)\/.+\.\w+$|^[^/]+\.(html|css|js)$/.test(f)) return;
+    if (!PAGE_FILE.test(f)) return;
+    const now = stamp(f);
+    if (now === (saved.get(f) ?? null)) return;
+    saved.set(f, now);
     clearTimeout(timer); // one reload for a burst of saves
     timer = setTimeout(() => { for (const tab of tabs) tab.write('data: reload\n\n'); }, 500);
   });
