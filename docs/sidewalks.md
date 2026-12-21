@@ -1,5 +1,10 @@
 # Sidewalks and roads: what changed and what to check
 
+> [!WARNING]
+> **Do not merge `sidewalks` into `main`.** Kerry reported excessive lag with the title screen, loading
+> counter and spawn changes (`d6ee217`, `4126450`, `c546db2`). The cause is still unknown.
+> The December 20 merge below covers the earlier work through `f19330f` on `main`.
+
 Every painted sidewalk is now a raised, light gray slab like the ones on McKeldin Mall, and the roads sit slightly below
 the lawn behind a curb. This work was done on the `sidewalks` branch and merged into `main` on December 20, 2026. The
 merge itself was not deployed. The next push to `main`, or a manual run of the Deploy workflow, puts it on the live site.

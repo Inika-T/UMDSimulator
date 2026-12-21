@@ -1,5 +1,9 @@
 # UMD Simulator
 
+> [!WARNING]
+> **Do not merge `sidewalks` into `main`.** The latest loading and spawn changes cause excessive lag.
+> The earlier sidewalk and campus updates are already in `main` at `f19330f`.
+
 **Play it now: [umdsimulator.pages.dev](https://umdsimulator.pages.dev)**
 
 <!-- Screenshot: save one as docs/screenshot.png, then uncomment the line below. -->

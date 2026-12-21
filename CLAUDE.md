@@ -1,5 +1,8 @@
 # Notes from Kerry
 
+**Do not merge `sidewalks` into `main`.** Kerry reported excessive lag with the loading and spawn changes
+after `f19330f`. Keep this work on `sidewalks` unless Kerry explicitly lifts the hold.
+
 For the Round 3 building loop on `buildings`, read the resume note and dispatch rules in
 [`docs/buildings/ROUND3.md`](docs/buildings/ROUND3.md) before assigning work, including after a usage reset.
 
