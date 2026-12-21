@@ -54,8 +54,10 @@ DeepSeek's free quota ran out during the photo audit. The remaining reviews used
 
 ## Opening the game
 
-- The title menu opens over a still of the Mall while the game builds the campus. Settings and customization
-  work during loading. Pressing Play early shows the percentage right away, even if the game asks for a name.
+- The game sets up graphics for the campus and student portrait behind a still of the Mall. The menu opens
+  when the ground textures are ready, or after 1.5 seconds if the map is slow and graphics are set up.
+  Settings and customization work during loading. An early Play press gives the browser a frame to show
+  the percentage before opening the audio device and resuming construction, even if it asks for a name.
   Once you confirm, it starts as soon as it's ready. The estimate starts at 3% and moves between loading
   steps. It leaves the last 18% for graphics and the first frame. The live flyover fades in
   once the nearby ground is ready. Regenerate the picture with `node tools/title.mjs` after large Mall changes.
@@ -136,7 +138,8 @@ using the graphics card heavily during these tests, so the frame times are noisy
 | Slowest 5% of frames, first six seconds of walking | 150 to 667 ms | 50 to 150 ms |
 | Single worst frame, first six seconds of walking | 350 to 733 ms | 367 to 883 ms |
 
-The menu opened in 0.5 to 1.1 s in these tests. The first visit downloads 3.37 MB of map data, plus 51 building
+The menu opened in 0.5 to 1.1 s in these tests, before the graphics warm-up moved ahead of the menu.
+The first visit downloads 3.37 MB of map data, plus 51 building
 files (2.43 MB) around the spawn point. More files load as you travel. A returning visit reads those
 files from the browser's storage, but most of the startup time is building the campus on the processor,
 so returning visits are only a little faster. In eight fixed views, the new build draws 43 to 55% fewer

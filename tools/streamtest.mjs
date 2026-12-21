@@ -33,7 +33,31 @@ try {
     await page.goto('http://localhost:5197/', { waitUntil: 'commit' });
     await page.waitForFunction(() => performance.getEntriesByName('umd-menu').length > 0);
     await page.fill('#pname','Streaming');
+    // Check the first frame after a real press. Opening the audio device in
+    // pointerdown or click used to hold up the percentage on a cold start.
+    if (label === 'Cold') await page.evaluate(() => {
+      const button = document.querySelector('[data-act=play]');
+      const Context = window.AudioContext;
+      let audioOpened = false;
+      if (Context) window.AudioContext = class extends Context {
+        constructor(...args) { audioOpened = true; super(...args); }
+      };
+      window.firstPress = new Promise(resolve => {
+        button.addEventListener('click', e => requestAnimationFrame(() => {
+          if (Context) window.AudioContext = Context;
+          resolve({ text: button.textContent, audioOpened, ready: !!window.sim, ms: Math.round(performance.now() - e.timeStamp) });
+        }), { once: true });
+      });
+    });
     await page.click('[data-act=play]');
+    if (label === 'Cold') {
+      const press = await page.evaluate(() => window.firstPress);
+      console.log('First Play frame', press);
+      if (!press.ready) {
+        assert.match(press.text, /^Loading… [1-9]\d?%$/);
+        assert.equal(press.audioOpened, false);
+      }
+    }
     await page.waitForFunction(() => window.sim && !document.querySelector('#run-intro').hidden, null, { timeout: 180000 });
     const times = await page.evaluate(() => ({
       menu: Math.round(performance.getEntriesByName('umd-menu')[0].startTime), intro: Math.round(performance.now()),

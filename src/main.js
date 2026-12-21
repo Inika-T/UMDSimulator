@@ -57,15 +57,18 @@ import { normCode, CODE_RE } from './mp/rules.js';
 const $ = (s) => document.querySelector(s);
 const loadBar = $('#loadbar'), loadFill = $('#loadbar b'), loadMsg = $('#loadmsg');
 // yield so the loading bar can paint; background tabs never fire rAF, so a timer backs it up
-const frame = () => new Promise((r) => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); });
+const frame = (timeout = 60) => new Promise(resolve => {
+  const fallback = setTimeout(resolve, timeout);
+  requestAnimationFrame(() => { clearTimeout(fallback); setTimeout(resolve, 0); });
+});
 function fail(err) {
   console.error(err);
-  if (!booted) { $('#menu').hidden = true; $('#title').className = 'loading'; }
+  if (!booted) { failed = true; $('#menu').hidden = true; $('#title').className = 'loading'; }
   const e = $('#loaderr'); e.style.display = 'block';
   e.textContent = (err && err.message) || String(err);
   loadMsg.textContent = 'Something went wrong while building the campus.';
 }
-let booted = false, menuUp = false; // After the menu opens, boot().catch handles build failures.
+let booted = false, menuUp = false, failed = false; // After the menu opens, boot().catch handles build failures.
 window.addEventListener('error', (e) => { if (!booted && !menuUp) fail(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => { if (!booted && !menuUp) fail(e.reason); });
 const slowTimer = setTimeout(() => { if (!booted) loadMsg.textContent += ' Still building: big campus, give it a few more seconds.'; }, 12000);
@@ -92,9 +95,9 @@ async function boot() {
   const camera = new THREE.PerspectiveCamera(settings.fov, innerWidth / innerHeight, 0.3, 9000);
 
   // ------------------------------------------------------------------ title screen
-  // The menu is up as soon as this runs, over a still picture of the first view (#still). The campus is built behind it
-  // in short steps (steps.js), and whatever needs it waits in `later` until it is `ready`.
-  const { turn, run: inSteps } = makePace();
+  // Warm up both renderers behind the still picture. Then the menu is usable
+  // while the rest of the campus is built in short steps.
+  const { turn, run: inSteps, pauseUntil } = makePace();
   const title = $('#title'), menu = $('#menu');
   let mode = 'title', ready = false, hurry = false; // hurry: Play was pressed before the campus was ready
   const later = new Set(), whenReady = (f) => { if (ready) f(); else later.add(f); };
@@ -102,12 +105,10 @@ async function boot() {
   const ui = makeUI();
   const sound = makeSound(() => settings.sound !== false, () => settings.music !== false); ui.sound = sound.play; ui.soundAt = sound.playAt; // generated effects and music; the title screen has the switches
   sound.setVolume(settings.sfxVol ?? 1, settings.musicVol ?? 1);
-  addEventListener('click', (e) => { if (e.target.closest?.('button, [role=button], .key-btn')) sound.play('click'); }, true); // every menu button
-  addEventListener('pointerdown', () => sound.unlock(), true); addEventListener('keydown', () => sound.unlock(), true); // browsers want a click first
   // the run saved in this browser, for the Play button until the game itself is here (game.js loads it)
   const savedRun = (() => { try { const r = JSON.parse(localStorage.getItem('umdsim.run')); return r?.v === 1 && (!r.finished || r.graduatedOn) ? r : {}; } catch { return {}; } })();
   const progress = makeLoadProgress(), playButton = menu.querySelector('[data-act=play]');
-  let percent = 0, showPercent = false;
+  let percent = 0, showPercent = false, paintingPress = false;
   function playLabel() {
     const r = ready ? game.S : savedRun;
     const label = r.finished ? 'Graduation results' : r.started ? 'Continue' : 'Play';
@@ -130,6 +131,18 @@ async function boot() {
   // with a guest name kept in this browser for its own leaderboard. With no server (the plain dev server) it's the guest
   // name only, as before.
   const nameIn = $('#pname'), nameBox = $('#namebox'), hint = $('#namehint'), acct = $('#account');
+  // Opening the audio device can block the first press for hundreds of ms.
+  // During loading, openPlay takes care of sound after the percentage paints.
+  function unlockSound(e) {
+    if (!ready && (e.target === playButton || (e.target === nameIn && e.key === 'Enter'))) return;
+    sound.unlock();
+  }
+  addEventListener('pointerdown', unlockSound, true);
+  addEventListener('keydown', unlockSound, true);
+  addEventListener('click', (e) => {
+    const button = e.target.closest?.('button, [role=button], .key-btn');
+    if (button && (ready || button !== playButton)) sound.play('click');
+  }, true);
   const loadName = () => { if (document.activeElement !== nameIn) try { nameIn.value = localStorage.getItem('umdsim.name') || ''; } catch { /* private mode */ } };
   const saveName = () => { try { localStorage.setItem('umdsim.name', nameIn.value.trim().slice(0, 24)); } catch { /* private mode */ } };
   const tell = (text) => { hint.textContent = text; hint.hidden = !text; };
@@ -193,6 +206,10 @@ async function boot() {
         whenReady(goIn);
       }
       playLabel();
+      paintingPress = true;
+      const painted = frame(250);
+      pauseUntil(painted);
+      painted.then(() => { paintingPress = false; sound.unlock(); sound.play('click'); });
       return;
     }
     if (!online.rooms) { startPlay(); return; }
@@ -284,16 +301,22 @@ async function boot() {
     menu.querySelector('[data-act=music]').textContent = `Music: ${settings.music === false ? 'off' : 'on'}`;
   };
   soundLabel();
-  // Reveal the menu only once its handlers are attached. Keep the portrait
-  // turning during loading, at a lower rate than during customization.
-  title.classList.replace('loading', 'building'); menu.hidden = false; menuUp = true;
-  performance.mark('umd-menu');
+  function revealMenu() {
+    if (menuUp || failed) return;
+    title.classList.replace('loading', 'building'); menu.hidden = false; menuUp = true;
+    performance.mark('umd-menu');
+    maybeAskName(); // sign-in may have finished during warm-up
+    pauseUntil(frame());
+  }
   let turned = 0, lastProgress = performance.now();
+  const menuBy = lastProgress + 1500;
   function updateTitle(now) {
-    if (ready || menu.hidden) return;
+    if (ready || failed) return;
     displayLoad(progress.advance(now - lastProgress));
     lastProgress = now;
-    if (now - turned >= 1000 / 20 || mode === 'customize') {
+    // Slow map downloads shouldn't keep the controls hidden.
+    if (!menuUp && now >= menuBy) revealMenu();
+    if (menuUp && !paintingPress && (now - turned >= 1000 / 20 || mode === 'customize')) {
       student().update(Math.min(0.1, (now - turned) / 1000));
       turned = now;
     }
@@ -301,8 +324,8 @@ async function boot() {
   }
   await frame();
   const jobs = meshJobs();
-  requestAnimationFrame(updateTitle);
-  await turn();
+  student().update(0); // create the portrait and compile its shaders before Play is clickable
+  await frame();
   const gl2 = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
   if (!gl2) throw new Error('This browser does not support WebGL 2, which UMD Simulator needs. Try a recent Chrome, Edge, Firefox or Safari.');
   const autoPreset = initialQuality(gl2, navigator);
@@ -316,6 +339,7 @@ async function boot() {
   renderer.extensions.has('KHR_parallel_shader_compile');
   renderer.capabilities.getMaxAnisotropy();
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail(new Error('The graphics context was lost. Reload the page to continue (your progress is saved).')); });
+  requestAnimationFrame(updateTitle);
 
   // sun with a shadow box that follows the player
   const sun = new THREE.DirectionalLight(0xffffff, 1);
@@ -349,6 +373,7 @@ async function boot() {
   renderer.compile(scene, camera);
   for (const map of T.maps) { renderer.initTexture(map); await turn(); }
 
+  revealMenu();
   await part(40, 'Raising buildings…');
   const skip = new Set(SKIP_IDS);
   const col = makeCollision(height, ground);

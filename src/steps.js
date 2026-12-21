@@ -1,8 +1,8 @@
 // Long jobs cut into short steps, so the page keeps answering while the campus is built behind the title menu.
 // Such a job is a generator that yields wherever it can pause.
-const LONGEST = 24; // milliseconds of work before the browser gets a turn
+const LONGEST = 10; // leave part of a 60 Hz frame for input and painting
 
-// The title is already usable at 3%. Each stage gets a share of the bar based on
+// The first title frame starts at 3%. Each stage gets a share of the bar based on
 // startup timings. Move toward its end even between reports, slowing if it runs
 // long. A fast stage lets the next few frames catch up instead of jumping ahead.
 export function makeLoadProgress() {
@@ -29,20 +29,30 @@ export function makeLoadProgress() {
 export const finish = (job) => { for (;;) { const { done, value } = job.next(); if (done) return value; } };
 
 export function makePace() {
-  // a message to ourselves comes back as soon as the browser has drawn and handled any input (timers wait longer)
+  // Messages yield cheaply between jobs, but the browser can deliver one before
+  // painting a click. In that case even an already queued job should wait.
   const door = new MessageChannel(), waiting = [];
-  let since = performance.now();
-  door.port1.onmessage = () => { since = performance.now(); waiting.shift()?.(); };
-  const turn = () => new Promise((r) => { waiting.push(r); door.port2.postMessage(0); });
+  let since = performance.now(), pause = null;
+  door.port1.onmessage = () => waiting.shift()?.();
+  async function turn() {
+    await new Promise(resolve => { waiting.push(resolve); door.port2.postMessage(0); });
+    while (pause) {
+      const pending = pause;
+      await pending;
+      if (pause === pending) pause = null;
+    }
+    since = performance.now();
+  }
   return {
     turn,
+    pauseUntil(promise) { pause = promise; },
     async run(job) {
       let reply;
       for (;;) {
         const { done, value } = job.next(reply);
         if (done) return value;
         reply = value instanceof Promise ? await value : undefined;
-        if (performance.now() - since > LONGEST) await turn();
+        if (pause || performance.now() - since > LONGEST) await turn();
       }
     },
   };
