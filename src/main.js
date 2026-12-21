@@ -740,7 +740,7 @@ async function boot() {
   const tour = ['mckeldin', 'stamp', 'secu', 'iribe', 'y', 'xfinity', 'clarice', 'south'].map((k) => world.landmarks[k]).filter(Boolean)
     .map((l) => ({ x: l.x / 10, z: l.z / 10 }));
   tour.unshift({ x: 0, z: 0 });
-  let tourT = 0, still = $('#still'); // the picture over the campus while it's being built
+  let tourT = 0, still = $('#still'), stillAt = 0; // the picture over the campus while it's being built
 
   session = makeSession({
     scene, game, player, props, ui, tour: tourGroup, shuttle, events, input,
@@ -961,8 +961,10 @@ async function boot() {
       }
     }
     step(dt);
-    // the still picture fades into the live view once the ground there has its detail
-    if (still && (mode === 'play' || (mode === 'title' && ((!stream.waiting && !B.stream.waiting) || simTime > 4)))) { const s = still; still = null; s.classList.add('gone'); setTimeout(() => s.remove(), 900); }
+    // The still picture fades into the live view once the ground there has its detail, or after four seconds.
+    // Game time runs slow when frames do (dt is capped), so count real time.
+    if (still && mode === 'title') stillAt ||= performance.now();
+    if (still && (mode === 'play' || (mode === 'title' && ((!stream.waiting && !B.stream.waiting) || performance.now() - stillAt > 4000)))) { const s = still; still = null; s.classList.add('gone'); setTimeout(() => s.remove(), 900); }
   }
 
   // A program's first draw checks its link log and reads its uniform locations from the GPU, and each read
