@@ -591,8 +591,8 @@ export function buildMcKeldin({ scene, col, height }) {
   function armchair(x, z, ry, hex = '#8a3a2a') { k.box(0.9, 0.45, 0.85, hex, x, F + 0.225, z, ry); k.box(0.9, 0.5, 0.2, hex, x - Math.sin(ry) * 0.33, F + 0.7, z - Math.cos(ry) * 0.33, ry); for (const s of [-1, 1]) k.box(0.15, 0.25, 0.85, hex, x + Math.cos(ry) * s * 0.38, F + 0.55, z - Math.sin(ry) * s * 0.38, ry); col.addCircle(x, z, 0.45, F + 0.45); }
   function sofa(x, z, ry, len = 2.0, hex = '#3f5e6a') { const c = Math.cos(ry), s = Math.sin(ry); k.box(len, 0.45, 0.9, hex, x, F + 0.225, z, ry); k.box(len, 0.5, 0.22, hex, x - s * 0.34, F + 0.7, z - c * 0.34, ry); for (const sd of [-1, 1]) k.box(0.2, 0.25, 0.9, hex, x + c * sd * (len / 2 - 0.1), F + 0.55, z - s * sd * (len / 2 - 0.1), ry); const r = Math.max(len, 0.9) / 2; col.addCircle(x + c * (len / 4), z - s * (len / 4), 0.5, F + 0.45); col.addCircle(x - c * (len / 4), z + s * (len / 4), 0.5, F + 0.45); void r; }
   function person(x, z, ry, shirt, seated = false) {
-    const m = avatar({look:randomLook(),shirt:seated ? undefined : shirt},seated);
-    k.parts.push(m.geometry.rotateY(ry).translate(x,F-(seated ? .34 : 0),z));
+    const seat = seated ? .34 : 0, m = avatar({look:randomLook(),shirt:seated ? undefined : shirt},seat);
+    k.parts.push(m.geometry.rotateY(ry).translate(x,F-seat,z));
     if (!seated) col.addCircle(x, z, 0.3, F + 1.7);
   }
   table(PY(600), PX(672), 1.6, 1.0, '#c4a57c', 0.8);

@@ -25,7 +25,10 @@ export const HERITAGE = {
 // ESJ's west plaza reaches the upper doors. The retaining wall along its south edge
 // separates it from the lower atrium court. The model and terrain share these levels.
 export const ESJ_WEST = {
-  facade: -34.5, portalNorth: -143, portalSouth: -130.4, southEdge: -120.6, padWest: -66,
+  facade: -34.5, southEdge: -120.6, padWest: -66,
+  // Looking east across the plaza, the guard ends against the rightmost pier.
+  portalWidth: 8.2, pier: 0.55,
+  get portalNorth() { return this.southEdge - this.portalWidth; },
   upper: 7.8, lower: 3.85, stairWidth: 3.2, wallWidth: 0.4,
   stairInset: 3, stairTread: 0.36, stairDown1: 11, stairDown2: 12,
   // Snap the outside edges of the paving to terrain vertices in applyGrades.
@@ -172,6 +175,8 @@ function esjGrade(height, terrain, world) {
   // The Campus Drive walk descends along the north wing. Taper the
   // plaza's lift across the facade, ending at the east walk in the lawn.
   const road = gridZ(-175), eastWalk = gridX(26), mall = hasMall(world);
+  // Walks stand RAISE above the lawn, so the lawn round the plaza lies that much lower than its paving: they meet level.
+  const sunk = mall ? RAISE : 0;
   const clamp = t => Math.max(0, Math.min(1, t));
   const ease = t => t * t * (3 - 2 * t);
   height.grades.push({
@@ -186,16 +191,13 @@ function esjGrade(height, terrain, world) {
         const inside = ease(clamp((z - e.north - 4) / 12));
         const pad = clamp((e.east + 8 - x) / 4);
         const weight = west * across * (along + (pad - along) * inside);
-        return weight === 1 ? e.upper : h + (e.upper - h) * weight;
+        const level = e.upper - sunk; return weight === 1 ? level : h + (level - h) * weight;
       }
       // The southern path meets the full width of the new upper landing.
       const rise = clamp((z - e.courtEnd - grid.step) / grid.step);
       // With the Mall's walks in, the front walk comes down from that landing at one even slope, to the lawn's own level.
       const out = x - e.wallX - e.apronWidth;
       const low = e.lower + (mall ? e.upper - (e.upper - FRONT_FOOT) * clamp(out / 20) - e.lower : (e.upper - e.lower) * clamp(1 - out / 16)) * rise;
-      // The Mall's walks stand RAISE above the lawn. South of the plaza the lawn drops by that much, so they come up
-      // level with this paving, which shows the same raised edge.
-      const sunk = mall ? RAISE * clamp((z - e.north - 8 * grid.step) / grid.step) : 0;
       const level = (x < e.wallX || z < e.southEdge ? e.upper : low) - sunk;
       // Only blend back into campus outside the level approaches.
       const weight = clamp(Math.min((x - e.padWest + 24) / 12, (e.east + 8 - x) / 4,
@@ -210,13 +212,14 @@ function campusDriveGrade(height, grid, world) {
   const n = ESJ_NORTH;
   n.edge = grid.z0 + Math.round((-162.6 - grid.z0) / grid.step) * grid.step;
   const clamp = t => Math.min(1, Math.max(0, t));
+  const sunk = hasMall(world) ? RAISE : 0; // the walk to the door stands that far above the lawn: they meet level
   // Keep both rows bracketing the sidewalk level. Drop the next row
   // below the treads so even the bottom riser clears the terrain mesh.
   height.grades.push({
     bb: [14, -172, 39, -148],
     at(x, z, h) {
       const weight = clamp(Math.min((x - 14) / 6, (39 - x) / 6, (z + 172) / 5, (-148 - z) / 6));
-      const bed = n.walk - (n.drop + 0.23) * clamp((z - n.edge) / grid.step);
+      const bed = n.walk - sunk - (n.drop + 0.23 - sunk) * clamp((z - n.edge) / grid.step);
       return h + (bed - h) * weight;
     },
   });
@@ -264,9 +267,7 @@ function mallPlazaGrade(height, grid) {
   height.lattice = { x0: grid.x0, z0: grid.z0, step: grid.step }; // the ground mesh, for the walks on it (mall.js)
 }
 
-// McKeldin Mall and the buildings round it have their own walks (mall-plan.js). The mapped footways there make way for
-// them, and the paths that reach the edge of that area are joined to the walk that meets them.
-function joinMallPaths(world) {
+function joinPaths(world) {
   const rings = world.buildings.map((b) => { const r = decodeRing(b.p), xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); return { r, bb: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; })
     .filter(({ bb }) => bb[2] > -310 && bb[0] < 200 && bb[3] > -140 && bb[1] < 140);
   const blocked = (x, z) => rings.some(({ r, bb }) => {
@@ -291,6 +292,13 @@ function joinMallPaths(world) {
     .map(p => ({ c: 'f', w: 24, guided: true, p: p.map(v => Math.round(v * 10)) }));
   const { walks, extra } = walkWays([...raw.filter(w => w.guided), ...links]);
   world.pedestrianWays = [...planWays(cleanFootways(raw, blocked, keep), blocked).filter((w) => !w.guided), ...walks, ...extra];
+}
+
+// McKeldin Mall and the buildings round it have their own walks (mall-plan.js). The mapped footways there make way for
+// them, and the paths that reach the edge of that area are joined to the walk that meets them.
+// baked: the baked walks come next (walks.js), so the mapped footways, which they replace, are left as they are.
+function joinMallPaths(world, baked) {
+  if (!baked) joinPaths(world);
   cutRoads(world.ways);
   // the map's plaza areas there are walks now
   world.areas = world.areas.filter((a) => !(a.t === 'plaza' && inArea(a.p[0] / 10, a.p[1] / 10)));
@@ -304,7 +312,7 @@ function joinMallPaths(world) {
   }
 }
 
-export function applyGrades(height, terrain, world = null, specs = null) {
+export function applyGrades(height, terrain, world = null, specs = null, baked = false) {
   secuGrade(height, world);
   // Leave the terrain intact if the custom buildings are disabled or failed to load.
   const esj = specs?.byId.get(476961971);
@@ -314,7 +322,7 @@ export function applyGrades(height, terrain, world = null, specs = null) {
   if (!specs || (esj?.spec.features?.some(f => f.name === 'esjNorth') && specs.customs[esj.zone]?.esjNorth)) {
     campusDriveGrade(height, terrain.core, world);
   }
-  if (hasMall(world)) { mallPlazaGrade(height, terrain.core); joinMallPaths(world); }
+  if (hasMall(world)) { mallPlazaGrade(height, terrain.core); joinMallPaths(world, baked); }
   const H = HERITAGE, g = terrain.core;
   // the 4 m terrain mesh can't step: keep the ground low until the first grid row past the stair head, and cover
   // the strip between the head and that row with the stair landing and the retaining blocks

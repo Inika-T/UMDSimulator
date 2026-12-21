@@ -52,8 +52,9 @@ await page.evaluate((hour) => {
   const s = window.sim, r = s.renderer.render.bind(s.renderer);
   s.setQuality('low'); s.player.ch.root.visible = false; s.hour(hour);
   s.renderer.render = () => {};
-  window.__shot = (cam, w, h, frames = 4) => { // place the camera, settle streaming (trees, props), render once
+  window.__shot = async (cam, w, h, frames = 4) => { // place the camera, settle streaming (trees, props), render once
     s.camAt(...cam); s.step(frames);
+    await s.settle?.();
     s.renderer.render = r; const url = s.snap(w, h); s.renderer.render = () => {};
     return url;
   };

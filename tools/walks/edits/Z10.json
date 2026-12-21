@@ -1,0 +1,19 @@
+[
+ {"op": "area", "ring": [[-664, -857.5], [-633, -839.7], [-635, -835.8], [-666, -854]], "brick": true, "why": "clear red brick walk south of the L-shaped building, shown as pink concrete", "sure": 0.8},
+ {"op": "add", "pts": [[-545.2, -864], [-556.6, -841.6]], "w": 2, "why": "missing sidewalk along the west edge of the daycare parking lot, seen in both photos", "sure": 0.85},
+ {"op": "width", "at": [-560.5, -853], "w": 2, "why": "narrow path to the daycare is about 1.5 m in the photo, game is about 3", "sure": 0.4},
+ {"op": "add", "pts": [[-589, -776.5], [-574, -775.8], [-559.5, -775]], "w": 2, "why": "missing straight walk across the lawn corner to the crossing, clear in photo", "sure": 0.85},
+ {"op": "area", "ring": [[-396, -836], [-372.8, -836], [-373.3, -813], [-370, -812], [-369.5, -796], [-373.5, -795], [-373.5, -785], [-379, -785], [-379, -830], [-396, -830]], "why": "walk between the two buildings is a 6 m paved promenade with an apron, shown as a 2.4 m line", "sure": 0.7},
+ {"op": "area", "ring": [[-283, -820], [-272.5, -820], [-272.5, -811], [-266, -809], [-266, -794.5], [-272, -793], [-272, -788], [-260, -788], [-260, -773.8], [-283, -773.8], [-291, -776], [-291, -785.5], [-283, -786]], "why": "large paved forecourt and junction shown as thin lines", "sure": 0.85},
+ {"op": "area", "ring": [[-326, -772], [-317, -775], [-305, -778.5], [-300, -776.5], [-309, -772], [-315, -766], [-317.5, -759.5], [-322, -759.5], [-322.5, -767]], "why": "wide paved apron at the crossing shown as thin lines", "sure": 0.7},
+ {"op": "cut", "from": [-315, -768.5], "to": [-308.2, -764.5], "why": "stub runs into the planting bed and ends nowhere", "sure": 0.6},
+ {"op": "area", "ring": [[-467, -727], [-452.3, -727], [-452.3, -698], [-467, -698]], "why": "courtyard is paved all over, game shows only lines", "sure": 0.7},
+ {"op": "lawn", "ring": [[-460.8, -723], [-456.7, -723], [-456.7, -715.4], [-460.8, -715.4]], "why": "planter square inside the courtyard area", "sure": 0.6},
+ {"op": "lawn", "ring": [[-460.8, -710], [-456.7, -710], [-456.7, -702.5], [-460.8, -702.5]], "why": "planter square inside the courtyard area", "sure": 0.6},
+ {"op": "area", "ring": [[-420, -683], [-386, -682.5], [-379, -673], [-420, -672]], "why": "wide paved walk with planters; paving between the planters is missing", "sure": 0.65},
+ {"op": "lawn", "ring": [[-416, -679.8], [-411.5, -679.8], [-411.5, -675], [-416, -675]], "why": "planter square", "sure": 0.55},
+ {"op": "lawn", "ring": [[-402.5, -679.8], [-396.7, -679.8], [-396.7, -675], [-402.5, -675]], "why": "planter square", "sure": 0.55},
+ {"op": "lawn", "ring": [[-394.8, -680.3], [-385.5, -680.3], [-380.5, -674.5], [-394.8, -674.5]], "why": "large planting bed", "sure": 0.55},
+ {"op": "lawn", "ring": [[-423, -679.8], [-418.5, -679.8], [-418.5, -675], [-423, -675]], "why": "planter square", "sure": 0.55},
+ {"op": "cut", "from": [-370, -892.5], "to": [-365.3, -896.7], "why": "short diagonal stub ends nowhere by the playground fence", "sure": 0.35}
+]

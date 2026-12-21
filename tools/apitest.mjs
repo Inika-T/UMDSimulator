@@ -280,12 +280,13 @@ assert.equal((await report(365)).days, 7);
   assert.equal((await anon.post('/api/feedback', { category: 'other', message: 'Test' })).status, 400);
   assert.equal((await anon.post('/api/feedback', { category: 'bug', message: 'Test', screenshot: 'PHN2Zz4=' })).status, 400);
   assert.equal((await anon.post('/api/feedback', { category: 'bug', message: 'Pause menu bug', screenshot: btoa(String.fromCharCode(...jpeg)) })).status, 201);
-  assert.equal((await alice.post('/api/feedback', { category: 'building-interior', message: '  Add a study room  ' })).status, 201);
+  assert.equal((await alice.post('/api/feedback', { category: 'building-interior', message: '  Add a study room  ', spot: '12.5,4.25,-30,1.5708,-3.1,0.18,55,9.5,walk,' })).status, 201);
+  for (const spot of ['', '1,2,3', '12.5,4.25,-30,1.5708,-3.1,0.18,55,9.5,car,', 'x,4.25,-30,1.5708,-3.1,0.18,55,9.5,walk,', '12.5,4.25,-30,1.5708,-3.1,0.18,55,9.5,walk,<b>', 7]) assert.equal((await anon.post('/api/feedback', { category: 'bug', message: 'Test', spot })).status, 400, `refuses the spot ${spot}`);
   assert.equal((await anon.get(reportPath)).status, 401);
   assert.equal((await alice.get(reportPath)).status, 403);
   const { items } = (await admin.get(reportPath)).data;
-  assert.deepEqual(items.map(item => [item.category, item.message, item.has_image]), [
-    ['building-interior', 'Add a study room', 0], ['bug', 'Pause menu bug', 1],
+  assert.deepEqual(items.map(item => [item.category, item.message, item.has_image, item.spot]), [
+    ['building-interior', 'Add a study room', 0, '12.5,4.25,-30,1.5708,-3.1,0.18,55,9.5,walk,'], ['bug', 'Pause menu bug', 1, null],
   ]);
   const imageUrl = ORIGIN + reportPath + '/' + items[1].id + '/screenshot';
   assert.equal((await handle(new Request(imageUrl), env)).status, 401);

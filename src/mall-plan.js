@@ -416,15 +416,8 @@ export function paving(x, z) {
   }
   return { d, brick };
 }
-// how far the paving stands above the ground here: RAISE, easing to nothing at the ends that meet painted paths
-export function raiseAt(x, z) {
-  let k = 1;
-  for (const r of RAMPS) {
-    const dx = x - r.x, dz = z - r.z, s = dx * r.ux + dz * r.uz;
-    if (s < RAMP && s > -0.5 && Math.abs(dz * r.ux - dx * r.uz) < r.half + 0.3) k = Math.min(k, Math.max(0.05, s / RAMP));
-  }
-  return RAISE * k;
-}
+// how far the paving stands above the ground here
+export function raiseAt() { return RAISE; }
 // The level a flight of steps comes down to. at(s) is a point along its foot, s across from -half to half. Where the
 // foot is on a walk the steps start from the top of the paving, so it never covers a tread.
 export function stepFoot(height, at, half) {
@@ -528,5 +521,21 @@ export function cutRoads(ways) {
     }
   }
   index();
+}
+// and open up for the curb ramps at the crossings, which walks.js draws. ramps: [x, z, dx, dz, w], from the kerb inward;
+// each takes `length` up the walk and slopes of `side` metres to its left and right (tools/walks/ramps.mjs)
+export function cutRamps(ramps, length, side) {
+  let n = 0; const LAP = 0.012; // the ramps' outlines are kept to the centimetre: the slabs reach this far over them
+  for (const [x, z, dx, dz, w] of ramps) {
+    if (!w) continue; // the sloped side of another one
+    const h = w / 2 + side - LAP, l = length - LAP, at = (s, v) => [x + dx * s - dz * v, z + dz * s + dx * v], hole = ccw([at(-2.5, -h), at(l, -h), at(l, h), at(-2.5, h)]), cx = x + dx * l / 2, cz = z + dz * l / 2;
+    for (let i = PIECES.length - 1; i >= 0; i--) {
+      const p = PIECES[i]; if (p.m === 'x' || p.plaza || cx < p.bb[0] - 4 || cx > p.bb[2] + 4 || cz < p.bb[1] - 4 || cz > p.bb[3] + 4) continue;
+      const parts = lessRing(p.r, hole); if (parts.length === 1 && parts[0] === p.r) continue;
+      PIECES.splice(i, 1, ...parts.map((r) => ({ ...p, r }))); n++;
+    }
+  }
+  if (n) index();
+  return n;
 }
 export { segD, rectD };

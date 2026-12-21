@@ -1,0 +1,18 @@
+[
+{"op":"area","brick":true,"ring":[[-126,-561],[-122.5,-561],[-122.5,-554.5],[-83,-554.5],[-80,-550],[-77.5,-542],[-76.5,-535],[-76.5,-514.5],[-82,-514.5],[-82,-530],[-93.5,-530.5],[-99,-533],[-100,-536],[-106,-536],[-107,-538.6],[-111.6,-539],[-112,-541.6],[-117,-542],[-117,-544.3],[-121.5,-544.6],[-126,-548]],"why":"Large red-brick plaza with a light grid; the game has only thin concrete lines across it","sure":0.9},
+{"op":"clear","ring":[[-260,-503.8],[-27,-503.8],[-27,-498],[-260,-498]],"why":"No sidewalk south of the road beside the fields: only a kerb, then bare dirt and fence (both photos)","sure":0.65},
+{"op":"add","pts":[[0.5,-642.5],[4.7,-642.5]],"w":2,"why":"Stepped walk ends just short of the road sidewalk; join them","sure":0.8},
+{"op":"cut","from":[123.3,-620.5],"to":[128.6,-644],"why":"Sidewalk has a sideways jog that the straight walk in the photo does not have","sure":0.7},
+{"op":"add","pts":[[123.3,-620.5],[128.6,-644]],"w":2.4,"why":"Replace the jog with the straight walk","sure":0.7},
+{"op":"area","ring":[[-150,-652.5],[-62,-652.5],[-62,-643.5],[-150,-643.5]],"why":"Two parallel walks a few metres apart with many rungs make a ladder; show one wide paved strip (ground is in shadow)","sure":0.4},
+{"op":"area","ring":[[-162,-654],[-156,-655],[-151,-651],[-151,-642],[-153,-636],[-158,-636],[-162,-640],[-160,-646]],"why":"Broad paved junction shown as thin lines","sure":0.65},
+{"op":"area","ring":[[16.5,-527],[26.5,-527],[27,-519],[28,-512],[25,-510.5],[19,-519],[15,-518]],"why":"Wide paved approach between the planting beds","sure":0.6},
+{"op":"area","ring":[[-3,-513.5],[3,-517],[9,-519],[10,-515],[8,-511],[1,-508.5],[-3,-509]],"why":"Paved corner at the crossing is much wider than the lines","sure":0.5},
+{"op":"clear","ring":[[110.5,-447],[121,-447],[125,-416.5],[113,-416.5],[111.5,-425]],"why":"Zigzag of diagonals and a second walk over lawn and building, a few metres beside the road sidewalk","sure":0.75},
+{"op":"width","at":[108,-435],"w":4.5,"why":"Sidewalk east of the road is about 5 m wide in the photo","sure":0.45},
+{"op":"area","ring":[[110,-419.5],[141,-419.5],[141,-412],[110,-412]],"why":"Wide paved forecourt with a row of planted trees, shown as one thin line","sure":0.75},
+{"op":"area","ring":[[108,-324],[111.5,-324],[116,-309],[112,-303],[112,-295],[108,-295]],"why":"Sidewalk widens into a paved promenade here","sure":0.55},
+{"op":"area","ring":[[-33,-363],[-28,-364],[-22,-358],[-19.5,-353],[-24,-352.5],[-33,-354]],"why":"Paved forecourt at the road bend shown as a thin line","sure":0.65},
+{"op":"cut","from":[-163,-311.3],"to":[-148,-299.6],"why":"Walk runs across the parking lot with no crossing or path in the photo","sure":0.5},
+{"op":"cut","from":[-149.5,-293.8],"to":[-159,-286.5],"why":"Second leg of the same walk across the parking lot","sure":0.5}
+]

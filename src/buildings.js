@@ -4,6 +4,8 @@ import { litMaterial, architecturalColor, lin, PAL } from './gfx.js';
 import { decodeRing } from './data.js';
 import { MCK_ID, MCK, mckeldinShape } from './mckeldin.js';
 import { specBuilding, specExtras } from './bldg/render.js';
+import { finish } from './steps.js';
+import { districts, DeferredKit } from './districts.js';
 
 // window types: 0 none (roof), 1 Georgian punched windows w/ white frames, 2 modern ribbon, 3 curtain wall, 4 house,
 // 5 garage openings, 6 storefront (glass ground floor + punched above), 7 McKeldin (stone bands, tall piano nobile),
@@ -143,6 +145,8 @@ export class Batch {
 
 function addBuilding(B, b, ring, holes, s, collide, extra = null) {
   const base = b.b / 100, low = Math.min(base, b.lo / 100) - 0.6;
+  const solid = top => collide?.push({ ring, holes, base, top, id: b.id, name: b.n, ...(extra?.solid || {}) });
+  if (!B && b.roofY != null) return solid(b.roofY);
   let H = (b.h / 10);
   const minH = b.mh ? b.mh / 10 : 0;
   const top = base + H;
@@ -176,6 +180,8 @@ function addBuilding(B, b, ring, holes, s, collide, extra = null) {
   const eave = roof === 'flat' ? top : top - roofH;
   const wallTop = eave;
   const roofY = roof === 'flat' ? top - (H > 6 ? 0.45 : 0.05) : eave;
+  solid(roof === 'flat' ? roofY : eave + roofH * 0.5);
+  if (!B) return;
   const wallH = wallTop - base;
 
   const rings = [ring, ...holes];
@@ -247,24 +253,43 @@ function addBuilding(B, b, ring, holes, s, collide, extra = null) {
       tri(e00, r0, e01); tri(e10, e11, r1); // undersides at the overhang ends (tiny)
     }
   }
-  collide.push({ ring, holes, base, top: roof === 'flat' ? roofY : eave + roofH * 0.5, id: b.id, name: b.n, ...(extra?.solid || {}) });
 }
 
 // specs (src/bldg/index.js loadSpecs) + col + height are optional: without them every building is generic
-export function buildBuildings(world, scene, skipIds, { specs = null, col = null, height = null, lawnMaterial = null } = {}) {
-  const CH = 250;
+export const buildBuildings = (...a) => finish(buildingSteps(...a));
+export function* buildingSteps(world, scene, skipIds, { specs = null, col = null, height = null, lawnMaterial = null, jobs, bake } = {}) {
+  const CH = 160;
   const batches = new Map();
   const collide = [];
-  const chunkOf = (ring, far) => {
+  const mat = facadeMaterial();
+  const group = new THREE.Group(); group.name = 'buildings';
+  const stream = (jobs || bake) && districts(group, mat, jobs, world.models, bake);
+  const ordinary = new Map();
+  const keyOf = (ring, far) => {
     let cx = 0, cz = 0; for (const [x, z] of ring) { cx += x; cz += z; } cx /= ring.length; cz /= ring.length;
-    const key = Math.floor(cx / CH) + ',' + Math.floor(cz / CH) + (far ? 'f' : '');
+    return Math.floor(cx / CH) + ',' + Math.floor(cz / CH) + (far ? 'f' : '');
+  };
+  const chunkOf = (ring, far) => {
+    const key = keyOf(ring, far);
     if (!batches.has(key)) batches.set(key, new Batch());
     return key;
   };
   const dupParts = duplicateParts(world, specs);
   const S = specs && col && height ? { specs, col, height, lawnMaterial, scene, world, batches, chunkOf, collide, kits: new Map() } : null;
+  if (S && stream) {
+    S.baking = !!bake;
+    S.kitFor = key => {
+      if (!S.kits.has(key)) S.kits.set(key, new DeferredKit());
+      return S.kits.get(key);
+    };
+    S.deferKit = (key, kit) => {
+      const [x,z] = key.split(',').map(n => parseInt(n) * CH);
+      stream.add('d'+key, [x-40,z-40,x+CH+40,z+CH+40], () => kit.build());
+    };
+  }
   for (const b of world.buildings) {
     if (skipIds.has(b.id) || dupParts.has(b.id)) continue;
+    yield;
     if (S && b.id !== MCK_ID && specs.byId.has(b.id)) { try { specBuilding(S, b, specs.byId.get(b.id)); continue; } catch (e) { console.error('[bldg] spec for', b.id, 'failed, generic fallback:', e); } }
     let ring = decodeRing(b.p);
     const holes = (b.hl || []).map(decodeRing);
@@ -274,14 +299,40 @@ export function buildBuildings(world, scene, skipIds, { specs = null, col = null
     if (o?.h) b.h = o.h * 10;
     let extra = null;
     if (b.id === MCK_ID) { extra = mckeldinShape(ring, b.b / 100); ring = extra.main; }
-    let cx = 0, cz = 0; for (const [x, z] of ring) { cx += x; cz += z; } cx /= ring.length; cz /= ring.length;
-    const key = Math.floor(cx / CH) + ',' + Math.floor(cz / CH) + (b.far ? 'f' : '');
-    if (!batches.has(key)) batches.set(key, new Batch());
-    addBuilding(batches.get(key), b, ring, holes, s, collide, extra);
+    // McKeldin's facade meets its walkable interior and must stay with it.
+    if (!stream || extra) {
+      addBuilding(batches.get(chunkOf(ring, b.far)), b, ring, holes, s, collide, extra);
+      continue;
+    }
+    addBuilding(null, b, ring, holes, s, collide);
+    if (bake) b.roofY = collide.at(-1).top;
+    const key = keyOf(ring, false);
+    if (!ordinary.has(key)) ordinary.set(key, []);
+    ordinary.get(key).push({ b, ring, holes, s, top: collide.at(-1).top });
   }
-  const detail = S ? specExtras(S) : null; // extra buildings, pools, courts, features' kits, signs
-  const mat = facadeMaterial();
-  const group = new THREE.Group(); group.name = 'buildings';
+  const detail = S ? yield* specExtras(S) : null; // extra buildings, pools, courts, features' kits, signs
+  for (const [key, list] of ordinary) {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    const instances = [];
+    for (const { ring, b, s, top } of list) {
+      for (const [x,z] of ring) { x0 = Math.min(x0,x); z0 = Math.min(z0,z); x1 = Math.max(x1,x); z1 = Math.max(z1,z); }
+      if (bake) continue;
+      const box = obb(ring);
+      if (!box) continue;
+      const { ux, uz, u0, u1, v0, v1 } = box, u = (u0+u1)/2, v = (v0+v1)/2;
+      const y0 = b.mh ? (b.b/100 + b.mh/10) : Math.min(b.b,b.lo ?? b.b)/100 - 0.6;
+      const matrix = new THREE.Matrix4().makeRotationY(-Math.atan2(uz, ux));
+      matrix.scale(new THREE.Vector3(u1-u0, Math.max(0.1, top-y0), v1-v0));
+      matrix.setPosition(ux*u-uz*v, (top+y0)/2, uz*u+ux*v);
+      instances.push({ matrix, color: lin(s.wall).multiplyScalar(0.92 + s.jit * 0.16) });
+    }
+    stream.add('g'+key, [x0,z0,x1,z1], function* () {
+      const batch = new Batch();
+      for (const { b, ring, holes, s } of list) { addBuilding(batch, b, ring, holes, s, null); yield; }
+      return { geometry: batch.geometry() };
+    }, instances);
+    yield;
+  }
   let tris = 0;
   for (const [key, B] of batches) {
     const m = new THREE.Mesh(B.geometry(), mat);
@@ -289,12 +340,15 @@ export function buildBuildings(world, scene, skipIds, { specs = null, col = null
     m.name = 'bchunk ' + key;
     tris += B.pos.length / 9;
     group.add(m);
+    yield;
   }
   scene.add(group);
   const detailChunks = detail?.chunks || [];
-  for (const mesh of [...group.children, ...detailChunks]) mesh.geometry.computeBoundingBox();
+  const shells = group.children.filter(m => !m.isInstancedMesh);
+  for (const mesh of [...shells, ...detailChunks]) mesh.geometry.computeBoundingBox();
   let lastX = Infinity, lastZ = Infinity, lastDistance = 0;
-  function updateVisibility(x, z, distance) {
+  function updateVisibility(x, z, distance, ahead, budget) {
+    stream?.update(x, z, distance, ahead, budget);
     if (lastDistance === distance && Math.hypot(x - lastX, z - lastZ) < 20) return;
     lastX = x; lastZ = z; lastDistance = distance;
     // Test actual extents so a long wing is visible as soon as its nearest wall comes into range.
@@ -306,10 +360,10 @@ export function buildBuildings(world, scene, skipIds, { specs = null, col = null
         mesh.visible = dx * dx + dz * dz <= limit * limit;
       }
     }
-    update(group.children, distance);
+    update(shells, distance);
     update(detailChunks, distance * 0.55);
   }
-  return { group, collide, tris, material: mat, detail, updateVisibility };
+  return { group, collide, get tris() { return tris + (stream?.cells.reduce((n,c) => n + (c.mesh?.geometry.attributes.position.count || 0) / 3, 0) || 0); }, material: mat, detail, stream, updateVisibility };
 }
 
 // OSM building:part ways (b.part) that sit inside another building's outline and are no taller: drawn twice they

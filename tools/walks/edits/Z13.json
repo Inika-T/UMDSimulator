@@ -1,0 +1,475 @@
+[
+{
+"op": "area",
+"ring": [
+[
+-545,
+192
+],
+[
+-508.5,
+191.5
+],
+[
+-508.5,
+188.5
+],
+[
+-500.8,
+188.3
+],
+[
+-500.8,
+196
+],
+[
+-505.8,
+196
+],
+[
+-505.8,
+209.8
+],
+[
+-545,
+209.8
+]
+],
+"why": "wide paved courtyard with planters shown as a grid of thin lines",
+"sure": 0.85
+},
+{
+"op": "lawn",
+"ring": [
+[
+-543.8,
+196
+],
+[
+-533.8,
+196
+],
+[
+-533.8,
+203.4
+],
+[
+-543.8,
+203.4
+]
+],
+"why": "planted bed inside the courtyard",
+"sure": 0.75
+},
+{
+"op": "lawn",
+"ring": [
+[
+-529.6,
+196
+],
+[
+-522,
+196
+],
+[
+-522,
+203.4
+],
+[
+-529.6,
+203.4
+]
+],
+"why": "planter with sculpture inside the courtyard",
+"sure": 0.7
+},
+{
+"op": "lawn",
+"ring": [
+[
+-517.6,
+196
+],
+[
+-510,
+196
+],
+[
+-510,
+202.5
+],
+[
+-517.6,
+202.5
+]
+],
+"why": "planted bed inside the courtyard",
+"sure": 0.75
+},
+{
+"op": "lawn",
+"ring": [
+[
+-540,
+206.4
+],
+[
+-533.6,
+206.4
+],
+[
+-533.6,
+209.8
+],
+[
+-540,
+209.8
+]
+],
+"why": "grass strip beside the parking lot",
+"sure": 0.65
+},
+{
+"op": "lawn",
+"ring": [
+[
+-529.4,
+206.4
+],
+[
+-508.6,
+206.4
+],
+[
+-508.6,
+209.8
+],
+[
+-529.4,
+209.8
+]
+],
+"why": "planted strip beside the parking lot",
+"sure": 0.65
+},
+{
+"op": "area",
+"ring": [
+[
+-490,
+189.5
+],
+[
+-466,
+188.5
+],
+[
+-466,
+196
+],
+[
+-490,
+196
+]
+],
+"why": "one paved forecourt, shown as two walks side by side 3 m apart",
+"sure": 0.6
+},
+{
+"op": "width",
+"at": [
+-464.6,
+175
+],
+"w": 4.2,
+"why": "walk beside the building is about 4.5 m in the photo",
+"sure": 0.75
+},
+{
+"op": "add",
+"pts": [
+[
+-478,
+238.6
+],
+[
+-474.6,
+242.5
+],
+[
+-474,
+247
+],
+[
+-476.8,
+251.8
+]
+],
+"w": 2.2,
+"curve": true,
+"why": "clear concrete path from the curved walk down to the rotunda is missing",
+"sure": 0.55
+},
+{
+"op": "area",
+"ring": [
+[
+-532,
+311.5
+],
+[
+-514,
+311
+],
+[
+-514,
+303.5
+],
+[
+-505,
+303.5
+],
+[
+-505,
+311
+],
+[
+-491,
+310.5
+],
+[
+-491,
+300
+],
+[
+-486,
+295.8
+],
+[
+-478,
+295.8
+],
+[
+-478,
+305.5
+],
+[
+-488,
+305.6
+],
+[
+-488,
+311.5
+],
+[
+-470,
+311.2
+],
+[
+-470,
+317
+],
+[
+-486,
+317.5
+],
+[
+-495,
+319.5
+],
+[
+-505,
+320
+],
+[
+-513,
+319.5
+],
+[
+-532,
+317.5
+]
+],
+"why": "large paved plaza between the two buildings shown as thin lines",
+"sure": 0.7
+},
+{
+"op": "cut",
+"from": [
+-518.4,
+363.4
+],
+"to": [
+-495,
+397.5
+],
+"why": "sidewalk sits on the road edge and verge, 3 to 5 m southwest of the real one",
+"sure": 0.75
+},
+{
+"op": "add",
+"pts": [
+[
+-518.4,
+363.4
+],
+[
+-513.8,
+365
+],
+[
+-509.2,
+371.8
+],
+[
+-505,
+380.8
+],
+[
+-500.8,
+389
+],
+[
+-495,
+397.5
+]
+],
+"w": 2.4,
+"curve": true,
+"why": "road sidewalk on the line seen in both photos",
+"sure": 0.75
+},
+{
+"op": "add",
+"pts": [
+[
+-505,
+380.8
+],
+[
+-494.2,
+380.8
+],
+[
+-491,
+378.7
+]
+],
+"w": 2.4,
+"why": "door walk rejoined to the moved sidewalk",
+"sure": 0.7
+},
+{
+"op": "width",
+"at": [
+-434.3,
+175
+],
+"w": 4.5,
+"why": "main brick walk is about 5 m wide",
+"sure": 0.75
+},
+{
+"op": "width",
+"at": [
+-430.5,
+300
+],
+"w": 4.4,
+"why": "same brick walk, about 4.5 m wide",
+"sure": 0.7
+},
+{
+"op": "width",
+"at": [
+-408.8,
+250
+],
+"w": 3.6,
+"why": "diagonal brick walk is about 3.6 m",
+"sure": 0.5
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+-432.5,
+396
+],
+[
+-426.5,
+396
+],
+[
+-426.5,
+412.5
+],
+[
+-412.5,
+412.5
+],
+[
+-411,
+405
+],
+[
+-401,
+401.5
+],
+[
+-401,
+414.5
+],
+[
+-413,
+415.5
+],
+[
+-424,
+417
+],
+[
+-431,
+417.5
+],
+[
+-434,
+413
+]
+],
+"why": "wide brick apron at the south corner of the quad shown as thin lines",
+"sure": 0.55
+},
+{
+"op": "width",
+"at": [
+-337.3,
+351.9
+],
+"w": 3.6,
+"why": "wide concrete walk along the north side of the lawn",
+"sure": 0.55
+},
+{
+"op": "width",
+"at": [
+-346.6,
+350
+],
+"w": 4,
+"why": "broad stepped walk is about 4.5 m",
+"sure": 0.45
+},
+{
+"op": "width",
+"at": [
+-262,
+225
+],
+"w": 3,
+"why": "6 m walk through the trees; photo shows nothing that wide",
+"sure": 0.35
+}
+]

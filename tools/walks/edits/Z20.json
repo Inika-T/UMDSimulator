@@ -1,0 +1,21 @@
+[
+ {"op":"add","pts":[[-47,-975.5],[-44.6,-969],[-41,-963.4],[-36.1,-957.7],[-29.7,-954],[-21.7,-952.2],[-10.4,-953],[0,-955],[10.5,-956.4],[20.9,-955.4],[28.9,-953.8],[36.2,-953],[40,-952.5]],"w":3.2,"curve":true,"why":"Clear paved trail from the M roundel by the garage across the meadow edge is missing (both photos)","sure":0.95},
+ {"op":"add","pts":[[40,-952.5],[43.4,-956.2],[52.3,-959.9],[61,-962.3],[69,-963],[77,-963.2],[89,-962.5]],"w":3,"curve":true,"why":"North branch of the same trail to the front plaza, missing","sure":0.95},
+ {"op":"add","pts":[[40,-952.5],[43.4,-949],[49.8,-943.4],[56.3,-936],[63.5,-930],[70.7,-925.7],[79.6,-924.5],[88.5,-924]],"w":3,"curve":true,"why":"South branch of the trail to the walk beside the front lot, missing","sure":0.95},
+
+ {"op":"area","ring":[[93.5,-1006],[116,-1006],[117,-997],[128,-997],[143,-992],[141,-983],[146,-982],[146,-971],[136,-970.5],[130,-960],[131,-950],[86.5,-950],[86.5,-990],[93.5,-990]],"why":"Wide paved entry plaza and M forecourt shown as a few thin strips","sure":0.85},
+ {"op":"area","ring":[[86.5,-950],[89.3,-950],[89.3,-931.5],[102.3,-931.5],[102.3,-950],[114.5,-950],[114.5,-931.5],[127.5,-931.5],[127,-950],[130.5,-950],[133,-922.5],[86.5,-922.5]],"why":"Paving around and between the two planting beds is solid, game has only thin lines","sure":0.8},
+ {"op":"lawn","ring":[[89.8,-949],[101.8,-949],[101.8,-932],[89.8,-932]],"why":"West planting bed stays unpaved","sure":0.75},
+ {"op":"lawn","ring":[[115,-949],[126.8,-949],[127,-932],[115,-932]],"why":"East planting bed stays unpaved","sure":0.75},
+
+ {"op":"area","ring":[[-49,-1018],[-39,-1018],[-36,-1012],[-34,-1010],[-34,-993.5],[-40,-993],[-40,-979],[-49,-979]],"why":"Promenade between garage and arena is about 9 to 14 m of paving here, game has a 3.6 m strip","sure":0.8},
+ {"op":"area","ring":[[-48.6,-1100],[-38.5,-1100],[-38.5,-1081],[-48.6,-1080]],"why":"Same promenade is about 10 m wide at the north end","sure":0.65},
+
+ {"op":"cut","from":[-204,-973.5],"to":[-215.7,-883],"why":"Trail through the woods is drawn 3 to 5 m east of the real paved path","sure":0.85},
+ {"op":"add","pts":[[-203.4,-974.5],[-209,-970.5],[-212.5,-965],[-215,-959],[-217,-950],[-218,-935],[-218,-900],[-217.5,-887],[-215.5,-881]],"w":3,"curve":true,"why":"Redraw the trail on the paved path seen in the photo","sure":0.85},
+
+ {"op":"area","ring":[[-96,-786],[-51,-786],[-46,-782],[-51,-780],[-96,-780]],"why":"Paved forecourt along the building front is about 6 m wide, game has 3 m","sure":0.55},
+ {"op":"area","ring":[[-50.5,-712],[-45,-712],[-45,-690],[-50.5,-690]],"why":"Broad paved walk beside the east hall, wider than the game's line","sure":0.45},
+
+ {"op":"cut","from":[81,-712],"to":[76,-693],"why":"Stub runs beside the horse barn to the arena fence and ends nowhere; no paving in the photo","sure":0.55}
+]

@@ -405,7 +405,10 @@ export default {
     height: 8.5,
     windows: { type: 'georgian', floors: 2, floorHeight: 3.8, width: 1.4, spacing: 4 },
     roof: { shape: 'flat', parapet: 0.6, rooftopUnits: 3 },
-    notes: 'Footprint trimmed where it overlapped the hitting-facility dome (980367323).',
+    features: [
+      { type: 'entrance', edge: 'facing:-262,-485', at: 0.5, width: 3.2, height: 3, ground: true, canopy: true },
+    ],
+    notes: 'Footprint trimmed where it overlapped the hitting-facility dome (980367323). The door on the field side leads to the wide sidewalk from Stadium Drive.',
   },
 
   980367323: {

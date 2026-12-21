@@ -68,9 +68,9 @@ export function makeEvents({ lm, scene }) {
   let seed = 9;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   const mat = crowdMaterial();
-
-  for (const [key, cfg] of Object.entries({ secu: { n: 2600, players: 22, kind: 'football' }, ludwig: { n: 500, players: 22, kind: 'soccer' } })) {
-    const s = lm.stands[key]; if (!s) continue;
+  // the crowd, the two teams and the ball, made for the first game there
+  function fill(e) {
+    const { s, cfg, name: key } = e;
     const seats = s.st.seats(cfg.n, rnd);
     const fans = stands(seats,rnd,mat), athletes = students(cfg.players);
     const crowd = fans.group, team = athletes.group;
@@ -86,6 +86,11 @@ export function makeEvents({ lm, scene }) {
       return {u:(rnd()-.5)*s.len*.8,v:(rnd()-.5)*s.wid*.8,tu:0,tv:0,side,
         look,model:studentParts(look),y:s.base,pose:0,slow:1,phase:i,off:i};
     });
+    Object.assign(e, { crowd, team, fans, athletes, ball, players });
+  }
+
+  for (const [key, cfg] of Object.entries({ secu: { n: 2600, players: 22, kind: 'football' }, ludwig: { n: 500, players: 22, kind: 'soccer' } })) {
+    const s = lm.stands[key]; if (!s) continue;
     let board = null;
     if (s.scoreboard) {
       const k = new Kit(); k.box(0.6, 12, 0.6, '#3a3a3a', -6, 6, 0); k.box(0.6, 12, 0.6, '#3a3a3a', 6, 6, 0); k.box(16, 7, 1, '#1c1c1c', 0, 14, 0);
@@ -94,7 +99,7 @@ export function makeEvents({ lm, scene }) {
       board.position.set(s.scoreboard.x + Math.sin(s.scoreboard.ry) * 0.55, s.base + 14, s.scoreboard.z + Math.cos(s.scoreboard.ry) * 0.55);
       board.rotation.y = s.scoreboard.ry; board.visible = true; scene.add(board);
     }
-    events[key] = { s, crowd, team, fans, athletes, ball, players, kind: cfg.kind, board, score: [0, 0], on: false, t: 0, rate: 0.02, terps: 0.62 };
+    events[key] = { s, name: key, cfg, kind: cfg.kind, board, score: [0, 0], on: false, t: 0, rate: 0.02, terps: 0.62 };
   }
 
   let onScore = null; // (event key, team 0 = Terps / 1 = visitors)
@@ -123,6 +128,7 @@ export function makeEvents({ lm, scene }) {
   function setRate(k, rate = 0.02, terps = 0.62) { const e = events[k]; if (e) { e.rate = rate; e.terps = terps; } }
   function setOn(key, on) {
     const e = events[key]; if (!e || e.on === on) return;
+    if (!e.crowd) fill(e);
     e.on = on; e.crowd.visible = on; e.team.visible = on; e.ball.visible = on;
   }
   // someone ran onto the field (pos: a Vector3 to chase, or null): every player goes for them and they have the ball

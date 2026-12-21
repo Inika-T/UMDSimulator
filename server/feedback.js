@@ -1,3 +1,5 @@
+import { readSpot, spotText } from '../src/spot.js';
+
 const MAX_BODY = 325000;
 const MAX_JPEG = 230000;
 const categories = new Set(['bug', 'building-redesign', 'building-interior']);
@@ -40,17 +42,19 @@ export async function storeFeedback(req, db, user, sha) {
     if (image.length < 5 || image.length > MAX_JPEG || image[0] !== 255 || image[1] !== 216 ||
         image[2] !== 255 || image.at(-2) !== 255 || image.at(-1) !== 217) return 400;
   }
+  const spot = payload.spot == null ? null : readSpot(payload.spot);
+  if (payload.spot != null && !spot) return 400;
   const at = Date.now(), hour = 3600000;
   const ip = req.headers.get('CF-Connecting-IP') || 'local';
   const rateKey = await sha(`feedback:${Math.floor(at / hour)}:${user?.id || ip}`);
-  const result = await db.prepare(`INSERT INTO feedback (created_at, category, message, screenshot, rate_key)
-    SELECT ?, ?, ?, ?, ? WHERE (SELECT count(*) FROM feedback WHERE rate_key = ?) < 10`)
-    .bind(at, payload.category, message, image?.buffer ?? null, rateKey, rateKey).run();
+  const result = await db.prepare(`INSERT INTO feedback (created_at, category, message, screenshot, spot, rate_key)
+    SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT count(*) FROM feedback WHERE rate_key = ?) < 10`)
+    .bind(at, payload.category, message, image?.buffer ?? null, spot && spotText(spot), rateKey, rateKey).run();
   return result.meta.changes ? 201 : 429;
 }
 
 export async function listFeedback(db, before) {
-  const { results } = await db.prepare(`SELECT id, created_at, category, message, screenshot IS NOT NULL AS has_image
+  const { results } = await db.prepare(`SELECT id, created_at, category, message, spot, screenshot IS NOT NULL AS has_image
     FROM feedback WHERE id < ? ORDER BY id DESC LIMIT 26`).bind(before).all();
   const items = results.slice(0, 25);
   return { items, next: results.length > 25 ? items.at(-1).id : null };

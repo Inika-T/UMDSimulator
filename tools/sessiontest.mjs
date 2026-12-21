@@ -24,7 +24,7 @@ class El {
   focus() {} blur() {} select() {}
   querySelector(s) { if (!this.sub.has(s)) this.sub.set(s, new El()); return this.sub.get(s); }
   querySelectorAll() { return []; }
-  getContext(type) { return type === '2d' ? { measureText: (s) => ({ width: s.length * 15 }), fillRect() {}, fillText() {} } : null; }
+  getContext(type) { return type === '2d' ? { measureText: (s) => ({ width: s.length * 15 }), fillRect() {}, fillText() {}, setTransform() {} } : null; }
 }
 const storage = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), clear: () => m.clear() }; };
 globalThis.localStorage = storage();

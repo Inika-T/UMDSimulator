@@ -1,6 +1,7 @@
 {
  "files": {
   "world.json.gz": 1228098,
-  "terrain.bin.gz": 715127
+  "terrain.bin.gz": 715127,
+  "walks.json.gz": 1296787
  }
 }

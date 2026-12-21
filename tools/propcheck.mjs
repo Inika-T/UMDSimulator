@@ -112,12 +112,13 @@ if (shots.length) {
   fs.mkdirSync(out, { recursive: true });
   await page.evaluate(() => { const s = window.sim; s.setQuality('low'); s.player.ch.root.visible = false; s.hour(13); window.__r = s.renderer.render.bind(s.renderer); s.renderer.render = () => {}; });
   for (const [kind, x, z, yaw = 0, d = 9] of shots) {
-    const [u, x2, z2] = await page.evaluate(([kind, x, z, yaw, d]) => {
+    const [u, x2, z2] = await page.evaluate(async ([kind, x, z, yaw, d]) => {
       const s = window.sim; let a = (yaw * Math.PI) / 180;
       if (kind) { let b = null; for (const p of s.props.placed[kind === 'rack' ? 'racks' : 'benches']) if (!b || Math.hypot(p[0] - x, p[2] - z) < Math.hypot(b[0] - x, b[2] - z)) b = p; x = b[0]; z = b[2]; a = Math.PI - b[3] + 0.5; }
       const g = s.height(x, z);
       s.teleport(x, z); s.step(3); s.props.update(x, z, true);
       s.camAt(x - Math.sin(a) * d, g + d * 0.8, z + Math.cos(a) * d, x, g, z, 50); s.step(2);
+      await s.settle?.();
       s.renderer.render = window.__r; const u = s.snap(640, 360); s.renderer.render = () => {}; return [u, x, z];
     }, [kind, x, z, yaw, d]);
     const f = path.join(out, `p_${kind}${Math.round(x2)}_${Math.round(z2)}.jpg`);

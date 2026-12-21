@@ -2,6 +2,7 @@
 // Each export: (ctx) => void. See src/bldg/index.js for ctx.
 import { ESJ_WEST, ESJ_NORTH, ESJ_LOT } from '../../grades.js';
 import { addCar } from '../../traffic.js';
+import { SINK } from '../../walks.js';
 import { PAL } from '../../gfx.js';
 import { stepFoot } from '../../mall-plan.js';
 
@@ -268,6 +269,38 @@ export default {
     for (let i = 0; i < 5; i++) face.box(w * (i / 4 - 0.5), ctx.eave - 1.8, 0.2, 0.18, 2.2, 0.24, '#f1f0e8');
     face.box(0, canopy, -1.25, w + 1.5, 0.23, 4.8, '#f1f0e8');
   },
+  // Campus Drive: the ground floor disappears into the hill. The upper
+  // paired lights meet a continuous clerestory under the slate eaves.
+  esjCampusDrive(ctx) {
+    const e = ctx.edge('N', 0), top = ctx.base + ctx.spec.parts[0].height;
+    const frame = '#e1e4df', pane = '#476068', unit = new ctx.THREE.PlaneGeometry();
+    // One-sided panes and trim in the existing kit; two triangles per strip.
+    function strip(x, y, w, h, depth, color) {
+      const m = ctx.mat(x, y, e.mz - depth, Math.PI);
+      ctx.kit.add(unit, color, m.scale(new ctx.THREE.Vector3(w, h, 1)));
+    }
+    strip(e.mx, top / 2, e.L, top, 0.045, '#9c503b');
+    strip(e.mx, top - 1.15, e.L, 1.96, 0.07, frame);
+    const spacing = e.L / 16;
+    for (let i = 0; i < 16; i++) {
+      const x = e.mx + (i - 7.5) * spacing;
+      for (const side of [-1, 1]) {
+        strip(x + side * spacing / 4, top - 1.14, spacing / 2 - 0.17, 1.63, 0.09, '#62777b');
+        strip(x + side * spacing / 4, top - 1.14, 0.055, 1.63, 0.11, frame);
+      }
+      for (const [y, h] of [[top - 3.95, 3.72], [top - 9.7, 4.12], [top - 14.8, 3.25]]) {
+        if (y < 6 && x < -9) continue;
+        const w = y === top - 9.7 && i >= 6 && i <= 10 ? spacing : 1.8;
+        strip(x, y, w, h, 0.08, frame);
+        strip(x, y, w - 0.18, h - 0.19, 0.105, pane);
+        strip(x, y, 0.07, h, 0.13, frame);
+        for (const f of [-0.16, 0.2]) strip(x, y + h * f, w, 0.05, 0.135, frame);
+      }
+    }
+    strip(e.mx, top - 7.54, e.L, 0.12, 0.07, '#b4684c');
+    strip(e.mx, top - 0.69, e.L, 0.065, 0.12, frame);
+  },
+
   esjNorth(ctx) {
     const { kit, addSolid, addSurface } = ctx;
     const { x, width, head, foot, walk, drop, steps, edge } = ESJ_NORTH;
@@ -327,7 +360,7 @@ export default {
     }
   },
   esjParking(ctx) {
-    const { kit, height } = ctx, { north, south } = ESJ_LOT;
+    const { kit } = ctx, { north, south } = ESJ_LOT, height = (x, z) => ctx.height(x, z) - SINK; // the lot lies a curb below the lawn (walks.js)
     const roll = Math.atan2(height(71, north) - height(61, north), 10);
     const stripe = '#eeeadd', blue = '#3683bd';
     function mark(x, z, w, d, color) {
@@ -373,8 +406,8 @@ export default {
   esjWest(ctx) {
     const { kit, addSolid, addSurface } = ctx;
     const { facade: fx, west, east, north, portalNorth, southEdge, courtEnd, upper, lower, stairWidth } = ESJ_WEST;
-    const stone = '#e6e2d9', paving = '#cfcac0', panel = '#a9adb0', steel = '#929a9d';
-    const frame = '#ecebe6', glass = '#79939b', doorGlass = '#455c64';
+    const stone = '#eeefec', paving = '#cfcac0', panel = '#d5dcdf', steel = '#929a9d';
+    const frame = '#e2e8e7', glass = '#375258', doorGlass = '#243b40';
     const walkKit = ctx.pavedKit ?? kit; // the paving is kept clear of snow, like the Mall's walks that meet it
     const box = (...args) => abox(args.at(-1) === paving ? walkKit : kit, ...args);
     function solid(x0, x1, z0, z1, base, top) {
@@ -405,20 +438,20 @@ export default {
     patch([[x0, z0], [x1 - cut, z0], [x0, z1 - cut]], upper, true);
     patch([[x1, z1], [x0 + cut, z1], [x1, z0 + cut]], upper, true);
     const { wallX, wallEnd, wallWidth, stairDown1: n1, stairDown2: n2, stairTread: tread } = ESJ_WEST;
-    const { portalSouth, stairInset } = ESJ_WEST;
+    const { stairInset, pier, portalWidth } = ESJ_WEST;
     const stairWest = wallX + stairInset, stairInside = stairWest + stairWidth, guardZ = southEdge - 0.12;
     const landZ = southEdge + n1 * tread, landEnd = landZ + stairWidth;
-    const panels = Math.ceil((fx - stairInside) / 1.45);
+    const pierFace = fx - 1.6, panels = Math.ceil((pierFace - stairInside) / 1.45);
     for (let i = 0; i < panels; i++) {
-      const w = (fx - stairInside) / panels, x = stairInside + i * w;
-      box(x, x + w - 0.018, upper + 0.04, upper + 1.09, guardZ - 0.055, guardZ + 0.055, panel);
+      const w = (pierFace - stairInside) / panels, x = stairInside + i * w;
+      box(x, x + w - (i === panels - 1 ? 0 : 0.018), upper + 0.04, upper + 1.09, guardZ - 0.055, guardZ + 0.055, panel);
     }
-    box(stairInside, fx, upper + 1.09, upper + 1.13, guardZ - 0.075, guardZ + 0.075, steel);
-    solid(stairInside, fx, guardZ - 0.055, guardZ + 0.055, upper, upper + 1.13);
+    box(stairInside, pierFace, upper + 1.09, upper + 1.13, guardZ - 0.075, guardZ + 0.075, steel);
+    solid(stairInside, pierFace, guardZ - 0.055, guardZ + 0.055, upper, upper + 1.13);
 
     // The upper doors occupy the three deeply recessed glazed bays of the limestone portal.
-    const pierTop = upper + 9.2, attic = pierTop + 2.6, pier = 1.1;
-    const spacing = (portalSouth - portalNorth - pier) / 3;
+    const attic = upper + 11.8, pierTop = attic - 2.05;
+    const spacing = (portalWidth - pier) / 3;
     function doubleDoor(x, z, floor, width) {
       ctx.addDoor(x, z, -1, 0, floor, width);
       box(x - 0.08, x, floor, floor + 2.35, z - width / 2, z + width / 2, frame);
@@ -431,49 +464,118 @@ export default {
     }
     for (let i = 0; i <= 3; i++) {
       const z = portalNorth + i * spacing;
-      box(fx - 1.2, fx, upper, pierTop, z, z + pier, stone);
-      solid(fx - 1.2, fx, z, z + pier, upper, pierTop);
+      box(pierFace, fx, upper, pierTop, z, z + pier, stone);
+      solid(pierFace, fx, z, z + pier, upper, pierTop);
+      for (const h of [2.3, 4.75, 7.2]) box(pierFace - 0.009, pierFace, upper + h, upper + h + 0.018, z, z + pier, '#c4c9c9');
       if (i === 3) break;
       const left = z + pier, right = z + spacing, center = (left + right) / 2;
       box(fx - 0.3, fx, upper, pierTop, left, right, glass);
-      box(fx - 0.35, fx - 0.3, upper, pierTop, center - 0.045, center + 0.045, frame);
-      for (const y of [2.5, 4.8, 6.05]) box(fx - 0.36, fx - 0.3, upper + y, upper + y + 0.1, left, right, frame);
+      for (const dz of [-0.9, 0, 0.9]) box(fx - 0.35, fx - 0.3, upper, pierTop, center + dz - 0.028, center + dz + 0.028, frame);
+      for (const y of [2.35, 4.62, 5.8]) box(fx - 0.36, fx - 0.3, upper + y, upper + y + (y === 4.62 ? 0.38 : 0.065), left, right, frame);
       doubleDoor(fx - 0.37, center, upper, 1.85);
     }
-    box(fx - 1.35, fx, pierTop, attic, portalNorth - 0.1, portalSouth + 0.1, stone);
-    box(fx - 1.45, fx, attic - 0.15, attic, portalNorth - 0.16, portalSouth + 0.16, frame);
+    box(pierFace, fx, pierTop, attic, portalNorth, southEdge, stone);
+    box(pierFace - 0.06, fx, attic - 0.12, attic, portalNorth - 0.04, southEdge + 0.04, frame);
+    solid(pierFace, fx, portalNorth, southEdge, pierTop, attic);
+    const westWall = ctx.edge('W', 1);
+    const at = (portalNorth + portalWidth / 2 - westWall.lz) / westWall.L;
+    for (const [text, below] of [['EDWARD ST. JOHN', 0.82], ['LEARNING AND TEACHING CENTER', 1.43]]) {
+      ctx.sign(text, 'W', { part: 1, at, y: attic - below - ctx.base, width: 6.65, offset: 1.55, color: '#262c31', font: below > 1 ? 'sans' : 'serif' });
+    }
+
+    // UMD ESJ photos 10 and 14: one large window group in the brick gable,
+    // then a narrow vertical light and a solid brick bay before the marble.
+    const gable = ctx.edge('W', 0), gx = gable.mx - 0.055, seam = gable.lz + gable.L;
+    const brick = '#a0553d';
+    box(gx, gable.mx + 0.02, upper, attic, gable.lz, seam, brick);
+    box(gx, fx, upper, attic, seam, seam + 0.06, stone);
+    const pitch = ctx.spec.parts[0].roof.pitch * Math.PI / 180;
+    for (const side of [-1, 1]) {
+      kit.box(0.28, 0.19, gable.L / (2 * Math.cos(pitch)) + 0.14, stone,
+        gx - 0.045, attic + Math.tan(pitch) * gable.L / 4, gable.mz + side * gable.L / 4, 0, side * pitch);
+    }
+    box(fx - 0.08, fx + 0.02, upper, attic, seam, portalNorth, brick);
+    box(fx - 0.11, fx - 0.08, upper + 4.3, upper + 4.39, seam, portalNorth, '#ad6448');
+    box(fx - 0.15, fx + 0.1, attic - 0.16, attic, seam, portalNorth, stone);
+    function windowGroup(x, z, width, bottom, top, bays) {
+      const l = z - width / 2, r = z + width / 2;
+      box(x - 0.06, x, bottom, top, l, r, frame);
+      for (let i = 0; i < bays; i++) {
+        const a = l + i * width / bays, b = a + width / bays;
+        box(x - 0.085, x - 0.06, bottom + 0.1, top - 0.1, a + 0.11, b - 0.11, '#41575c');
+        const m = (a + b) / 2;
+        box(x - 0.12, x - 0.085, bottom, top, m - 0.026, m + 0.026, frame);
+      }
+      for (const h of [0.26, 0.62, 0.83]) {
+        const y = bottom + (top - bottom) * h;
+        box(x - 0.13, x - 0.085, y, y + (h === 0.62 ? 0.17 : 0.045), l, r, frame);
+      }
+    }
+    windowGroup(gx, gable.mz, 5.9, upper + 5.55, attic - 1.05, 3);
+    windowGroup(gx, gable.mz, 5.9, upper, upper + 4.05, 3);
+    windowGroup(fx - 0.08, seam + 0.95, 1.9, upper, attic, 1);
+    for (const [a, b] of [[4.25, 6.15], [9.6, 11.78]])
+      box(fx - 0.23, fx - 0.14, upper + a, upper + b, seam + 0.06, seam + 1.9, stone);
+    // The first-floor plan shows a second bank of three pairs at the Campus
+    // Drive lobby and a single pair at the stair beside the café.
+    for (const dz of [-1.95, 0, 1.95]) {
+      doubleDoor(gx - 0.14, gable.mz + dz, upper, 1.85);
+      box(gx - 0.24, gx, upper + 4.34, upper + 4.54, gable.mz + dz - 0.12, gable.mz + dz + 0.12, '#353a39');
+    }
+    doubleDoor(fx - 0.22, seam + 0.95, upper, 1.75);
+    // The roof screen and air-handling plant occupy the two large pads in the aerial.
+    for (const [x, z, w, d, h] of [[-9, -141, 13, 10, 4.35], [17, -134, 10, 11, 2.85]]) {
+      box(x - w / 2, x + w / 2, attic - 0.35, attic + h, z - d / 2, z + d / 2, '#656a70');
+      solid(x - w / 2, x + w / 2, z - d / 2, z + d / 2, attic - 0.35, attic + h);
+      for (let i = 1; i < 10; i++) {
+        const y = attic + h * i / 10;
+        box(x - w / 2 + 0.45, x + w / 2 - 0.45, y, y + 0.07, z + d / 2, z + d / 2 + 0.05, '#383e42');
+      }
+    }
 
     // The glass link and Holzapfel share one west face. The lower entrance
     // faces south under the plaza, perpendicular to this curtain wall.
-    const highEnd = -121, linkEnd = -111.2, glassTop = lower + 6.65, mullion = '#344746';
-    // Put a mullion directly over the joint between the two building volumes.
-    for (const [start, end] of [[portalSouth, highEnd], [highEnd, linkEnd]]) {
-      const bay = (end - start) / 7;
-      for (let i = 0; i < 7; i++) {
-        const z = start + i * bay;
-        box(fx - 0.025, fx + 0.02, lower, upper, z, z + bay, i % 3 ? '#415655' : '#465a5b');
-        box(fx - 0.025, fx + 0.02, upper, glassTop, z, z + bay, i % 3 ? '#68827f' : '#627d7a');
-        box(fx - 0.08, fx - 0.025, lower, glassTop, z - 0.03, z + 0.03, mullion);
-      }
-      const panelWidth = (end - start) / 4;
-      for (let i = 0; i < 4; i++) {
-        const z = start + i * panelWidth;
-        box(fx - 0.04, fx + 0.02, glassTop, glassTop + 0.84, z, z + panelWidth - 0.018, stone);
-      }
+    const linkEnd = -111.2, glassTop = upper + 4.15, mullion = '#172b2c';
+    const bay = (linkEnd - southEdge) / 7;
+    for (let i = 0; i < 7; i++) {
+      const z = southEdge + i * bay;
+      box(fx - 0.1, fx + 0.02, lower, lower + 2.75, z, z + bay, i % 3 ? '#293f40' : '#465a5b');
+      box(fx - 0.1, fx + 0.02, lower + 2.75, upper, z, z + bay, '#617e81');
+      box(fx - 0.1, fx + 0.02, upper, glassTop, z, z + bay, i % 3 ? '#57797a' : '#375457');
+      box(fx - 0.19, fx - 0.1, lower, glassTop, z - 0.045, z + 0.045, mullion);
+      kit.box(1.02, 0.08, bay - 0.025, '#9caeaa', fx - 0.34, glassTop + 0.23, z + bay / 2, 0, 0, 0.55);
     }
-    box(fx - 0.08, fx - 0.025, lower, glassTop, linkEnd - 0.055, linkEnd, mullion);
-    for (const y of [lower, lower + 2.75, upper, glassTop - 0.45, glassTop]) {
-      box(fx - 0.085, fx - 0.025, y, y + 0.055, portalSouth, linkEnd, mullion);
+    box(fx - 0.16, fx - 0.1, lower, glassTop, linkEnd - 0.055, linkEnd, mullion);
+    box(fx - 0.15, fx - 0.1, upper, upper + 0.28, southEdge, linkEnd, '#a5b5b7');
+    for (const y of [lower, lower + 2.75, upper, upper + 0.28, glassTop - 0.45, glassTop]) {
+      box(fx - 0.2, fx - 0.1, y, y + 0.085, southEdge, linkEnd, mullion);
     }
-    box(fx - 0.1, fx + 0.04, glassTop + 0.84, glassTop + 0.96, portalSouth, linkEnd, frame);
-    // The higher teaching block has a narrow row of lights over the link.
-    const highSill = glassTop + 0.96, highTop = ctx.base + 12.5;
-    box(fx - 0.03, fx + 0.02, highSill, highTop, portalSouth, highEnd, '#829895');
-    for (let i = 0; i <= 9; i++) {
-      const z = portalSouth + (highEnd - portalSouth) * i / 9;
-      box(fx - 0.08, fx - 0.03, highSill, highTop, z - 0.04, z + 0.04, frame);
+    box(fx - 0.05, fx + 0.04, glassTop, glassTop + 1.02, southEdge, linkEnd, stone);
+    // The stone frame returns two bays around the corner (Facilities 226).
+    // The low link hides the bottom of the second bay from the court.
+    const south = westWall.lz + westWall.L, sill = glassTop + 1.02;
+    const returnEnd = pierFace + 2 * spacing + pier;
+    box(pierFace, returnEnd, pierTop, attic, southEdge, southEdge + 0.38, stone);
+    for (let i = 0; i <= 2; i++) {
+      const x = pierFace + i * spacing;
+      box(x, x + pier, upper, pierTop, i ? south : southEdge, southEdge + 0.38, stone);
+      if (i === 2) break;
+      const l = x + pier, r = x + spacing, mid = (l + r) / 2;
+      box(l, r, upper, pierTop, south, southEdge + 0.04, glass);
+      box(mid - 0.035, mid + 0.035, upper, pierTop, southEdge + 0.04, southEdge + 0.1, frame);
+      for (const h of [2.35, 4.62, 5.8])
+        box(l, r, upper + h, upper + h + (h === 4.62 ? 0.38 : 0.065), southEdge + 0.04, southEdge + 0.11, frame);
     }
-    box(fx - 0.09, fx + 0.02, highTop - 0.42, highTop, portalSouth, highEnd, stone);
+    // The high glass ribbon continues east over the green roof.
+    box(returnEnd, 14.5, sill - 0.15, attic, south - 0.02, southEdge, '#64858b');
+    for (let i = 0; i <= 33; i++) {
+      const x = returnEnd + (14.5 - returnEnd) * i / 33;
+      box(x - 0.04, x + 0.04, sill, attic, southEdge, southEdge + 0.09, frame);
+    }
+    for (const y of [sill, sill + 1.05, attic - 2])
+      box(returnEnd, 14.5, y, y + 0.08, southEdge, southEdge + 0.1, frame);
+    box(returnEnd, 14.5, attic - 0.24, attic, southEdge, southEdge + 0.1, stone);
+    box(fx - 0.13, fx, lower + 3.85, lower + 4.05, linkEnd, -83.52, '#c9c2b2');
 
     // Glazed vestibule with two pairs of doors, sidelights and a thin canopy.
     const entryX = -41.3, entryZ = southEdge + 1.25, half = 2.68;

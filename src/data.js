@@ -4,9 +4,10 @@ const KX = 111320 * Math.cos((LAT0 * Math.PI) / 180), KZ = 110574;
 export const proj = (lat, lon) => [(lon - LON0) * KX, -(lat - LAT0) * KZ];
 export const unproj = (x, z) => [LAT0 - z / KZ, LON0 + x / KX];
 
-async function fetchGz(url, onBytes) {
+async function fetchGz(url, onSize, onBytes) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Could not download ${url} (${res.status})`);
+  onSize(+res.headers.get('Content-Length') || 1.2e6);
   const reader = res.body.getReader();
   const chunks = [];
   for (;;) {
@@ -20,18 +21,16 @@ async function fetchGz(url, onBytes) {
   return new Response(ds).arrayBuffer();
 }
 
-export async function loadData(base, onProgress) {
-  const manifest = await (await fetch(base + 'manifest.json', { cache: 'no-cache' })).json();
-  const total = Object.values(manifest.files).reduce((a, b) => a + b, 0);
-  let got = 0;
-  const tick = (n) => { got += n; onProgress(Math.min(1, got / total)); };
-  const [worldBuf, terrBuf] = await Promise.all([
-    fetchGz(base + 'world.json.gz', tick),
-    fetchGz(base + 'terrain.bin.gz', tick),
-  ]);
-  const world = JSON.parse(new TextDecoder().decode(worldBuf));
-  const terrain = parseTerrain(terrBuf);
-  return { world, terrain };
+// index.html starts these downloads before the script has arrived (a build renames them: the page has the names)
+export async function loadData(base, onProgress, pause = () => {}) {
+  let got = 0; const sizes = [];
+  const get = (name) => fetchGz(document.querySelector(`link[data-pack="${name}"]`)?.href || base + name, (n) => sizes.push(n),
+    (n) => { got += n; onProgress(Math.min(1, got / (sizes.reduce((a, b) => a + b, 0) + (3 - sizes.length) * 1.2e6))); });
+  const json = (buf) => JSON.parse(new TextDecoder().decode(buf));
+  const [worldBuf, terrBuf, walksBuf] = await Promise.all(['world.json.gz', 'terrain.bin.gz', 'walks.json.gz'].map(get));
+  const world = json(worldBuf); await pause();
+  const terrain = parseTerrain(terrBuf); await pause();
+  return { world, terrain, walks: json(walksBuf) };
 }
 
 export function parseTerrain(buf) {

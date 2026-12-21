@@ -6,7 +6,8 @@ export const CRASH_SPEED = 4.5; // m/s into the obstacle, measured along the con
 // on foot the bar is higher than any run (huss 7 m/s, x1.3 on caffeine): a sprint into a bench or pole just stops you
 export const FOOT_CRASH_SPEED = 10;
 
-export function makeCollision(height) {
+// ground: the terrain with the raised walks and sunk roads in (walks.js); without them the two are the same
+export function makeCollision(height, ground = height) {
   const segs = new Map();   // cell -> [{ax,az,bx,bz,b}]
   const solids = [];         // {ring, holes, base, top, name, id}
   const circles = new Map(); // cell -> [{x,z,r,top}]
@@ -126,7 +127,7 @@ export function makeCollision(height) {
 
   // floor under (x,z) for something at height y: terrain, or a roof/deck we are above
   function groundAt(x, z, y = 1e9, includeStairs = false) {
-    let g = height(x, z);
+    let g = ground(x, z);
     if (pits.length) { const pt = pitAt(x, z); if (pt != null) g = pt; }
     const sf = surfaceAt(x, z, y + 0.75, includeStairs);
     if (sf != null) g = Math.max(g, sf);

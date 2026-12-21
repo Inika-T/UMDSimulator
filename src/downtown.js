@@ -51,18 +51,20 @@ const pip = (x, z, r) => { let c = false; for (let i = 0, j = r.length - 1; i < 
 // the wall a shop fronts on: the nearest one, preferring a wall with a street or walk in front of it
 export function placeShops(world, shops = SHOPS) {
   const onPaved = paved(world), rings = [];
-  for (const b of world.buildings) { if (SKIP.test(b.n || '')) continue; const r = decodeRing(b.p); if (r.length >= 3) rings.push({ b, r }); }
+  for (const b of world.buildings) { if (SKIP.test(b.n || '')) continue; const r = decodeRing(b.p); if (r.length < 3) continue; const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); rings.push({ b, r, x0: Math.min(...xs) - REACH, x1: Math.max(...xs) + REACH, z0: Math.min(...zs) - REACH, z1: Math.max(...zs) + REACH }); }
   const out = [];
   for (const [name, lat, lon, bg, fg] of shops) {
     const [px, pz] = proj(lat, lon); let best = null;
-    for (const { b, r } of rings) {
+    for (const { b, r, x0, x1, z0, z1 } of rings) {
+      if (px < x0 || px > x1 || pz < z0 || pz > z1) continue;
       for (let i = 0; i < r.length; i++) {
         const a = r[i], c = r[(i + 1) % r.length], dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz); if (L < MIN_W) continue;
         const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / (L * L)));
         const x = a[0] + dx * t, z = a[1] + dz * t, d = Math.hypot(px - x, pz - z); if (d > REACH) continue;
         let nx = dz / L, nz = -dx / L; if (pip(x + nx * 0.2, z + nz * 0.2, r)) { nx = -nx; nz = -nz; }
         const away = Math.abs(x - ROUTE1_X) < NEAR_ROUTE1 && nx * (ROUTE1_X - x) <= 0.3 * Math.abs(ROUTE1_X - x);
-        const score = d + (onPaved(x + nx * 4, z + nz * 4, 3) ? 0 : 7) + (away ? 6 : 0);
+        let score = d + (away ? 6 : 0); if (best && score >= best.score) continue;
+        if (!onPaved(x + nx * 4, z + nz * 4, 3)) score += 7;
         if (!best || score < best.score) best = { score, name, bg, fg, b, edge: b.id + ':' + i, ax: a[0], az: a[1], rx: dx / L, rz: dz / L, nx, nz, L, s: t * L };
       }
     }

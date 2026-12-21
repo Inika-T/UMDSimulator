@@ -2,6 +2,7 @@
 // wires up, the Campus Drive–UMD and Baltimore Avenue–UMD stations built, test trains running, and the work zones
 // of UMD's lane and sidewalk closure notice (Aug 2026 to Jan 2027) still out along the alignment.
 import * as THREE from 'three';
+import { SINK } from './walks.js';
 import { Kit, signMaterial } from './kit.js';
 import { litMaterial, lin, U } from './gfx.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
@@ -57,7 +58,8 @@ export function nearest(poly, x, z) {
   return best;
 }
 
-export function buildPurpleLine({ scene, height, col }) {
+export function buildPurpleLine({ scene, height, ground = height, col }) {
+  const bed = (x, z) => Math.min(ground(x, z), height(x, z) - SINK); // the track lies in the roadway, which the bake carries along it
   const tracks = TRACKS.map(unpack), out = { tracks, meshes: [] };
   const add = (m) => { if (m) { scene.add(m); out.meshes.push(m); } return m; };
 
@@ -66,7 +68,7 @@ export function buildPurpleLine({ scene, height, col }) {
   function ribbon(S, off, w, dy, hex) {
     const c = lin(hex);
     for (let i = 0; i < S.length - 1; i++) {
-      const q = [S[i], S[i + 1]].flatMap((s) => [-1, 1].map((e) => { const o = off + e * w / 2, x = s.x + s.nx * o, z = s.z + s.nz * o; return [x, height(x, z) + dy, z]; }));
+      const q = [S[i], S[i + 1]].flatMap((s) => [-1, 1].map((e) => { const o = off + e * w / 2, x = s.x + s.nx * o, z = s.z + s.nz * o; return [x, bed(x, z) + dy, z]; }));
       // q: a-left, a-right, b-left, b-right; wind so the face points up
       for (const v of [q[0], q[1], q[2], q[1], q[3], q[2]]) { pos.push(...v); colr.push(c.r, c.g, c.b); }
     }
@@ -87,7 +89,7 @@ export function buildPurpleLine({ scene, height, col }) {
   // they split; contact and messenger wire over each track
   const k = new Kit(), wire = [], WIRE_Y = 5.6;
   const pole = (x, z, arms) => {
-    const y = height(x, z); k.cyl(0.13, 0.16, 7, 8, POLE, x, y + 3.5, z);
+    const y = ground(x, z); k.cyl(0.13, 0.16, 7, 8, POLE, x, y + 3.5, z);
     for (const [ax, az] of arms) {
       const dx = ax - x, dz = az - z, L = Math.sqrt(dx * dx + dz * dz), ry = Math.atan2(dx, dz);
       k.box(0.07, 0.07, L, POLE, x + dx / 2, y + WIRE_Y + 0.9, z + dz / 2, ry);
@@ -104,7 +106,7 @@ export function buildPurpleLine({ scene, height, col }) {
     }
     const S = sample(t, 6);
     for (let i = 0; i < S.length - 1; i++) for (const dy of [WIRE_Y, WIRE_Y + 0.9]) {
-      const a = S[i], b = S[i + 1]; wire.push(a.x, height(a.x, a.z) + dy, a.z, b.x, height(b.x, b.z) + dy, b.z);
+      const a = S[i], b = S[i + 1]; wire.push(a.x, ground(a.x, a.z) + dy, a.z, b.x, ground(b.x, b.z) + dy, b.z);
     }
   });
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3));
@@ -117,7 +119,7 @@ export function buildPurpleLine({ scene, height, col }) {
     near.forEach((p, i) => {
       const q = near[1 - i], away = Math.sign((p.x - q.x) * -p.tz + (p.z - q.z) * p.tx) || 1; // which side of p is away from q
       const nx = -p.tz * away, nz = p.tx * away, o = GAUGE / 2 + 0.7 + PLATFORM.w / 2; // platform edge ~1.4 m from the track centre
-      const cx = p.x + nx * o, cz = p.z + nz * o, ry = Math.atan2(p.tx, p.tz), y0 = height(cx, cz) + PLATFORM.h;
+      const cx = p.x + nx * o, cz = p.z + nz * o, ry = Math.atan2(p.tx, p.tz), y0 = ground(cx, cz) + PLATFORM.h;
       k.box(PLATFORM.w, PLATFORM.h + 1, PLATFORM.len, CONCRETE, cx, y0 - (PLATFORM.h + 1) / 2, cz, ry);
       k.box(0.6, 0.02, PLATFORM.len, '#e8c21c', cx - nx * (PLATFORM.w / 2 - 0.3), y0 + 0.01, cz - nz * (PLATFORM.w / 2 - 0.3), ry); // detectable warning strip
       for (const along of [-12, 12]) {
@@ -158,12 +160,12 @@ export function buildPurpleLine({ scene, height, col }) {
     S.forEach((s, i) => {
       const ry = Math.atan2(s.tx, s.tz), w = at(s, zn.off), f = at(s, zn.off + Math.sign(zn.off) * 1.4);
       if (i % 3 === 0 && i < S.length - 2 && ok(w)) { // jersey walls, 3 m each
-        const y = height(w.x, w.z), c = at(S[i + 1] || s, zn.off);
+        const y = ground(w.x, w.z), c = at(S[i + 1] || s, zn.off);
         k.box(0.6, 0.32, 2.95, '#bdb9b1', c.x, y + 0.16, c.z, ry); k.box(0.28, 0.5, 2.95, '#bdb9b1', c.x, y + 0.57, c.z, ry);
       }
-      if (ok(w)) col?.addCircle(w.x, w.z, 0.4, height(w.x, w.z) + 0.82);
+      if (ok(w)) col?.addCircle(w.x, w.z, 0.4, ground(w.x, w.z) + 0.82);
       if (i % 2 === 0 && ok(f)) { // orange safety fence on posts
-        const y = height(f.x, f.z); k.box(0.04, 1.3, 0.04, '#3a3a3a', f.x, y + 0.65, f.z, ry);
+        const y = ground(f.x, f.z); k.box(0.04, 1.3, 0.04, '#3a3a3a', f.x, y + 0.65, f.z, ry);
         if (i < S.length - 2) { const g = at(S[i + 1], zn.off + Math.sign(zn.off) * 1.4); k.box(0.02, 1.1, 2.02, '#f26a1b', g.x, y + 0.65, g.z, ry); }
       }
     });
@@ -171,34 +173,34 @@ export function buildPurpleLine({ scene, height, col }) {
     for (const [s, dir] of [[S[0], -1], [S.at(-1), 1]]) {
       for (let j = 1; j <= 5; j++) {
         const p = { x: s.x + s.tx * dir * j * 2.2 + s.nx * zn.off * (1 - j / 6), z: s.z + s.tz * dir * j * 2.2 + s.nz * zn.off * (1 - j / 6) };
-        if (!ok(p)) continue; const y = height(p.x, p.z);
+        if (!ok(p)) continue; const y = ground(p.x, p.z);
         for (let b = 0; b < 4; b++) k.cyl(0.27, 0.29, 0.22, 10, b % 2 ? '#f4f1ea' : '#f26a1b', p.x, y + 0.11 + b * 0.22, p.z);
         k.cyl(0.4, 0.4, 0.06, 10, '#1c1c1c', p.x, y + 0.03, p.z);
       }
       const sp = { x: s.x + s.tx * dir * 14 + s.nx * zn.off, z: s.z + s.tz * dir * 14 + s.nz * zn.off };
       if (ok(sp)) {
-        const y = height(sp.x, sp.z), ry = Math.atan2(s.tx * dir, s.tz * dir);
+        const y = ground(sp.x, sp.z), ry = Math.atan2(s.tx * dir, s.tz * dir);
         k.box(0.06, 2.1, 0.06, '#3a3a3a', sp.x, y + 1.05, sp.z, ry);
         k.box(1.1, 1.1, 0.03, '#f26a1b', sp.x, y + 2.0, sp.z, ry, 0, Math.PI / 4); // orange warning diamond
         zoneSigns.push({ text: 'ROAD WORK', bg: '#f26a1b', x: sp.x + s.tx * dir * 0.02, y: y + 2.0, z: sp.z + s.tz * dir * 0.02, ry });
-        const sw = { x: sp.x - s.tx * dir * 6, z: sp.z - s.tz * dir * 6 }, y2 = height(sw.x, sw.z);
+        const sw = { x: sp.x - s.tx * dir * 6, z: sp.z - s.tz * dir * 6 }, y2 = ground(sw.x, sw.z);
         k.box(0.06, 1.4, 0.06, '#3a3a3a', sw.x, y2 + 0.7, sw.z, ry);
         zoneSigns.push({ text: 'SIDEWALK CLOSED', bg: '#f4f1ea', x: sw.x + s.tx * dir * 0.04, y: y2 + 1.25, z: sw.z + s.tz * dir * 0.04, ry });
       }
     }
-    for (let i = 4; i < S.length - 4; i += 6) { const c = at(S[i], zn.off - Math.sign(zn.off) * 0.9); if (!ok(c)) continue; const y = height(c.x, c.z);
+    for (let i = 4; i < S.length - 4; i += 6) { const c = at(S[i], zn.off - Math.sign(zn.off) * 0.9); if (!ok(c)) continue; const y = ground(c.x, c.z);
       k.cone(0.17, 0.7, 10, '#f26a1b', c.x, y + 0.37, c.z); k.cyl(0.11, 0.13, 0.1, 10, '#f4f1ea', c.x, y + 0.42, c.z); k.box(0.38, 0.03, 0.38, '#1c1c1c', c.x, y + 0.015, c.z); }
     // a light tower and a gravel pile inside the closure
     const m = S[Math.floor(S.length / 2)], lt = at(m, zn.off + Math.sign(zn.off) * 3.2), gp = at(S[Math.floor(S.length / 4)], zn.off + Math.sign(zn.off) * 3);
     if (ok(lt)) {
-      const y = height(lt.x, lt.z), ry = Math.atan2(m.tx, m.tz);
+      const y = ground(lt.x, lt.z), ry = Math.atan2(m.tx, m.tz);
       k.box(1.3, 0.9, 2.4, '#d8a21e', lt.x, y + 0.75, lt.z, ry); k.cyl(0.3, 0.3, 0.2, 10, '#1c1c1c', lt.x, y + 0.3, lt.z, ry, 0, Math.PI / 2);
       k.cyl(0.06, 0.08, 6, 6, '#8a8c8f', lt.x, y + 4.2, lt.z); k.box(1.5, 0.1, 0.1, '#3a3a3a', lt.x, y + 7.2, lt.z, ry + Math.PI / 2);
       for (const e of [-0.55, -0.2, 0.2, 0.55]) glow.box(0.34, 0.4, 0.14, '#ffffff', lt.x + m.tx * e, y + 7.5, lt.z + m.tz * e, ry + Math.PI / 2, -0.5);
       pools.push([at(m, zn.off + Math.sign(zn.off) * 0.5), 9]);
       col?.addCircle(lt.x, lt.z, 1.3, y + 1.2);
     }
-    if (ok(gp)) { const y = height(gp.x, gp.z); k.cyl(2.2, 2.4, 0.06, 14, '#6b5a45', gp.x, y + 0.03, gp.z); k.cone(1.5, 0.8, 12, '#8f8679', gp.x, y + 0.4, gp.z); }
+    if (ok(gp)) { const y = ground(gp.x, gp.z); k.cyl(2.2, 2.4, 0.06, 14, '#6b5a45', gp.x, y + 0.03, gp.z); k.cone(1.5, 0.8, 12, '#8f8679', gp.x, y + 0.4, gp.z); }
   }
   for (const [text, bg, w, h] of [['ROAD WORK', '#f26a1b', 0.95, 0.32], ['SIDEWALK CLOSED', '#f4f1ea', 0.9, 0.45]]) {
     const list = zoneSigns.filter((s) => s.text === text);
@@ -223,7 +225,7 @@ export function buildPurpleLine({ scene, height, col }) {
   if (pools.length) {
     const gs = pools.map(([p, r]) => {
       const g = new THREE.CircleGeometry(r, 24); g.rotateX(-Math.PI / 2); const a = g.attributes.position;
-      for (let i = 0; i < a.count; i++) { const x = a.getX(i) + p.x, z = a.getZ(i) + p.z; a.setXYZ(i, x, height(x, z) + 0.08, z); }
+      for (let i = 0; i < a.count; i++) { const x = a.getX(i) + p.x, z = a.getZ(i) + p.z; a.setXYZ(i, x, ground(x, z) + 0.08, z); }
       return g;
     });
     const pm = new THREE.ShaderMaterial({

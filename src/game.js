@@ -9,6 +9,8 @@ import { friendMesh } from './henson.js';
 import { avatar } from './friends.js';
 import { LOOKS, randomLook } from './looks.js';
 import { makeCharacter, poseWalk } from './student.js';
+import { students } from './npcs.js';
+import { studentParts } from './student-model.js';
 import { DARE_IN, DARE_OUT } from './circle-guide.js';
 import { seasonFor } from './seasons.js';
 import { BRAWL } from './squirrels.js';
@@ -51,7 +53,8 @@ const FOOD = new Set(['y', 'south', 'y251', 'stamp', 'cornerstone', 'turf', 'loo
 const SNACKS = ['a bagel', 'a slice of pizza', 'a bag of chips', 'a granola bar', 'half a sandwich', 'a cookie', 'a soft pretzel'];
 
 
-export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
+// visiting: only looking at a spot from a feedback report, so nothing is saved, timed or scored
+export function makeGame({ world, lm, col, scene, height, ui, player, props, visiting = false }) {
   const L = world.landmarks;
   const spot = (key) => {
     const a = lm.interact.find((i) => i.key === key);
@@ -73,7 +76,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     ev: {}, evSem: -1, // bonus quests this semester: which were rolled / offered
     ticket: null, // { id, sem, user }: the server's ticket for this semester, spent when its time goes on the global board
   });
-  let S = load() || fresh();
+  let S = (!visiting && load()) || fresh();
   // the multiplayer session while you're in a lobby (src/mp/session.js): the lobby owns the semester, the clock and
   // the quest board; your bag, luck and progress inside a quest stay yours. null in solo play.
   let mp = null;
@@ -106,7 +109,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       return st;
     } catch { return null; }
   }
-  function save() { if (mp) { mp.save(S); return; } try { localStorage.setItem('umdsim.run', JSON.stringify(S)); } catch { /* private mode */ } }
+  function save() { if (visiting) return; if (mp) { mp.save(S); return; } try { localStorage.setItem('umdsim.run', JSON.stringify(S)); } catch { /* private mode */ } }
 
   const yearOf = (sem) => Math.min(3, Math.floor(sem / 2));
   const semName = (sem) => `${YEARS[yearOf(sem)]} ${sem % 2 ? 'Spring' : 'Fall'}${sem >= 8 ? ' (extra)' : ''}`;
@@ -153,6 +156,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     return q;
   }
   // you live in Centreville Hall: its door, when the hall has an interior (lobby, your room, the laundry room)
+  const builtRoom = (room) => (room && ext.rooms?.ready ? ext.rooms.ready(room) : room); // (rooms are built when they are needed)
   const homeDoor = () => { const it = lm.interact.find((i) => i.key === HOME); return it && it.room ? it : null; };
   // residence halls: footprint edges, centroid and a door (the middle of the edge facing the nearest open ground)
   function dormList() {
@@ -286,17 +290,26 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const [x, z] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
     const inside = (x, z) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
-    const segs = [];
+    // paving() reports at most 9 m, so only path segments within 9 m of their edge can lower a clearance.
+    // Bucket them on a grid and test just the segments near each candidate.
+    const G = 12, near = new Map();
     for (const w of world.ways) {
-      const r = decodeRing(w.p);
-      for (let i = 0; i < r.length - 1; i++) { const [ax, az] = r[i], [bx, bz] = r[i + 1]; if (Math.max(ax, bx) > x0 - 20 && Math.min(ax, bx) < x1 + 20 && Math.max(az, bz) > z0 - 20 && Math.min(az, bz) < z1 + 20) segs.push([ax, az, bx, bz, (w.w || 20) / 20]); }
+      const p = w.p, hw = (w.w || 20) / 20, r = 9 + hw;
+      for (let i = 0; i + 3 < p.length; i += 2) {
+        const ax = p[i] / 10, az = p[i + 1] / 10, bx = p[i + 2] / 10, bz = p[i + 3] / 10;
+        if (!(Math.max(ax, bx) > x0 - 20 && Math.min(ax, bx) < x1 + 20 && Math.max(az, bz) > z0 - 20 && Math.min(az, bz) < z1 + 20)) continue;
+        const seg = [ax, az, bx, bz, hw];
+        for (let cx = Math.floor((Math.min(ax, bx) - r) / G); cx <= Math.floor((Math.max(ax, bx) + r) / G); cx++)
+          for (let cz = Math.floor((Math.min(az, bz) - r) / G); cz <= Math.floor((Math.max(az, bz) + r) / G); cz++) {
+            const key = cx * 1e5 + cz; if (!near.has(key)) near.set(key, []); near.get(key).push(seg);
+          }
+      }
     }
     const avoid = [...lm.testudos.map((t) => [t.x, t.z, 6]), ...(lm.fountain ? [[lm.fountain.cx, lm.fountain.cz, lm.fountain.len / 2 + 6]] : [])];
     const clear = (x, z) => {
-      let m = Infinity;
-      for (const [ax, az, bx, bz, hw] of segs) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t) - hw); }
+      let m = paving(x, z).d; // the Mall's built walks
+      for (const [ax, az, bx, bz, hw] of near.get(Math.floor(x / G) * 1e5 + Math.floor(z / G)) || []) { if (m <= 5) return m; const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t) - hw); }
       for (const [ax, az, r] of avoid) m = Math.min(m, Math.hypot(x - ax, z - az) - r);
-      m = Math.min(m, paving(x, z).d); // the Mall's built walks
       return m;
     };
     const cands = [];
@@ -910,7 +923,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     if (laundry) { scene.remove(laundry.group); laundry.inside?.parent?.remove(laundry.inside); }
     laundry = null; if (!q) return;
     const group = new THREE.Group(); group.name = 'laundry'; const meshes = [];
-    const room = q.dorm?.home ? homeDoor()?.room : null, inside = new THREE.Group(); inside.name = 'laundry-inside';
+    const room = q.dorm?.home ? builtRoom(homeDoor()?.room) : null, inside = new THREE.Group(); inside.name = 'laundry-inside';
     for (const p of q.pieces) { const k = new Kit(); CLOTHES[p.kind](k); const m = k.mesh(p.kind); m.position.set(p.x, (p.in && room ? room.y0 : col.groundAt(p.x, p.z, height(p.x, p.z) + 0.5)) + 0.01, p.z); m.rotation.y = Math.random() * 6.28; m.visible = !p.got && !p.stolen; (p.in && room ? inside : group).add(m); meshes.push(m); }
     scene.add(group); room?.group.add(inside); // the pieces indoors are drawn with the room
     laundry = { q, group, meshes, inside, room };
@@ -1032,7 +1045,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
       uw: (x, z) => { const dx = x - f.cx, dz = z - f.cz; return [dx * ax + dz * az, -dx * az + dz * ax]; },
       xz: (u, w) => [f.cx + u * ax - w * az, f.cz + u * az + w * ax] };
   })();
-  let tablers = null; // { group, list: [{ hx, hz, x, z, m, got }] } while the quest is open
+  let tablers = null; // The fair and the gauntlet share a set of tables and a batched crowd.
   const TABLE_SHIRTS = ['#e21833', '#ffd200', '#2d5a8a', '#3f6a3c', '#7a4a8a', '#d4702a', '#f4f1ea', '#111111'];
   function buildTablers() {
     const M = mallFrame; if (!M) return null;
@@ -1049,18 +1062,20 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
         part(hx, hz, y, 1.6, 0.06, 0.7, '#e21833', 0, 0.74, 0); part(hx, hz, y, 1.62, 0.5, 0.02, '#e21833', 0, 0.48, 0.35); part(hx, hz, y, 1.62, 0.5, 0.02, '#e21833', 0, 0.48, -0.35);
         part(hx, hz, y, 0.5, 0.36, 0.03, '#f4f1ea', 0, 1.1, 0);
         const sh = TABLE_SHIRTS[n++ % TABLE_SHIRTS.length];
-        const ch = makeCharacter(undefined,randomLook(),{top:sh}), m = ch.root;
-        const [px, pz] = M.xz(u + 1.2, w); m.position.set(px, col.groundAt(px, pz, height(px, pz) + 0.4), pz); group.add(m);
-        list.push({ hx: px, hz: pz, x: px, z: pz, m, ch, phase:n, got: false });
+        const look = randomLook(), [px, pz] = M.xz(u + 1.2, w);
+        list.push({ hx: px, hz: pz, x: px, y: col.groundAt(px, pz, height(px, pz) + 0.4), z: pz,
+          look, model: studentParts(look, { top: sh }), phase: n, yaw: 0, off: px, slow: 1, speed: 0, got: false });
       }
     }
-    group.add(tk.mesh('tables'));
+    const crowd = students(list.length, true), tables = tk.mesh('tables');
+    group.add(crowd.group, tables);
     scene.add(group);
-    return { group, list, speaker: null, speechTime: 0, nextLine: 0 };
+    return { group, list, crowd, tables, speaker: null, speechTime: 0, nextLine: 0 };
   }
   function clearTablers() {
     if (!tablers) return;
-    for (const t of tablers.list) t.ch.dispose();
+    tablers.crowd.dispose();
+    tablers.tables.geometry.dispose();
     scene.remove(tablers.group); tablers = null;
   }
   // every frame while the quest is open (cheap: a couple of dozen tablers)
@@ -1086,12 +1101,13 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
         }
       } else t.called = false;
       const mx = tx - t.x, mz = tz - t.z, ml = Math.hypot(mx, mz);
-      if (ml > 0.05) { const s = Math.min(ml, sp * dt); t.x += mx / ml * s; t.z += mz / ml * s; t.m.rotation.y = Math.atan2(mx, mz); }
-      else if (d < 12) t.m.rotation.y = Math.atan2(p.x - t.x, p.z - t.z);
-      if (ml > .05) t.phase += Math.min(ml,sp*dt)*Math.PI/.85;
-      poseWalk(t.ch,t.phase,ml > .05 ? sp : 0,S.semTime+t.hx);
-      if (tablers.speaker === t) t.ch.elbowR.rotation.x = -1.55;
-      t.m.position.set(t.x, col.groundAt(t.x, t.z, height(t.x, t.z) + 0.4), t.z);
+      t.speed = ml > 0.05 ? sp : 0;
+      if (t.speed) {
+        const s = Math.min(ml, sp * dt);
+        t.x += mx / ml * s; t.z += mz / ml * s; t.yaw = Math.atan2(mx, mz);
+        t.phase += s * Math.PI / 0.85;
+        t.y = col.groundAt(t.x, t.z, height(t.x, t.z) + 0.4);
+      } else if (d < 12) t.yaw = Math.atan2(p.x - t.x, p.z - t.z);
       if (run && !t.got && d < GAUNTLET.TOUCH) {
         t.got = true; q.flyers = (q.flyers || 0) + 1;
         ui.toast(`📄 Flyer ${q.flyers}/${GAUNTLET.MAX}`, pickLine(FLYER_LINES), q.flyers >= GAUNTLET.MAX ? 'bad' : 'warn');
@@ -1099,6 +1115,12 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
         save();
       }
     }
+    tablers.crowd.begin();
+    for (const t of tablers.list) {
+      t.holdingFlyer = tablers.speaker === t;
+      tablers.crowd.draw(t, S.semTime, 0, p.distanceToSquared(t) > 38 * 38);
+    }
+    tablers.crowd.end();
     if (q.kind === 'fair') return; // nobody chases you at the fair
     if (!run) { if (pu < M.u0 + GAUNTLET.END && Math.abs(pw) < M.w1 && player.st.mode === 'walk' && player.st.onGround) { /* the start counts on foot only */ q.flyers = 0; for (const t of tablers.list) t.got = false; ui.toast('Flyer Gauntlet', 'The Mall is lined with club tables. Cross to the far end on foot. Avoid eye contact.', 'warn'); progress((v) => v.id === q.id && v.kind === 'gauntlet'); } return; }
     if (player.st.mode !== 'walk') { gauntletReset(q, 'No wheels in the gauntlet. Back to the library end, on foot.'); return; }
@@ -1115,7 +1137,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
     const group = new THREE.Group(); group.name = 'heist';
     // with an interior, the heist happens in the dining room: the swipe checker stands by the door looking in, the
     // to-go station is across the room (rooms.js places both), and you are clear once you are back outside
-    const room = ext.rooms?.rooms.get('y'), RH = room?.def.heist;
+    const room = builtRoom(ext.rooms?.rooms.get('y')), RH = room?.def.heist;
     if (RH) { ox = 0; oz = 1; if (room.checker) room.checker.visible = false; } // the quest's checker takes the desk
     const gx = RH ? room.X(RH.guard[0]) : door.x + ox, gz = RH ? room.Z(RH.guard[1]) : door.z + oz, base = Math.atan2(ox, oz);
     const guard = avatar({ shirt: '#1c1c1c', trim: '#e21833', pants: '#2b3442', skin: '#9a6345', hair: '#1d1611' });
@@ -1512,7 +1534,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   // semester resumed after a reload still posts). Signed out, offline or past Senior Spring: no ticket, local board only.
   let ticketAsk = null;
   function ensureTicket() {
-    if (mp) return; // lobby games go on the multiplayer board, from the room
+    if (mp || visiting) return; // lobby games go on the multiplayer board, from the room
     const uid = online.userId, sem = S.sem;
     if (S.ticket && S.ticket.user !== uid) { S.ticket = null; save(); } // someone else signed in on this computer
     if (!uid || !online.username || S.finished || sem >= 8 || S.ticket?.sem === sem || ticketAsk === `${uid}:${sem}`) return;
@@ -1526,6 +1548,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   if (online.ready) ensureTicket(); // signed in before the game was built
 
   function finishSemester() {
+    if (visiting) return;
     S.semTimes.push(Math.round(S.semTime));
     const was = S.sem;
     // every passed semester goes on that semester's leaderboard (extra semesters past Senior Spring don't): this
@@ -1572,7 +1595,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   function update(dt, running) {
     if (!running || S.finished) return;
     const p = player.st.pos;
-    if (!S.started && !mp) { if (lastPos && Math.hypot(p.x - lastPos.x, p.z - lastPos.z) > 0.05) S.started = true; lastPos = p.clone(); }
+    if (!S.started && !mp && !visiting) { if (lastPos && Math.hypot(p.x - lastPos.x, p.z - lastPos.z) > 0.05) S.started = true; lastPos = p.clone(); }
     if (S.started) { S.runTime += dt; if (!mp) S.semTime += dt; } // a lobby's clock is set from the room every frame
     if (S.snack && (S.snack.t -= dt) <= 0) S.snack = null; // you ate it on the way
     if (settling && (settling.t -= dt) <= 0) settling = null; // set down: safe now
@@ -2034,7 +2057,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props }) {
   const game = {
     get S() { return S; }, get dareOpen() { return !!openQ('dare'); }, update, interact, takeRide, rideNearest, park, hint, punchFriend, questTargets, semName, yearOf, reset, save, showGraduation, debug,
     get flyerCall() {
-      return tablers?.speaker && { position: tablers.speaker.m.position, text: tablers.line };
+      return tablers?.speaker && { position: tablers.speaker, text: tablers.line };
     },
     roll, give, has, takeItem, eat, refresh, addStep, progress, pickups, onScore,
     attach(o) { Object.assign(ext, o); },

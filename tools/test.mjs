@@ -1,6 +1,11 @@
 // Unit checks for pure game logic (no browser). Usage: node tools/test.mjs
 import assert from 'node:assert/strict';
 import { paintedRect } from '../src/terrain.js';
+import { makeStream, initialQuality, travelForecast } from '../src/stream.js';
+import { sampleGrid, meshGrid } from '../src/grid.js';
+import { DeferredKit, unpack as unpackModel } from '../src/districts.js';
+import { basic } from '../src/models.js';
+import { finish } from '../src/steps.js';
 import { buildGnomon, hourAngle } from '../src/sundial.js';
 import { rubPose } from '../src/noserub.js';
 import * as THREE from 'three';
@@ -15,7 +20,8 @@ import { TRACKS, STATIONS, ZONES, GAUGE, PLATFORM, unpack, sample, nearest, buil
 import { makeSteam, VENTS } from '../src/steam.js';
 import { makePlayer, MODES } from '../src/player.js';
 import { DEFAULT_LOOK, LOOKS, SKIN_ORDER, SWATCH_ORDER, cleanLook, randomLook, storedLook } from '../src/looks.js';
-import { makeCharacter, poseBike, poseFlight, poseSkate, poseScooter, poseWalk, poseFall, TRICKS, interpolateKick } from '../src/student.js';
+import { makeCharacter, poseBike, poseFlight, poseSkate, poseScooter, poseWalk, poseFall, poseSit, TRICKS, interpolateKick } from '../src/student.js';
+import { readSpot, spotText } from '../src/spot.js';
 import { makeCollision, loadBuildingSolids } from '../src/collision.js';
 import { makeBumps } from '../src/bumps.js';
 import { llRing, pickEdge, specBuilding } from '../src/bldg/render.js';
@@ -39,6 +45,97 @@ import { SURFACE, STEP_OF, floorOf, makeSurfaceMap } from '../src/audio/surface.
 import { LEVEL } from '../src/audio/levels.js';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
+
+// The current view wins over the next flyover stop, even when both need
+// work. Prefetching must neither show distant detail nor build it twice.
+{
+  const stream = makeStream(), events = [];
+  for (const x of [1000, 0]) stream.add({
+    x0: x, x1: x + 50, z0: 0, z1: 50, reach: 220,
+    jobs: [() => events.push(`build ${x}`)], show: on => events.push(`${on ? 'show' : 'hide'} ${x}`),
+  });
+  stream.ahead(1000, 0, 55);
+  stream.update(0, 0, 0, 0);
+  assert.deepEqual(events, ['build 0', 'show 0']);
+  assert.equal(stream.waiting, 1);
+  stream.ahead();
+  stream.update(0, 0, 0, Infinity);
+  assert.equal(stream.waiting, 0);
+  assert.equal(events.length, 2);
+  stream.ahead(1000, 0, 55);
+  stream.update(0, 0, 0, Infinity);
+  assert.deepEqual(events.slice(2), ['build 1000']);
+  stream.update(1000, 0, 55, 0);
+  assert.deepEqual(events.slice(3), ['show 1000', 'hide 0']);
+}
+
+// Fast travel loads ahead of movement, with bounded lookahead even for the jetpack.
+{
+  const stream = makeStream(), predict = travelForecast();
+  predict({x:0,z:0}, 1/60, stream);
+  predict({x:1,z:0}, 1/60, stream);
+  assert.ok(stream.target[0] >= 160 && stream.target[0] < 190);
+  predict({x:0,z:0}, 1/60, stream);
+  assert.ok(stream.target[0] < 0);
+  predict({x:1000,z:100}, 1/60, stream);
+  assert.equal(stream.target, null);
+  const gpu = name => ({getExtension: () => ({}), getParameter: () => name});
+  assert.equal(initialQuality(gpu('Intel UHD Graphics'), {}), 'low');
+  assert.equal(initialQuality(gpu('Intel Iris Xe'), {}), 'medium');
+  assert.equal(initialQuality(gpu('GeForce RTX'), {}), 'high');
+  assert.equal(initialQuality(gpu('GeForce RTX'), {deviceMemory:2}), 'low');
+}
+
+// Match Three's smooth normals at shared tile edges, including cutouts and the outer overlap.
+{
+  const g = { x0:-2, z0:1, step:4, nx:70, nz:72 };
+  const height = (x,z) => 10 + Math.sin(x) + x*z/300;
+  height.cutouts = [[0,0,20,20]];
+  for (const inside of [null, {x0:0,z0:0,x1:20,z1:20}]) {
+    const { position, normal, tiles } = meshGrid(sampleGrid(g, height, inside));
+    assert.equal(tiles.length,4);
+    const indices = tiles.flatMap(t => Array.from(t.indices));
+    assert.ok(indices.length < (g.nx-1)*(g.nz-1)*6);
+    assert.deepEqual(indices.slice(0,6), [0,70,1,1,70,71]);
+    const reference = new THREE.BufferGeometry();
+    reference.setAttribute('position', new THREE.BufferAttribute(position,3));
+    reference.setIndex(indices); reference.computeVertexNormals();
+    assert.deepEqual(normal, reference.attributes.normal.array);
+  }
+}
+
+// Download failure uses the same primitives, keeping large facade pieces first for mid-distance draws.
+{
+  const k = new DeferredKit();
+  k.box(0.5,0.5,0.5,'#000000',0,0,0).box(6,1,1,'#ffffff',0,2,0);
+  const { geometry, middle } = finish(k.build());
+  assert.equal(middle,36);
+  const a = geometry.attributes, count = a.position.count;
+  assert.equal(count,72);
+  assert.equal(a.color.getX(0),1);
+  const floats = new Float32Array(count*9);
+  Object.keys(basic).forEach((key,i) => floats.set(a[key].array, i*count*3));
+  const copy = unpackModel(floats.buffer, basic, count);
+  for (const key in basic) assert.deepEqual(copy.attributes[key].array, a[key].array);
+  assert.throws(() => unpackModel(floats.buffer, basic, count - 3));
+}
+
+// Physics is complete before the first model exists and stays unchanged after eviction.
+{
+  const buildings = [0,1000].map((x,id) => ({ id, p:[x,0,x+10,0,x+10,10,x,10].map(v=>v*10), b:100, lo:100, h:100 }));
+  const reference = buildBuildings({buildings},new THREE.Scene(),new Set());
+  const B = buildBuildings({buildings},new THREE.Scene(),new Set(),{jobs:{}});
+  const update = (x, ahead) => B.updateVisibility(x,0,1200,ahead,Infinity);
+  assert.deepEqual(B.collide,reference.collide);
+  const [one,two] = B.stream.cells;
+  update(0); update(0);
+  assert.ok(one.mesh.visible && !one.proxied && two.proxied && !two.mesh);
+  update(0,[1000,0]); update(0);
+  assert.ok(two.proxied && !two.mesh);
+  update(1000); update(1000);
+  assert.ok(two.mesh.visible && !one.mesh && one.proxied);
+  assert.deepEqual(B.collide,reference.collide);
+}
 
 // Old profiles fill new slots with defaults. Every style can be equipped,
 // including after a shuffle, without orphaning a joint or accumulating pieces.
@@ -148,13 +245,26 @@ import { readFileSync } from 'node:fs';
   for (const speed of [1.4,3,5.4]) for (let i=0;i<32;i++) {
     poseWalk(ch,Math.PI*i/16,speed,i/32);
     assert.ok(Math.abs(ch.body.rotation.y)<.05 && Math.abs(ch.body.rotation.z)<.01,'steady walking and running');
+    ch.root.updateMatrixWorld();
+    for (const {foot} of ch.limbs) {
+      assert.ok(Math.abs(foot.rotation.x)<.22,'the shoe stays on the shin');
+      assert.ok(Math.min(...[-.095,.191].map(z => foot.localToWorld(p.set(0,-.09,z)).y))>-.01,'and out of the ground');
+    }
   }
+  poseWalk(ch,1,0,0); poseSit(ch);
+  for (const {foot} of ch.limbs) assert.equal(foot.rotation.x,0,'sitting: both shoes square to their shins');
   for (let i=1;i<=TRICKS.length;i++) {
     poseSkate(ch,0,0,false,0,V.skate,i,.3);
     assert.ok(Math.abs(V.skate.rotation.y)+Math.abs(V.skate.rotation.z)>1);
     poseSkate(ch,0,0,false,0,V.skate,i,1);
     assert.ok(p.set(0,1,0).applyQuaternion(V.skate.quaternion).y>.999,'deck upright at catch');
   }
+}
+{ // a feedback report's spot survives the trip to the database and back
+  const at = { x: -123.456, y: 9.25, z: 80.1, facing: 1.5, yaw: 9, pitch: -.2, fov: 55, hour: 13.5, ride: 'bike', room: '' }, back = readSpot(spotText(at));
+  assert.ok(Math.abs(Math.sin(back.yaw-at.yaw))<1e-3 && Math.abs(back.yaw)<=Math.PI);
+  assert.deepEqual({...back,yaw:at.yaw},at);
+  for (const bad of [null,'','1,2','a,9,80,1.5,2.7,-.2,55,13.5,bike,','1,9,80,1.5,2.7,-.2,55,13.5,car,']) assert.equal(readSpot(bad),null);
 }
 {
   const h = () => 0, player = makePlayer(new THREE.Scene(),makeCollision(h),h);
@@ -586,7 +696,7 @@ for (const [mode, speed] of [['bike', 17], ['skate', 15]]) {
   mckeldinShape(decodeRing(library.p), library.b / 100);
   const { zc, head, landing, face, foot, half, wing, outer, middle, lower, lawn, rise } = mckTerrace();
   // Pavers and signs draw on a canvas: a stand-in is enough here.
-  globalThis.document ??= { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {}, measureText: () => ({ width: 10 }) }) }) };
+  globalThis.document ??= { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {}, setTransform() {}, measureText: () => ({ width: 10 }) }) }) };
   buildMcKeldin({ height, col, scene: new THREE.Scene() });
   const walker = makePlayer(new THREE.Scene(), col, height);
   walker.teleport((landing + face) / 2, zc);
@@ -662,9 +772,34 @@ for (const [mode, speed] of [['bike', 17], ['skate', 15]]) {
   } };
   const lawns = [];
   const lawnKit = { add(...args) { kit.add(...args); lawns.push(meshes.at(-1)); } };
-  mallCustom.esjWest({ ...col, THREE, mat, base: 2.36, kit, lawnKit,
+  const signs = [], parts = mallZone[476961971].parts;
+  const edge = (dir, part) => pickEdge(llRing(parts[part].ring), dir);
+  mallCustom.esjWest({ ...col, THREE, mat, base: 2.36, kit, lawnKit, edge, spec: mallZone[476961971],
+    sign(text, dir, opts) { signs.push({ z: edge(dir, opts.part).at(opts.at)[1], y: opts.y + 2.36 }); },
     addDoor(x, z, nx, nz, y, w, floor) { doors.push({ x, z, nx, nz, y, floor }); } });
   const e = ESJ_WEST, lowerDoors = doors.filter(d => d.floor === 'esj-ground');
+  const upperDoors = doors.filter(d => d.nx === -1);
+  assert.equal(upperDoors.length, 7);
+  assert.equal(upperDoors.filter(d => d.z > e.portalNorth).length, 3);
+  const center = e.southEdge - e.portalWidth / 2;
+  assert.ok(Math.abs(upperDoors[1].z - center) < 1e-6);
+  assert.equal(signs.length, 2);
+  for (const sign of signs) {
+    assert.ok(Math.abs(sign.z - center) < 1e-6, 'lettering centered on the middle double doors');
+    assert.ok(sign.y > e.upper + 9.75 && sign.y < parts[1].height + 2.36);
+  }
+  for (const d of upperDoors) {
+    assert.equal(col.groundAt(d.x - 1.8, d.z, e.upper), e.upper);
+    for (let step = 0.45; step < 5; step += 0.1) {
+      const p = new THREE.Vector3(d.x - step, e.upper, d.z);
+      col.resolve(p, 0.38);
+      assert.equal(p.x, d.x - step, 'clear approach to each upper entrance');
+      assert.equal(p.z, d.z);
+    }
+  }
+  const corner = new THREE.Vector3(e.facade - 1.65, e.upper + 2, e.southEdge - 0.12);
+  col.resolve(corner, 0.38);
+  assert.ok(corner.x < e.facade - 1.9, 'the last pier meets the guard');
   const exitZ = e.southEdge + e.stairDown1 * e.stairTread + e.stairWidth / 2;
   assert.equal(lowerDoors.length, 2);
   for (const door of lowerDoors) {

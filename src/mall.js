@@ -32,6 +32,16 @@ function pavingMaterial(brick) {
   });
 }
 
+let paveMats = null; // one pair for every walk on campus (the Mall's here, the rest in walks.js)
+export function pavingMaterials() {
+  if (!paveMats) {
+    paveMats = { concrete: pavingMaterial(false), brick: pavingMaterial(true) };
+    // the lawn is only centimetres under the walks: bias them forward so it never shows through from high up
+    for (const m of Object.values(paveMats)) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }
+  }
+  return paveMats;
+}
+
 // The walks: flat-topped slabs with square sides, standing RAISE proud of the lawn. Their tops are cut along the
 // ground mesh's own triangles, so every slab is exactly parallel to the lawn under it and overlapping slabs are one
 // surface. A side is drawn for every stretch of edge that no other slab covers, so no joint is left open.
@@ -147,9 +157,7 @@ function buildPaving({ height, col, scene }) {
     }
   }
 
-  const mats = [pavingMaterial(false), pavingMaterial(true)];
-  // the lawn is only centimetres under the walks: bias them forward so it never shows through from high up
-  for (const m of mats) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }
+  const { concrete, brick } = pavingMaterials(), mats = [concrete, brick];
   const group = new THREE.Group(); group.name = 'mall-walks';
   for (const c of chunks.values()) {
     const geo = new THREE.BufferGeometry();

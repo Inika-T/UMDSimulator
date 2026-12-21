@@ -2,6 +2,7 @@
 // (setSeason); mid-October by default.
 import { TREE_ROWS, paving, LAMPS, TALL_LAMPS } from './mall-plan.js';
 import * as THREE from 'three';
+import { finish } from './steps.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { litMaterial, lin } from './gfx.js';
 import { ESJ_WEST, ESJ_LOT } from './grades.js';
@@ -89,6 +90,26 @@ function farBlob() {
   return mergeGeometries(parts);
 }
 
+// Keep the species silhouette and seasonal colour, dropping small branches
+// and most of the facets once they are only a few pixels wide.
+function middleTree(kind) {
+  const pine = kind === 1, small = kind === 2;
+  const trunk = new THREE.CylinderGeometry(0.15, small ? 0.2 : 0.35, small ? 3.5 : 7, 4, 1, true);
+  trunk.translate(0, small ? 1.75 : 3.5, 0);
+  const parts = [prep(trunk, 0)];
+  if (pine) {
+    for (const [r,y,h] of [[3.4,5.1,5.6],[2.4,8.5,5.6]]) {
+      const g = new THREE.ConeGeometry(r, h, 6); g.translate(0,y,0);
+      parts.push(prep(g, 1, [0,6.5,0,6]));
+    }
+  } else {
+    const r = small ? 2.6 : 4.8, y = small ? 4.4 : 9.5;
+    const g = new THREE.IcosahedronGeometry(r, 0); g.scale(1, 0.92, 1); g.translate(0, y, 0);
+    parts.push(prep(g, 1, [0,y,0,r]));
+  }
+  return mergeGeometries(parts);
+}
+
 function treeMaterial() {
   return litMaterial({
     uniforms: { uBare: { value: 0 } },
@@ -118,7 +139,11 @@ function treeMaterial() {
   });
 }
 
-export function buildTrees(world, height, scene, col) {
+export const buildTrees = (...a) => finish(treeSteps(...a));
+export function* treeSteps(world, height, scene, col, surface = null) {
+  // a trunk on a walk or in a road moves to the nearest grass; with none close by it goes
+  const onGrass = (x, z, r = 0.75) => { for (let k = 0; k < 8; k++) if (surface.kind(x + Math.cos(k * Math.PI / 4) * r, z + Math.sin(k * Math.PI / 4) * r)) return false; return !surface.kind(x, z); };
+  const toGrass = (x, z) => { if (onGrass(x, z)) return [x, z]; for (let d = 0.5; d <= 3; d += 0.5) for (let k = 0; k < 12; k++) { const px = x + Math.cos(k * Math.PI / 6) * d, pz = z + Math.sin(k * Math.PI / 6) * d; if (onGrass(px, pz) && !col?.solidAt(px, pz)) return [px, pz]; } return null; };
   const T = world.trees;
   const eastLot = world.areas?.includes(ESJ_LOT);
   // on McKeldin Mall the oaks stand in the plan's rows, not where the map bake scattered them
@@ -142,8 +167,10 @@ export function buildTrees(world, height, scene, col) {
   for (const [tx, tz, kind, size, planned] of list) {
     let x = tx / 10, z = tz / 10;
     const sc = size / 100, i = count;
+    if (i % 200 === 0) yield;
     // Move the tree beside Stamp's plaza into the lawn, clear of the seats.
     if (tx === -2559 && tz === -1802) { x = -250; z = -184; }
+    const spot = surface && !planned ? toGrass(x, z) : [x, z]; if (spot) [x, z] = spot;
     xs[i] = x; zs[i] = z; kinds[i] = kind;
     p.set(x, height(x, z) - 0.2, z);
     q.setFromAxisAngle(up, rnd() * Math.PI * 2);
@@ -153,6 +180,7 @@ export function buildTrees(world, height, scene, col) {
     pickR[i] = rnd();
     if (kind === 2) ornR[i] = rnd();
     jitR[i] = rnd(); jitB[i] = rnd();
+    if (!spot) continue;
     if (!planned && (onMall(x, z) || (hasMall && paving(x, z).d < 1))) continue;
     // Drop trunks inside ESJ's paved entrance after consuming their seeded
     // draws so trees across the rest of campus keep their shape and colour.
@@ -202,9 +230,9 @@ ${sh.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
     if (k !== 1) im.customDepthMaterial = depth;
     scene.add(im); return im;
   });
-  // mid tier: same prototypes, no shadow casting (the shadow box only covers ~95 m around the player)
-  const mid = protos.map((g, k) => {
-    const im = new THREE.InstancedMesh(g, k === 1 ? keep : mat, count);
+  // The shadow box only covers ~95 m around the player.
+  const mid = protos.map((_, k) => {
+    const im = new THREE.InstancedMesh(middleTree(k), k === 1 ? keep : mat, count);
     im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
     im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.name = 'trees-mid-' + k;
     scene.add(im); return im;
@@ -214,7 +242,7 @@ ${sh.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
   far.frustumCulled = false; far.count = 0; far.name = 'trees-far';
   scene.add(far);
 
-  const NEAR = { r: 260, shadow: 100 };
+  const NEAR = { r: 260, shadow: 150 };
   // Group candidates once so crossing a block never scans the full campus tree list.
   const cellSize = 160, cells = new Map();
   for (let i = 0; i < count; i++) {

@@ -206,7 +206,7 @@ export function secuBowl(world) {
   return { fx, fz, lx, lz, len, wid, outerR, rake };
 }
 export const SECU_DROP = 0.12; // m: the ground under the field and stands sits this far below the field surface
-export function buildLandmarks({ world, height, col, scene, buildingsById, specs = null }) {
+export function* buildLandmarks({ world, height, col, scene, buildingsById, specs = null }) {
   const k = new Kit();
   const out = { testudos: [], interact: [], stands: {} };
   const L = world.landmarks;
@@ -214,6 +214,7 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
   const topOf = (id) => { const b = buildingsById.get(id); return b ? b.b / 100 + b.h / 10 : 0; };
   const baseOf = (id) => { const b = buildingsById.get(id); return b ? b.b / 100 : 0; };
 
+  yield;
   // ---- Testudos
   const tMesh = testudoKit(new Kit()).mesh('testudo');
   for (const t of world.testudos) {
@@ -231,6 +232,7 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
     out.testudos.push({ name, x, z, y, ry, offerings: off, nose });
   }
 
+  yield;
   // ---- McKeldin Mall fountain (the ODK Fountain, 1997): five granite basins stepping down the Mall's slope from the
   // hedge planter by the sundial (west, uphill) to the brick plaza (east). Water spills over a dark tiled weir
   // between basins, with a granite pier on each side of every drop. Five tiers = ODK's five pillars.
@@ -308,9 +310,11 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
     } });
   }
 
+  yield;
   // ---- McKeldin Library: facade, portico, terrace and the walkable first floor
   out.mck = buildMcKeldin({ scene, col, height });
   if (out.mck) out.mckeldinDoor = out.mck.door;
+  yield;
   // ---- cupolas on Georgian landmarks
   for (const [key, s] of [['south', 1.1], ['vanmunching', 1.2], ['stamp', 0.9]]) {
     const id = L[key]?.id; const r = ring(id); if (!r) continue;
@@ -319,6 +323,7 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
     cupola(k, cx, topOf(id) - 0.4, cz, s);
   }
 
+  yield;
   // ---- monument signs for the named landmarks (facing the nearest street or the Mall)
   const roads = world.ways.filter((w) => !w.far && (w.c === 'r' || w.c === 's' || w.c === 'm'));
   const nearestRoad = (x, z) => {
@@ -359,6 +364,7 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
     out.interact.push({ key, name: text, x: ix, z: iz, r: 9 });
   }
 
+  yield;
   // ---- the Mitchell Building (registrar and student IDs): a sign and a door to use
   {
     const b = world.buildings.find((x) => x.n === 'Mitchell Building');
@@ -371,6 +377,7 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
     }
   }
 
+  yield;
   // ---- bars on Route 1: storefront signs that glow at night
   const BAR_SIGNS = { cornerstone: ['CORNERSTONE', '#1c1c1c', '#ffd27a'], turf: ["TERRAPIN'S TURF", '#7d1b1b', '#ffe9b0'], looneys: ["LOONEY'S PUB", '#14361f', '#f6e7b0'] };
   for (const [key, [text, bg, fg]] of Object.entries(BAR_SIGNS)) {
@@ -386,6 +393,7 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
     out.interact.push({ key, name: text.replace(/(^\w|\s\w)/g, (m) => m), x: e.mx + e.nx * 2.5, z: e.mz + e.nz * 2.5, r: 7, bar: true });
   }
 
+  yield;
   // ---- Greek houses: letters over the door, facing their street
   for (const b of world.buildings) {
     if (!/(Fraternity|Sorority) House/.test(b.n || '')) continue;
@@ -403,6 +411,7 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
     out.interact.push({ key: 'greek', name: b.n.replace(' House', ''), x: e.mx + e.nx * 3, z: e.mz + e.nz * 3, r: 6, greek: true });
   }
 
+  yield;
   // ---- Circle of Failure: a brick roundel by South Campus Dining Hall
   {
     const x = L.circle.x / 10, z = L.circle.z / 10, y = height(x, z);
@@ -415,6 +424,7 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
     out.circle = { x, z, y, r: 5.2 };
   }
 
+  yield;
   // ---- SECU Stadium bowl
   {
     const bowl = secuBowl(world);
@@ -477,6 +487,7 @@ export function buildLandmarks({ world, height, col, scene, buildingsById, specs
       });
     }
   }
+  yield;
   // ---- Ludwig Field bleachers
   {
     const pitch = world.areas.filter((a) => a.t === 'pitch').map((a) => ({ a, r: decodeRing(a.p) })).find(({ r }) => { const [x, z] = centroid(r); return Math.hypot(x - world.landmarks.ludwig.x / 10, z - world.landmarks.ludwig.z / 10) < 60; });

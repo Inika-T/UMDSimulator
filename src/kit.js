@@ -17,15 +17,19 @@ export function sweptMaterial() { // the same, for paving that is kept clear of 
 export class Kit {
   constructor(decodeColor = lin, parts = []) { this.decodeColor = decodeColor; this.parts = parts; }
   add(geo, hex, m) {
-    geo = geo.index ? geo.toNonIndexed() : geo.clone();
-    if (geo.attributes.uv) geo.deleteAttribute('uv');
-    if (geo.attributes.uv1) geo.deleteAttribute('uv1');
-    if (m) geo.applyMatrix4(m);
-    const c = this.decodeColor(hex), n = geo.attributes.position.count, arr = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
-    geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-    if (!geo.attributes.normal) geo.computeVertexNormals();
-    this.parts.push(geo);
+    // every corner of every triangle, placed by m and coloured, straight into arrays of its own
+    const P = geo.attributes.position.array, N = geo.attributes.normal?.array, ids = geo.index?.array, n = ids ? ids.length : P.length / 3, c = this.decodeColor(hex);
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), e = (m || _one).elements, r = _n.getNormalMatrix(m || _one).elements;
+    for (let i = 0; i < n; i++) {
+      const s = (ids ? ids[i] : i) * 3, k = i * 3, x = P[s], y = P[s + 1], z = P[s + 2];
+      pos[k] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[k + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[k + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      if (N) { const u = N[s], v = N[s + 1], w = N[s + 2], a = r[0] * u + r[3] * v + r[6] * w, b = r[1] * u + r[4] * v + r[7] * w, d = r[2] * u + r[5] * v + r[8] * w, l = Math.sqrt(a * a + b * b + d * d) || 1; nor[k] = a / l; nor[k + 1] = b / l; nor[k + 2] = d / l; }
+      col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
+    }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (!N) out.computeVertexNormals();
+    this.parts.push(out);
     return this;
   }
   box(w, h, d, hex, x, y, z, ry = 0, rx = 0, rz = 0) { return this.add(UNIT_BOX, hex, mat(x, y, z, ry, rx, rz).scale(_sc.set(w || 1e-4, h || 1e-4, d || 1e-4))); } // scaled shared unit box (fast)
@@ -42,11 +46,21 @@ export class Kit {
   }
 }
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(); UNIT_BOX.deleteAttribute('uv');
-const _sc = new THREE.Vector3();
+const _sc = new THREE.Vector3(), _one = new THREE.Matrix4(), _n = new THREE.Matrix3();
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3();
 export function mat(x, y, z, ry = 0, rx = 0, rz = 0) {
   _e.set(rx, ry, rz, 'YXZ'); _q.setFromEuler(_e); _p.set(x, y, z);
   return _m.clone().compose(_p, _q, _s);
+}
+
+// Width of text in a CSS font. Every sign measures on this one context: measuring on each new sign
+// canvas, after painting its background, took about nine times as long for the same widths. Each
+// font size not used before costs a font lookup, so signs keep their font's size and scale the text.
+let ruler = null;
+export function textWidth(font, text) {
+  ruler ??= document.createElement('canvas').getContext('2d');
+  ruler.font = font;
+  return ruler.measureText(text).width;
 }
 
 // text sign texture (canvas) -> material that still fogs and lights
@@ -57,10 +71,11 @@ export function signMaterial(text, { bg = '#f4efe4', fg = '#7d1b1b', font = '600
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const ctx = cv.getContext('2d');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = fg; ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  let size = parseInt(font.match(/(\d+)px/)[1]);
-  while (ctx.measureText(text).width > w * 0.92 && size > 12) { size -= 2; ctx.font = font.replace(/\d+px/, size + 'px'); }
-  ctx.fillText(text, w / 2, h / 2 + 2);
+  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = font;
+  // Shrink long text to fit, down to 12 px.
+  const start = parseInt(font.match(/(\d+)px/)[1]), scale = Math.max(Math.min(1, 12 / start), Math.min(1, w * 0.92 / textWidth(font, text)));
+  ctx.setTransform(scale, 0, 0, scale, w / 2, h / 2 + 2);
+  ctx.fillText(text, 0, 0);
   const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
   const m = litMaterial({
     uniforms: { uMap: { value: tex }, uGlow: { value: glow ? 1 : 0 } },

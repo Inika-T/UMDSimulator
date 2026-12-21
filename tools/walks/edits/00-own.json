@@ -1,0 +1,2121 @@
+[
+{
+"op": "area",
+"ring": [
+[
+-269.2,
+-188.5
+],
+[
+-256.5,
+-188.5
+],
+[
+-256.5,
+-173.4
+],
+[
+-269.2,
+-173.4
+]
+],
+"why": "Stamp's south plaza: pale edges round the brick, from the steps down to the sidewalk",
+"sure": 1
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+-267.7,
+-188.5
+],
+[
+-258,
+-188.5
+],
+[
+-258,
+-174.6
+],
+[
+-267.7,
+-174.6
+]
+],
+"why": "Stamp's south plaza: the broad brick middle, centered on the doors",
+"sure": 1
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+51.0,
+411.3
+],
+[
+50.8,
+413.3
+],
+[
+50.1,
+415.3
+],
+[
+49.0,
+417.0
+],
+[
+47.5,
+418.5
+],
+[
+45.8,
+419.6
+],
+[
+43.8,
+420.3
+],
+[
+41.8,
+420.5
+],
+[
+39.8,
+420.3
+],
+[
+37.8,
+419.6
+],
+[
+36.1,
+418.5
+],
+[
+34.6,
+417.0
+],
+[
+33.5,
+415.3
+],
+[
+32.8,
+413.3
+],
+[
+32.6,
+411.3
+],
+[
+32.8,
+409.3
+],
+[
+33.5,
+407.3
+],
+[
+34.6,
+405.6
+],
+[
+36.1,
+404.1
+],
+[
+37.8,
+403.0
+],
+[
+39.8,
+402.3
+],
+[
+41.8,
+402.1
+],
+[
+43.8,
+402.3
+],
+[
+45.8,
+403.0
+],
+[
+47.5,
+404.1
+],
+[
+49.0,
+405.6
+],
+[
+50.1,
+407.3
+],
+[
+50.8,
+409.3
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+33.4,
+381
+],
+[
+36.2,
+381
+],
+[
+36.2,
+405.5
+],
+[
+33.4,
+405.5
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+47.8,
+381
+],
+[
+51,
+381
+],
+[
+51,
+405.5
+],
+[
+47.8,
+405.5
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+40.6,
+419.5
+],
+[
+44,
+419.5
+],
+[
+44,
+447
+],
+[
+40.6,
+447
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+-8,
+410.2
+],
+[
+34,
+410.2
+],
+[
+34,
+414.2
+],
+[
+-8,
+414.2
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+31,
+358
+],
+[
+52.5,
+358
+],
+[
+52.5,
+364.2
+],
+[
+31,
+364.2
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+29,
+369.3
+],
+[
+53,
+369.3
+],
+[
+53,
+377.5
+],
+[
+29,
+377.5
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "area",
+"brick": true,
+"ring": [
+[
+71,
+390
+],
+[
+77,
+383
+],
+[
+84.5,
+390
+],
+[
+76,
+396.5
+]
+],
+"why": "the South Campus quad's red brick walks and terraces, from the photo",
+"sure": 0.9
+},
+{
+"op": "paver",
+"ring": [
+[
+47.4,
+411.3
+],
+[
+47.3,
+412.5
+],
+[
+46.8,
+413.7
+],
+[
+46.2,
+414.8
+],
+[
+45.3,
+415.7
+],
+[
+44.2,
+416.3
+],
+[
+43.0,
+416.8
+],
+[
+41.8,
+416.9
+],
+[
+40.6,
+416.8
+],
+[
+39.4,
+416.3
+],
+[
+38.3,
+415.7
+],
+[
+37.4,
+414.8
+],
+[
+36.8,
+413.7
+],
+[
+36.3,
+412.5
+],
+[
+36.2,
+411.3
+],
+[
+36.3,
+410.1
+],
+[
+36.8,
+408.9
+],
+[
+37.4,
+407.8
+],
+[
+38.3,
+406.9
+],
+[
+39.4,
+406.3
+],
+[
+40.6,
+405.8
+],
+[
+41.8,
+405.7
+],
+[
+43.0,
+405.8
+],
+[
+44.2,
+406.3
+],
+[
+45.3,
+406.9
+],
+[
+46.2,
+407.8
+],
+[
+46.8,
+408.9
+],
+[
+47.3,
+410.1
+]
+],
+"why": "pale middle of the quad's brick circle",
+"sure": 0.9
+},
+{
+"op": "cut",
+"from": [
+-90,
+-160.5
+],
+"to": [
+-48,
+-163.2
+],
+"why": "second walk beside the new Campus Drive sidewalk",
+"sure": 0.8
+},
+{
+"op": "area",
+"ring": [
+[
+-102.5,
+-166.5
+],
+[
+-85.5,
+-166.5
+],
+[
+-91.6,
+-157.4
+],
+[
+-95.8,
+-157.4
+],
+[
+-102.5,
+-163.5
+]
+],
+"why": "one paved corner where the crossing and the diagonal meet",
+"sure": 0.8
+},
+{
+"op": "area",
+"ring": [
+[
+-97.7,
+-189.6
+],
+[
+-97.9,
+-188.0
+],
+[
+-98.5,
+-186.4
+],
+[
+-99.5,
+-185.1
+],
+[
+-100.8,
+-184.1
+],
+[
+-102.4,
+-183.5
+],
+[
+-104.0,
+-183.3
+],
+[
+-105.6,
+-183.5
+],
+[
+-107.2,
+-184.1
+],
+[
+-108.5,
+-185.1
+],
+[
+-109.5,
+-186.4
+],
+[
+-110.1,
+-188.0
+],
+[
+-110.3,
+-189.6
+],
+[
+-110.1,
+-191.2
+],
+[
+-109.5,
+-192.8
+],
+[
+-108.5,
+-194.1
+],
+[
+-107.2,
+-195.1
+],
+[
+-105.6,
+-195.7
+],
+[
+-104.0,
+-195.9
+],
+[
+-102.4,
+-195.7
+],
+[
+-100.8,
+-195.1
+],
+[
+-99.5,
+-194.1
+],
+[
+-98.5,
+-192.8
+],
+[
+-97.9,
+-191.2
+]
+],
+"why": "round paved landing below Hornbake's steps",
+"sure": 0.95
+},
+{
+"op": "area",
+"ring": [
+[
+-5.3,
+-192.0
+],
+[
+-5.5,
+-190.4
+],
+[
+-6.1,
+-188.8
+],
+[
+-7.1,
+-187.5
+],
+[
+-8.4,
+-186.5
+],
+[
+-10.0,
+-185.9
+],
+[
+-11.6,
+-185.7
+],
+[
+-13.2,
+-185.9
+],
+[
+-14.7,
+-186.5
+],
+[
+-16.1,
+-187.5
+],
+[
+-17.1,
+-188.8
+],
+[
+-17.7,
+-190.4
+],
+[
+-17.9,
+-192.0
+],
+[
+-17.7,
+-193.6
+],
+[
+-17.1,
+-195.2
+],
+[
+-16.1,
+-196.5
+],
+[
+-14.8,
+-197.5
+],
+[
+-13.2,
+-198.1
+],
+[
+-11.6,
+-198.3
+],
+[
+-10.0,
+-198.1
+],
+[
+-8.4,
+-197.5
+],
+[
+-7.1,
+-196.5
+],
+[
+-6.1,
+-195.2
+],
+[
+-5.5,
+-193.6
+]
+],
+"why": "round paved landing east of Hornbake's plaza",
+"sure": 0.95
+},
+{
+"op": "width",
+"at": [
+-64.6,
+-195
+],
+"w": 5,
+"why": "Hornbake's main steps are about 6 m wide",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+-49,
+637
+],
+"to": [
+-48.5,
+667
+],
+"why": "ragged wide strip across the South Campus Commons green",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+-50.4,
+634
+],
+[
+-51.2,
+668
+]
+],
+"w": 2.6,
+"why": "the straight narrow walk across the green, from the photo",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+652,
+-236
+],
+"to": [
+709.5,
+-171.5
+],
+"why": "sidewalk lay on the highway's edge",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+650.5,
+-236.8
+],
+[
+660.6,
+-226.9
+],
+[
+671,
+-217
+],
+[
+681.5,
+-206.3
+],
+[
+686,
+-201.8
+],
+[
+694.8,
+-191.8
+],
+[
+703,
+-179.5
+],
+[
+709.5,
+-171.5
+]
+],
+"w": 2.2,
+"curve": true,
+"why": "sidewalk beside the highway and across the slip lanes, from the photo",
+"sure": 0.85
+},
+{
+"op": "add",
+"pts": [
+[
+660.6,
+324
+],
+[
+664.6,
+331
+],
+[
+664.1,
+337
+],
+[
+661.9,
+346
+],
+[
+659,
+356.5
+],
+[
+657.6,
+363
+],
+[
+659.5,
+368.8
+]
+],
+"w": 2,
+"curve": true,
+"why": "sidewalk on the east side of the short drive",
+"sure": 0.85
+},
+{
+"op": "cut",
+"from": [
+659.8,
+332.5
+],
+"to": [
+659,
+339
+],
+"why": "tail between the two sidewalks of the short drive",
+"sure": 0.7
+},
+{
+"op": "add",
+"pts": [
+[
+-248.8,
+-518
+],
+[
+-248.8,
+-511.6
+]
+],
+"w": 4,
+"why": "the entrance has no way to the sidewalk in front of it",
+"sure": 0.7
+},
+{
+"op": "cut",
+"from": [
+-260.6,
+-501
+],
+"to": [
+-269.5,
+-501.5
+],
+"why": "sidewalk runs on into the grass past its real end",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+147.3,
+-242.4
+],
+[
+147.3,
+-232.4
+]
+],
+"w": 5,
+"why": "wide entrance steps, centred on the door",
+"sure": 0.8
+},
+{
+"op": "area",
+"ring": [
+[
+141.4,
+-235.6
+],
+[
+152.6,
+-235.6
+],
+[
+152.6,
+-231.2
+],
+[
+141.4,
+-231.2
+]
+],
+"why": "paved landing in front of the entrance",
+"sure": 0.85
+},
+{
+"op": "cut",
+"from": [
+666.4,
+226
+],
+"to": [
+655.6,
+226.4
+],
+"why": "entrance walk is off the door's centre",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+668,
+226.7
+],
+[
+655.6,
+226.7
+]
+],
+"w": 3,
+"why": "entrance walk, centred on the door",
+"sure": 0.85
+},
+{
+"op": "add",
+"pts": [
+[
+647.4,
+193.2
+],
+[
+652,
+203.4
+],
+[
+655,
+212.5
+],
+[
+656.4,
+221
+],
+[
+656.3,
+230
+],
+[
+654.8,
+239.6
+],
+[
+653.4,
+244
+]
+],
+"w": 2.2,
+"curve": true,
+"why": "sidewalk along the east side of the road, missing between two that stop there",
+"sure": 0.85
+},
+{
+"op": "area",
+"ring": [
+[
+229.4,
+-475.5
+],
+[
+235.8,
+-475.5
+],
+[
+235.8,
+-465.6
+],
+[
+229.4,
+-465.6
+]
+],
+"why": "the courtyard entrance is 6 m wide",
+"sure": 0.9
+},
+{
+"op": "cut",
+"from": [
+-1016.5,
+-64
+],
+"to": [
+-1015,
+-49.6
+],
+"why": "walk runs on into the gap between two buildings",
+"sure": 0.8
+},
+{
+"op": "clear",
+"ring": [
+[
+49.4,
+315.5
+],
+[
+58,
+315.5
+],
+[
+58,
+322.5
+],
+[
+49.4,
+322.5
+]
+],
+"why": "stub that ends in the trees",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+48.8,
+353.4
+],
+"to": [
+48.8,
+347
+],
+"why": "stub that ends on the lawn",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+240.5,
+-78.3
+],
+"to": [
+251.5,
+-78
+],
+"why": "led to a parking lot the Purple Line has replaced",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+247,
+-64
+],
+"to": [
+252,
+-69
+],
+"why": "led to a parking lot the Purple Line has replaced",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+287,
+-64
+],
+"to": [
+288,
+-74
+],
+"why": "led to a parking lot the Purple Line has replaced",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+-24.5,
+-262
+],
+"to": [
+-24,
+-252
+],
+"why": "runs into a walled garden with no way through",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+-10.5,
+-212.6
+],
+"to": [
+-23.2,
+-222
+],
+"why": "runs into a walled garden with no way through",
+"sure": 0.8
+},
+{
+"op": "clear",
+"ring": [
+[
+-576,
+-684
+],
+[
+-531,
+-684
+],
+[
+-531,
+-654.5
+],
+[
+-576,
+-654.5
+]
+],
+"why": "zigzag of paths in the trees with three dead ends; the photo shows none",
+"sure": 0.6
+},
+{
+"op": "clear",
+"ring": [
+[
+188.6,
+-176.6
+],
+[
+195,
+-176.6
+],
+[
+195,
+-168
+],
+[
+189,
+-168
+]
+],
+"why": "stub beyond the crossing that ends on the grass",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+-322.4,
+-443.6
+],
+[
+-321.5,
+-449.2
+]
+],
+"w": 2.4,
+"why": "joins the patio steps to the walk behind",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+-346.8,
+-454.4
+],
+[
+-341.2,
+-451.6
+]
+],
+"w": 2.4,
+"why": "joins two walks that stop 5 m apart",
+"sure": 0.7
+},
+{
+"op": "cut",
+"from": [
+-642,
+-143
+],
+"to": [
+-557,
+-144.2
+],
+"why": "walk lay in the roadway of Campus Drive",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+-608.4,
+-140.5
+],
+[
+-608.4,
+-146
+],
+[
+-608.4,
+-176
+]
+],
+"w": 3,
+"why": "wide walk from the crossing up the side of the parking lot",
+"sure": 0.85
+},
+{
+"op": "add",
+"pts": [
+[
+-608.4,
+-145.8
+],
+[
+-584,
+-145.4
+],
+[
+-556,
+-145.2
+]
+],
+"w": 2,
+"why": "sidewalk along the north side of Campus Drive",
+"sure": 0.6
+},
+{
+"op": "clear",
+"ring": [
+[
+-964.6,
+-14
+],
+[
+-944.9,
+-14
+],
+[
+-944.9,
+7.5
+],
+[
+-964.6,
+7.5
+]
+],
+"why": "kinked ring round the planting bed, drawn again below",
+"sure": 0.9
+},
+{
+"op": "add",
+"pts": [
+[
+-966,
+-4.2
+],
+[
+-963,
+-4.2
+],
+[
+-961.4,
+-8
+],
+[
+-957.5,
+-10.6
+],
+[
+-952.5,
+-10.8
+],
+[
+-947.5,
+-9.2
+],
+[
+-945.8,
+-6
+],
+[
+-944,
+-3.2
+]
+],
+"w": 2.4,
+"why": "north half of the ring round the planting bed",
+"sure": 0.9,
+"curve": true
+},
+{
+"op": "add",
+"pts": [
+[
+-963,
+-4.2
+],
+[
+-961.4,
+0
+],
+[
+-957,
+2.9
+],
+[
+-952,
+3.1
+],
+[
+-947.5,
+1.6
+],
+[
+-945.8,
+-0.8
+],
+[
+-944,
+-3.2
+]
+],
+"w": 2.4,
+"why": "south half of the ring round the planting bed",
+"sure": 0.9,
+"curve": true
+},
+{
+"op": "area",
+"ring": [
+[
+-966,
+-9
+],
+[
+-963,
+-10.4
+],
+[
+-960,
+-11.9
+],
+[
+-956,
+-12.3
+],
+[
+-951,
+-12.3
+],
+[
+-948,
+-11.5
+],
+[
+-946,
+-9.5
+],
+[
+-944.5,
+-6.3
+],
+[
+-944.5,
+0
+],
+[
+-946.5,
+2.5
+],
+[
+-949,
+4
+],
+[
+-953,
+4.5
+],
+[
+-957,
+3.9
+],
+[
+-960,
+2.4
+],
+[
+-962,
+0.5
+],
+[
+-966,
+0.5
+]
+],
+"why": "paved ground round the planting bed, from the photo",
+"sure": 0.9
+},
+{
+"op": "cut",
+"from": [
+480,
+67
+],
+"to": [
+688.7,
+93.5
+],
+"why": "sidewalk lay on the Purple Line tracks",
+"sure": 0.85
+},
+{
+"op": "add",
+"pts": [
+[
+567.8,
+75.4
+],
+[
+605,
+78.2
+],
+[
+645,
+81.4
+],
+[
+665,
+82.9
+],
+[
+677,
+84
+],
+[
+689,
+83
+]
+],
+"w": 2.4,
+"why": "the same sidewalk, moved to the north side of the tracks",
+"sure": 0.75
+},
+{
+"op": "add",
+"pts": [
+[
+336,
+-459.5
+],
+[
+336.4,
+-468.5
+]
+],
+"w": 2.4,
+"why": "carries the crossing on to the far walk: the newer map has no street here",
+"sure": 0.7
+},
+{
+"op": "add",
+"pts": [
+[
+-213,
+-117.9
+],
+[
+-208.8,
+-120.6
+],
+[
+-207.2,
+-124.8
+],
+[
+-199,
+-124.2
+]
+],
+"w": 3,
+"why": "closes a gap between three walks at the corner of the building",
+"sure": 0.85
+},
+{
+"op": "cut",
+"from": [
+-237.5,
+-153.5
+],
+"to": [
+-229.5,
+-153.7
+],
+"why": "stub beside the entrance that ends on the lawn",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+-162,
+-288.2
+],
+[
+-155,
+-290.8
+]
+],
+"w": 2.4,
+"why": "takes the walk from the drive to the wall of the building",
+"sure": 0.6
+},
+{
+"op": "area",
+"ring": [
+[
+591.5,
+-234.5
+],
+[
+594.5,
+-241.5
+],
+[
+598,
+-249
+],
+[
+608.5,
+-244
+],
+[
+607,
+-238.5
+],
+[
+612,
+-233.5
+],
+[
+622.5,
+-229.5
+],
+[
+622.5,
+-220
+]
+],
+"why": "concrete yard beside the parking lot, where a walk ended on grass",
+"sure": 0.7
+},
+{
+"op": "add",
+"pts": [
+[
+-553.9,
+-100.5
+],
+[
+-552.4,
+-103.5
+],
+[
+-552.4,
+-108
+]
+],
+"w": 2,
+"why": "joins the two entrance walks along the building",
+"sure": 0.7
+},
+{
+"op": "area",
+"ring": [
+[
+-214.5,
+-119.4
+],
+[
+-210.2,
+-120.4
+],
+[
+-209.3,
+-122.4
+],
+[
+-209.3,
+-126.3
+],
+[
+-199,
+-125.8
+],
+[
+-199,
+-122.6
+],
+[
+-205.4,
+-122.6
+],
+[
+-209.2,
+-118
+],
+[
+-214.5,
+-116.6
+]
+],
+"why": "one clean paved corner where the three walks meet",
+"sure": 0.85
+},
+{
+"op": "area",
+"ring": [
+[
+149.9,
+225
+],
+[
+151.2,
+238.5
+],
+[
+155.4,
+277
+],
+[
+158.0,
+277
+],
+[
+153.8,
+238.5
+],
+[
+152.5,
+225
+]
+],
+"why": "the sidewalk carries on between the parking bays and Regents Drive, from the photo",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+121,
+201.2
+],
+"to": [
+148.5,
+199.4
+],
+"why": "the chapel's steps were a narrow strip in a 9 m forecourt",
+"sure": 0.9
+},
+{
+"op": "add",
+"pts": [
+[
+120.4,
+200.7
+],
+[
+142,
+200.6
+]
+],
+"w": 9,
+"brick": true,
+"stairs": true,
+"rail": 1,
+"why": "the chapel's brick forecourt steps, as wide as in the photo",
+"sure": 0.85,
+"wfix": true
+},
+{
+"op": "add",
+"pts": [
+[
+142,
+200.6
+],
+[
+149,
+200.5
+]
+],
+"w": 3,
+"why": "from the chapel's steps to the sidewalk",
+"sure": 0.9
+},
+{
+"op": "area",
+"ring": [
+[
+141.9,
+196.1
+],
+[
+149.2,
+196.1
+],
+[
+149.8,
+205.1
+],
+[
+141.9,
+205.1
+]
+],
+"why": "pale paving at the foot of the chapel's steps",
+"sure": 0.9
+},
+{
+"op": "cut",
+"from": [
+203,
+366.3
+],
+"to": [
+228,
+377.6
+],
+"why": "sidewalk half under Regents Drive",
+"sure": 0.9
+},
+{
+"op": "add",
+"pts": [
+[
+201.2,
+362.1
+],
+[
+205.7,
+366.3
+],
+[
+210.6,
+370.0
+],
+[
+215.5,
+372.0
+],
+[
+220.5,
+374.0
+],
+[
+225.5,
+375.9
+],
+[
+230,
+377.8
+],
+[
+233.5,
+379.5
+]
+],
+"w": 2.4,
+"curve": true,
+"why": "the same sidewalk along the north side of Regents Drive, from the photo",
+"sure": 0.9
+},
+{
+"op": "cut",
+"from": [
+49.3,
+159.5
+],
+"to": [
+50.4,
+117
+],
+"why": "sidewalk buried in the drive beside the cooling towers",
+"sure": 0.8
+},
+{
+"op": "add",
+"pts": [
+[
+50.4,
+161.4
+],
+[
+50.3,
+157
+],
+[
+50.2,
+151.6
+]
+],
+"w": 1.8,
+"why": "short walk beside the drive, between the path to the cooling towers and the crossing",
+"sure": 0.7
+},
+{
+"op": "add",
+"pts": [
+[
+655.9,
+335.2
+],
+[
+656.4,
+330
+],
+[
+657.1,
+325.5
+],
+[
+659,
+323.6
+],
+[
+660.6,
+324
+]
+],
+"w": 2.2,
+"curve": true,
+"why": "the two walks beside the short drive meet in a loop at its top, from the photo",
+"sure": 0.9
+},
+{
+"op": "add",
+"pts": [
+[
+659.5,
+334.4
+],
+[
+664.3,
+334.4
+]
+],
+"w": 2.4,
+"why": "link across the head of the same drive",
+"sure": 0.85
+},
+{
+"op": "noroad",
+"at": [
+-286,
+-486
+],
+"why": "the dead-end drive between the Teamhouse and Stadium Drive is a wide sidewalk (asked for)",
+"sure": 1
+},
+{
+"op": "add",
+"pts": [
+[
+-308.5,
+-495.2
+],
+[
+-300.4,
+-489.3
+],
+[
+-292.3,
+-486.3
+],
+[
+-280.4,
+-485.6
+],
+[
+-268.2,
+-487.0
+],
+[
+-262.5,
+-487.0
+]
+],
+"w": 5,
+"wfix": true,
+"curve": true,
+"why": "wide sidewalk in place of that drive",
+"sure": 1
+},
+{
+"op": "area",
+"ring": [
+[
+-269,
+-490.5
+],
+[
+-261.8,
+-490.5
+],
+[
+-261.8,
+-481
+],
+[
+-269,
+-482
+]
+],
+"why": "pale paved corner at the field, from the photo",
+"sure": 0.85
+},
+{
+"op": "add",
+"pts": [
+[
+-279.4,
+-461.5
+],
+[
+-277.7,
+-463.9
+],
+[
+-278.2,
+-472
+],
+[
+-280.4,
+-485.6
+]
+],
+"w": 3,
+"curve": true,
+"why": "from the Teamhouse's door to the wide sidewalk (asked for)",
+"sure": 1
+},
+{
+"op": "clear",
+"ring": [
+[
+-266,
+-510
+],
+[
+-254,
+-510
+],
+[
+-254,
+-497
+],
+[
+-266,
+-497
+]
+],
+"why": "a loose square of paving in the grass by Stadium Drive",
+"sure": 0.9
+},
+{
+"op": "cut",
+"from": [
+25.2,
+-162.9
+],
+"to": [
+25.3,
+-155.5
+],
+"why": "ESJ has its own steps at this door; these were drawn on top of them",
+"sure": 0.95
+},
+{
+"op": "lawn",
+"ring": [
+[
+-66,
+-165.5
+],
+[
+-63.52,
+-165.5
+],
+[
+-63.52,
+-158.4
+],
+[
+-66,
+-158.4
+]
+],
+"why": "the walk stuck out past the corner of ESJ's plaza",
+"sure": 0.95
+},
+{
+"op": "cut",
+"from": [
+702.5,
+91.6
+],
+"to": [
+724.0,
+109.1
+],
+"why": "sidewalk along the middle of the new Purple Line tracks",
+"sure": 0.9
+},
+{
+"op": "add",
+"pts": [
+[
+724.26,
+109.27
+],
+[
+716.5,
+115.2
+]
+],
+"w": 2.4,
+"why": "joins what is left of it to the walk on the other side",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+686.79,
+91.88
+],
+"to": [
+700.9,
+101.1
+],
+"why": "walk along the middle of the same road",
+"sure": 0.9
+},
+{
+"op": "add",
+"pts": [
+[
+697.6,
+86.9
+],
+[
+695.7,
+99.5
+],
+[
+701.57,
+101.57
+]
+],
+"w": 2.4,
+"why": "crossing from corner to corner instead, where the photo has one",
+"sure": 0.85
+},
+{
+"op": "cut",
+"from": [
+698.4,
+87.9
+],
+"to": [
+702.5,
+91.58
+],
+"why": "stub left over where the walk ran on to the tracks",
+"sure": 0.9
+},
+{
+"op": "cut",
+"from": [
+37.5,
+143.9
+],
+"to": [
+48.4,
+143.3
+],
+"why": "runs over the accessible stalls and the drive to the cooling towers' wall",
+"sure": 0.8
+},
+{
+"op": "cut",
+"from": [
+50.4,
+116.6
+],
+"to": [
+50.2,
+109.8
+],
+"why": "stub over the lane north of the cooling towers, left without its walk",
+"sure": 0.7
+}
+]
