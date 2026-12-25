@@ -112,7 +112,8 @@ and this computer's leaderboard.
 Open `/analytics` on Pages (`/analytics.html` locally). The page is a shell. The server checks access on
 every `GET /api/analytics?days=1|7|30` and disables caching. Set the GitHub Actions secret
 `ANALYTICS_GOOGLE_EMAIL` to the owner?s Google email and deploy main. The dashboard requires a
-Google session for that email. An unset email disables access.
+Google session for that email. An unset email disables access. To let more people in, set the secret
+`ANALYTICS_EXTRA_EMAILS` to a comma-separated list of Google emails and deploy main again.
 
 Migration 0006 starts a persistent page load counter. Each game document posts once to
 /api/open, including reloads and background tabs. The historical estimate takes the larger

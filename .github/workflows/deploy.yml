@@ -45,13 +45,16 @@ jobs:
       - name: Configure dashboard owner
         env:
           ANALYTICS_GOOGLE_EMAIL: ${{ secrets.ANALYTICS_GOOGLE_EMAIL }}
+          ANALYTICS_EXTRA_EMAILS: ${{ secrets.ANALYTICS_EXTRA_EMAILS }}
         run: |
           node --input-type=module -e '
             import fs from "node:fs";
             const file = "wrangler.toml";
             const config = fs.readFileSync(file, "utf8");
             const email = process.env.ANALYTICS_GOOGLE_EMAIL.trim();
-            fs.writeFileSync(file, config.replace("[vars]", "[vars]\nANALYTICS_GOOGLE_EMAIL = " + JSON.stringify(email)));
+            const extra = (process.env.ANALYTICS_EXTRA_EMAILS || "").trim();
+            fs.writeFileSync(file, config.replace("[vars]", "[vars]\nANALYTICS_GOOGLE_EMAIL = " + JSON.stringify(email) +
+              "\nANALYTICS_EXTRA_EMAILS = " + JSON.stringify(extra)));
           '
       - name: Build and deploy the site
         run: npm run build && npx --yes wrangler@4 pages deploy --branch ${{ github.ref_name }} --commit-dirty=true

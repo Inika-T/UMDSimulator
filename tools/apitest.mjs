@@ -272,6 +272,13 @@ assert.equal((await alice.get('/api/analytics')).status, 403);
 assert.equal((await bob.get('/api/analytics')).status, 403);
 assert.equal((await admin.get('/api/analytics')).res.headers.get('Cache-Control'), 'no-store');
 assert.equal((await report(365)).days, 7);
+// extra viewers: a comma-separated list beside the owner, matched without case or spaces
+env.DB.raw.prepare("UPDATE users SET email = 'viewer@example.com' WHERE id = 'g:owner'").run();
+assert.equal((await admin.get('/api/analytics')).status, 403);
+env.ANALYTICS_EXTRA_EMAILS = 'someone@example.com, Viewer@Example.com ';
+assert.equal((await admin.get('/api/analytics')).status, 200);
+env.DB.raw.prepare("UPDATE users SET email = 'owner@example.com' WHERE id = 'g:owner'").run();
+delete env.ANALYTICS_EXTRA_EMAILS;
 
 // Guest reports can be submitted, but both the inbox and image bytes require the dashboard owner.
 {

@@ -325,8 +325,10 @@ export async function handle(req, env) {
     }
     const feedbackImage = /^\/api\/analytics\/feedback\/([1-9]\d*)\/screenshot$/.exec(path);
     if (m === 'GET' && (path === '/api/analytics' || path === '/api/analytics/feedback' || feedbackImage)) {
-      const ownerEmail = env.ANALYTICS_GOOGLE_EMAIL?.trim().toLowerCase();
-      if (!ownerEmail || !u?.id.startsWith('g:') || u.email !== ownerEmail) {
+      // the owner's email plus any extra viewers (comma-separated); none set means nobody gets in
+      const viewers = [env.ANALYTICS_GOOGLE_EMAIL, env.ANALYTICS_EXTRA_EMAILS].join(',').split(',')
+        .map(e => e?.trim().toLowerCase()).filter(Boolean);
+      if (!viewers.length || !u?.id.startsWith('g:') || !viewers.includes(u.email)) {
         return fail(u ? 403 : 401, 'private', 'Private dashboard.');
       }
       if (feedbackImage) {
