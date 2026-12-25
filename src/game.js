@@ -1982,6 +1982,12 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props, vis
     dairy = null; friend.visible = false; laundryMeshes(null); clearTablers(); clearHeist(); clearVolley(); endEvents();
     attend = 0; ui.setAttend(null); ui.setMeter(null); ui.setMeter(null, 0, 'ice'); waitShown = 0;
   }
+  // the map's Return to McKeldin: off your ride and the bus, out of any building (main.js then puts you at the start)
+  function leaveAll() {
+    if (riding) park();
+    if (onBus) { onBus = false; player.ch.root.visible = true; ext.shuttle?.ride(false); }
+    if (ext.rooms?.current) leaveRoom();
+  }
   // into a lobby: a separate run (your solo save stays as it was). saved: this lobby's run from before a reload
   function enterMP(session, saved) {
     tidy(); mp = session;
@@ -2061,7 +2067,7 @@ export function makeGame({ world, lm, col, scene, height, ui, player, props, vis
     },
     roll, give, has, takeItem, eat, refresh, addStep, progress, pickups, onScore,
     attach(o) { Object.assign(ext, o); },
-    get onBus() { return onBus; }, leaveBus, busHit,
+    get onBus() { return onBus; }, leaveBus, busHit, leaveAll,
     get busPrompt() { const b = ext.shuttle?.st; return b ? (b.waiting ? { label: `Get off at ${b.stop.name}` } : { label: `Next stop: ${b.next.name}`, key: '…' }) : null; },
     get turtleOpen() { return !!openQ('turtle'); },
     get hour() { return hourAt(S.semTime); },

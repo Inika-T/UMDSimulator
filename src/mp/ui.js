@@ -3,12 +3,12 @@
 import { SEM_MINUTES, SEM_COUNTS, DEFAULT_SETTINGS, MAX_PLAYERS, CODE_LEN, normCode, CODE_RE, semName, POINTS } from './rules.js';
 import { colorOf } from './remotes.js';
 import { fmt } from '../game.js';
+import { lockMouse } from '../mouse.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const el = (id, cls, parent = document.body) => { const d = document.createElement('div'); d.id = id; if (cls) d.className = cls; d.hidden = true; parent.append(d); return d; };
 const CHAT_SHOW = 12; // s a chat line stays up while you're not typing
-// back into the game after a lobby screen: the click that closed it lets us take the mouse again
-const lockMouse = () => document.getElementById('view')?.requestPointerLock?.()?.catch?.(() => {});
+// back into the game after a lobby screen: the click that closed it lets us take the mouse again (lockMouse)
 
 export function makeMPUI({ ui }) {
   let S = null; // the session

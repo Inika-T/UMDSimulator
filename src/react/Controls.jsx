@@ -14,7 +14,7 @@ const KEYS = [
   ['F', 'Eat your snack (or food from your bag) before a squirrel gets it'],
   ['T', "Refresh Testudo while you're on a waitlist (mash it)"],
   ['Q', 'Show or hide quests'],
-  ['M', 'Campus map'],
+  ['M', 'Campus map, with a Return to McKeldin button (every 30 s)'],
   ['B', 'Return to campus (only when you are off the map)'],
   ['Esc', 'Pause (in a lobby: the lobby menu; the campus keeps going)'],
   ['L', 'In a lobby: the waiting room and its settings, or the lobby menu once the game is on'],

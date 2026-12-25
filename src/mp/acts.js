@@ -104,6 +104,12 @@ let spare = null, spareUntil = 0; // the other half of a throw: the flying one c
     release('jump');
   }
 
+  // before a teleport (the map's Return to McKeldin): put your passenger down, or get off your carrier's head
+  function unpair() {
+    if (carrying != null) letGo('drop');
+    if (carriedBy != null) { net.send({ t: 'drop', how: 'jump' }); pairs.delete(carriedBy); carriedBy = null; }
+  }
+
   // ------------------------------------------------------------------ being carried
   function becomeCarried(by) {
     carriedBy = by; seat = null; target = null;
@@ -273,7 +279,7 @@ let spare = null, spareUntil = 0; // the other half of a throw: the flying one c
   }
 
   return {
-    key, update, ride, hint, sync, reset, handlers,
+    key, update, ride, hint, sync, reset, handlers, unpair,
     get target() { return target; },
     get carrying() { return carrying; },
     get carriedBy() { return carriedBy; },

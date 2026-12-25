@@ -389,6 +389,7 @@ export function makeSession({ scene, game, player, props, ui, tour, shuttle, eve
     get you() { return me(); },
     onlineCount, nameOf, colorOf, join, leave, update, hint, give, hit, acts,
     get carried() { return active && acts.carriedBy != null; },
+    unpair: () => active && acts.unpair(), // before a teleport: nobody on your head, you on nobody's
     ride: () => active && acts.ride(), // while carried: put you on your carrier's head (main.js, instead of moving you)
     key: (code) => active && st.phase !== null && acts.key(code),
     // false (and a toast) when the message couldn't go out: the waiting room stays open

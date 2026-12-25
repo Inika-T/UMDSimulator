@@ -67,7 +67,7 @@ Every rule and number (luck, rolls, blessings, scoring) is in [docs/game-overvie
 | F | Eat your snack (or food from your bag) before a squirrel gets it |
 | T | Refresh Testudo while you're on a waitlist (Waitlist Warrior: mash it) |
 | Q | Quest list |
-| M | Campus map |
+| M | Campus map (or click the M tag on the minimap). It frees the mouse; its Return to McKeldin button puts you back where the run started, once every 30 s |
 
 **In a lobby**
 

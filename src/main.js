@@ -38,6 +38,7 @@ import { SEMESTER_SECONDS } from './game.js';
 import { makeEvents } from './events.js';
 import { makeUI } from './ui.js';
 import { online } from './online.js';
+import { lockMouse, mouseDelta } from './mouse.js';
 import { readSpot, spotText } from './spot.js';
 import { loadSpecs } from './bldg/index.js';
 import { makeTour } from './tour.js';
@@ -210,7 +211,7 @@ async function boot() {
     } else spawnAt(session.st.you);
     if (game.riding || player.st.mode !== 'walk') { player.setMode('walk'); }
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
-    if (session.st.phase === 'play') canvas.requestPointerLock?.()?.catch?.(() => {}); // the waiting room keeps the mouse free for its settings
+    if (session.st.phase === 'play') lockMouse(); // the waiting room keeps the mouse free for its settings
     ui.startHud(game, player, game.hour);
     ui.toast(`Lobby ${session.st.code}`, 'L for the lobby and its settings, Enter to chat, Tab for the scoreboard. Face another player: X punch, K kiss, Z pick up, G give.');
   }
@@ -231,7 +232,7 @@ async function boot() {
     mode = 'play'; title.classList.add('out'); $('#hud').hidden = false; $('#toasts').hidden = false; ui.setMode(player.st.mode);
     if (!game.S.started) openRunIntro();
     else {
-      canvas.requestPointerLock?.()?.catch?.(() => {});
+      lockMouse();
       ui.startHud(game, player, game.hour);
     }
   }
@@ -474,7 +475,7 @@ async function boot() {
   }
   function dismissRunIntro() {
     runIntro.hidden = true;
-    canvas.requestPointerLock?.()?.catch?.(() => {});
+    lockMouse();
     ui.startHud(game, player, game.hour);
     if (!game.S.started && interiors.has('centreville')) ui.toast('You live in Centreville Hall', 'Your dorm is on North Campus. Walk in the front door (E) for your room and the laundry room.');
   }
@@ -497,6 +498,7 @@ async function boot() {
     if (mode !== 'play') return;
     if (e.code === 'KeyH' && !e.repeat && !ui.modalOpen()) { togglePhoto(); return; }
     if (e.code === 'Escape') {
+      if (!e.repeat && mapOpen) { closeMap(); return; }
       if (!e.repeat && !ui.modalOpen() && document.pointerLockElement !== canvas) openPause();
       return;
     }
@@ -506,7 +508,7 @@ async function boot() {
     if (e.code === 'KeyG' && !e.repeat && session?.active) { session.give(); return; }
     if (e.code === 'KeyL' && !e.repeat && session?.active) { openLobbyPanel(); return; }
     if (e.code === 'KeyM') { toggleMap(); return; }
-    if (e.code === 'KeyB' && !e.repeat && lost) { returnToCampus(); return; }
+    if (e.code === 'KeyB' && !e.repeat && lost) { returnToStart(true); return; }
     // in a lobby: X punch, K kiss, Z pick up (drop / throw while carrying); Space jumps off a head (src/mp/acts.js)
     if (e.code === 'KeyX' && !e.repeat && !session?.carried && game.punchFriend()) { e.preventDefault(); return; } // James and Leeann
     if (session?.key(e.code)) { e.preventDefault(); return; }
@@ -546,6 +548,7 @@ async function boot() {
     windEl.style.opacity = wind < 0.01 ? '0' : (wind * 0.85).toFixed(2);
   }
   // Lost: past the edge of the map (no ground out there). A button appears, and B or a click puts you back at the start.
+  // The big map's Return to McKeldin button does the same from anywhere, once every RETURN_COOL seconds.
   let lost = false;
   const lostBtn = $('#lost');
   const offMap = (x, z) => { const b = T.outerBox; return x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1; };
@@ -553,14 +556,22 @@ async function boot() {
     const p = player.st.pos, now = mode === 'play' && !interiors.current && !game.onBus && !session?.carried && offMap(p.x, p.z);
     if (now !== lost) { lost = now; lostBtn.hidden = !now; }
   }
-  function returnToCampus() {
-    if (!lost) return;
+  const RETURN_COOL = 30; // s between map returns (the off-map button has no wait)
+  let returnedAt = -Infinity;
+  const returnWait = () => Math.max(0, Math.ceil(RETURN_COOL - (performance.now() - returnedAt) / 1000));
+  // to where this run started on McKeldin Mall (your lobby spot in a lobby): off a head or a bus, out of a building
+  function returnToStart(offMap = false) {
+    if (offMap ? !lost : returnWait() > 0) return false;
+    session?.unpair();
+    game.leaveAll();
     toWalk();
     if (session?.active) spawnAt(session.st.you); else spawn();
+    returnedAt = performance.now();
     lostTick();
-    ui.toast('Back on campus', 'You are at the start again, by McKeldin Mall.', 'good');
+    ui.toast('Back on McKeldin Mall', 'You are where this run started.', 'good');
+    return true;
   }
-  lostBtn.addEventListener('click', () => { returnToCampus(); canvas.requestPointerLock?.()?.catch?.(() => {}); });
+  lostBtn.addEventListener('click', () => { returnToStart(true); lockMouse(); });
   function toWalk() { if (game.riding) game.park(); if (player.st.mode !== 'walk') setMode('walk'); }
   // the bottom prompt with the carry keys added (carrying: Z drop, X throw beside the ride's own E; carried: Space)
   function withCarry(base) {
@@ -568,36 +579,55 @@ async function boot() {
     return { keys: [...h.keys, ...(base.keys || [[base.key || 'E', base.label], ...(base.alt ? [['O', base.alt]] : [])])], stay: true };
   }
   function setMode(m) { if (game.riding && game.riding.kind !== m) game.park(); player.setMode(m); ui.setMode(m); }
-  function toggleMap() {
-    mapOpen = !mapOpen; $('#bigmap').hidden = !mapOpen; sound.play('map');
-    if (mapOpen && document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {});
+  // The big map frees the mouse so its buttons can be clicked (the game keeps running); closing it takes the mouse back.
+  const bigmap = $('#bigmap'), homeBtn = $('#map-home');
+  function toggleMap() { if (mapOpen) closeMap(); else openMap(); }
+  function openMap() {
+    if (mapOpen) return;
+    mapOpen = true; bigmap.hidden = false; sound.play('map'); mapButtons();
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
   }
+  function closeMap(relock = true) {
+    if (!mapOpen) return;
+    mapOpen = false; bigmap.hidden = true; sound.play('map');
+    if (relock && mode === 'play' && !ui.modalOpen()) lockMouse();
+  }
+  // the Return button's label: the wait left, if any (every frame while the map is open)
+  function mapButtons() {
+    const w = returnWait(), label = w ? `Return to McKeldin in ${w} s` : 'Return to McKeldin';
+    if (homeBtn.textContent !== label) homeBtn.textContent = label;
+    homeBtn.disabled = w > 0;
+  }
+  homeBtn.addEventListener('click', () => { if (returnToStart()) closeMap(); });
+  $('#map-close').addEventListener('click', () => closeMap());
+  $('#maptag').addEventListener('click', () => openMap());
 
   // mouse look: pointer lock, with drag-to-look as a fallback
   let dragging = false;
   canvas.addEventListener('mousedown', (e) => {
-    if (mode !== 'play' || ui.modalOpen()) return;
-    if (document.pointerLockElement !== canvas) { canvas.requestPointerLock?.()?.catch?.(() => {}); dragging = true; }
+    if (mode !== 'play' || ui.modalOpen() || mapOpen) return;
+    if (document.pointerLockElement !== canvas) { lockMouse(); dragging = true; }
   });
   addEventListener('mouseup', () => { dragging = false; });
   addEventListener('mousemove', (e) => {
     if (mode !== 'play' || ui.modalOpen()) return;
     if (document.pointerLockElement !== canvas && !dragging) return;
+    const d = mouseDelta(e); if (!d) return; // a Chromium glitch jump, not your hand
     const s = 0.0024 * settings.sens;
-    player.cam.yaw -= e.movementX * s;
-    player.cam.pitch = Math.max(-0.45, Math.min(1.25, player.cam.pitch + e.movementY * s * (settings.invert ? -1 : 1)));
+    player.cam.yaw -= d[0] * s;
+    player.cam.pitch = Math.max(-0.45, Math.min(1.25, player.cam.pitch + d[1] * s * (settings.invert ? -1 : 1)));
   });
   addEventListener('wheel', (e) => { if (mode === 'play') player.cam.fov = Math.max(40, Math.min(80, player.cam.fov + Math.sign(e.deltaY) * 2)); }, { passive: true });
   function openPause() {
     if (mode !== 'play' || !runIntro.hidden || ui.modalOpen() || game.S.finished) return;
-    if (mapOpen) { mapOpen = false; $('#bigmap').hidden = true; }
+    if (mapOpen) closeMap(false);
     if (document.body.classList.contains('photo')) togglePhoto();
     for (const key in keys) keys[key] = false;
     pauseMenu();
     if (document.pointerLockElement === canvas) document.exitPointerLock();
   }
   document.addEventListener('pointerlockchange', () => {
-    if (document.pointerLockElement !== canvas) openPause();
+    if (document.pointerLockElement !== canvas && !mapOpen) openPause();
   });
 
   function pauseMenu() {
@@ -608,7 +638,7 @@ async function boot() {
         <button data-a="controls">Controls</button><button data-a="feedback">Submit feedback</button><button data-a="leaderboard">Leaderboard</button><button data-a="restart">Restart run</button><button data-a="title">Quit to title</button></div>`, () => {});
     b.addEventListener('click', (e) => {
       const a = e.target.dataset.a; if (!a) return;
-      if (a === 'resume') { ui.closeModal(); canvas.requestPointerLock?.(); }
+      if (a === 'resume') { ui.closeModal(); lockMouse(); }
       if (a === 'map') { ui.closeModal(); toggleMap(); }
       if (a === 'settings') ui.settings(settings, onSettings, pauseMenu);
       if (a === 'controls') ui.controls(pauseMenu);
@@ -635,7 +665,7 @@ async function boot() {
         <button data-a="controls">Controls</button><button data-a="feedback">Submit feedback</button><button data-a="leaderboard">Leaderboard</button><button data-a="leave">Leave lobby</button></div>`, () => {});
     b.addEventListener('click', (e) => {
       const a = e.target.dataset.a; if (!a) return;
-      if (a === 'resume') { ui.closeModal(); canvas.requestPointerLock?.(); }
+      if (a === 'resume') { ui.closeModal(); lockMouse(); }
       if (a === 'lobby') session.ui.lobby();
       if (a === 'results') session.ui.results(st.results);
       if (a === 'invite') session.ui.copyInvite(e.target);
@@ -903,7 +933,7 @@ async function boot() {
         nextMap = simTime + 1 / 20;
         const targets = game.questTargets();
         questMarkers.update(targets, player.st.pos, game.flyerCall);
-        if (mapOpen) ui.drawBigMap(player.st.pos.x, player.st.pos.z, targets, player.cam.yaw);
+        if (mapOpen) { ui.drawBigMap(player.st.pos.x, player.st.pos.z, targets, player.cam.yaw); mapButtons(); }
         else ui.drawMinimap(player.st.pos.x, player.st.pos.z, player.cam.yaw, player.st.facing, targets);
       }
       placeT += dt;

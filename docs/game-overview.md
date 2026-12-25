@@ -145,7 +145,7 @@ sources), `docs/buildings/` (`SPEC.md`, `PROGRESS.md`, research briefs and notes
 | J | Jetpack on or off (landing puts you back on foot). Unlimited fuel. |
 | I | Replay the controls card that appears when you get on a ride. |
 | Q | Show or hide the quest list. It opens at the start of every semester. |
-| M | Campus map (does not pause) |
+| M | Campus map (does not pause; also the M tag on the minimap). It frees the mouse so you can click Return to McKeldin: from anywhere (a building, the bus, someone's head) back to where the run started, once every 30 s. M or Esc closes it. |
 
 Top speeds: walk 3, sprint 5.4, huss run 7, e-scooter 13, skateboard 15, bike 17 m/s. In water you're held to
 1.6 m/s.
